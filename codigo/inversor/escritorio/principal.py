@@ -16,12 +16,14 @@ import webbrowser
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from . import comun, db, servidor
+from inversor.api import dependencias as deps
+from inversor.api import servidor
+from inversor.nucleo import rutas
+from inversor.nucleo.huella import huella_codigo
 
 log = logging.getLogger("inversor")
-PUERTO = 8765  # el que usa también el panel abierto desde el .bat
+PUERTO = 8765
 VENTANA = "--window-size=1440,920"
-# Un perfil nuevo de Edge inicia sesión solo con la cuenta de Windows y empieza a sincronizar. Acá no debe.
 SIN_CUENTA = ("--disable-features=msImplicitSignin", "--disable-sync")
 NAVEGADORES = (
     ("msedge.exe", ("Microsoft", "Edge", "Application")),
@@ -36,7 +38,7 @@ AVISOS = {
     "vuelve a abrirlo.",
 }
 ACCESOS = (
-    ("Inversor", "inversor.ico", False),  # (nombre, icono, genera el informe)
+    ("Inversor", "inversor.ico", False),
     ("Inversor · Generar informe", "generar.ico", True),
 )
 
@@ -75,12 +77,11 @@ def abrir_ventana(url, navegador=None):
     navegador = navegador or buscar_navegador()
     if navegador:
         try:
-            # Perfil propio: no se mezcla con las pestañas, extensiones ni sesiones del usuario.
             return subprocess.Popen(
                 [
                     navegador,
                     f"--app={url}",
-                    f"--user-data-dir={comun.DATOS / 'ventana'}",
+                    f"--user-data-dir={rutas.DATOS / 'ventana'}",
                     VENTANA,
                     "--no-first-run",
                     "--no-default-browser-check",
@@ -91,9 +92,6 @@ def abrir_ventana(url, navegador=None):
             log.exception("No se pudo lanzar %s", navegador)
     webbrowser.open(url)
     return None
-
-
-# ---------- instancia única ----------
 
 
 class Cerrojo:
@@ -135,11 +133,10 @@ class Cerrojo:
 
 
 def _archivo_instancia():
-    return comun.DATOS / "instancia.json"
+    return rutas.DATOS / "instancia.json"
 
 
 def _pedir(puerto, metodo, ruta, cuerpo=None, token=None, espera=1.0):
-    # http.client y no urllib: nada de esto debe pasar por un proxy.
     conexion = http.client.HTTPConnection("127.0.0.1", puerto, timeout=espera)
     try:
         cabeceras = {} if cuerpo is None else {"Content-Type": "application/json", "X-Inversor": token}
@@ -188,7 +185,7 @@ def instancia_activa(puerto_habitual):
 
 def _desactualizado(puerto):
     datos = salud(puerto)
-    return datos is not None and datos.get("huella") != comun.huella_codigo()
+    return datos is not None and datos.get("huella") != huella_codigo()
 
 
 def _pedir_cierre(puerto):
@@ -211,18 +208,13 @@ def _avisar_instancia(puerto, generar):
         _pedir(puerto, "POST", "/api/actualizar", {"ia": False, "actualizar": True}, token, 5)
 
 
-# ---------- arranque ----------
-
-
 def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20, aviso=None):
-    """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender.
-
-    Si queda abierto un Inversor anterior a una actualización, le pide que se cierre y ocupa su lugar."""
+    """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender."""
     ventana = ventana or abrir_ventana
     aviso = aviso or avisar
     puerto = PUERTO if puerto is None else puerto
-    destino = puerto  # el del programa reemplazado, para que sus ventanas sigan sirviendo
-    cerrojo = Cerrojo(comun.DATOS / "instancia.lock")
+    destino = puerto
+    cerrojo = Cerrojo(rutas.DATOS / "instancia.lock")
     limite = time.monotonic() + plazo
     while True:
         activo = instancia_activa(puerto)
@@ -253,20 +245,20 @@ def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, p
 
 
 def _atender(generar, ventana, vigia, puerto, intervalo):
-    db.abrir().close()  # los problemas con la base tienen que verse antes de mostrar una ventana
+    deps.verificar_base()
     activo = servidor.servir(puerto, abrir_navegador=False)
     if vigia:
         activo.vigia = vigia
     try:
         _archivo_instancia().write_text(
-            json.dumps({"puerto": activo.server_address[1], "pid": os.getpid(), "iniciado": db.ahora()}),
+            json.dumps({"puerto": activo.server_address[1], "pid": os.getpid(), "iniciado": deps.ahora_iso()}),
             encoding="utf-8",
         )
         log.info("Abierto en %s", activo.direccion)
         if generar:
             servidor.iniciar_corrida(False, True)
         proceso = ventana(activo.direccion)
-        while activo.hilo.is_alive() and not activo.vigia.hay_que_apagar(  # deja de vivir si lo reemplazan
+        while activo.hilo.is_alive() and not activo.vigia.hay_que_apagar(
             ocupado=servidor.PROGRESO["corriendo"], navegador_vivo=proceso is not None and proceso.poll() is None
         ):
             time.sleep(intervalo)
@@ -292,15 +284,15 @@ class _AlRegistro(io.TextIOBase):
 
 
 def preparar_registro():
-    comun.DATOS.mkdir(parents=True, exist_ok=True)
-    manejador = RotatingFileHandler(comun.DATOS / "registro.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    rutas.DATOS.mkdir(parents=True, exist_ok=True)
+    manejador = RotatingFileHandler(rutas.DATOS / "registro.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(manejador)
     log.setLevel(logging.INFO)
     if sys.stdout is None:
         sys.stdout = _AlRegistro(logging.INFO)
     if sys.stderr is None:
-        logging.raiseExceptions = False  # un fallo al rotar no puede escribir sobre sí mismo
+        logging.raiseExceptions = False
         sys.stderr = _AlRegistro(logging.ERROR)
 
 
@@ -312,14 +304,11 @@ def _cuadro(mensaje, icono):
 
 
 def avisar_error(mensaje):
-    _cuadro(mensaje, 0x10)  # 0x10: icono de error
+    _cuadro(mensaje, 0x10)
 
 
 def avisar(mensaje):
-    _cuadro(mensaje, 0x40)  # 0x40: icono de información
-
-
-# ---------- accesos directos ----------
+    _cuadro(mensaje, 0x40)
 
 
 def python_sin_consola(raiz, which=shutil.which, ejecutable=sys.executable):
@@ -332,7 +321,7 @@ def python_sin_consola(raiz, which=shutil.which, ejecutable=sys.executable):
 
 def accesos(quitar=False, carpeta=None):
     """Crea (o quita) los accesos del Escritorio y del menú Inicio. `carpeta`: otro destino."""
-    objetivo = python_sin_consola(comun.RAIZ)
+    objetivo = python_sin_consola(rutas.RAIZ)
     destinos = [("-Carpeta", str(carpeta))] if carpeta else [("-Lugar", "Escritorio"), ("-Lugar", "Inicio")]
     for destino in destinos:
         for nombre, icono, generar in ACCESOS:
@@ -354,9 +343,9 @@ def accesos(quitar=False, carpeta=None):
                     "-Objetivo",
                     objetivo,
                     "-Programa",
-                    str(comun.SOFTWARE / "Inversor.pyw"),
+                    str(rutas.SOFTWARE / "Inversor.pyw"),
                     "-Icono",
-                    str(comun.WEB / "iconos" / icono),
+                    str(rutas.WEB / "iconos" / icono),
                 ]
                 if generar:
                     orden.append("-Generar")
@@ -386,12 +375,12 @@ def main(argumentos=None):
             )
         else:
             abrir(generar=args.generar)
-    except (Exception, SystemExit) as e:  # `servir` sale con SystemExit si no hay puerto
+    except (Exception, SystemExit) as e:
         que = (
             "No se pudieron cambiar los accesos directos"
             if args.instalar or args.quitar
             else "No se pudo abrir Inversor"
         )
         log.exception(que)
-        avisar_error(f"{que}: {str(e) or type(e).__name__}\n\nDetalle en {comun.DATOS / 'registro.log'}")
+        avisar_error(f"{que}: {str(e) or type(e).__name__}\n\nDetalle en {rutas.DATOS / 'registro.log'}")
         sys.exit(1)

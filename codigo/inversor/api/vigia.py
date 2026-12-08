@@ -34,7 +34,7 @@ class Vigia:
     def esperar_ventana(self):
         """Se está por abrir una ventana: darle tiempo a cargar."""
         with self.cerrojo:
-            self.limite = max(self.limite, self.reloj() + GRACIA_INICIAL)
+            self.limite = max(self.limite, self.revisado + GRACIA_INICIAL, self.reloj() + GRACIA_INICIAL)
 
     def hay_que_apagar(self, ocupado=False, navegador_vivo=False):
         with self.cerrojo:

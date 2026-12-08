@@ -19,7 +19,7 @@ if sys.version_info < (3, 10):
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "codigo"))
 
 try:
-    from inversor import escritorio
+    from inversor.escritorio import principal as escritorio
 except Exception as error:  # instalación incompleta o archivos dañados
     avisar(f"No se pudo abrir Inversor: {error}")
     sys.exit(1)

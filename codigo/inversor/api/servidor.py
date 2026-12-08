@@ -11,8 +11,17 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, comun, db, gestion_planes, informe, pipeline, proveedores, proyecciones, secretos
-from .vigia import Vigia
+from inversor import __version__
+from inversor.api import dependencias as deps
+from inversor.api.vigia import Vigia
+from inversor.aplicacion import mercado
+from inversor.aplicacion import planes as gestion_planes
+from inversor.config.carga import perfil as cargar_perfil
+from inversor.dominio.proyecciones.simulacion import estres
+from inversor.dominio.proyecciones.simulacion import simular as simular_proyeccion
+from inversor.nucleo import rutas
+from inversor.nucleo.fechas import hoy as hoy_actual
+from inversor.nucleo.huella import huella_codigo
 
 log = logging.getLogger("inversor")
 CERROJO = threading.Lock()
@@ -28,7 +37,6 @@ TIPOS = {
     ".ico": "image/x-icon",
     ".webmanifest": "application/manifest+json",
 }
-# El panel no carga nada de afuera; los scripts solo desde archivos propios.
 POLITICA = (
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
     "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -39,17 +47,17 @@ def _en_segundo_plano(tarea):
     def anotar(texto):
         PROGRESO["mensajes"].append(texto)
 
-    base = None
+    repo = None
     try:
-        base = db.abrir()
-        tarea(base, anotar)
-        PROGRESO["terminado"] = db.ahora()
+        repo = deps.abrir_repositorio()
+        tarea(repo, anotar)
+        PROGRESO["terminado"] = deps.ahora_iso()
     except Exception as e:
         log.exception("Falló la corrida")
         PROGRESO["error"] = f"{type(e).__name__}: {e}"
     finally:
-        if base:
-            base.close()
+        if repo:
+            repo.cerrar()
         PROGRESO["corriendo"] = False
 
 
@@ -65,40 +73,42 @@ def _iniciar(tarea):
 
 def iniciar_corrida(ia=False, actualizar=True, proveedor=None):
     return _iniciar(
-        lambda base, anotar: pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar, proveedor=proveedor)
+        lambda repo, anotar: deps.correr_mensual(
+            repo, ia=ia, actualizar_datos=actualizar, log=anotar, proveedor=proveedor
+        )
     )
 
 
 def iniciar_planes():
-    return _iniciar(lambda base, anotar: gestion_planes.generar_ahora(base, log=anotar))
+    return _iniciar(lambda repo, anotar: gestion_planes.generar_ahora(repo, log=anotar))
 
 
-def estado_actual(base):
-    estado = db.ultima_corrida(base)
+def estado_actual(repo):
+    estado = repo.ultima_corrida()
     if estado:
-        estado["historial"] = informe.seguimiento(base)
-        estado["aporte_del_mes"] = aporte_vigente(base, comun.hoy().isoformat()[:7])
+        estado["historial"] = mercado.seguimiento_informe(repo)
+        estado["aporte_del_mes"] = aporte_vigente(repo, hoy_actual().isoformat()[:7])
     return estado
 
 
-def aporte_vigente(base, mes):
-    propio = db.aporte_del_mes(base, mes)
-    return {"mes": mes, "monto": propio or comun.perfil()["aporte_mensual_ars"], "propio": propio is not None}
+def aporte_vigente(repo, mes):
+    propio = repo.aporte_del_mes(mes)
+    return {"mes": mes, "monto": propio or cargar_perfil()["aporte_mensual_ars"], "propio": propio is not None}
 
 
-def guardar_aporte(base, pedido):
+def guardar_aporte(repo, pedido):
     mes, monto = pedido.get("mes"), pedido.get("monto")
     if not isinstance(mes, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", mes):
         raise ValueError("El mes va como AAAA-MM.")
     if not isinstance(monto, (int, float)) or isinstance(monto, bool) or not 0 < monto < 1e10:
         raise ValueError("El aporte tiene que ser mayor que cero y menor a 10.000 millones.")
-    db.guardar_aporte(base, mes, float(monto))
-    return aporte_vigente(base, mes)
+    repo.guardar_aporte(mes, float(monto))
+    return aporte_vigente(repo, mes)
 
 
-def simular(base, pedido):
-    perfil = comun.perfil()
-    estado = db.ultima_corrida(base)
+def simular(repo, pedido):
+    perfil = cargar_perfil()
+    estado = repo.ultima_corrida()
     if not estado or not estado.get("supuestos"):
         raise ValueError("Primero genera el informe del mes.")
 
@@ -109,8 +119,8 @@ def simular(base, pedido):
     pesos = {c: max(0.0, float(pedido.get("pesos", {}).get(c, 0))) for c in perfil["asignacion"]}
     supuestos = dict(estado["supuestos"])
     supuestos["prob_default"] = numero("prob_default", 0, 50, supuestos["prob_default"] * 100) / 100
-    historia = proyecciones.retornos_mensuales(base, perfil)
-    resultado = proyecciones.simular(
+    historia = mercado.retornos_mensuales(repo, perfil)
+    resultado = simular_proyeccion(
         historia,
         supuestos,
         pesos,
@@ -120,49 +130,46 @@ def simular(base, pedido):
         meta=numero("meta", 0, 1e12, 0) or None,
         caminos=perfil["proyecciones"]["caminos"],
     )
-    resultado["estres"] = proyecciones.estres(historia, perfil, pesos)
+    resultado["estres"] = estres(historia, perfil, pesos)
     return resultado
 
 
 def _estado_ia():
-    return proveedores.estado(comun.perfil()["ia"])
+    return deps.estado_ia(cargar_perfil()["ia"])
 
 
 def _validar_alta_boveda(pedido):
     contrasena = pedido.get("contrasena")
-    if not isinstance(contrasena, str) or len(contrasena.strip()) < secretos.MIN_CONTRASENA:
-        raise ValueError(f"La contraseña o PIN tiene que tener al menos {secretos.MIN_CONTRASENA} caracteres.")
+    if not isinstance(contrasena, str) or len(contrasena.strip()) < deps.MIN_CONTRASENA:
+        raise ValueError(f"La contraseña o PIN tiene que tener al menos {deps.MIN_CONTRASENA} caracteres.")
     for campo, nombre in (("preguntas", "preguntas"), ("respuestas", "respuestas")):
         lista = pedido.get(campo)
-        if not isinstance(lista, list) or len(lista) != secretos.CANTIDAD_PREGUNTAS:
-            raise ValueError(f"Se necesitan exactamente {secretos.CANTIDAD_PREGUNTAS} {nombre}.")
+        if not isinstance(lista, list) or len(lista) != deps.CANTIDAD_PREGUNTAS:
+            raise ValueError(f"Se necesitan exactamente {deps.CANTIDAD_PREGUNTAS} {nombre}.")
         if any(not isinstance(x, str) or not x.strip() for x in lista):
-            raise ValueError(f"Completa las {secretos.CANTIDAD_PREGUNTAS} {nombre}.")
+            raise ValueError(f"Completa las {deps.CANTIDAD_PREGUNTAS} {nombre}.")
 
 
 def _probar_ia(pedido):
     proveedor = pedido.get("proveedor")
-    if not isinstance(proveedor, str) or proveedor not in proveedores.CLASES:
+    if not deps.proveedor_valido(proveedor):
         raise ValueError("Proveedor de IA desconocido.")
     clave_bruta = pedido.get("clave")
     if clave_bruta is not None and not isinstance(clave_bruta, str):
         raise ValueError("La clave de API tiene que ser texto.")
     clave_nueva = (clave_bruta or "").strip()
-    ia = comun.perfil()["ia"]
+    ia = cargar_perfil()["ia"]
     if not clave_nueva:
-        clave = proveedores.clave_activa(proveedor)
-        if not clave:
-            raise ValueError("Ingresa tu clave de API.")
-        resultado = proveedores.probar(proveedor, clave, ia)
+        resultado = deps.probar_ia(proveedor, "", ia)
         return {"ok": True, "aviso": resultado["aviso"], "ia": _estado_ia()}
-    boveda = secretos.BOVEDA_IA
+    boveda = deps.boveda_ia()
     estado_b = boveda.estado()
     if estado_b["disponible"]:
         if estado_b["existe"] and not estado_b["desbloqueada"]:
-            raise secretos.BovedaBloqueada("Desbloquea tus claves guardadas antes de agregar una nueva.")
+            raise deps.BovedaBloqueada("Desbloquea tus claves guardadas antes de agregar una nueva.")
         if not estado_b["existe"]:
             _validar_alta_boveda(pedido)
-    resultado = proveedores.probar(proveedor, clave_nueva, ia)
+    resultado = deps.probar_ia(proveedor, clave_nueva, ia)
     if estado_b["disponible"]:
         if not estado_b["existe"]:
             boveda.crear(
@@ -174,30 +181,30 @@ def _probar_ia(pedido):
 
 
 def _desbloquear_ia(pedido):
-    secretos.BOVEDA_IA.desbloquear(pedido.get("contrasena"))
+    deps.boveda_ia().desbloquear(pedido.get("contrasena"))
     return {"ok": True, "ia": _estado_ia()}
 
 
 def _recuperar_ia(pedido):
-    secretos.BOVEDA_IA.recuperar(pedido.get("respuestas"), pedido.get("nueva_contrasena"))
+    deps.boveda_ia().recuperar(pedido.get("respuestas"), pedido.get("nueva_contrasena"))
     return {"ok": True, "ia": _estado_ia()}
 
 
 def _borrar_ia(pedido):
     if pedido.get("todas") is True:
-        secretos.BOVEDA_IA.borrar()
+        deps.boveda_ia().borrar()
         return {"ok": True, "ia": _estado_ia()}
     proveedor = pedido.get("proveedor")
-    if not isinstance(proveedor, str) or proveedor not in proveedores.CLASES:
+    if not deps.proveedor_valido(proveedor):
         raise ValueError("Proveedor de IA desconocido.")
-    secretos.BOVEDA_IA.quitar_clave(proveedor)
+    deps.boveda_ia().quitar_clave(proveedor)
     return {"ok": True, "ia": _estado_ia()}
 
 
 class Manejador(BaseHTTPRequestHandler):
     server_version = "Inversor"
 
-    def log_message(self, formato, *args):  # sin ruido en la consola
+    def log_message(self, formato, *args):
         pass
 
     def _enviar(self, codigo, cuerpo, tipo="application/json", etiqueta=None):
@@ -205,7 +212,7 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_response(codigo)
         self.send_header("Content-Type", f"{tipo}; charset=utf-8")
         self.send_header("Content-Length", str(len(datos)))
-        if etiqueta:  # el navegador puede guardarlo, pero pregunta siempre si cambió
+        if etiqueta:
             self.send_header("ETag", etiqueta)
         self.send_header("Cache-Control", "no-cache" if etiqueta else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -231,30 +238,31 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(403, {"error": "Solo acceso local."})
         ruta = unquote(urlparse(self.path).path)
         if ruta == "/api/estado":
-            base = db.abrir()
+            repo = deps.abrir_repositorio()
             try:
-                return self._enviar(200, {"informe": estado_actual(base)})
+                return self._enviar(200, {"informe": estado_actual(repo)})
             finally:
-                base.close()
+                repo.cerrar()
         if ruta == "/api/plan/paquete":
             return self._paquete(parse_qs(urlparse(self.path).query))
         if ruta == "/api/planes" or re.fullmatch(r"/api/planes/\d{1,12}", ruta):
-            base = db.abrir()
+            repo = deps.abrir_repositorio()
             try:
                 if ruta == "/api/planes":
-                    return self._enviar(200, gestion_planes.guardados(base))
-                plan = db.leer_plan(base, int(ruta.rsplit("/", 1)[1]))
+                    return self._enviar(200, gestion_planes.guardados(repo))
+                plan = repo.leer_plan(int(ruta.rsplit("/", 1)[1]))
                 return self._enviar(200, plan) if plan else self._enviar(404, {"error": "No existe."})
             finally:
-                base.close()
+                repo.cerrar()
         if ruta == "/api/ia":
             return self._enviar(200, _estado_ia())
         if ruta == "/api/ia/preguntas":
-            if not secretos.BOVEDA_IA.existe():
+            boveda = deps.boveda_ia()
+            if not boveda.existe():
                 return self._enviar(404, {"error": "Todavía no hay claves guardadas."})
             try:
-                return self._enviar(200, {"preguntas": secretos.BOVEDA_IA.preguntas()})
-            except secretos.ErrorSecretos as e:
+                return self._enviar(200, {"preguntas": boveda.preguntas()})
+            except deps.ErrorSecretos as e:
                 return self._enviar(400, {"error": str(e)})
         if ruta == "/api/salud":
             return self._enviar(200, {"app": "inversor", "version": __version__, "huella": self.server.huella})
@@ -263,18 +271,18 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta == "/api/progreso":
             return self._enviar(200, PROGRESO)
         if ruta.startswith("/informes/"):
-            return self._archivo(comun.INFORMES, ruta[len("/informes/") :])
-        return self._archivo(comun.WEB, ruta.lstrip("/") or "index.html")
+            return self._archivo(rutas.INFORMES, ruta[len("/informes/") :])
+        return self._archivo(rutas.WEB, ruta.lstrip("/") or "index.html")
 
     def _paquete(self, consulta):
         corrida = consulta.get("corrida", [None])[0]
         if corrida is not None and not re.fullmatch(r"\d{1,12}", corrida):
             return self._enviar(400, {"error": "Corrida no válida."})
-        base = db.abrir()
+        repo = deps.abrir_repositorio()
         try:
-            registro = db.leer_paquete(base, None if corrida is None else int(corrida))
+            registro = repo.leer_paquete(None if corrida is None else int(corrida))
         finally:
-            base.close()
+            repo.cerrar()
         if not registro:
             return self._enviar(404, {"error": "Todavía no hay planes: genera el informe del mes."})
         etiqueta = f'"{registro["paquete"]["huella"]}"'
@@ -296,7 +304,7 @@ class Manejador(BaseHTTPRequestHandler):
             largo = -1
         if not 0 <= largo <= 100_000:
             return self._enviar(400, {"error": "Tamaño de pedido no válido."})
-        cuerpo = self.rfile.read(largo)  # antes de rechazar, para que el cliente reciba la respuesta
+        cuerpo = self.rfile.read(largo)
         if not (self._local() and self.headers.get_content_type() == "application/json" and self._con_token()):
             return self._enviar(403, {"error": "Pedido no permitido."})
         try:
@@ -310,9 +318,9 @@ class Manejador(BaseHTTPRequestHandler):
                 if self.path == "/api/adios":
                     self.server.vigia.adios(ventana)
                     return self._enviar(200, {})
-                self.server.vigia.latido(ventana)  # si el programa se actualizó, la ventana se recarga
+                self.server.vigia.latido(ventana)
                 return self._enviar(200, {"huella": self.server.huella})
-            if self.path == "/api/cerrar":  # lo pide el icono cuando este programa quedó viejo
+            if self.path == "/api/cerrar":
                 if PROGRESO["corriendo"]:
                     return self._enviar(409, {"cerrando": False})
                 self._enviar(200, {"cerrando": True})
@@ -331,7 +339,7 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._enviar(200, _borrar_ia(pedido))
             if self.path == "/api/actualizar":
                 elegido = pedido.get("proveedor") or None
-                if elegido is not None and (not isinstance(elegido, str) or elegido not in proveedores.CLASES):
+                if elegido is not None and not deps.proveedor_valido(elegido):
                     raise ValueError("Proveedor de IA desconocido.")
                 iniciado = iniciar_corrida(
                     bool(pedido.get("ia")),
@@ -342,26 +350,26 @@ class Manejador(BaseHTTPRequestHandler):
             if self.path == "/api/planes/generar":
                 iniciado = iniciar_planes()
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
-            base = db.abrir()
+            repo = deps.abrir_repositorio()
             try:
                 if self.path == "/api/planes/guardar":
-                    return self._enviar(200, gestion_planes.guardar_ajuste(base, pedido))
+                    return self._enviar(200, gestion_planes.guardar_ajuste(repo, pedido))
                 if self.path == "/api/aporte":
-                    return self._enviar(200, guardar_aporte(base, pedido))
+                    return self._enviar(200, guardar_aporte(repo, pedido))
                 if self.path == "/api/simular":
-                    return self._enviar(200, simular(base, pedido))
+                    return self._enviar(200, simular(repo, pedido))
                 if self.path == "/api/aprobar":
-                    return self._enviar(200, {"aprobada": db.aprobar(base, int(pedido["corrida"]))})
+                    return self._enviar(200, {"aprobada": repo.aprobar(int(pedido["corrida"]))})
             finally:
-                base.close()
+                repo.cerrar()
             return self._enviar(404, {"error": "No existe."})
         except gestion_planes.PlanInvalido as e:
             return self._enviar(422, {"error": str(e), "infracciones": e.infracciones})
-        except secretos.ClaveIncorrecta as e:
+        except deps.ClaveIncorrecta as e:
             return self._enviar(401, {"ok": False, "error": str(e)})
-        except secretos.BovedaBloqueada as e:
+        except deps.BovedaBloqueada as e:
             return self._enviar(409, {"ok": False, "error": str(e)})
-        except (proveedores.ErrorIA, secretos.ErrorSecretos, ValueError, KeyError, TypeError) as e:
+        except (deps.ErrorIA, deps.ErrorSecretos, ValueError, KeyError, TypeError) as e:
             return self._enviar(400, {"ok": False, "error": str(e)})
         except Exception as e:
             log.exception("Error en %s", self.path)
@@ -370,20 +378,19 @@ class Manejador(BaseHTTPRequestHandler):
 
 class Servidor(ThreadingHTTPServer):
     daemon_threads = True
-    # En Windows, reutilizar la dirección deja que dos programas escuchen el mismo puerto.
     allow_reuse_address = sys.platform != "win32"
 
     def __init__(self, puerto):
         super().__init__(("127.0.0.1", puerto), Manejador)
         self.token = secrets.token_urlsafe(32)
-        self.huella = comun.huella_codigo()  # del código con el que arrancó
+        self.huella = huella_codigo()
         self.direccion = f"http://127.0.0.1:{self.server_address[1]}"
         self.hilo = threading.Thread(target=self.serve_forever, daemon=True)
-        self.vigia = Vigia()  # lo consulta la aplicación de escritorio para apagarse sola
+        self.vigia = Vigia()
 
     def handle_error(self, request, client_address):
         if isinstance(sys.exc_info()[1], ConnectionError):
-            return  # la ventana se cerró a mitad de la respuesta
+            return
         log.exception("Error atendiendo un pedido")
 
     def apagar(self):
