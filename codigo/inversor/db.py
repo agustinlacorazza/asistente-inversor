@@ -1,23 +1,45 @@
 """Base SQLite. Todo el SQL del proyecto está en este archivo."""
 import json
 import sqlite3
+import time
 from datetime import datetime, timezone
 
 from . import comun
 
-ESQUEMA = """
-CREATE TABLE IF NOT EXISTS series (
-    serie TEXT, fecha TEXT, valor REAL, fuente TEXT, ingestado TEXT, PRIMARY KEY (serie, fecha));
-CREATE TABLE IF NOT EXISTS fotos (            -- paneles del día (bonos, letras, fondos, ...)
-    nombre TEXT, fecha TEXT, json TEXT, ingestado TEXT, PRIMARY KEY (nombre, fecha));
-CREATE TABLE IF NOT EXISTS corridas (
-    id INTEGER PRIMARY KEY, fecha TEXT, creado TEXT, estado TEXT, json TEXT, aprobada TEXT);
-CREATE TABLE IF NOT EXISTS recomendaciones (
-    corrida_id INTEGER, fecha TEXT, ticker TEXT, clase TEXT, peso REAL, precio REAL, moneda TEXT, ccl REAL,
-    PRIMARY KEY (corrida_id, ticker));
-CREATE TABLE IF NOT EXISTS llamadas_ia (
-    corrida_id INTEGER, rol TEXT, respuesta TEXT, tokens_entrada INTEGER, tokens_salida INTEGER, costo_usd REAL);
-"""
+# Cada migración se aplica una sola vez, en orden. Nunca borrar tablas, columnas ni datos:
+# para cambiar el esquema se agrega una migración nueva al final.
+MIGRACIONES = [
+    (1, [  # versión 0.1.0; "IF NOT EXISTS" porque esas bases no registraban versión
+        """CREATE TABLE IF NOT EXISTS series (
+            serie TEXT, fecha TEXT, valor REAL, fuente TEXT, ingestado TEXT, PRIMARY KEY (serie, fecha))""",
+        """CREATE TABLE IF NOT EXISTS fotos (            -- paneles del día (bonos, letras, fondos, ...)
+            nombre TEXT, fecha TEXT, json TEXT, ingestado TEXT, PRIMARY KEY (nombre, fecha))""",
+        """CREATE TABLE IF NOT EXISTS corridas (
+            id INTEGER PRIMARY KEY, fecha TEXT, creado TEXT, estado TEXT, json TEXT, aprobada TEXT)""",
+        """CREATE TABLE IF NOT EXISTS recomendaciones (
+            corrida_id INTEGER, fecha TEXT, ticker TEXT, clase TEXT, peso REAL, precio REAL, moneda TEXT,
+            ccl REAL, PRIMARY KEY (corrida_id, ticker))""",
+        """CREATE TABLE IF NOT EXISTS llamadas_ia (
+            corrida_id INTEGER, rol TEXT, respuesta TEXT, tokens_entrada INTEGER, tokens_salida INTEGER,
+            costo_usd REAL)""",
+    ]),
+    (2, [  # versión 2: lo que carga el usuario y lo que se registra del broker
+        "CREATE TABLE aportes (id INTEGER PRIMARY KEY, mes TEXT, monto_ars REAL, creado TEXT)",
+        "CREATE TABLE perfiles (id INTEGER PRIMARY KEY, creado TEXT, json TEXT)",
+        "CREATE TABLE tiempos (corrida_id INTEGER, paso TEXT, segundos REAL)",
+        """CREATE TABLE tenencias (id INTEGER PRIMARY KEY, fecha TEXT, broker TEXT, ticker TEXT, tipo TEXT,
+            cantidad REAL, moneda TEXT, origen TEXT, creado TEXT)""",
+        "CREATE TABLE mapa_instrumentos (ticker TEXT PRIMARY KEY, clase TEXT, ticker_universo TEXT)",
+        """CREATE TABLE operaciones (id INTEGER PRIMARY KEY, fecha TEXT, broker TEXT, ticker TEXT,
+            operacion TEXT, cantidad REAL, precio REAL, moneda TEXT, comision REAL, origen TEXT,
+            corrida_id INTEGER, creado TEXT)""",
+        """CREATE TABLE ordenes (id INTEGER PRIMARY KEY, creado TEXT, entorno TEXT, corrida_id INTEGER,
+            ticker TEXT, cantidad REAL, precio REAL, monto REAL, external_id TEXT, presupuesto_json TEXT,
+            respuesta_json TEXT, estado TEXT, actualizado TEXT)""",
+        """CREATE TABLE verificaciones (id INTEGER PRIMARY KEY, fecha TEXT, ticker TEXT, fuente TEXT,
+            resultado TEXT, detalle_json TEXT, creado TEXT)""",
+    ]),
+]
 
 
 def ahora():
@@ -30,9 +52,66 @@ def abrir(ruta=None):
         ruta.parent.mkdir(parents=True, exist_ok=True)
     base = sqlite3.connect(ruta, timeout=30)
     if ruta != ":memory:":
-        base.execute("PRAGMA journal_mode=WAL")  # el panel puede leer mientras se descargan datos
-    base.executescript(ESQUEMA)
+        _activar_wal(base)
+    _migrar(base, ruta)
     return base
+
+
+def _activar_wal(base, espera=30):
+    """WAL deja leer al panel mientras se descargan datos. Cambiar de modo pide la base en exclusiva y
+    SQLite ahí no espera solo (ignora `timeout`), así que se reintenta."""
+    limite = time.monotonic() + espera
+    while True:
+        try:
+            base.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as e:
+            if "locked" not in str(e) or time.monotonic() > limite:
+                raise
+            time.sleep(0.05)
+
+
+def version(base):
+    return base.execute("SELECT COALESCE(MAX(version), 0) FROM version_esquema").fetchone()[0]
+
+
+def _migrar(base, ruta):
+    base.execute("CREATE TABLE IF NOT EXISTS version_esquema (version INTEGER PRIMARY KEY, aplicada TEXT)")
+    if version(base) >= MIGRACIONES[-1][0]:
+        return
+    base.execute("BEGIN IMMEDIATE")  # si dos abren a la vez, migra uno solo
+    try:
+        actual = version(base)
+        con_datos = base.execute("SELECT 1 FROM sqlite_master WHERE name='corridas'").fetchone()
+        if actual < MIGRACIONES[-1][0] and con_datos and ruta != ":memory:":
+            lectura = sqlite3.connect(ruta, timeout=30)  # ve el estado anterior a la migración
+            try:
+                _copiar(lectura, ruta.parent / "copias", "antes-de-migrar")
+            finally:
+                lectura.close()
+        for numero, sentencias in MIGRACIONES:
+            if numero > actual:
+                for sentencia in sentencias:
+                    base.execute(sentencia)
+                base.execute("INSERT INTO version_esquema VALUES (?,?)", (numero, ahora()))
+        base.commit()
+    except BaseException:
+        base.rollback()
+        raise
+
+
+def _copiar(base, carpeta, prefijo):
+    """Copia consistente de la base (API de respaldo de SQLite). Devuelve la ruta."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino = carpeta / f"{prefijo}-{datetime.now(comun.BUENOS_AIRES):%Y%m%d-%H%M%S-%f}.db"
+    provisoria = destino.with_suffix(".tmp")
+    copia = sqlite3.connect(provisoria)
+    try:
+        base.backup(copia)
+    finally:
+        copia.close()
+    provisoria.replace(destino)  # nunca queda una copia a medias con nombre de copia buena
+    return destino
 
 
 def guardar_serie(base, serie, puntos, fuente, reemplazar=True):
