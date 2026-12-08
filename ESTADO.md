@@ -85,3 +85,60 @@ primera corrida con tu clave para confirmar que la API la acepta y ver cuánto c
 API key en **Actualizar informe**, probar conexión sin gasto (`/models`, tilde verde), guardar cifrado con DPAPI
 de Windows + contraseña/PIN y recuperar acceso respondiendo 2 preguntas propias.
 
+## Versión 3: protocolo escrito (08/12/2026)
+
+Protocolo técnico completo en `instrucciones/13_estado_del_arte/` (arquitectura en capas, FastAPI, React +
+TypeScript, ventana nativa, secretos en Windows, diseño visual, seguridad, pruebas) con 20 etapas (E0 a E14, más
+E5b, E7a, E7b, E8a y E8b) y un prompt por etapa para ejecutarlas con Gemini. Todavía no se empezó ninguna etapa.
+La E0 corrige dos errores encontrados en la revisión: Claude exige clave y ya no usa la sesión de `ant` (y
+`ANTHROPIC_AUTH_TOKEN` se manda como API key), y la proyección a 10 años usa el aporte del perfil en vez del
+aporte del mes.
+
+Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
+
+| Tema | Documento | Etapa |
+|---|---|---|
+| Instalador propio, actualizaciones automáticas (Velopack, canal en `publicaciones/`), sin terminal, datos en `%APPDATA%\Inversor` | `10_escritorio.md` (ADR-017 a ADR-020 en `02`) | E7a, E7b |
+| Brokers (Balanz, Cocos, IOL, Bull, PPI, IEB), comisiones con fuente y rentabilidad neta | `13_brokers_y_comisiones.md` | E5b, E10 |
+| Informe del mes con IA, recálculo explicado, IA más rápida sin bajar calidad, consola de Actividad | `14_informe_ia_y_actividad.md` | E6, E8b, E10 |
+| **Pasarela de IA multiproveedor**: contratos, niveles gratuito y pago, limitador, reintentos con `Retry-After`, respaldo, caché, telemetría, 27 tareas atómicas | `15_pasarela_ia.md` | E8a |
+| Pantallas nuevas y estados | `08_diseno_visual.md` §7.12 y §7.14 a §7.19 | E10 |
+
+Para publicar versiones desde E7b hace falta instalar una vez el SDK de .NET 8 o posterior (hoy solo está el
+runtime). Smart App Control está apagado en esta computadora (verificado el 08/12/2026), así que la firma del
+ejecutable es opcional (E14).
+
+### Auditoría previa a la ejecución (08/12/2026)
+
+Antes de pasarle el protocolo a otro agente se auditó todo (documentos, código y entorno). El resultado está en
+`instrucciones/13_estado_del_arte/16_auditoria_y_contratos.md`, que **manda sobre los documentos 00 a 15 donde
+decide**; cada documento afectado ya quedó corregido con la referencia (`16` D-.., S-..).
+
+- **Entorno verificado:** Python 3.14.6 en `.venv`; **`uv` no está instalado** (lo instalás vos antes de E0:
+  `winget install --id astral-sh.uv -e`); el SDK de Anthropic trajo `httpx2` y no `httpx` (E0 fija un solo
+  cliente HTTP con un ADR); Node 24 y npm; sin SDK de .NET (solo el runtime); 218 pruebas en verde en ~87 s.
+- **39 decisiones cerradas (D-01 a D-39)**: entre ellas, prueba de humo en E0 (ventana, `keyring` y
+  empaquetado con el Python elegido); `codigo/openapi.json` desde E6; tablas del análisis de IA desde E6;
+  disparadores de historia compatibles con `guardar_corrida` y aprobación de una sola vez (`409 ya_aprobada`);
+  eventos `latido` e `ia_avance` sin guardar; unidades (por ciento en archivos, fracción en la API); 7 secciones
+  fijas de IA; puerto `PasarelaIA` ya en E6 para no refactorizar dos veces; Gemini sin búsqueda hasta un ADR;
+  golden con una corrida de IA simulada; proveedor pago sin precio queda excluido (no puede saltar el tope).
+- **Contratos cerrados (§2):** catálogo de errores `problem+json` con código y estado HTTP (los `429`, `503` y
+  `529` de los proveedores nunca llegan como error HTTP local: quedan en el análisis y la telemetría); trabajos,
+  eventos y SSE; informe; secciones, variante y análisis; tipos de la pasarela; estado de IA; sesión y PIN;
+  actualización; costos; órdenes; y el DDL completo de las migraciones 5 a 11.
+- **24 blindajes de seguridad (S-01 a S-24).** Tres son **agujeros del servidor actual** que se cierran en E6:
+  `GET /api/sesion` entrega el token con solo poner la cabecera `Host` correcta, y `/api/ia/preguntas` y
+  `/api/estado` responden sin sesión. Otros: la migración de la bóveda no reescribe `ia.bin` y distingue "PIN
+  incorrecto" de "DPAPI roto"; contador de intentos fuera del alcance de la API; backend de `keyring` fijo en
+  el ejecutable; tokens de PPI solo en memoria; órdenes sin envíos duplicados, con conciliación al reiniciar y
+  previsualización que vence a los 120 s.
+- **Orden y riesgos (§4):** E0 → E1 → … → E14 con lo que se congela en cada etapa; 10 riesgos con su mitigación
+  (los mayores: `pywebview`/`pythonnet` con 3.14, PyInstaller, Velopack con carpeta local, SQLite con cuatro
+  escritores, API real de PPI).
+- **Verificación (§5):** cada etapa termina con
+  `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verificar.ps1` y el comando propio de su fila
+  (por ejemplo, E6: pruebas de seguridad y de la API, `exportar_openapi.py --verificar` y golden).
+
+Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET (antes de E7b).
+
