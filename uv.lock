@@ -789,7 +789,9 @@ name = "inversor"
 source = { editable = "." }
 dependencies = [
     { name = "httpx2" },
+    { name = "numpy" },
     { name = "pydantic" },
+    { name = "scipy" },
     { name = "tzdata" },
 ]
 
@@ -805,7 +807,6 @@ dev = [
     { name = "import-linter" },
     { name = "keyring" },
     { name = "mypy" },
-    { name = "numpy" },
     { name = "pip-audit" },
     { name = "pyinstaller" },
     { name = "pytest" },
@@ -813,7 +814,6 @@ dev = [
     { name = "pytest-timeout" },
     { name = "pywebview" },
     { name = "ruff" },
-    { name = "scipy" },
     { name = "time-machine" },
 ]
 
@@ -821,7 +821,9 @@ dev = [
 requires-dist = [
     { name = "anthropic", marker = "extra == 'ia'" },
     { name = "httpx2", specifier = ">=2.12,<3" },
+    { name = "numpy", specifier = ">=2.1" },
     { name = "pydantic", specifier = ">=2.10" },
+    { name = "scipy", specifier = ">=1.14" },
     { name = "tzdata", specifier = ">=2024.1" },
 ]
 provides-extras = ["ia"]
@@ -833,7 +835,6 @@ dev = [
     { name = "import-linter", specifier = ">=2.1" },
     { name = "keyring", specifier = ">=25" },
     { name = "mypy", specifier = ">=1.13" },
-    { name = "numpy", specifier = ">=2.1" },
     { name = "pip-audit", specifier = ">=2.7" },
     { name = "pyinstaller", specifier = ">=6.10" },
     { name = "pytest", specifier = ">=8" },
@@ -841,7 +842,6 @@ dev = [
     { name = "pytest-timeout", specifier = ">=2.3" },
     { name = "pywebview", specifier = ">=5.3" },
     { name = "ruff", specifier = ">=0.8" },
-    { name = "scipy", specifier = ">=1.14" },
     { name = "time-machine", specifier = ">=2.16" },
 ]
 
