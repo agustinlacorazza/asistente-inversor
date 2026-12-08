@@ -5,12 +5,13 @@
 - **Orden configurado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (`E13` excluida)
 
 ## Estado actual
-- **Etapa en curso:** transición `E0 -> E1`
-- **Última etapa completada:** `E0` (unida a `main`)
+- **Etapa en curso:** `E1` (`v3/e01-golden`)
+- **Última etapa completada:** `E0` (`8603e4f`, unida a `main`)
 - **Pendientes para la persona:**
   - (E0) Probar manualmente doble clic en el ícono **Inversor** del escritorio y confirmar en "Actualizar informe" que Claude figura listo si tenés sesión `ant` o clave cargada.
 
 ## Registro de etapas
 | Etapa | Rama | Commit final | Pruebas | Estado |
 |---|---|---|---|---|
-| E0 | `v3/e00-preparacion` | cerrado en `v3/e00-preparacion` | `220` pytest + `7/7` JS + humo `3.14.6` (`ok`) + `pip-audit` (`0` hallazgos) | Hecha |
+| E0 | `v3/e00-preparacion` | `8603e4f` | `220` pytest + `7/7` JS + humo `3.14.6` (`ok`) + `pip-audit` (`0` hallazgos) | Hecha |
+| E1 | `v3/e01-golden` | — | — | En curso |
