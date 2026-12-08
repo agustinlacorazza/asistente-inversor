@@ -3,6 +3,7 @@ import http.client
 import json
 import re
 import socket
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -89,6 +90,22 @@ class Sistema(unittest.TestCase):
         for ruta, tipo in (("/manifest.webmanifest", "application/manifest+json"),
                            ("/iconos/inversor-32.png", "image/png"), ("/iconos/inversor.ico", "image/x-icon")):
             self.assertTrue(self.pedir("GET", ruta, con_encabezados=True)[2]["Content-Type"].startswith(tipo), ruta)
+
+    def test_latidos_y_despedida(self):
+        self.assertEqual(self.pedir("POST", "/api/latido", {"ventana": "a1"})[0], 200)
+        self.assertIn("a1", self.http.vigia.ventanas)
+        self.assertEqual(self.pedir("POST", "/api/adios", {"ventana": "a1"})[0], 200)
+        self.assertNotIn("a1", self.http.vigia.ventanas)
+        self.assertEqual(self.pedir("POST", "/api/abrir", {})[0], 200)
+        for pedido in ({}, {"ventana": ""}, {"ventana": "x" * 200}):
+            self.assertEqual(self.pedir("POST", "/api/latido", pedido)[0], 400, pedido)
+        self.assertEqual(self.pedir("POST", "/api/adios", {"ventana": "a1"}, {"X-Inversor": "no"})[0], 403)
+
+    def test_los_errores_van_al_registro_aunque_no_haya_consola(self):
+        with mock.patch.object(servidor, "simular", side_effect=RuntimeError("falla de prueba")),                 mock.patch.object(sys, "stderr", None), self.assertLogs("inversor", "ERROR") as registro:
+            codigo = self.pedir("POST", "/api/simular", {})[0]
+        self.assertEqual(codigo, 500)
+        self.assertIn("falla de prueba", registro.output[0])
 
     def test_servir_devuelve_el_servidor_y_se_puede_apagar(self):
         propio = servidor.servir(puerto=0, abrir_navegador=False)

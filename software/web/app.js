@@ -470,6 +470,16 @@
     if (!r.ok && r.status !== 409) throw new Error(datos.error || `Error ${r.status}`);
     return datos;
   }
+  // El programa de escritorio se apaga cuando no queda ninguna ventana: avisar que esta sigue y cuándo se va.
+  const VENTANA = crypto.randomUUID();
+  const latir = () => enviar("/api/latido", { ventana: VENTANA }).catch(() => {});
+  setInterval(latir, 10000);
+  window.addEventListener("pageshow", latir);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); });
+  window.addEventListener("pagehide", () => {
+    // `keepalive` deja salir el pedido aunque la página se esté cerrando (sendBeacon no admite el token).
+    if (token) fetch("/api/adios", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Inversor": token }, body: JSON.stringify({ ventana: VENTANA }) });
+  });
   async function cargar() {
     try {
       const r = await fetch("/api/estado");
@@ -478,7 +488,7 @@
       dibujar();
     } catch (e) {
       $("#titulo").textContent = "Sin conexión";
-      $("#contenido").innerHTML = `<div class="alerta critica">No se pudo hablar con el programa. Verifica que la ventana de “Abrir Inversor” siga abierta y recarga la página.</div>`;
+      $("#contenido").innerHTML = `<div class="alerta critica">No se pudo hablar con el programa. Cierra esta ventana y vuelve a abrir Inversor desde su icono.</div>`;
     }
   }
   let siguiendo = false;

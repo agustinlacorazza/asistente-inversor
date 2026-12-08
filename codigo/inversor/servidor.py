@@ -1,16 +1,18 @@
 """Servidor local del panel. Solo escucha en 127.0.0.1: nada queda expuesto en la red."""
 import json
+import logging
 import mimetypes
 import secrets
 import sys
 import threading
-import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
 from . import __version__, comun, db, informe, pipeline, proyecciones
+from .vigia import Vigia
 
+log = logging.getLogger("inversor")
 CERROJO = threading.Lock()
 PROGRESO = {"corriendo": False, "mensajes": [], "error": None, "terminado": None}
 TIPOS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
@@ -31,7 +33,7 @@ def _correr(ia, actualizar):
         pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar)
         PROGRESO["terminado"] = db.ahora()
     except Exception as e:
-        traceback.print_exc()
+        log.exception("Falló la corrida")
         PROGRESO["error"] = f"{type(e).__name__}: {e}"
     finally:
         if base:
@@ -147,6 +149,15 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(403, {"error": "Pedido no permitido."})
         try:
             pedido = json.loads(cuerpo or b"{}")
+            if self.path in ("/api/latido", "/api/adios"):
+                ventana = pedido.get("ventana")
+                if not isinstance(ventana, str) or not 0 < len(ventana) <= 64:
+                    raise ValueError("Falta el identificador de la ventana.")
+                (self.server.vigia.latido if self.path == "/api/latido" else self.server.vigia.adios)(ventana)
+                return self._enviar(200, {})
+            if self.path == "/api/abrir":
+                self.server.vigia.esperar_ventana()
+                return self._enviar(200, {})
             if self.path == "/api/actualizar":
                 iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False)
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
@@ -162,7 +173,7 @@ class Manejador(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError) as e:
             return self._enviar(400, {"error": str(e)})
         except Exception as e:
-            traceback.print_exc()
+            log.exception("Error en %s", self.path)
             return self._enviar(500, {"error": f"{type(e).__name__}: {e}"})
 
 
@@ -176,6 +187,12 @@ class Servidor(ThreadingHTTPServer):
         self.token = secrets.token_urlsafe(32)
         self.direccion = f"http://127.0.0.1:{self.server_address[1]}"
         self.hilo = threading.Thread(target=self.serve_forever, daemon=True)
+        self.vigia = Vigia()  # lo consulta la aplicación de escritorio para apagarse sola
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], ConnectionError):
+            return  # la ventana se cerró a mitad de la respuesta
+        log.exception("Error atendiendo un pedido")
 
     def apagar(self):
         """Se puede llamar desde cualquier hilo."""
