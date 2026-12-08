@@ -121,7 +121,7 @@
   function paginaMes() {
     const R = D.recomendacion;
     let h = alertas();
-    if (D.perfil.es_ejemplo) h += `<div class="alerta"><b>Estás viendo un perfil de ejemplo.</b> El aporte y el reparto no son los tuyos: cámbialos en <code>codigo/config/perfil.json</code> (ver <a href="#sistema">Datos y perfil</a>) y pon <code>"es_ejemplo": false</code>.</div>`;
+    if (D.perfil.es_ejemplo) h += `<div class="alerta"><b>Estás viendo un perfil de ejemplo.</b> El aporte y el reparto no son los tuyos: pon los tuyos en <code>software/datos/perfil_usuario.json</code> y vuelve a generar el informe (ver <a href="#sistema">Datos y perfil</a>).</div>`;
     const aprobada = D.aprobada ? chip("bueno", `✓ Aprobada el ${fecha(D.aprobada)}`) : `<button class="boton" type="button" id="aprobar">Marcar como revisada</button>`;
     h += `<section class="tarjeta"><div class="heroe"><div><p class="suave">Tu aporte de ${mesLargo(D.fecha).split(" de ")[0]}</p><div class="cifra">${pesos(R.aporte)}</div>
       <p class="suave">≈ ${usd(R.aporte / D.ccl)} al CCL de ${pesos(D.ccl)}</p></div>
@@ -368,7 +368,7 @@
         ${ultima ? tabla("sim", [{ t: "Plazo", texto: true, h: x => `${x.anios} año${x.anios > 1 ? "s" : ""}` }, { t: "Aportado", h: x => usd(x.aportado) }, { t: "Malo (1 de 10)", h: x => usd(x.p10) }, { t: "Medio", h: x => usd(x.p50) }, { t: "Bueno (1 de 10)", h: x => usd(x.p90) }], r.tabla) : ""}
       </section>
       <div class="rejilla dos">
-        <section class="tarjeta"><header><h2>Si se repitiera una crisis</h2></header><div id="sim-estres"></div><p class="nota">Acciones y oro: datos reales del período. Bonos argentinos y pesos: caídas supuestas, editables en perfil.json.</p></section>
+        <section class="tarjeta"><header><h2>Si se repitiera una crisis</h2></header><div id="sim-estres"></div><p class="nota">Acciones y oro: datos reales del período. Bonos argentinos y pesos: caídas supuestas, editables en tu perfil.</p></section>
         ${tarjeta("Supuestos", `<ul><li>Bonos: rinden ${pct(D.supuestos.tir_bonos)} anual en dólares; cada año hay ${num(s.prob_default)}% de probabilidad de reestructuración, recuperando ${pct(D.supuestos.recupero, false, 0)}.</li>
           <li>Pesos: ${pct(D.supuestos.tem, false, 2)} mensual. ${num(D.supuestos.escenarios_pesos["acompaña_inflacion"])}% de los años el dólar acompaña a la inflación, ${num(D.supuestos.escenarios_pesos["va_al_techo_de_banda"])}% va al techo de la banda y ${num(D.supuestos.escenarios_pesos["salto_cambiario"])}% salta ${pct(D.supuestos.salto, false, 0)}.</li>
           <li>Acciones y oro: bloques de 12 meses reales tomados al azar.</li><li>No incluye impuestos ni comisiones, y el aporte en dólares se supone constante.</li></ul>`)}
@@ -415,7 +415,7 @@
     let h = "";
     if (D.avisos.length || D.criticos.length) h += tarjeta("Avisos", lista([...D.criticos, ...D.avisos]));
     h += `<div class="rejilla dos">${tarjeta("Tu perfil", tabla("perfil", [{ t: "Clase", texto: true, h: c => `${punto(c[0])}${CLASES[c[0]][0]}` }, { t: "Objetivo", h: c => `${num(c[1])}%` }, { t: "Con", largo: true, h: c => esc(Object.keys(P.vehiculos[c[0]] || {}).join(", ") || (c[0] === "bonos_usd" ? "los mejores bonos según reglas" : "letra + liquidez")) }], Object.entries(P.asignacion))
-      + `<p class="nota">Aporte mensual: ${pesos(P.aporte_mensual_ars)}. Para cambiar el perfil edita <b>codigo/config/perfil.json</b> y vuelve a generar el informe. Los valores incluidos son de ejemplo.</p>`)}
+      + `<p class="nota">Aporte mensual: ${pesos(P.aporte_mensual_ars)}. Para cambiarlo, escribe en <b>software/datos/perfil_usuario.json</b> solo lo que quieras cambiar (por ejemplo <code>{"aporte_mensual_ars": 750000}</code>) y vuelve a generar el informe.${P.es_ejemplo ? " Los valores que ves son de ejemplo." : ""}</p>`)}
       ${tarjeta("Límites que nunca se pasan", `<ul><li>Deuda del Tesoro argentino: hasta ${num(P.limites.max_deuda_tesoro_ar)}%.</li><li>Por instrumento: hasta ${num(P.limites.max_por_instrumento)}%.</li><li>Por tema (tecnología, energía): hasta ${num(P.limites.max_por_tema)}%.</li><li>Liquidez: al menos ${num(P.limites.min_liquidez)}%.</li><li>Ajustes tácticos: hasta ±${num(P.limites.banda_instrumento_pp)} puntos por instrumento y ±${num(P.limites.banda_clase_pp)} por clase.</li></ul>`)}</div>`;
     h += tarjeta("Fuentes de datos", `<p>${chip(fallas ? "aviso" : "bueno", fallas ? `⚠ ${fallas} con problemas` : "✓ Todas respondieron")}</p>` + tabla("fuentes", [
       { t: "Fuente", texto: true, v: f => f.fuente, h: f => esc(f.fuente) }, { t: "Estado", v: f => f.ok ? 1 : 0, h: f => f.ok ? chip("bueno", "✓ ok") : chip("malo", "✕ falló") },
@@ -461,8 +461,11 @@
   }
 
   /* ---------- servidor ---------- */
-  async function enviar(ruta, cuerpo) {
-    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  let token = null;      // lo entrega el programa en cada arranque y va en todos los envíos
+  async function enviar(ruta, cuerpo, reintentar = true) {
+    if (!token) token = (await (await fetch("/api/sesion")).json()).token;
+    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", "X-Inversor": token }, body: JSON.stringify(cuerpo) });
+    if (r.status === 403 && reintentar) { token = null; return enviar(ruta, cuerpo, false); } // el programa se reinició
     const datos = await r.json().catch(() => ({}));
     if (!r.ok && r.status !== 409) throw new Error(datos.error || `Error ${r.status}`);
     return datos;
