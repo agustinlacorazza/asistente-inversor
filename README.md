@@ -11,8 +11,8 @@ proyecta escenarios y explica la situación del país y del mundo. Se usa desde 
 1. Necesitas **Python 3.10 o más nuevo**. No hay que instalar nada más.
 2. Doble clic en [`software/Abrir Inversor.bat`](software/Abrir%20Inversor.bat).
 3. En el navegador, **Actualizar informe**.
-4. Antes de tomar nada en serio, pon tu aporte y tu reparto en
-   [`codigo/config/perfil.json`](codigo/config/perfil.json): los valores que trae son de ejemplo.
+4. Antes de tomar nada en serio, carga tu aporte y tu reparto en `software/datos/perfil_usuario.json`
+   (ver el [manual](instrucciones/07_manual_de_uso.md)): los valores que trae son de ejemplo.
 
 ## Carpetas
 

@@ -136,7 +136,7 @@ def cambios(filas, anterior):
 
 def explicacion(filas, perfil, backtests, bonos, letras):
     reglas = []
-    reglas.append("El reparto base sale de tu perfil (archivo perfil.json); las reglas solo lo mueven si "
+    reglas.append("El reparto base sale de tu perfil; las reglas solo lo mueven si "
                   "demostraron en la prueba histórica que aportan.")
     activas = [e["nombre"] for e in backtests["estrategias"] if e["estado"] == "aprobada"]
     apagadas = [e["nombre"] for e in backtests["estrategias"] if e["estado"] == "desactivada"]

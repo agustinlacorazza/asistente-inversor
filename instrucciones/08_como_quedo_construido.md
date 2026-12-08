@@ -14,7 +14,8 @@ Si falla un chequeo crítico (sin CCL, S&P 500 o precios de bonos al día), no s
 
 | Archivo | Responsabilidad |
 |---|---|
-| `comun.py` | Rutas, configuración, fechas, formato argentino |
+| `comun.py` | Rutas, configuración, carga del perfil, fechas, formato argentino |
+| `perfil.py` | Validación del perfil |
 | `fuentes.py` | Un cliente por fuente, con reintentos y copia en disco |
 | `db.py` | Esquema SQLite y todo el SQL |
 | `ingesta.py` | Descarga y controles de calidad |
@@ -28,8 +29,22 @@ Si falla un chequeo crítico (sin CCL, S&P 500 o precios de bonos al día), no s
 | `servidor.py` | Servidor local del panel |
 | `__main__.py` | Línea de comandos |
 
-El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet). Solo pide
-`/api/estado`, `/api/progreso`, `/api/simular`, `/api/actualizar` y `/api/aprobar`.
+El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet). Lee
+`/api/estado`, `/api/progreso`, `/api/salud` y `/api/sesion`; envía `/api/simular`, `/api/actualizar` y
+`/api/aprobar`.
+
+## Base de la versión 2 (etapa 9)
+
+- **Perfil:** `config/perfil.json` es el ejemplo; `software/datos/perfil_usuario.json` se superpone.
+  La corrida lo valida y no genera nada si está mal.
+- **Base:** migraciones numeradas en `db.MIGRACIONES` (nunca borran). Copia antes de migrar y antes de
+  cada corrida (`software/datos/copias/`, últimas 12). Las tablas `aportes`, `perfiles`, `tiempos`,
+  `tenencias`, `mapa_instrumentos`, `operaciones`, `ordenes` y `verificaciones` existen pero todavía no
+  se usan.
+- **Servidor:** `servidor.servir()` devuelve el objeto (`direccion`, `token`, `apagar()`, `esperar()`).
+  Todo `POST` exige el encabezado `X-Inversor` con el token de ese arranque; hay política de contenido y
+  no se comparten puertos.
+- **Pruebas:** corren sobre carpetas temporales (`tests/__init__.py`), nunca sobre tus datos.
 
 ## Fuentes de datos
 

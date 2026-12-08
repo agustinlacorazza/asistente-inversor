@@ -16,11 +16,31 @@ Deja la ventana abierta mientras lo usas; para cerrar, ciérrala. Solo se puede 
    confirmando cada precio.
 6. Cada tanto, mira **Historial**: cómo le fue a lo recomendado contra el S&P 500.
 
-## Tu perfil: `codigo\config\perfil.json`
+## Tu perfil: `software\datos\perfil_usuario.json`
+
+`codigo\config\perfil.json` trae valores de **ejemplo**; no lo edites. Crea el archivo
+`software\datos\perfil_usuario.json` (por ejemplo con el Bloc de notas) y escribe **solo lo que quieras
+cambiar**. No se sube a git y quita el cartel de "perfil de ejemplo". Lo más simple:
+
+```json
+{ "aporte_mensual_ars": 750000 }
+```
+
+Si cambias el porcentaje de una clase con instrumentos (mercado amplio, tecnología, energía o refugio),
+cambia también sus instrumentos para que sumen lo mismo, y el reparto total tiene que sumar 100:
+
+```json
+{
+  "aporte_mensual_ars": 750000,
+  "asignacion": { "mercado_amplio": 40, "pesos": 10 },
+  "vehiculos": { "mercado_amplio": { "SPY": 25, "VEA": 15 } }
+}
+```
+
+Si algo no cierra, el informe no se genera y el mensaje dice qué corregir. Los campos:
 
 | Campo | Qué es |
 |---|---|
-| `es_ejemplo` | Pon `false` cuando cargues tus datos (quita el cartel de aviso) |
 | `aporte_mensual_ars` | Cuánto inviertes por mes, en pesos |
 | `asignacion` | Reparto objetivo en %. Tiene que sumar 100 |
 | `vehiculos` | Con qué instrumentos se cubre cada clase y con qué peso. La suma de cada clase debe coincidir con `asignacion` |
@@ -100,8 +120,13 @@ schtasks /delete /tn "Inversor mensual"
 ## Tus datos
 
 Todo queda en tu PC, en `software\datos\inversor.db` y `software\informes\`. Ninguna de las dos carpetas
-se guarda en git. Para empezar de cero, borra `inversor.db` con el programa cerrado. Para hacer copia de
-seguridad, copia esas dos carpetas.
+se guarda en git. Para empezar de cero, borra `inversor.db` con el programa cerrado.
+
+Antes de cada informe el programa copia la base a `software\datos\copias\` y guarda las últimas 12 (cada
+una pesa como la base, hoy unos 35 MB). Cuando una versión nueva cambia la base, deja además una copia
+`antes-de-migrar-…`. Para volver a una copia: cierra el programa, borra `inversor.db`, `inversor.db-wal` e
+`inversor.db-shm` si existen, y copia la elegida con el nombre `inversor.db`. Para un respaldo fuera de la
+PC, copia `datos\` e `informes\`.
 
 ## Problemas comunes
 

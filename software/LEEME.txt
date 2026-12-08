@@ -5,7 +5,7 @@ Abrir Inversor.bat           abre el programa en el navegador
 Generar informe del mes.bat  descarga datos y genera el informe sin abrir el panel
 
 web\        la interfaz (no hace falta tocarla)
-datos\      tu base de datos (se crea sola)
+datos\      tu base de datos (se crea sola), sus copias y tu perfil (perfil_usuario.json)
 informes\   un informe por cada vez que lo generas (HTML, Markdown y JSON)
 
 El programa usa el motor que esta en la carpeta ..\codigo, asi que no muevas

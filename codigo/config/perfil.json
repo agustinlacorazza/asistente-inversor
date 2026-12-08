@@ -1,5 +1,5 @@
 {
-  "_nota": "Valores de EJEMPLO para un perfil moderado de largo plazo. Cambialos por los tuyos.",
+  "_nota": "Valores de EJEMPLO para un perfil moderado de largo plazo. No editar: lo tuyo va en software/datos/perfil_usuario.json.",
   "es_ejemplo": true,
   "aporte_mensual_ars": 500000,
   "asignacion": {
