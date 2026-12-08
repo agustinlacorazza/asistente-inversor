@@ -22,7 +22,16 @@ def main(argumentos=None):
     args = parser.parse_args(argumentos)
 
     if args.orden == "app":
-        return servidor.servir(args.puerto, not args.sin_navegador)
+        activo = servidor.servir(args.puerto, not args.sin_navegador)
+        print(f"Inversor abierto en {activo.direccion}")
+        print("Deja esta ventana abierta mientras lo usas. Para cerrar: Ctrl+C.")
+        try:
+            activo.esperar()
+        except KeyboardInterrupt:
+            activo.apagar()
+            print("
+Cerrado.")
+        return
     base = db.abrir()
     if args.orden == "actualizar":
         estado = ingesta.actualizar(base)

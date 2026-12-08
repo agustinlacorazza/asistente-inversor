@@ -1,18 +1,23 @@
 """Servidor local del panel. Solo escucha en 127.0.0.1: nada queda expuesto en la red."""
 import json
 import mimetypes
+import secrets
+import sys
 import threading
 import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-from . import comun, db, informe, pipeline, proyecciones
+from . import __version__, comun, db, informe, pipeline, proyecciones
 
 CERROJO = threading.Lock()
 PROGRESO = {"corriendo": False, "mensajes": [], "error": None, "terminado": None}
 TIPOS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
          ".json": "application/json", ".md": "text/markdown"}
+# El panel no carga nada de afuera; los scripts solo desde archivos propios.
+POLITICA = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+            "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 
 
 def _correr(ia, actualizar):
@@ -84,6 +89,8 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(datos)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", POLITICA)
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.end_headers()
         self.wfile.write(datos)
 
@@ -95,6 +102,11 @@ class Manejador(BaseHTTPRequestHandler):
         return (self.headers.get("Host") in validos
                 and (origen is None or urlparse(origen).netloc in validos))
 
+    def _con_token(self):
+        """Los POST llevan el token de este arranque: otra página no puede leerlo."""
+        enviado = self.headers.get("X-Inversor", "")
+        return secrets.compare_digest(enviado.encode("utf-8", "replace"), self.server.token.encode("ascii"))
+
     def do_GET(self):
         if not self._local():
             return self._enviar(403, {"error": "Solo acceso local."})
@@ -105,6 +117,10 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._enviar(200, {"informe": estado_actual(base)})
             finally:
                 base.close()
+        if ruta == "/api/salud":
+            return self._enviar(200, {"app": "inversor", "version": __version__})
+        if ruta == "/api/sesion":
+            return self._enviar(200, {"token": self.server.token})
         if ruta == "/api/progreso":
             return self._enviar(200, PROGRESO)
         if ruta.startswith("/informes/"):
@@ -119,13 +135,17 @@ class Manejador(BaseHTTPRequestHandler):
         return self._enviar(200, destino.read_bytes(), tipo)
 
     def do_POST(self):
-        if not self._local() or self.headers.get_content_type() != "application/json":
-            return self._enviar(403, {"error": "Pedido no permitido."})
         try:
             largo = int(self.headers.get("Content-Length") or 0)
-            if largo > 100_000:
-                raise ValueError("Pedido demasiado grande.")
-            pedido = json.loads(self.rfile.read(largo) or b"{}")
+        except ValueError:
+            largo = -1
+        if not 0 <= largo <= 100_000:
+            return self._enviar(400, {"error": "Tamaño de pedido no válido."})
+        cuerpo = self.rfile.read(largo)  # antes de rechazar, para que el cliente reciba la respuesta
+        if not (self._local() and self.headers.get_content_type() == "application/json" and self._con_token()):
+            return self._enviar(403, {"error": "Pedido no permitido."})
+        try:
+            pedido = json.loads(cuerpo or b"{}")
             if self.path == "/api/actualizar":
                 iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False)
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
@@ -145,22 +165,40 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(500, {"error": f"{type(e).__name__}: {e}"})
 
 
+class Servidor(ThreadingHTTPServer):
+    daemon_threads = True
+    # En Windows, reutilizar la dirección deja que dos programas escuchen el mismo puerto.
+    allow_reuse_address = sys.platform != "win32"
+
+    def __init__(self, puerto):
+        super().__init__(("127.0.0.1", puerto), Manejador)
+        self.token = secrets.token_urlsafe(32)
+        self.direccion = f"http://127.0.0.1:{self.server_address[1]}"
+        self.hilo = threading.Thread(target=self.serve_forever, daemon=True)
+
+    def apagar(self):
+        """Se puede llamar desde cualquier hilo."""
+        self.shutdown()
+        self.server_close()
+        self.hilo.join(timeout=10)
+
+    def esperar(self):
+        """Bloquea hasta que se apague; con tramos cortos para que Ctrl+C funcione en Windows."""
+        while self.hilo.is_alive():
+            self.hilo.join(0.5)
+
+
 def servir(puerto=8765, abrir_navegador=True):
-    for candidato in range(puerto, puerto + 10):
+    """Levanta el servidor en un hilo aparte y lo devuelve. `puerto=0`: cualquiera libre."""
+    for candidato in range(puerto, puerto + 10) if puerto else (0,):
         try:
-            servidor = ThreadingHTTPServer(("127.0.0.1", candidato), Manejador)
+            servidor = Servidor(candidato)
             break
         except OSError:
             continue
     else:
         raise SystemExit("No hay un puerto libre.")
-    servidor.daemon_threads = True
-    direccion = f"http://127.0.0.1:{servidor.server_address[1]}"
-    print(f"Inversor abierto en {direccion}")
-    print("Deja esta ventana abierta mientras lo usas. Para cerrar: Ctrl+C.")
+    servidor.hilo.start()
     if abrir_navegador:
-        threading.Timer(0.6, webbrowser.open, (direccion,)).start()
-    try:
-        servidor.serve_forever()
-    except KeyboardInterrupt:
-        print("\nCerrado.")
+        threading.Timer(0.6, webbrowser.open, (servidor.direccion,)).start()
+    return servidor

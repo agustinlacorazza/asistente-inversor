@@ -1,10 +1,10 @@
 """Corrida completa y servidor, con datos inventados y carpetas temporales."""
 import http.client
 import json
+import re
+import socket
 import tempfile
-import threading
 import unittest
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -25,26 +25,74 @@ class Sistema(unittest.TestCase):
         base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
         cls.informe = pipeline.mensual(base, actualizar=False, log=lambda _: None)
         base.close()
-        cls.http = ThreadingHTTPServer(("127.0.0.1", 0), servidor.Manejador)
-        threading.Thread(target=cls.http.serve_forever, daemon=True).start()
+        cls.http = servidor.servir(puerto=0, abrir_navegador=False)
         cls.puerto = cls.http.server_address[1]
 
     @classmethod
     def tearDownClass(cls):
-        cls.http.shutdown()
-        cls.http.server_close()
+        cls.http.apagar()
         for p in cls.parches:
             p.stop()
         cls.carpeta.cleanup()
 
-    def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None):
+    def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None, con_encabezados=False):
         conexion = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=30)
-        cabeceras = {"Content-Type": "application/json", **(cabeceras or {})} if metodo == "POST" else (cabeceras or {})
-        conexion.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None, cabeceras)
+        if metodo == "POST":
+            cabeceras = {"Content-Type": "application/json", "X-Inversor": self.http.token, **(cabeceras or {})}
+        conexion.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None, cabeceras or {})
         r = conexion.getresponse()
         datos = r.read()
         conexion.close()
-        return r.status, datos
+        return (r.status, datos, r.headers) if con_encabezados else (r.status, datos)
+
+    def test_salud_y_token_de_sesion(self):
+        codigo, datos = self.pedir("GET", "/api/salud")
+        self.assertEqual((codigo, json.loads(datos)["app"]), (200, "inversor"))
+        codigo, datos, encabezados = self.pedir("GET", "/api/sesion", con_encabezados=True)
+        self.assertEqual((codigo, json.loads(datos)["token"]), (200, self.http.token))
+        self.assertGreaterEqual(len(self.http.token), 40)
+        self.assertIsNone(encabezados.get("Access-Control-Allow-Origin"))  # otra página no puede leerlo
+        self.assertEqual(self.pedir("GET", "/api/sesion", cabeceras={"Host": "otro.example"})[0], 403)
+
+    def test_sin_el_token_ningun_post_pasa(self):
+        for ruta in ("/api/actualizar", "/api/simular", "/api/aprobar", "/api/loquesea"):
+            for token in ("", "otro", "ñ"):
+                with mock.patch.object(servidor, "iniciar_corrida") as iniciar:
+                    codigo = self.pedir("POST", ruta, {}, {"X-Inversor": token})[0]
+                self.assertEqual(codigo, 403, (ruta, token))
+                iniciar.assert_not_called()
+        with mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar:
+            self.assertEqual(self.pedir("POST", "/api/actualizar", {})[0], 202)
+        iniciar.assert_called_once()
+
+    def test_politica_de_contenido(self):
+        for ruta in ("/", "/api/estado"):
+            encabezados = self.pedir("GET", ruta, con_encabezados=True)[2]
+            politica = encabezados["Content-Security-Policy"]
+            self.assertIn("default-src 'self'", politica)
+            self.assertIn("script-src 'self'", politica)
+            self.assertNotIn("script-src 'self' 'unsafe-inline'", politica)
+            self.assertEqual(encabezados["Cross-Origin-Resource-Policy"], "same-origin")
+
+    def test_el_html_no_tiene_scripts_adentro(self):
+        pagina = self.pedir("GET", "/")[1].decode("utf-8")
+        self.assertEqual(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", pagina), [])
+        for nombre in re.findall(r'<script src="([^"]+)"', pagina):
+            self.assertEqual(self.pedir("GET", f"/{nombre}")[0], 200, nombre)
+
+    def test_servir_devuelve_el_servidor_y_se_puede_apagar(self):
+        propio = servidor.servir(puerto=0, abrir_navegador=False)
+        self.assertTrue(propio.direccion.startswith("http://127.0.0.1:"))
+        self.assertNotEqual(propio.token, self.http.token)  # uno distinto por arranque
+        propio.apagar()
+        self.assertFalse(propio.hilo.is_alive())
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", propio.server_address[1]), timeout=2)
+
+    def test_dos_servidores_nunca_comparten_puerto(self):
+        otro = servidor.servir(puerto=self.puerto, abrir_navegador=False)
+        self.addCleanup(otro.apagar)
+        self.assertNotEqual(otro.server_address[1], self.puerto)
 
     def test_el_informe_queda_completo_y_guardado(self):
         self.assertIn(self.informe["estado"], ("ok", "parcial"))
