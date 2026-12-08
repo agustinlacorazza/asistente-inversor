@@ -11,6 +11,14 @@
     cripto: "Cripto", acciones_ar: "Acciones argentinas", bonos_usd: "Bonos en dólares", pesos: "Letras en pesos",
     dolares: "Dólares sin invertir", liquidez: "Liquidez en pesos",
   };
+  const REGLAS_CLASE = {
+    mercado_amplio: "Vehículos de tu perfil, en sus proporciones", tecnologia_ia: "Vehículos de tu perfil",
+    energia: "Vehículos de tu perfil", refugio: "Vehículos de tu perfil", cripto: "CEDEAR de bitcoin",
+    acciones_ar: "Entre las más operadas, en partes iguales",
+    bonos_usd: "Mejor spread por unidad de duración, con duración acorde al plazo",
+    pesos: "Letra que vence dentro del plazo: su resultado en pesos queda fijado hoy",
+    dolares: "Dólares comprados como MEP, sin invertir", liquidez: "Caución o fondo money market",
+  };
   const GRUPOS = [
     ["renta_variable", ["mercado_amplio", "tecnologia_ia", "energia", "refugio", "cripto", "acciones_ar"], "Renta variable"],
     ["argentina", ["bonos_usd", "pesos", "acciones_ar"], "Riesgo Argentina"],
@@ -258,7 +266,7 @@
         texto: `Pérdida en el peor 5% de ${porciento(metricas.cvar)}: el máximo es ${porciento(tope)}.` });
     }
     const posiciones = aInstrumentos(w, paquete.dentro_de_clase[plan][h])
-      .map(p => ({ ...p, precio: paquete.instrumentos[p.ticker].precio }));
+      .map(p => ({ ...p, precio: paquete.instrumentos[p.ticker].precio, motivo: REGLAS_CLASE[p.clase] }));
     const precios = {};
     for (const p of posiciones) precios[p.ticker] = p.precio;
     const { compras, sin_asignar } = mover(posiciones, monto, precios);
