@@ -1,7 +1,24 @@
 """Aplicación de escritorio: ventana propia, instancia única y accesos directos (Windows)."""
+import argparse
+import ctypes
+import http.client
+import io
+import json
+import logging
 import os
+import socket
+import subprocess
+import sys
+import time
+import webbrowser
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from . import comun, db, servidor
+
+log = logging.getLogger("inversor")
+PUERTO = 8765  # el que usa también el panel abierto desde el .bat
+VENTANA = "--window-size=1440,920"
 NAVEGADORES = (("msedge.exe", ("Microsoft", "Edge", "Application")),
                ("chrome.exe", ("Google", "Chrome", "Application")))
 
@@ -33,3 +50,209 @@ def buscar_navegador(entorno=os.environ, existe=os.path.isfile, registro=_del_re
         if ruta and existe(ruta):
             return ruta
     return None
+
+
+def abrir_ventana(url, navegador=None):
+    """Abre el panel en su propia ventana. Devuelve el proceso, o None si usó el navegador común."""
+    navegador = navegador or buscar_navegador()
+    if navegador:
+        try:
+            # Perfil propio: no se mezcla con las pestañas, extensiones ni sesiones del usuario.
+            return subprocess.Popen([navegador, f"--app={url}", f"--user-data-dir={comun.DATOS / 'ventana'}",
+                                     VENTANA, "--no-first-run", "--no-default-browser-check"])
+        except OSError:
+            log.exception("No se pudo lanzar %s", navegador)
+    webbrowser.open(url)
+    return None
+
+
+# ---------- instancia única ----------
+
+class Cerrojo:
+    """Solo un proceso a la vez levanta el servidor. El sistema lo libera aunque el proceso muera."""
+
+    def __init__(self, ruta):
+        self.ruta = Path(ruta)
+        self.archivo = None
+
+    def tomar(self):
+        self.ruta.parent.mkdir(parents=True, exist_ok=True)
+        archivo = open(self.ruta, "a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                archivo.seek(0)
+                msvcrt.locking(archivo.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(archivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            archivo.close()
+            return False
+        self.archivo = archivo
+        return True
+
+    def soltar(self):
+        if not self.archivo:
+            return
+        if os.name == "nt":
+            import msvcrt
+            self.archivo.seek(0)
+            msvcrt.locking(self.archivo.fileno(), msvcrt.LK_UNLCK, 1)
+        self.archivo.close()
+        self.archivo = None
+
+
+def _archivo_instancia():
+    return comun.DATOS / "instancia.json"
+
+
+def _pedir(puerto, metodo, ruta, cuerpo=None, token=None, espera=1.0):
+    # http.client y no urllib: nada de esto debe pasar por un proxy.
+    conexion = http.client.HTTPConnection("127.0.0.1", puerto, timeout=espera)
+    try:
+        cabeceras = {} if cuerpo is None else {"Content-Type": "application/json", "X-Inversor": token}
+        conexion.request(metodo, ruta, None if cuerpo is None else json.dumps(cuerpo), cabeceras)
+        respuesta = conexion.getresponse()
+        return respuesta.status, json.loads(respuesta.read() or b"{}")
+    finally:
+        conexion.close()
+
+
+def es_inversor(puerto):
+    try:
+        codigo, datos = _pedir(puerto, "GET", "/api/salud")
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    return codigo == 200 and isinstance(datos, dict) and datos.get("app") == "inversor"
+
+
+def _ocupado(puerto):
+    """Probar a escuchar es inmediato; conectar a un puerto cerrado en Windows tarda."""
+    with socket.socket() as prueba:
+        try:
+            prueba.bind(("127.0.0.1", puerto))
+        except OSError:
+            return True
+    return False
+
+
+def instancia_activa(puerto_habitual):
+    """Puerto de un Inversor ya abierto, o None."""
+    try:
+        anotado = int(json.loads(_archivo_instancia().read_text(encoding="utf-8"))["puerto"])
+    except (OSError, ValueError, KeyError, TypeError):
+        anotado = None
+    if anotado and es_inversor(anotado):
+        return anotado
+    if puerto_habitual and _ocupado(puerto_habitual) and es_inversor(puerto_habitual):
+        return puerto_habitual
+    return None
+
+
+def _avisar_instancia(puerto, generar):
+    """Le avisa al programa abierto que viene una ventana y, si corresponde, que genere el informe."""
+    token = _pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
+    _pedir(puerto, "POST", "/api/abrir", {}, token, 5)
+    if generar:
+        _pedir(puerto, "POST", "/api/actualizar", {"ia": False, "actualizar": True}, token, 5)
+
+
+# ---------- arranque ----------
+
+def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20):
+    """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender."""
+    ventana = ventana or abrir_ventana
+    puerto = PUERTO if puerto is None else puerto
+    cerrojo = Cerrojo(comun.DATOS / "instancia.lock")
+    limite = time.monotonic() + plazo
+    while True:
+        activo = instancia_activa(puerto)
+        if activo:
+            try:
+                _avisar_instancia(activo, generar)
+            except (OSError, ValueError, KeyError, http.client.HTTPException):
+                log.warning("El programa abierto no respondió; se vuelve a intentar.")
+            else:
+                ventana(f"http://127.0.0.1:{activo}")
+                return
+        elif cerrojo.tomar():
+            break
+        if time.monotonic() > limite:
+            raise RuntimeError("Inversor ya se está abriendo y no responde. Reinicia la computadora.")
+        time.sleep(0.2)
+    try:
+        _atender(generar, ventana, vigia, puerto, intervalo)
+    finally:
+        cerrojo.soltar()
+
+
+def _atender(generar, ventana, vigia, puerto, intervalo):
+    db.abrir().close()  # los problemas con la base tienen que verse antes de mostrar una ventana
+    activo = servidor.servir(puerto, abrir_navegador=False)
+    if vigia:
+        activo.vigia = vigia
+    try:
+        _archivo_instancia().write_text(json.dumps(
+            {"puerto": activo.server_address[1], "pid": os.getpid(), "iniciado": db.ahora()}), encoding="utf-8")
+        log.info("Abierto en %s", activo.direccion)
+        if generar:
+            servidor.iniciar_corrida(False, True)
+        proceso = ventana(activo.direccion)
+        while not activo.vigia.hay_que_apagar(ocupado=servidor.PROGRESO["corriendo"],
+                                              navegador_vivo=proceso is not None and proceso.poll() is None):
+            time.sleep(intervalo)
+    finally:
+        _archivo_instancia().unlink(missing_ok=True)
+        activo.apagar()
+        log.info("Cerrado.")
+
+
+class _AlRegistro(io.TextIOBase):
+    """Sin consola no hay stdout ni stderr: lo que se imprima va al registro."""
+
+    def __init__(self, nivel):
+        self.nivel = nivel
+
+    def writable(self):
+        return True
+
+    def write(self, texto):
+        if texto.strip():
+            log.log(self.nivel, texto.rstrip())
+        return len(texto)
+
+
+def preparar_registro():
+    comun.DATOS.mkdir(parents=True, exist_ok=True)
+    manejador = RotatingFileHandler(comun.DATOS / "registro.log", maxBytes=1_000_000, backupCount=3,
+                                    encoding="utf-8")
+    manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(manejador)
+    log.setLevel(logging.INFO)
+    if sys.stdout is None:
+        sys.stdout = _AlRegistro(logging.INFO)
+    if sys.stderr is None:
+        logging.raiseExceptions = False  # un fallo al rotar no puede escribir sobre sí mismo
+        sys.stderr = _AlRegistro(logging.ERROR)
+
+
+def avisar_error(mensaje):
+    if os.name == "nt":
+        ctypes.windll.user32.MessageBoxW(None, mensaje, "Inversor", 0x10)  # 0x10: icono de error
+    else:
+        print(mensaje, file=sys.stderr)
+
+
+def main(argumentos=None):
+    parser = argparse.ArgumentParser(prog="Inversor", description="Aplicación de escritorio.")
+    parser.add_argument("--generar", action="store_true", help="abre y genera el informe del mes")
+    args = parser.parse_args(argumentos)
+    try:
+        preparar_registro()
+        abrir(generar=args.generar)
+    except Exception as e:
+        log.exception("No se pudo abrir")
+        avisar_error(f"No se pudo abrir Inversor: {e or type(e).__name__}\n\n"
+                     f"Detalle en {comun.DATOS / 'registro.log'}")
+        sys.exit(1)

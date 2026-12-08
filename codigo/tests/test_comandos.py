@@ -1,8 +1,13 @@
 """La línea de comandos arranca y cierra."""
 import contextlib
 import io
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 from unittest import mock
+
+PROGRAMA = Path(__file__).resolve().parents[2] / "software" / "Inversor.pyw"
 
 
 class Comandos(unittest.TestCase):
@@ -21,6 +26,12 @@ class Comandos(unittest.TestCase):
         self.assertIn(activos[0].direccion, salida.getvalue())
         self.assertIn("Cerrado.", salida.getvalue())
         self.assertFalse(activos[0].hilo.is_alive())
+
+    def test_el_programa_sin_consola_arranca_desde_cualquier_carpeta(self):
+        resultado = subprocess.run([sys.executable, str(PROGRAMA), "--help"], capture_output=True,
+                                   cwd=PROGRAMA.anchor, timeout=60)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertIn(b"--generar", resultado.stdout)
 
 
 if __name__ == "__main__":
