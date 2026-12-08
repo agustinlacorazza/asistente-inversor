@@ -18,6 +18,37 @@ def config(nombre):
     return json.loads((CONFIG / f"{nombre}.json").read_text(encoding="utf-8"))
 
 
+def _superponer(base, encima):
+    """Fusión por claves: los objetos se combinan; el resto (y los instrumentos de cada clase) se reemplaza."""
+    salida = dict(base)
+    for clave, valor in encima.items():
+        previo = salida.get(clave)
+        if clave == "vehiculos" and isinstance(previo, dict) and isinstance(valor, dict):
+            salida[clave] = {**previo, **valor}
+        elif isinstance(previo, dict) and isinstance(valor, dict):
+            salida[clave] = _superponer(previo, valor)
+        else:
+            salida[clave] = valor
+    return salida
+
+
+def perfil():
+    """El perfil de ejemplo (`config/perfil.json`) con lo que cargó el usuario encima.
+
+    El archivo del usuario vive fuera de git y solo necesita las claves que cambia."""
+    ejemplo = config("perfil")
+    ruta = DATOS / "perfil_usuario.json"
+    if not ruta.is_file():
+        return ejemplo
+    try:
+        propio = json.loads(ruta.read_text(encoding="utf-8-sig"))  # el Bloc de notas puede agregar BOM
+    except (OSError, ValueError) as e:
+        raise ValueError(f"No se pudo leer tu perfil ({ruta}): {e}") from e
+    if not isinstance(propio, dict):
+        raise ValueError(f"Tu perfil ({ruta}) tiene que ser un objeto JSON.")
+    return _superponer(ejemplo, {"es_ejemplo": False, **propio})
+
+
 def hoy():
     return datetime.now(BUENOS_AIRES).date()
 
