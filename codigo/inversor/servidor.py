@@ -150,9 +150,7 @@ def _probar_ia(pedido):
             boveda.crear({proveedor: clave_nueva}, pedido.get("contrasena"), pedido.get("preguntas"),
                          pedido.get("respuestas"))
         else:
-            actuales = boveda.obtener()
-            actuales[proveedor] = clave_nueva
-            boveda.actualizar(actuales)
+            boveda.guardar_clave(proveedor, clave_nueva)
     return {"ok": True, "aviso": resultado["aviso"], "ia": _estado_ia()}
 
 
@@ -173,11 +171,7 @@ def _borrar_ia(pedido):
     proveedor = pedido.get("proveedor")
     if not isinstance(proveedor, str) or proveedor not in proveedores.CLASES:
         raise ValueError("Proveedor de IA desconocido.")
-    if not secretos.BOVEDA_IA.desbloqueada():
-        raise secretos.BovedaBloqueada("Desbloquea tus claves guardadas antes de quitarlas.")
-    actuales = secretos.BOVEDA_IA.obtener()
-    actuales.pop(proveedor, None)
-    secretos.BOVEDA_IA.actualizar(actuales)
+    secretos.BOVEDA_IA.quitar_clave(proveedor)
     return {"ok": True, "ia": _estado_ia()}
 
 

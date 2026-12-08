@@ -636,7 +636,10 @@
     }
 
     const primeraVez = boveda.disponible && !boveda.existe;
+    const soloEntorno = !boveda.disponible;
     html = `<div class="ia-caja">
+      ${soloEntorno && iaUI.verificado === elegida.id ? `<div class="ia-ok">✓ Conectado</div>${msgNota}` : ""}
+      ${soloEntorno ? `<p class="ia-nota">Guardar claves cifradas desde el panel solo está disponible en Windows. En este sistema podés probar tu clave aquí y cargarla como variable de entorno para generar el informe.</p>` : ""}
       <label for="ia-clave">Clave de API (${esc(elegida.nombre)})</label>
       <input type="password" id="ia-clave" autocomplete="off" placeholder="Pega tu API key de ${esc(elegida.nombre)}">
       ${primeraVez ? `<div class="ia-boveda">
@@ -665,7 +668,7 @@
     iaUI.ocupado = true;
     iaUI.error = "";
     iaUI.avisoPrueba = "";
-    const controles = $$("#ia-panel input, #ia-panel button");
+    const controles = [...$$("#ia-panel input, #ia-panel button"), $("#op-proveedor"), $("#op-ia")].filter(Boolean);
     const textoPrevio = boton ? boton.textContent : "";
     controles.forEach(el => { el.disabled = true; });
     if (boton && textoEspera) boton.textContent = textoEspera;
@@ -674,13 +677,15 @@
     try {
       await tarea();
       iaUI.ocupado = false;
-      avisoIA();
+      controles.forEach(el => { if (el.isConnected) el.disabled = false; });
+      if ($("#dialogo").open) avisoIA();
     } catch (e) {
       iaUI.ocupado = false;
       iaUI.error = e.message || "No se pudo completar la operación.";
-      controles.forEach(el => { el.disabled = false; });
-      if (boton && textoPrevio) boton.textContent = textoPrevio;
-      if (msg) { msg.textContent = iaUI.error; msg.hidden = false; } else avisoIA();
+      controles.forEach(el => { if (el.isConnected) el.disabled = false; });
+      if (boton && boton.isConnected && textoPrevio) boton.textContent = textoPrevio;
+      if (!$("#dialogo").open) return;
+      if (msg && msg.isConnected) { msg.textContent = iaUI.error; msg.hidden = false; } else avisoIA();
     }
   }
 

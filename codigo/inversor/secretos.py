@@ -278,6 +278,14 @@ class Boveda:
             raise ErrorSecretos("El archivo de claves guardadas está dañado.")
         return objeto
 
+    def _leer_iteraciones(self, archivo):
+        valor = archivo.get("iteraciones")
+        if valor is None:
+            return self._iteraciones
+        if not isinstance(valor, int) or isinstance(valor, bool) or valor < 1:
+            raise ErrorSecretos("El archivo de claves guardadas está dañado.")
+        return valor
+
     def crear(self, datos, contrasena, preguntas, respuestas):
         contrasena = _validar_contrasena(contrasena)
         preguntas = _validar_lista_textos(preguntas, "preguntas")
@@ -287,6 +295,9 @@ class Boveda:
         with self._cerrojo:
             if not self.disponible():
                 raise ErrorSecretos("El cifrado en disco (DPAPI) solo está disponible en Windows.")
+            ruta = self._ruta()
+            if ruta.is_file():
+                raise ErrorSecretos("Ya existen claves guardadas.")
             llave = os.urandom(32)
             sobre_clave = self._envolver(llave, PREFIJO_CLAVE, contrasena)
             sobre_rec = self._envolver(llave, PREFIJO_PREGUNTAS, respuestas_norm)
@@ -302,7 +313,6 @@ class Boveda:
                 "preguntas": preguntas_cif, "sobre_recuperacion": sobre_rec,
                 "datos": self._cifrar_datos(datos, llave),
             }
-            ruta = self._ruta()
             try:
                 _escribir_atomico(ruta, archivo)
             except OSError as e:
@@ -317,7 +327,7 @@ class Boveda:
         with self._cerrojo:
             self._sincronizar_ruta()
             archivo = self._leer_archivo()
-            iteraciones = int(archivo.get("iteraciones") or self._iteraciones)
+            iteraciones = self._leer_iteraciones(archivo)
             llave = self._desenvolver(archivo["sobre_clave"], PREFIJO_CLAVE, contrasena, iteraciones)
             datos = self._descifrar_datos(archivo["datos"], llave)
             self._llave = llave
@@ -348,10 +358,15 @@ class Boveda:
             archivo = self._leer_archivo()
             if "sobre_recuperacion" not in archivo:
                 raise ErrorSecretos("Las claves guardadas no tienen preguntas de recuperación.")
-            iteraciones = int(archivo.get("iteraciones") or self._iteraciones)
+            iteraciones = self._leer_iteraciones(archivo)
             llave = self._desenvolver(archivo["sobre_recuperacion"], PREFIJO_PREGUNTAS, respuestas_norm, iteraciones)
             datos = self._descifrar_datos(archivo["datos"], llave)
-            archivo = {**archivo, "sobre_clave": self._envolver(llave, PREFIJO_CLAVE, nueva_contrasena)}
+            archivo = {
+                **archivo,
+                "iteraciones": self._iteraciones,
+                "sobre_clave": self._envolver(llave, PREFIJO_CLAVE, nueva_contrasena),
+                "sobre_recuperacion": self._envolver(llave, PREFIJO_PREGUNTAS, respuestas_norm),
+            }
             ruta = self._ruta()
             try:
                 _escribir_atomico(ruta, archivo)
@@ -367,22 +382,42 @@ class Boveda:
             self._sincronizar_ruta()
             return dict(self._datos) if self._datos is not None else {}
 
+    def _actualizar_en_cerrojo(self, datos):
+        self._sincronizar_ruta()
+        if self._llave is None or self._datos is None:
+            raise BovedaBloqueada("Desbloquea tus claves guardadas antes de modificarlas.")
+        archivo = self._leer_archivo()
+        archivo = {**archivo, "datos": self._cifrar_datos(datos, self._llave)}
+        ruta = self._ruta()
+        try:
+            _escribir_atomico(ruta, archivo)
+        except OSError as e:
+            raise ErrorSecretos(f"No se pudieron guardar las claves: {e}") from e
+        self._datos = dict(datos)
+        self._ruta_abierta = ruta
+
     def actualizar(self, datos):
         if not isinstance(datos, dict):
             raise ValueError("Los secretos deben ser un diccionario.")
         with self._cerrojo:
+            self._actualizar_en_cerrojo(datos)
+
+    def guardar_clave(self, clave, valor):
+        with self._cerrojo:
             self._sincronizar_ruta()
             if self._llave is None or self._datos is None:
                 raise BovedaBloqueada("Desbloquea tus claves guardadas antes de modificarlas.")
-            archivo = self._leer_archivo()
-            archivo = {**archivo, "datos": self._cifrar_datos(datos, self._llave)}
-            ruta = self._ruta()
-            try:
-                _escribir_atomico(ruta, archivo)
-            except OSError as e:
-                raise ErrorSecretos(f"No se pudieron guardar las claves: {e}") from e
-            self._datos = dict(datos)
-            self._ruta_abierta = ruta
+            nuevos = {**self._datos, clave: valor}
+            self._actualizar_en_cerrojo(nuevos)
+
+    def quitar_clave(self, clave):
+        with self._cerrojo:
+            self._sincronizar_ruta()
+            if self._llave is None or self._datos is None:
+                raise BovedaBloqueada("Desbloquea tus claves guardadas antes de modificarlas.")
+            nuevos = dict(self._datos)
+            nuevos.pop(clave, None)
+            self._actualizar_en_cerrojo(nuevos)
 
     def bloquear(self):
         with self._cerrojo:

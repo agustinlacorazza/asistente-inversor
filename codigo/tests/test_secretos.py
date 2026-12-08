@@ -139,6 +139,45 @@ class BovedaSimulada(unittest.TestCase):
         self.boveda.borrar()
         self.assertFalse(self.boveda.existe())
 
+    def test_recuperar_actualiza_iteraciones_si_cambiaron(self):
+        self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
+        nueva = secretos.Boveda("ia", carpeta=self.carpeta, proteger=self.proteger,
+                                desproteger=self.desproteger, iteraciones=2000)
+        self.assertEqual(nueva.recuperar(["r1", "r2"], "pin-5678"), {"openai": "sk-1"})
+        nueva.bloquear()
+        self.assertEqual(nueva.desbloquear("pin-5678"), {"openai": "sk-1"})
+        nueva.bloquear()
+        self.assertEqual(nueva.recuperar(["r1", "r2"], "pin-9999"), {"openai": "sk-1"})
+
+    def test_iteraciones_corruptas_lanzan_error_secretos(self):
+        import json
+        self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
+        ruta = self.carpeta / "ia.bin"
+        base = json.loads(ruta.read_text(encoding="utf-8"))
+        for malo in ("abc", -1, 0, True, []):
+            ruta.write_text(json.dumps({**base, "iteraciones": malo}), encoding="utf-8")
+            self.boveda.bloquear()
+            with self.assertRaises(secretos.ErrorSecretos):
+                self.boveda.desbloquear("pin-1234")
+            with self.assertRaises(secretos.ErrorSecretos):
+                self.boveda.recuperar(["r1", "r2"], "pin-5678")
+
+    def test_replace_fallido_no_deja_tmp_y_crear_no_sobrescribe(self):
+        from unittest import mock
+        with mock.patch.object(Path, "replace", side_effect=OSError("permiso denegado")):
+            with self.assertRaises(secretos.ErrorSecretos):
+                self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
+        self.assertEqual(list(self.carpeta.glob("*.tmp")), [])
+        self.assertFalse(self.boveda.existe())
+
+        self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
+        with self.assertRaises(secretos.ErrorSecretos):
+            self.boveda.crear({"gemini": "AIza-2"}, "otro-pin", ["A?", "B?"], ["C", "D"])
+        self.boveda.guardar_clave("gemini", "AIza-2")
+        self.assertEqual(self.boveda.obtener(), {"openai": "sk-1", "gemini": "AIza-2"})
+        self.boveda.quitar_clave("openai")
+        self.assertEqual(self.boveda.obtener(), {"gemini": "AIza-2"})
+
 
 @unittest.skipUnless(sys.platform == "win32", "DPAPI solo existe en Windows")
 class DpapiWindows(unittest.TestCase):
