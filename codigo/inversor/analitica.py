@@ -1,4 +1,5 @@
 """Métricas determinísticas a partir de la base: renta variable, bonos, pesos, fondos y tablero macro."""
+
 import statistics
 from datetime import timedelta
 
@@ -18,13 +19,21 @@ def metricas_serie(serie):
         pico = max(pico, p)
         caida = min(caida, p / pico - 1)
     diarios = [b / a - 1 for a, b in zip(precios[-127:], precios[-126:])]
-    vol = statistics.stdev(diarios) * 252 ** 0.5 if len(diarios) > 2 else None
+    vol = statistics.stdev(diarios) * 252**0.5 if len(diarios) > 2 else None
     cierre_previo = valor_en(serie, ultima.replace(month=1, day=1) - timedelta(days=1))
-    m = {"precio": precio, "fecha": ultima.isoformat(),
-         "r1m": variacion(serie, 30), "r3m": variacion(serie, 91), "r6m": variacion(serie, 182),
-         "r12m": variacion(serie, 365), "ytd": precio / cierre_previo - 1 if cierre_previo else None,
-         "vol": vol, "caida": caida, "desde_max": precio / max(anio) - 1,
-         "tendencia": precio > sum(precios[-200:]) / len(precios[-200:])}
+    m = {
+        "precio": precio,
+        "fecha": ultima.isoformat(),
+        "r1m": variacion(serie, 30),
+        "r3m": variacion(serie, 91),
+        "r6m": variacion(serie, 182),
+        "r12m": variacion(serie, 365),
+        "ytd": precio / cierre_previo - 1 if cierre_previo else None,
+        "vol": vol,
+        "caida": caida,
+        "desde_max": precio / max(anio) - 1,
+        "tendencia": precio > sum(precios[-200:]) / len(precios[-200:]),
+    }
     m["puntaje"] = (m["r6m"] + m["r12m"]) / 2 / vol if vol and m["r6m"] is not None and m["r12m"] is not None else None
     return m
 
@@ -51,9 +60,16 @@ def renta_variable(base):
             continue
         local = (cedears or {}).get(ticker)
         implicito = (implicitos or {}).get(ticker) or _ccl_del_cedear(cedears or {}, ticker)
-        salida.append({"ticker": ticker, "nombre": nombre, "tema": tema, **m,
-                       "cedear": local["c"] if local else None,
-                       "prima_ccl": implicito / referencia - 1 if implicito and referencia else None})
+        salida.append(
+            {
+                "ticker": ticker,
+                "nombre": nombre,
+                "tema": tema,
+                **m,
+                "cedear": local["c"] if local else None,
+                "prima_ccl": implicito / referencia - 1 if implicito and referencia else None,
+            }
+        )
     return salida
 
 
@@ -69,8 +85,9 @@ def acciones_argentinas(base):
             m = metricas_serie(en_dolares(db.leer_serie(base, f"ar:{ticker}"), ccl))
         if m:
             local = (panel or {}).get(ticker)
-            salida.append({"ticker": ticker, "nombre": nombre, "tema": tema, **m,
-                           "precio_ars": local["c"] if local else None})
+            salida.append(
+                {"ticker": ticker, "nombre": nombre, "tema": tema, **m, "precio_ars": local["c"] if local else None}
+            )
     return salida
 
 
@@ -101,11 +118,21 @@ def bonos(base, liq=None):
             continue
         m = renta_fija.analizar(ticker, cotizacion["c"], liq, datos)
         tesoro = renta_fija.tasa_tesoro(m["duracion"], curva)
-        salida.append({"ticker": ticker, "precio": cotizacion["c"], "volumen": cotizacion["v"] if hubo_operaciones else None,
-                       "precio_ars": (precios.get(ticker) or {}).get("c"),
-                       "spread": m["tir"] - tesoro if tesoro is not None else None, **m})
-    sin = sorted(t for t, f in precios.items()
-                 if t[:2] in ("AO", "AN", "BP") and t[-1] not in "CD" and (f["v"] or not hubo_operaciones))
+        salida.append(
+            {
+                "ticker": ticker,
+                "precio": cotizacion["c"],
+                "volumen": cotizacion["v"] if hubo_operaciones else None,
+                "precio_ars": (precios.get(ticker) or {}).get("c"),
+                "spread": m["tir"] - tesoro if tesoro is not None else None,
+                **m,
+            }
+        )
+    sin = sorted(
+        t
+        for t, f in precios.items()
+        if t[:2] in ("AO", "AN", "BP") and t[-1] not in "CD" and (f["v"] or not hubo_operaciones)
+    )
     return salida, sin
 
 
@@ -135,27 +162,39 @@ def pesos(base):
     ccl = db.leer_serie(base, "dolar:ccl")
     esperada = inflacion_mensual_esperada(base)
     letras = []
-    for l in (foto or {}).get("letras", []):
-        vence = comun.a_fecha(l["fechaVencimiento"])
+    for letra in (foto or {}).get("letras", []):
+        vence = comun.a_fecha(letra["fechaVencimiento"])
         dias = (vence - comun.hoy()).days
         if not 0 < dias <= 400:
             continue
-        tem, tea = l["temPorcentaje"] / 100, l["teaPorcentaje"] / 100
+        tem, tea = letra["temPorcentaje"] / 100, letra["teaPorcentaje"] / 100
         equilibrio = ccl[-1][1] * (1 + tea) ** (dias / 365) if ccl else None
         banda = banda_en(base, vence)
-        letras.append({"ticker": l["ticker"], "vence": vence.isoformat(), "dias": dias, "tem": tem, "tea": tea,
-                       "tna": l["tnaPorcentaje"] / 100, "volumen": l.get("volumenEfectivoArs") or 0,
-                       "real": (1 + tem) / (1 + esperada) - 1 if esperada is not None else None,
-                       "equilibrio": equilibrio, "banda_al_vencimiento": banda,
-                       "precio": (precios.get(l["ticker"]) or {}).get("c")})
+        letras.append(
+            {
+                "ticker": letra["ticker"],
+                "vence": vence.isoformat(),
+                "dias": dias,
+                "tem": tem,
+                "tea": tea,
+                "tna": letra["tnaPorcentaje"] / 100,
+                "volumen": letra.get("volumenEfectivoArs") or 0,
+                "real": (1 + tem) / (1 + esperada) - 1 if esperada is not None else None,
+                "equilibrio": equilibrio,
+                "banda_al_vencimiento": banda,
+                "precio": (precios.get(letra["ticker"]) or {}).get("c"),
+            }
+        )
     caucion, fecha_caucion = db.leer_foto(base, "caucion")
     plazos, _ = db.leer_foto(base, "plazo_fijo")
-    return {"letras": sorted(letras, key=lambda x: x["dias"]),
-            "datos_al": (foto or {}).get("fechaActualizacion", "")[:10],
-            "inflacion_esperada_mensual": esperada,
-            "caucion": [{"dias": d, "tna": t / 100} for d, t in (caucion or [])[:6]],
-            "caucion_fecha": fecha_caucion,
-            "plazo_fijo": sorted(plazos or [], key=lambda x: -x["tna"])[:10]}
+    return {
+        "letras": sorted(letras, key=lambda x: x["dias"]),
+        "datos_al": (foto or {}).get("fechaActualizacion", "")[:10],
+        "inflacion_esperada_mensual": esperada,
+        "caucion": [{"dias": d, "tna": t / 100} for d, t in (caucion or [])[:6]],
+        "caucion_fecha": fecha_caucion,
+        "plazo_fijo": sorted(plazos or [], key=lambda x: -x["tna"])[:10],
+    }
 
 
 def fondos(base):
@@ -164,8 +203,7 @@ def fondos(base):
     salida = []
     for f in foto or []:
         hoy = comun.a_fecha(f["fecha"])
-        fila = {"fondo": f["fondo"], "categoria": f["categoria"], "patrimonio": f["patrimonio"],
-                "fecha": f["fecha"]}
+        fila = {"fondo": f["fondo"], "categoria": f["categoria"], "patrimonio": f["patrimonio"], "fecha": f["fecha"]}
         for periodo, largo in (("1m", 30), ("3m", 91), ("12m", 365)):
             antes = f.get("antes", {}).get(periodo)
             dias = (hoy - comun.a_fecha(antes[1])).days if antes else 0
@@ -221,8 +259,15 @@ def tablero(base):
                 continue
             ultima, valor = datos[-1]
             tolerancia = 45 if serie in MENSUALES else 10
-            fila = {"clave": clave, "nombre": nombre, "valor": valor, "fecha": ultima.isoformat(),
-                    "formato": formato, "tipo": tipo, "mejora": mejora}
+            fila = {
+                "clave": clave,
+                "nombre": nombre,
+                "valor": valor,
+                "fecha": ultima.isoformat(),
+                "formato": formato,
+                "tipo": tipo,
+                "mejora": mejora,
+            }
             for periodo, dias in (("mes", 30), ("anio", 365)):
                 antes = valor_en(datos, ultima - timedelta(days=dias), tolerancia)
                 fila[periodo] = None if antes is None else (valor / antes - 1 if tipo == "rel" else valor - antes)
@@ -241,11 +286,31 @@ def reducir(serie, anios=5):
 
 
 def series_graficos(base):
-    ids = {"ccl": "dolar:ccl", "mep": "dolar:mep", "oficial": "dolar:oficial",
-           "banda_superior": "bcra:banda_superior", "banda_inferior": "bcra:banda_inferior",
-           "riesgo": "riesgo_pais", "reservas": "bcra:reservas", "inflacion": "bcra:inflacion_mensual",
-           "badlar": "bcra:badlar", "tamar": "bcra:tamar", "argt": "px:ARGT", "spy": "px:SPY",
-           "qqq": "px:QQQ", "iwm": "px:IWM", "smh": "px:SMH", "botz": "px:BOTZ", "xle": "px:XLE",
-           "wti": "px:CL=F", "brent": "px:BZ=F", "oro": "px:GLD", "t10": "px:^TNX", "t3m": "px:^IRX",
-           "dxy": "px:DX-Y.NYB", "vix": "px:^VIX", "eem": "px:EEM"}
+    ids = {
+        "ccl": "dolar:ccl",
+        "mep": "dolar:mep",
+        "oficial": "dolar:oficial",
+        "banda_superior": "bcra:banda_superior",
+        "banda_inferior": "bcra:banda_inferior",
+        "riesgo": "riesgo_pais",
+        "reservas": "bcra:reservas",
+        "inflacion": "bcra:inflacion_mensual",
+        "badlar": "bcra:badlar",
+        "tamar": "bcra:tamar",
+        "argt": "px:ARGT",
+        "spy": "px:SPY",
+        "qqq": "px:QQQ",
+        "iwm": "px:IWM",
+        "smh": "px:SMH",
+        "botz": "px:BOTZ",
+        "xle": "px:XLE",
+        "wti": "px:CL=F",
+        "brent": "px:BZ=F",
+        "oro": "px:GLD",
+        "t10": "px:^TNX",
+        "t3m": "px:^IRX",
+        "dxy": "px:DX-Y.NYB",
+        "vix": "px:^VIX",
+        "eem": "px:EEM",
+    }
     return {clave: reducir(serie_de(base, serie)) for clave, serie in ids.items()}

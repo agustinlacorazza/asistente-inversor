@@ -1,4 +1,5 @@
 """P2 y P3: cuentas hechas a mano."""
+
 import unittest
 from datetime import date, timedelta
 
@@ -67,18 +68,25 @@ class Escenarios(unittest.TestCase):
 
 class Expectativas(unittest.TestCase):
     def test_letra_de_90_dias_con_el_dolar_quieto(self):
-        r_pesos = 1.024 ** 3 - 1
+        r_pesos = 1.024**3 - 1
         mu = expectativas.pesos_en_dolares(r_pesos, [("quieto", 1.0, 0.0)], 0.0)
-        self.assertAlmostEqual(mu, 1.024 ** 3 - 1)
+        self.assertAlmostEqual(mu, 1.024**3 - 1)
         con_salto = expectativas.pesos_en_dolares(r_pesos, [("quieto", 0.5, 0.0), ("salto", 0.5, 0.25)], 0.01)
         self.assertAlmostEqual(con_salto, 0.5 * r_pesos + 0.5 * ((1 + r_pesos) / 1.25 - 1) - 0.01)
 
     def test_escenarios_del_dolar(self):
-        salida = dict((n, (q, d)) for n, q, d in expectativas.ccl_escenarios(
-            {"acompaña_inflacion": 60, "va_al_techo_de_banda": 30, "salto_cambiario": 10},
-            meses=3, inflacion_mensual=0.02, techo=0.15, salto=0.30))
+        salida = dict(
+            (n, (q, d))
+            for n, q, d in expectativas.ccl_escenarios(
+                {"acompaña_inflacion": 60, "va_al_techo_de_banda": 30, "salto_cambiario": 10},
+                meses=3,
+                inflacion_mensual=0.02,
+                techo=0.15,
+                salto=0.30,
+            )
+        )
         self.assertEqual(salida["acompaña_inflacion"][0], 0.6)
-        self.assertAlmostEqual(salida["acompaña_inflacion"][1], 1.02 ** 3 - 1)
+        self.assertAlmostEqual(salida["acompaña_inflacion"][1], 1.02**3 - 1)
         self.assertAlmostEqual(salida["va_al_techo_de_banda"][1], 0.15)
         self.assertAlmostEqual(salida["salto_cambiario"][1], 0.30)
 
@@ -91,7 +99,7 @@ class Expectativas(unittest.TestCase):
         cobrado = sum(f["interes"] + f["capital"] for f in renta_fija.flujos("AL30") if liq < f["fecha"] <= fin)
         self.assertGreater(cobrado, 0)  # en enero paga cupón y amortización
         self.assertAlmostEqual(hpr, (cobrado + renta_fija.precio_desde_tir("AL30", 0.10, fin)) / precio - 1)
-        self.assertAlmostEqual(hpr, 1.10 ** 0.5 - 1, delta=0.008)  # AL30 devuelve capital y no se reinvierte
+        self.assertAlmostEqual(hpr, 1.10**0.5 - 1, delta=0.008)  # AL30 devuelve capital y no se reinvierte
         self.assertLess(renta_fija.hpr("AL30", precio, 0.20, liq, 6), hpr)  # si sube la tasa, rinde menos
 
     def test_sumar_meses(self):
@@ -99,7 +107,7 @@ class Expectativas(unittest.TestCase):
         self.assertEqual(comun.sumar_meses(date(2026, 12, 8), 6), date(2027, 6, 8))
 
     def test_tasa_sin_riesgo_y_beta(self):
-        self.assertAlmostEqual(expectativas.tasa_libre(4.0, 3), 1.04 ** 0.25 - 1)
+        self.assertAlmostEqual(expectativas.tasa_libre(4.0, 3), 1.04**0.25 - 1)
         dias = [date(2022, 1, 3) + timedelta(days=i) for i in range(1500)]
         spy = [(d, 100 * 1.01 ** (i % 14)) for i, d in enumerate(dias)]
         doble = [(d, 50 * (p / 100) ** 2) for d, p in spy]

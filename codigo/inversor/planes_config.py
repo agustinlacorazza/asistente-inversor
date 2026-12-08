@@ -1,12 +1,12 @@
 """Configuración de los planes a 3 y 6 meses: `config/planes.json` con lo del usuario encima."""
+
 import json
 
 from . import comun
 from .perfil import _numero
 
 PERFILES = ("moderado", "alto")
-LIMITES = ("renta_variable", "argentina", "por_instrumento", "por_tema", "cripto", "acciones_ar",
-           "liquidez_minima")
+LIMITES = ("renta_variable", "argentina", "por_instrumento", "por_tema", "cripto", "acciones_ar", "liquidez_minima")
 COSTOS = ("cedear", "bonos_usd", "pesos", "acciones_ar", "liquidez")
 
 
@@ -59,8 +59,14 @@ def validar(datos):
                 errores.append(f"El costo de {clave} va entre 0 y 10%.")
         grilla = datos["grilla"]
         grueso, fino = grilla["paso_grueso"], grilla["paso_fino"]
-        if not (isinstance(grueso, int) and isinstance(fino, int) and fino > 0 and grueso % fino == 0
-                and 100 % grueso == 0 and 100 % fino == 0):
+        if not (
+            isinstance(grueso, int)
+            and isinstance(fino, int)
+            and fino > 0
+            and grueso % fino == 0
+            and 100 % grueso == 0
+            and 100 % fino == 0
+        ):
             errores.append("Los pasos de la grilla tienen que dividir a 100, y el fino al grueso.")
         for h in horizontes:
             if not _entre(datos["duracion_maxima_bonos"].get(str(h)), 0.5, 20):

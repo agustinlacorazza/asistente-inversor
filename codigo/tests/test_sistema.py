@@ -1,4 +1,5 @@
 """Corrida completa y servidor, con datos inventados y carpetas temporales."""
+
 import http.client
 import json
 import re
@@ -20,8 +21,10 @@ class Sistema(unittest.TestCase):
     def setUpClass(cls):
         cls.carpeta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         raiz = Path(cls.carpeta.name)
-        cls.parches = [mock.patch.object(comun, "DATOS", raiz / "datos"),
-                       mock.patch.object(comun, "INFORMES", raiz / "informes")]
+        cls.parches = [
+            mock.patch.object(comun, "DATOS", raiz / "datos"),
+            mock.patch.object(comun, "INFORMES", raiz / "informes"),
+        ]
         for p in cls.parches:
             p.start()
         base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
@@ -103,8 +106,11 @@ class Sistema(unittest.TestCase):
         self.assertIn("manifest.webmanifest", enlaces)
         for nombre in enlaces:
             self.assertEqual(self.pedir("GET", f"/{nombre}")[0], 200, nombre)
-        for ruta, tipo in (("/manifest.webmanifest", "application/manifest+json"),
-                           ("/iconos/inversor-32.png", "image/png"), ("/iconos/inversor.ico", "image/x-icon")):
+        for ruta, tipo in (
+            ("/manifest.webmanifest", "application/manifest+json"),
+            ("/iconos/inversor-32.png", "image/png"),
+            ("/iconos/inversor.ico", "image/x-icon"),
+        ):
             self.assertTrue(self.pedir("GET", ruta, con_encabezados=True)[2]["Content-Type"].startswith(tipo), ruta)
 
     def test_latidos_y_despedida(self):
@@ -118,7 +124,11 @@ class Sistema(unittest.TestCase):
         self.assertEqual(self.pedir("POST", "/api/adios", {"ventana": "a1"}, {"X-Inversor": "no"})[0], 403)
 
     def test_los_errores_van_al_registro_aunque_no_haya_consola(self):
-        with mock.patch.object(servidor, "simular", side_effect=RuntimeError("falla de prueba")),                 mock.patch.object(sys, "stderr", None), self.assertLogs("inversor", "ERROR") as registro:
+        with (
+            mock.patch.object(servidor, "simular", side_effect=RuntimeError("falla de prueba")),
+            mock.patch.object(sys, "stderr", None),
+            self.assertLogs("inversor", "ERROR") as registro,
+        ):
             codigo = self.pedir("POST", "/api/simular", {})[0]
         self.assertEqual(codigo, 500)
         self.assertIn("falla de prueba", registro.output[0])
@@ -149,7 +159,9 @@ class Sistema(unittest.TestCase):
         self.assertEqual(codigo, 200)
         informe = json.loads(datos)["informe"]
         self.assertTrue(informe["historial"])
-        codigo, datos = self.pedir("POST", "/api/simular", {"aporte": 300, "anios": 3, "pesos": {"mercado_amplio": 100}})
+        codigo, datos = self.pedir(
+            "POST", "/api/simular", {"aporte": 300, "anios": 3, "pesos": {"mercado_amplio": 100}}
+        )
         self.assertEqual(codigo, 200, datos)
         self.assertEqual(len(json.loads(datos)["p50"]), 37)
         codigo, datos = self.pedir("POST", "/api/aprobar", {"corrida": informe["corrida"]})
@@ -198,7 +210,6 @@ class Sistema(unittest.TestCase):
         self.assertEqual(base.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 2)
         self.assertEqual([f["ticker"] for f in db.recomendaciones_por_mes(base)["2026-01"]], ["QQQ"])
 
-
     def test_endpoints_ia_exigen_token(self):
         for ruta in ("/api/ia/probar", "/api/ia/desbloquear", "/api/ia/recuperar", "/api/ia/borrar"):
             self.assertEqual(self.pedir("POST", ruta, {}, {"X-Inversor": ""})[0], 403, ruta)
@@ -212,29 +223,52 @@ class Sistema(unittest.TestCase):
                 with mock.patch.object(proveedores, "probar") as probar_red:
                     self.assertEqual(self.pedir("POST", "/api/ia/probar", {"proveedor": "openai"})[0], 400)
                     self.assertEqual(
-                        self.pedir("POST", "/api/ia/probar", {
-                            "proveedor": "openai", "clave": "sk-prueba-abc", "contrasena": "12",
-                            "preguntas": ["P1?", "P2?"], "respuestas": ["R1", "R2"],
-                        })[0], 400)
+                        self.pedir(
+                            "POST",
+                            "/api/ia/probar",
+                            {
+                                "proveedor": "openai",
+                                "clave": "sk-prueba-abc",
+                                "contrasena": "12",
+                                "preguntas": ["P1?", "P2?"],
+                                "respuestas": ["R1", "R2"],
+                            },
+                        )[0],
+                        400,
+                    )
                     probar_red.assert_not_called()
                 self.assertFalse(boveda.existe())
 
                 # 2. Fallo de conexión no guarda nada
                 with mock.patch.object(proveedores, "probar", side_effect=proveedores.ErrorIA("Clave rechazada")):
-                    codigo, cuerpo = self.pedir("POST", "/api/ia/probar", {
-                        "proveedor": "openai", "clave": "sk-mala-123", "contrasena": "pin-seguro",
-                        "preguntas": ["¿Mascota?", "¿Ciudad?"], "respuestas": ["Fido", "Cordoba"],
-                    })
+                    codigo, cuerpo = self.pedir(
+                        "POST",
+                        "/api/ia/probar",
+                        {
+                            "proveedor": "openai",
+                            "clave": "sk-mala-123",
+                            "contrasena": "pin-seguro",
+                            "preguntas": ["¿Mascota?", "¿Ciudad?"],
+                            "respuestas": ["Fido", "Cordoba"],
+                        },
+                    )
                 self.assertEqual(codigo, 400)
                 self.assertFalse(json.loads(cuerpo)["ok"])
                 self.assertFalse(boveda.existe())
 
                 # 3. Conexión válida crea la bóveda y no filtra secretos
                 with mock.patch.object(proveedores, "probar", return_value={"ok": True, "aviso": ""}):
-                    codigo, cuerpo = self.pedir("POST", "/api/ia/probar", {
-                        "proveedor": "openai", "clave": "sk-real-9999", "contrasena": "pin-seguro",
-                        "preguntas": ["¿Mascota?", "¿Ciudad?"], "respuestas": ["Fido", "Cordoba"],
-                    })
+                    codigo, cuerpo = self.pedir(
+                        "POST",
+                        "/api/ia/probar",
+                        {
+                            "proveedor": "openai",
+                            "clave": "sk-real-9999",
+                            "contrasena": "pin-seguro",
+                            "preguntas": ["¿Mascota?", "¿Ciudad?"],
+                            "respuestas": ["Fido", "Cordoba"],
+                        },
+                    )
                 self.assertEqual(codigo, 200, cuerpo)
                 res = json.loads(cuerpo)
                 self.assertTrue(res["ok"])
@@ -255,12 +289,25 @@ class Sistema(unittest.TestCase):
                 cod_p, body_p = self.pedir("GET", "/api/ia/preguntas")
                 self.assertEqual(cod_p, 200)
                 self.assertEqual(json.loads(body_p)["preguntas"], ["¿Mascota?", "¿Ciudad?"])
-                self.assertEqual(self.pedir("POST", "/api/ia/recuperar", {
-                    "respuestas": ["Fido", "Otra"], "nueva_contrasena": "pin-nuevo",
-                })[0], 401)
-                cod_r, body_r = self.pedir("POST", "/api/ia/recuperar", {
-                    "respuestas": ["  fido ", " CORDOBA "], "nueva_contrasena": "pin-nuevo",
-                })
+                self.assertEqual(
+                    self.pedir(
+                        "POST",
+                        "/api/ia/recuperar",
+                        {
+                            "respuestas": ["Fido", "Otra"],
+                            "nueva_contrasena": "pin-nuevo",
+                        },
+                    )[0],
+                    401,
+                )
+                cod_r, body_r = self.pedir(
+                    "POST",
+                    "/api/ia/recuperar",
+                    {
+                        "respuestas": ["  fido ", " CORDOBA "],
+                        "nueva_contrasena": "pin-nuevo",
+                    },
+                )
                 self.assertEqual(cod_r, 200, body_r)
                 op_o2 = next(o for o in json.loads(body_r)["ia"]["opciones"] if o["id"] == "openai")
                 self.assertTrue(op_o2["listo"])

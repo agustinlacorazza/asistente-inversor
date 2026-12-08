@@ -1,4 +1,5 @@
 """Aplicación de escritorio: sin abrir ventanas ni depender de lo instalado."""
+
 import json
 import logging
 import os
@@ -14,8 +15,11 @@ from unittest import mock
 
 from inversor import comun, db, escritorio, servidor
 
-ENTORNO = {"ProgramFiles": r"C:\Program Files", "ProgramFiles(x86)": r"C:\Program Files (x86)",
-           "LOCALAPPDATA": r"C:\Users\x\AppData\Local"}
+ENTORNO = {
+    "ProgramFiles": r"C:\Program Files",
+    "ProgramFiles(x86)": r"C:\Program Files (x86)",
+    "LOCALAPPDATA": r"C:\Users\x\AppData\Local",
+}
 EDGE = str(Path(r"C:\Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe"))
 CHROME = str(Path(r"C:\Program Files", "Google", "Chrome", "Application", "chrome.exe"))
 CHROME_USUARIO = str(Path(r"C:\Users\x\AppData\Local", "Google", "Chrome", "Application", "chrome.exe"))
@@ -23,8 +27,9 @@ CHROME_USUARIO = str(Path(r"C:\Users\x\AppData\Local", "Google", "Chrome", "Appl
 
 class Navegador(unittest.TestCase):
     def buscar(self, instalados, registro=None):
-        return escritorio.buscar_navegador(ENTORNO, existe=lambda ruta: ruta in instalados,
-                                           registro=lambda nombre: (registro or {}).get(nombre))
+        return escritorio.buscar_navegador(
+            ENTORNO, existe=lambda ruta: ruta in instalados, registro=lambda nombre: (registro or {}).get(nombre)
+        )
 
     def test_prefiere_edge(self):
         self.assertEqual(self.buscar({CHROME, EDGE}), EDGE)
@@ -74,6 +79,7 @@ def servidor_falso(prueba, respuesta):
 
 class VigiaFalso:
     """Dice que hay que apagar a la tercera revisión."""
+
     def __init__(self):
         self.revisiones = []
 
@@ -143,8 +149,10 @@ class Abrir(ConCarpetaPropia):
         abierto.vigia.limite = 0
         self.anotar_instancia(abierto.server_address[1])
         urls = []
-        with mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar, \
-                mock.patch.object(servidor, "servir") as servir:
+        with (
+            mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar,
+            mock.patch.object(servidor, "servir") as servir,
+        ):
             escritorio.abrir(generar=True, ventana=urls.append, puerto=0)
         self.assertEqual(urls, [abierto.direccion])
         servir.assert_not_called()
@@ -170,9 +178,12 @@ class Abrir(ConCarpetaPropia):
                     registro.removeHandler(manejador)
 
         self.addCleanup(limpiar)
-        with mock.patch.object(db, "abrir", side_effect=sqlite3.OperationalError("database is locked")), \
-                mock.patch.object(escritorio, "avisar_error") as avisar, \
-                mock.patch.object(escritorio, "PUERTO", 0), self.assertRaises(SystemExit):
+        with (
+            mock.patch.object(db, "abrir", side_effect=sqlite3.OperationalError("database is locked")),
+            mock.patch.object(escritorio, "avisar_error") as avisar,
+            mock.patch.object(escritorio, "PUERTO", 0),
+            self.assertRaises(SystemExit),
+        ):
             escritorio.main([])
         self.assertIn("database is locked", avisar.call_args.args[0])
         limpiar()
@@ -183,10 +194,13 @@ class Abrir(ConCarpetaPropia):
 class Avisos(ConCarpetaPropia):
     def avisado(self, argumentos, **parche):
         """Corre `main` con una falla y devuelve el texto del cuadro."""
-        (nombre, falla), = parche.items()
-        with mock.patch.object(escritorio, "preparar_registro"), \
-                mock.patch.object(escritorio, nombre, side_effect=falla), \
-                mock.patch.object(escritorio, "avisar_error") as avisar, self.assertRaises(SystemExit) as salida:
+        ((nombre, falla),) = parche.items()
+        with (
+            mock.patch.object(escritorio, "preparar_registro"),
+            mock.patch.object(escritorio, nombre, side_effect=falla),
+            mock.patch.object(escritorio, "avisar_error") as avisar,
+            self.assertRaises(SystemExit) as salida,
+        ):
             escritorio.main(argumentos)
         self.assertEqual(salida.exception.code, 1)
         return avisar.call_args.args[0]
@@ -204,11 +218,13 @@ class Avisos(ConCarpetaPropia):
 class Accesos(ConCarpetaPropia):
     def test_usa_el_python_del_proyecto_si_existe(self):
         raiz = self.datos
-        self.assertEqual(escritorio.python_sin_consola(raiz, which=lambda _: r"C:\Windows\pyw.exe"),
-                         r"C:\Windows\pyw.exe")
-        self.assertEqual(escritorio.python_sin_consola(raiz, which=lambda _: None,
-                                                       ejecutable=r"C:\Py\python.exe"),
-                         str(Path(r"C:\Py\pythonw.exe")))
+        self.assertEqual(
+            escritorio.python_sin_consola(raiz, which=lambda _: r"C:\Windows\pyw.exe"), r"C:\Windows\pyw.exe"
+        )
+        self.assertEqual(
+            escritorio.python_sin_consola(raiz, which=lambda _: None, ejecutable=r"C:\Py\python.exe"),
+            str(Path(r"C:\Py\pythonw.exe")),
+        )
         propio = raiz / ".venv" / "Scripts" / "pythonw.exe"
         propio.parent.mkdir(parents=True)
         propio.write_bytes(b"")
@@ -240,15 +256,28 @@ class Accesos(ConCarpetaPropia):
         escritorio.accesos(carpeta=carpeta)
         nombres = sorted(p.name for p in carpeta.iterdir())
         self.assertEqual(nombres, ["Inversor · Generar informe.lnk", "Inversor.lnk"])
-        leer = ("param($ruta)", "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
-                "$a = (New-Object -ComObject WScript.Shell).CreateShortcut($ruta)",
-                "$a.TargetPath; $a.Arguments; $a.IconLocation")
+        leer = (
+            "param($ruta)",
+            "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+            "$a = (New-Object -ComObject WScript.Shell).CreateShortcut($ruta)",
+            "$a.TargetPath; $a.Arguments; $a.IconLocation",
+        )
         guion = self.datos / "leer.ps1"
         guion.write_text("; ".join(leer).replace("; ", chr(10), 1), encoding="ascii")
         salida = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(guion),
-             str(carpeta / "Inversor · Generar informe.lnk")],
-            capture_output=True, check=True, timeout=60).stdout.decode("utf-8-sig")
+            [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(guion),
+                str(carpeta / "Inversor · Generar informe.lnk"),
+            ],
+            capture_output=True,
+            check=True,
+            timeout=60,
+        ).stdout.decode("utf-8-sig")
         objetivo, argumentos, icono = salida.splitlines()[:3]
         self.assertTrue(objetivo.strip().lower().endswith("w.exe"), objetivo)
         self.assertTrue(argumentos.strip().endswith('Inversor.pyw" --generar'), argumentos)
@@ -263,8 +292,9 @@ class Ventana(ConCarpetaPropia):
             proceso = escritorio.abrir_ventana("http://127.0.0.1:8765", navegador=EDGE)
         self.assertIs(proceso, lanzar.return_value)
         argumentos = lanzar.call_args.args[0]
-        self.assertEqual(argumentos[:3], [EDGE, "--app=http://127.0.0.1:8765",
-                                          f"--user-data-dir={self.datos / 'ventana'}"])
+        self.assertEqual(
+            argumentos[:3], [EDGE, "--app=http://127.0.0.1:8765", f"--user-data-dir={self.datos / 'ventana'}"]
+        )
         self.assertNotIn("shell", lanzar.call_args.kwargs)
 
     def test_la_ventana_no_inicia_sesion_ni_sincroniza_la_cuenta(self):
@@ -276,8 +306,10 @@ class Ventana(ConCarpetaPropia):
         self.assertIn("--disable-sync", argumentos)
 
     def test_sin_edge_ni_chrome_usa_el_navegador_comun(self):
-        with mock.patch.object(escritorio, "buscar_navegador", return_value=None), \
-                mock.patch.object(escritorio.webbrowser, "open") as abrir:
+        with (
+            mock.patch.object(escritorio, "buscar_navegador", return_value=None),
+            mock.patch.object(escritorio.webbrowser, "open") as abrir,
+        ):
             self.assertIsNone(escritorio.abrir_ventana("http://127.0.0.1:1"))
         abrir.assert_called_once_with("http://127.0.0.1:1")
 

@@ -3,20 +3,32 @@
 Sin optimizador ni azar: grilla exhaustiva, frontera y una regla de elección fija. Con las mismas entradas el
 resultado es idéntico. `software/web/motor.js` repite `cumple` y `elegir`.
 """
+
 from .escenarios import CLASES
 from .riesgo import NIVEL
 
 VERSION_MOTOR = "1.0"
-NOMBRES = {"mercado_amplio": "Mercado amplio", "tecnologia_ia": "Tecnología e IA", "energia": "Energía",
-           "refugio": "Refugio", "cripto": "Cripto", "acciones_ar": "Acciones argentinas",
-           "bonos_usd": "Bonos en dólares", "pesos": "Letras en pesos", "dolares": "Dólares sin invertir",
-           "liquidez": "Liquidez en pesos"}
+NOMBRES = {
+    "mercado_amplio": "Mercado amplio",
+    "tecnologia_ia": "Tecnología e IA",
+    "energia": "Energía",
+    "refugio": "Refugio",
+    "cripto": "Cripto",
+    "acciones_ar": "Acciones argentinas",
+    "bonos_usd": "Bonos en dólares",
+    "pesos": "Letras en pesos",
+    "dolares": "Dólares sin invertir",
+    "liquidez": "Liquidez en pesos",
+}
 RENTA_VARIABLE = ("mercado_amplio", "tecnologia_ia", "energia", "refugio", "cripto", "acciones_ar")
 ARGENTINA = ("bonos_usd", "pesos", "acciones_ar")
 TESORO = ("bonos_usd", "pesos")
 TEMAS = ("tecnologia_ia", "energia")
-SUMAS = (("renta_variable", RENTA_VARIABLE, "Renta variable"), ("argentina", ARGENTINA, "Riesgo Argentina"),
-         ("tesoro", TESORO, "Deuda del Tesoro argentino"))
+SUMAS = (
+    ("renta_variable", RENTA_VARIABLE, "Renta variable"),
+    ("argentina", ARGENTINA, "Riesgo Argentina"),
+    ("tesoro", TESORO, "Deuda del Tesoro argentino"),
+)
 _GRUPOS = [(clave, tuple(CLASES.index(c) for c in clases), nombre) for clave, clases, nombre in SUMAS]
 _LIQUIDEZ = CLASES.index("liquidez")
 
@@ -39,9 +51,13 @@ def limites(plan, perfil, dentro):
         if clase in ("cripto", "acciones_ar"):
             maximo = min(maximo, plan.get(clase, 100))
         maximos[clase] = round(maximo, 6)
-    return {"max_clase": maximos, "renta_variable": plan.get("renta_variable", 100),
-            "argentina": plan.get("argentina", 100), "tesoro": del_perfil["max_deuda_tesoro_ar"],
-            "liquidez_minima": max(plan.get("liquidez_minima", 0), del_perfil["min_liquidez"])}
+    return {
+        "max_clase": maximos,
+        "renta_variable": plan.get("renta_variable", 100),
+        "argentina": plan.get("argentina", 100),
+        "tesoro": del_perfil["max_deuda_tesoro_ar"],
+        "liquidez_minima": max(plan.get("liquidez_minima", 0), del_perfil["min_liquidez"]),
+    }
 
 
 def _num(x):
@@ -69,8 +85,12 @@ def cumple(w, lim):
         if suma > lim[clave] + 1e-6:
             mal(clave, suma, lim[clave], f"{nombre} {_num(suma)}%: el máximo es {_num(lim[clave])}%.")
     if w[_LIQUIDEZ] < lim["liquidez_minima"] - 1e-6:
-        mal("liquidez_minima", w[_LIQUIDEZ], lim["liquidez_minima"],
-            f"Liquidez {_num(w[_LIQUIDEZ])}%: el mínimo es {_num(lim['liquidez_minima'])}%.")
+        mal(
+            "liquidez_minima",
+            w[_LIQUIDEZ],
+            lim["liquidez_minima"],
+            f"Liquidez {_num(w[_LIQUIDEZ])}%: el mínimo es {_num(lim['liquidez_minima'])}%.",
+        )
     return salida
 
 
@@ -146,8 +166,7 @@ def _distancia(w, preferido):
 
 def frontera(puntos, preferido):
     """Repartos que nadie supera a la vez en rendimiento (más) y riesgo (menos), de menor a mayor riesgo."""
-    orden = sorted(puntos.items(),
-                   key=lambda x: (round(x[1][1], 10), -x[1][0], _distancia(x[0], preferido), x[0]))
+    orden = sorted(puntos.items(), key=lambda x: (round(x[1][1], 10), -x[1][0], _distancia(x[0], preferido), x[0]))
     salida, mejor = [], float("-inf")
     for w, (esperado, riesgo) in orden:
         if esperado > mejor + 1e-10:
@@ -219,8 +238,10 @@ def sensibilidad(puntos, tope, robustez, deltas, preferido, elegido, umbral):
             if not movidos:
                 continue
             maximo = max(e for _, e, _ in movidos)
-            nuevo = min((x for x in movidos if x[1] >= maximo - robustez - 1e-12),
-                        key=lambda x: (round(x[0], 10), -x[1], _distancia(x[2], preferido), x[2]))[2]
+            nuevo = min(
+                (x for x in movidos if x[1] >= maximo - robustez - 1e-12),
+                key=lambda x: (round(x[0], 10), -x[1], _distancia(x[2], preferido), x[2]),
+            )[2]
             cambio = max(abs(a - b) for a, b in zip(nuevo, elegido))
             if cambio > peor:
                 peor = cambio

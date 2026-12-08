@@ -1,9 +1,10 @@
 """Clientes de las fuentes externas. Solo lectura, con reintentos y copia local de respaldo."""
+
 import hashlib
 import json
 import time
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from . import comun
@@ -68,13 +69,17 @@ def ajustar_splits(serie):
 def yahoo(simbolo):
     """Historia diaria completa, ajustada por dividendos y splits."""
     fin = int(time.time()) + 86400
-    r = pedir(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(simbolo)}"
-              f"?period1=0&period2={fin}&interval=1d")["chart"]["result"][0]
+    r = pedir(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(simbolo)}?period1=0&period2={fin}&interval=1d"
+    )["chart"]["result"][0]
     ind = r["indicators"]
     cierres = (ind.get("adjclose") or [{}])[0].get("adjclose") or ind["quote"][0]["close"]
     desfase = r["meta"].get("gmtoffset", 0)
-    por_dia = {datetime.fromtimestamp(t + desfase, timezone.utc).date(): c
-               for t, c in zip(r["timestamp"], cierres) if c and c > 0}
+    por_dia = {
+        datetime.fromtimestamp(t + desfase, timezone.utc).date(): c
+        for t, c in zip(r["timestamp"], cierres)
+        if c and c > 0
+    }
     if not por_dia:
         raise ErrorFuente(f"{simbolo}: sin datos")
     return ajustar_splits(sorted(por_dia.items()))
@@ -128,8 +133,11 @@ def historia_bono(ticker):
 
 def en_vivo(panel):
     """Panel de data912: arg_stocks, arg_cedears, arg_bonds, arg_notes, arg_corp."""
-    return {f["symbol"]: {"c": f["c"], "v": f.get("v") or 0, "var": f.get("pct_change")}
-            for f in pedir(f"{DATA912}/live/{panel}") if f.get("c")}
+    return {
+        f["symbol"]: {"c": f["c"], "v": f.get("v") or 0, "var": f.get("pct_change")}
+        for f in pedir(f"{DATA912}/live/{panel}")
+        if f.get("c")
+    }
 
 
 def ccl_implicito():
@@ -168,8 +176,12 @@ def fci(fecha="ultimo"):
             continue
         for f in filas:
             if f.get("vcp"):
-                salida[f["fondo"]] = {"categoria": categoria, "vcp": f["vcp"],
-                                      "patrimonio": f.get("patrimonio") or 0, "fecha": f.get("fecha")}
+                salida[f["fondo"]] = {
+                    "categoria": categoria,
+                    "vcp": f["vcp"],
+                    "patrimonio": f.get("patrimonio") or 0,
+                    "fecha": f.get("fecha"),
+                }
     return salida
 
 

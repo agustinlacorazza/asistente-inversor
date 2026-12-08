@@ -130,7 +130,12 @@ def _probar_empaquetado(carpeta: Path) -> str:
 
 def main() -> int:
     carpeta = _carpeta_humo()
-    resultado = {"python": sys.version.split()[0], "ventana": "pendiente", "keyring": "pendiente", "empaquetado": "pendiente"}
+    resultado = {
+        "python": sys.version.split()[0],
+        "ventana": "pendiente",
+        "keyring": "pendiente",
+        "empaquetado": "pendiente",
+    }
     for clave, fn in (
         ("ventana", _probar_ventana),
         ("keyring", _probar_keyring),

@@ -1,4 +1,5 @@
 """Pruebas de la bóveda DPAPI con contraseña y recuperación por preguntas."""
+
 import hashlib
 import hmac
 import sys
@@ -11,6 +12,7 @@ from inversor import secretos
 
 def cifrador_falso():
     """Cifrado autenticado determinista dependiente de `entropia` (simula DPAPI sin tocar el SO)."""
+
     def flujo(clave, largo):
         salida = bytearray()
         contador = 0
@@ -43,15 +45,18 @@ class BovedaSimulada(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.carpeta = Path(self.tmp.name)
         self.proteger, self.desproteger = cifrador_falso()
-        self.boveda = secretos.Boveda("ia", carpeta=self.carpeta, proteger=self.proteger,
-                                      desproteger=self.desproteger, iteraciones=1000)
+        self.boveda = secretos.Boveda(
+            "ia", carpeta=self.carpeta, proteger=self.proteger, desproteger=self.desproteger, iteraciones=1000
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def test_crear_bloquear_y_desbloquear_con_contrasena(self):
-        self.assertEqual(self.boveda.estado(),
-                         {"existe": False, "desbloqueada": False, "disponible": True, "tiene_recuperacion": False})
+        self.assertEqual(
+            self.boveda.estado(),
+            {"existe": False, "desbloqueada": False, "disponible": True, "tiene_recuperacion": False},
+        )
         self.boveda.crear(
             {"openai": "sk-secreto-openai-123"},
             "mi-pin-99",
@@ -125,8 +130,9 @@ class BovedaSimulada(unittest.TestCase):
         def falla(_datos, _entropia=None):
             raise OSError("disco lleno")
 
-        fallida = secretos.Boveda("ia", carpeta=self.carpeta, proteger=falla, desproteger=self.desproteger,
-                                  iteraciones=1000)
+        fallida = secretos.Boveda(
+            "ia", carpeta=self.carpeta, proteger=falla, desproteger=self.desproteger, iteraciones=1000
+        )
         with self.assertRaises(secretos.ErrorSecretos):
             fallida.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
         self.assertEqual(list(self.carpeta.glob("*.tmp")), [])
@@ -141,8 +147,9 @@ class BovedaSimulada(unittest.TestCase):
 
     def test_recuperar_actualiza_iteraciones_si_cambiaron(self):
         self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
-        nueva = secretos.Boveda("ia", carpeta=self.carpeta, proteger=self.proteger,
-                                desproteger=self.desproteger, iteraciones=2000)
+        nueva = secretos.Boveda(
+            "ia", carpeta=self.carpeta, proteger=self.proteger, desproteger=self.desproteger, iteraciones=2000
+        )
         self.assertEqual(nueva.recuperar(["r1", "r2"], "pin-5678"), {"openai": "sk-1"})
         nueva.bloquear()
         self.assertEqual(nueva.desbloquear("pin-5678"), {"openai": "sk-1"})
@@ -151,6 +158,7 @@ class BovedaSimulada(unittest.TestCase):
 
     def test_iteraciones_corruptas_lanzan_error_secretos(self):
         import json
+
         self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
         ruta = self.carpeta / "ia.bin"
         base = json.loads(ruta.read_text(encoding="utf-8"))
@@ -164,6 +172,7 @@ class BovedaSimulada(unittest.TestCase):
 
     def test_replace_fallido_no_deja_tmp_y_crear_no_sobrescribe(self):
         from unittest import mock
+
         with mock.patch.object(Path, "replace", side_effect=OSError("permiso denegado")):
             with self.assertRaises(secretos.ErrorSecretos):
                 self.boveda.crear({"openai": "sk-1"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])

@@ -1,4 +1,5 @@
 """OpenAI y Gemini con un transporte simulado: no hay llamadas reales ni gasto."""
+
 import io
 import json
 import os
@@ -18,12 +19,24 @@ URL_REAL = "https://www.bcra.gob.ar/nota"
 CLAVE = "sk-clave-de-prueba-1234567890"
 
 ENTREGAS = {
-    "entregar_informe": {"ultimo_mes": "El riesgo país está en {{ar.riesgo.valor}}.", "ultimo_anio": "Año movido.",
-                         "claves": [], "riesgos": [], "fuentes": [URL_REAL, "https://inventada.example/x"]},
+    "entregar_informe": {
+        "ultimo_mes": "El riesgo país está en {{ar.riesgo.valor}}.",
+        "ultimo_anio": "Año movido.",
+        "claves": [],
+        "riesgos": [],
+        "fuentes": [URL_REAL, "https://inventada.example/x"],
+    },
     "proponer": {"ajustes": [], "razonamiento": [], "riesgos": []},
     "revisar": {"veredicto": "aprobar", "objeciones": []},
-    "redactar": {"resumen": ["Mes tranquilo."], "argentina_mes": "Mes tranquilo.", "argentina_anio": "Año de cambios.",
-                 "mundo_mes": "Mercados nerviosos.", "mundo_anio": "Año movido.", "por_que": [], "que_vigilar": []},
+    "redactar": {
+        "resumen": ["Mes tranquilo."],
+        "argentina_mes": "Mes tranquilo.",
+        "argentina_anio": "Año de cambios.",
+        "mundo_mes": "Mercados nerviosos.",
+        "mundo_anio": "Año movido.",
+        "por_que": [],
+        "que_vigilar": [],
+    },
     "verificar": {"correcto": True, "problemas": []},
     "explicar": {"parrafos": ["Se diferencian en el riesgo que toman."]},
 }
@@ -49,16 +62,31 @@ class OpenAIFalso:
         nombre = cuerpo["tools"][-1]["name"]
         salida = [llamada_openai(nombre, ENTREGAS[nombre])]
         if cuerpo["tools"][0]["type"] == "web_search":
-            salida.insert(0, {"type": "web_search_call", "status": "completed",
-                              "action": {"type": "search", "query": "riesgo país",
-                                         "sources": [{"type": "url", "url": URL_REAL + "?utm_source=openai"}]}})
+            salida.insert(
+                0,
+                {
+                    "type": "web_search_call",
+                    "status": "completed",
+                    "action": {
+                        "type": "search",
+                        "query": "riesgo país",
+                        "sources": [{"type": "url", "url": URL_REAL + "?utm_source=openai"}],
+                    },
+                },
+            )
         return respuesta_openai(salida)
 
 
 def candidato(partes, motivo="STOP", **extra):
-    return {"candidates": [{"content": {"role": "model", "parts": partes}, "finishReason": motivo, **extra}],
-            "usageMetadata": {"promptTokenCount": 900, "toolUsePromptTokenCount": 100, "candidatesTokenCount": 150,
-                              "thoughtsTokenCount": 50}}
+    return {
+        "candidates": [{"content": {"role": "model", "parts": partes}, "finishReason": motivo, **extra}],
+        "usageMetadata": {
+            "promptTokenCount": 900,
+            "toolUsePromptTokenCount": 100,
+            "candidatesTokenCount": 150,
+            "thoughtsTokenCount": 50,
+        },
+    }
 
 
 class GeminiFalso:
@@ -71,9 +99,13 @@ class GeminiFalso:
         with self.cerrojo:
             self.pedidos.append((url, cabeceras, json.loads(json.dumps(cuerpo))))
         if "googleSearch" in cuerpo["tools"][0]:
-            return candidato([{"text": "pensando", "thought": True}, {"text": "El riesgo país bajó."}],
-                             groundingMetadata={"webSearchQueries": ["riesgo país"],
-                                                "groundingChunks": [{"web": {"uri": URL_REAL, "title": "bcra.gob.ar"}}]})
+            return candidato(
+                [{"text": "pensando", "thought": True}, {"text": "El riesgo país bajó."}],
+                groundingMetadata={
+                    "webSearchQueries": ["riesgo país"],
+                    "groundingChunks": [{"web": {"uri": URL_REAL, "title": "bcra.gob.ar"}}],
+                },
+            )
         nombre = cuerpo["tools"][0]["functionDeclarations"][0]["name"]
         return candidato([{"functionCall": {"name": nombre, "args": ENTREGAS[nombre]}, "thoughtSignature": "x"}])
 
@@ -111,8 +143,16 @@ class OpenAI(unittest.TestCase):
         def falso(url, cabeceras, cuerpo):
             vistos.append(json.loads(json.dumps(cuerpo)))
             if len(vistos) == 1:
-                return respuesta_openai([pensamiento, {"type": "message", "role": "assistant",
-                                                       "content": [{"type": "output_text", "text": "Listo."}]}])
+                return respuesta_openai(
+                    [
+                        pensamiento,
+                        {
+                            "type": "message",
+                            "role": "assistant",
+                            "content": [{"type": "output_text", "text": "Listo."}],
+                        },
+                    ]
+                )
             return respuesta_openai([llamada_openai("verificar", ENTREGAS["verificar"])])
 
         sesion, entrega = pedir(proveedores.OpenAI(CLAVE, falso), "verificar", buscar=False)
@@ -122,9 +162,11 @@ class OpenAI(unittest.TestCase):
         self.assertEqual(sesion.registro[0]["entrada"], 2000)
 
     def test_respuesta_cortada_o_rechazada_es_un_error_y_se_cobra_igual(self):
-        casos = (respuesta_openai([], status="incomplete", incomplete_details={"reason": "max_output_tokens"}),
-                 respuesta_openai([{"type": "message", "content": [{"type": "refusal", "refusal": "No."}]}]),
-                 respuesta_openai([], status="failed", error={"message": "se cayó"}))
+        casos = (
+            respuesta_openai([], status="incomplete", incomplete_details={"reason": "max_output_tokens"}),
+            respuesta_openai([{"type": "message", "content": [{"type": "refusal", "refusal": "No."}]}]),
+            respuesta_openai([], status="failed", error={"message": "se cayó"}),
+        )
         for respuesta in casos:
             cliente = proveedores.OpenAI(CLAVE, lambda *a, r=respuesta: r)
             ajustes = proveedores.ajustes(comun.perfil()["ia"], "openai")
@@ -186,19 +228,22 @@ def error_http(codigo, mensaje, cabeceras=None):
 
 class Transporte(unittest.TestCase):
     def test_la_clave_rechazada_no_aparece_en_el_mensaje(self):
-        with mock.patch("urllib.request.urlopen",
-                        side_effect=error_http(401, "Incorrect API key provided: sk-clav***7890")):
+        with mock.patch(
+            "urllib.request.urlopen", side_effect=error_http(401, "Incorrect API key provided: sk-clav***7890")
+        ):
             with self.assertRaises(agentes.ErrorIA) as e:
-                proveedores.enviar_https("https://api.openai.com/v1/responses",
-                                         {"Authorization": f"Bearer {CLAVE}"}, {})
+                proveedores.enviar_https(
+                    "https://api.openai.com/v1/responses", {"Authorization": f"Bearer {CLAVE}"}, {}
+                )
         self.assertNotIn("sk-", str(e.exception))
         self.assertIn("clave", str(e.exception))
 
     def test_otros_errores_muestran_el_motivo_sin_la_clave(self):
         with mock.patch("urllib.request.urlopen", side_effect=error_http(400, f"modelo desconocido {CLAVE}")):
             with self.assertRaises(agentes.ErrorIA) as e:
-                proveedores.enviar_https("https://api.openai.com/v1/responses",
-                                         {"Authorization": f"Bearer {CLAVE}"}, {})
+                proveedores.enviar_https(
+                    "https://api.openai.com/v1/responses", {"Authorization": f"Bearer {CLAVE}"}, {}
+                )
         self.assertIn("modelo desconocido", str(e.exception))
         self.assertNotIn(CLAVE, str(e.exception))
 
@@ -206,8 +251,10 @@ class Transporte(unittest.TestCase):
         buena = mock.MagicMock()
         buena.__enter__.return_value.read.return_value = b'{"ok": true}'
         esperas = []
-        with mock.patch("urllib.request.urlopen",
-                        side_effect=[error_http(429, "despacio", {"Retry-After": "3"}), error_http(503, "x"), buena]):
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=[error_http(429, "despacio", {"Retry-After": "3"}), error_http(503, "x"), buena],
+        ):
             r = proveedores.enviar_https("https://x.example", {}, {}, dormir=esperas.append)
         self.assertEqual(r, {"ok": True})
         self.assertEqual(esperas, [3.0, 20])
@@ -250,12 +297,15 @@ class Eleccion(unittest.TestCase):
 
 class InformeCompleto(unittest.TestCase):
     def _correr(self, cliente):
-        return pipeline.mensual(base_de_prueba.crear(), ia=True, actualizar=False, log=lambda _: None,
-                                cliente=cliente, guardar=False)
+        return pipeline.mensual(
+            base_de_prueba.crear(), ia=True, actualizar=False, log=lambda _: None, cliente=cliente, guardar=False
+        )
 
     def test_el_informe_sale_con_openai_y_con_gemini(self):
-        for cliente, nombre in ((proveedores.OpenAI(CLAVE, OpenAIFalso()), "OpenAI"),
-                                (proveedores.Gemini(CLAVE, GeminiFalso()), "Gemini")):
+        for cliente, nombre in (
+            (proveedores.OpenAI(CLAVE, OpenAIFalso()), "OpenAI"),
+            (proveedores.Gemini(CLAVE, GeminiFalso()), "Gemini"),
+        ):
             datos = self._correr(cliente)
             ia = datos["ia"]
             self.assertTrue(ia["texto"], ia["avisos"])
@@ -269,8 +319,9 @@ class InformeCompleto(unittest.TestCase):
 
     def test_sin_clave_queda_la_recomendacion_por_reglas(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            datos = pipeline.mensual(base_de_prueba.crear(), ia=True, proveedor="gemini", actualizar=False,
-                                     log=lambda _: None, guardar=False)
+            datos = pipeline.mensual(
+                base_de_prueba.crear(), ia=True, proveedor="gemini", actualizar=False, log=lambda _: None, guardar=False
+            )
         self.assertTrue(datos["recomendacion"]["filas"])
         self.assertEqual(datos["estado"], "parcial")
         self.assertTrue(any("GEMINI_API_KEY" in a for a in datos["avisos"]))
@@ -321,7 +372,10 @@ class PruebaConexionYBoveda(unittest.TestCase):
         ia = comun.perfil()["ia"]
         for codigo in (401, 500):
             err = urllib.error.HTTPError(
-                "https://api.openai.com/v1/models", codigo, "err", {},
+                "https://api.openai.com/v1/models",
+                codigo,
+                "err",
+                {},
                 io.BytesIO(json.dumps({"error": {"message": f"clave invalida {CLAVE}"}}).encode("utf-8")),
             )
             with self.assertRaises(proveedores.ErrorIA) as ctx:
@@ -349,8 +403,12 @@ class PruebaConexionYBoveda(unittest.TestCase):
 
                 with mock.patch("importlib.util.find_spec", return_value=None):
                     est_sin_pkg = proveedores.estado(ia)
-                    r = proveedores.probar("claude", "sk-ant-boveda", ia,
-                                           abrir=lambda *a, **k: self._respuesta({"data": [{"id": ia["modelo"]}]}))
+                    r = proveedores.probar(
+                        "claude",
+                        "sk-ant-boveda",
+                        ia,
+                        abrir=lambda *a, **k: self._respuesta({"data": [{"id": ia["modelo"]}]}),
+                    )
                 claude_sin_pkg = next(o for o in est_sin_pkg["opciones"] if o["id"] == "claude")
                 self.assertFalse(claude_sin_pkg["listo"])
                 self.assertEqual(claude_sin_pkg["origen"], "guardada")
@@ -364,10 +422,15 @@ class PruebaConexionYBoveda(unittest.TestCase):
             p, d = cifrador_falso()
             boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
             falso_mod = mock.MagicMock()
-            with mock.patch.object(secretos, "BOVEDA_IA", boveda), mock.patch.dict("sys.modules", {"anthropic": falso_mod}):
+            with (
+                mock.patch.object(secretos, "BOVEDA_IA", boveda),
+                mock.patch.dict("sys.modules", {"anthropic": falso_mod}),
+            ):
                 # 1. Sin clave ni token: usa sesión de `ant` sin argumentos
-                with mock.patch.dict(os.environ, {}, clear=True), \
-                     mock.patch("importlib.util.find_spec", return_value=object()):
+                with (
+                    mock.patch.dict(os.environ, {}, clear=True),
+                    mock.patch("importlib.util.find_spec", return_value=object()),
+                ):
                     proveedores.crear("claude")
                     falso_mod.Anthropic.assert_called_with()
                     est = proveedores.estado(ia)
@@ -378,8 +441,10 @@ class PruebaConexionYBoveda(unittest.TestCase):
 
                 # 2. ANTHROPIC_AUTH_TOKEN se manda como auth_token (no api_key)
                 falso_mod.Anthropic.reset_mock()
-                with mock.patch.dict(os.environ, {"ANTHROPIC_AUTH_TOKEN": "tok-ant-123"}, clear=True), \
-                     mock.patch("importlib.util.find_spec", return_value=object()):
+                with (
+                    mock.patch.dict(os.environ, {"ANTHROPIC_AUTH_TOKEN": "tok-ant-123"}, clear=True),
+                    mock.patch("importlib.util.find_spec", return_value=object()),
+                ):
                     proveedores.crear("claude")
                     falso_mod.Anthropic.assert_called_once_with(auth_token="tok-ant-123")
                     est = proveedores.estado(ia)
@@ -389,8 +454,9 @@ class PruebaConexionYBoveda(unittest.TestCase):
 
                 # 3. ANTHROPIC_API_KEY tiene prioridad sobre AUTH_TOKEN y se manda como api_key
                 falso_mod.Anthropic.reset_mock()
-                with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-ant-env", "ANTHROPIC_AUTH_TOKEN": "tok"},
-                                     clear=True):
+                with mock.patch.dict(
+                    os.environ, {"ANTHROPIC_API_KEY": "sk-ant-env", "ANTHROPIC_AUTH_TOKEN": "tok"}, clear=True
+                ):
                     proveedores.crear("claude")
                     falso_mod.Anthropic.assert_called_once_with(api_key="sk-ant-env")
 
@@ -400,8 +466,10 @@ class PruebaConexionYBoveda(unittest.TestCase):
             p, d = cifrador_falso()
             boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
             boveda.crear({"openai": "sk-desde-boveda"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
-            with mock.patch.object(secretos, "BOVEDA_IA", boveda), \
-                 mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-desde-env"}, clear=True):
+            with (
+                mock.patch.object(secretos, "BOVEDA_IA", boveda),
+                mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-desde-env"}, clear=True),
+            ):
                 self.assertEqual(proveedores.clave_activa("openai"), "sk-desde-boveda")
                 est = proveedores.estado(ia)
             openai = next(o for o in est["opciones"] if o["id"] == "openai")

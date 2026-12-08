@@ -1,4 +1,5 @@
 """Configuración común de pytest: carpetas temporales, bloqueo de red y perfiles de Hypothesis."""
+
 import os
 import shutil
 import socket

@@ -18,9 +18,19 @@ def rapida():
 
 
 def fila(realizado, referencia=0.0, var=0.05, i=0):
-    return {"perfil": "alto", "w": (100,), "fecha": date(2020, 1, 1 + i % 28), "realizado": realizado,
-            "referencia": referencia, "var": var, "esperado": 0.01, "cvar": 0.08, "p10": -0.03, "p90": 0.05,
-            "bonos_reales": False}
+    return {
+        "perfil": "alto",
+        "w": (100,),
+        "fecha": date(2020, 1, 1 + i % 28),
+        "realizado": realizado,
+        "referencia": referencia,
+        "var": var,
+        "esperado": 0.01,
+        "cvar": 0.08,
+        "p10": -0.03,
+        "p90": 0.05,
+        "bonos_reales": False,
+    }
 
 
 class Criterios(unittest.TestCase):
@@ -65,8 +75,9 @@ class SinVerElFuturo(unittest.TestCase):
         todas = validacion.decisiones(base, perfil, cfg, 3)
         self.assertGreater(len(todas), 10)
         corte = todas[len(todas) // 2]["fecha"]
-        base.execute("UPDATE series SET valor = valor * (1.5 + (rowid % 7) / 3.0) WHERE fecha > ?",
-                     (corte.isoformat(),))
+        base.execute(
+            "UPDATE series SET valor = valor * (1.5 + (rowid % 7) / 3.0) WHERE fecha > ?", (corte.isoformat(),)
+        )
         otras = validacion.decisiones(base, perfil, cfg, 3, hasta=corte)
         decidido = ("fecha", "perfil", "w", "tope", "esperado", "var", "cvar", "p10", "p90")
         antes = [{k: f.get(k) for k in decidido} for f in todas if f["fecha"] <= corte]
@@ -84,8 +95,10 @@ class Completa(unittest.TestCase):
         cls.v = validacion.correr(cls.base, cfg=cls.cfg, log=lambda *a: None)
 
     def test_un_resultado_por_perfil_y_plazo(self):
-        self.assertEqual({(r["perfil"], r["horizonte"]) for r in self.v["resultados"]},
-                         {("moderado", 3), ("moderado", 6), ("alto", 3), ("alto", 6)})
+        self.assertEqual(
+            {(r["perfil"], r["horizonte"]) for r in self.v["resultados"]},
+            {("moderado", 3), ("moderado", 6), ("alto", 3), ("alto", 6)},
+        )
         self.assertIn(self.v["estado"], ("aprobado", "evidencia_debil", "inclinaciones_apagadas", "sin_validar"))
         self.assertEqual(set(self.v["reglas"]), {"3", "6"})
         json.dumps(self.v)
@@ -109,7 +122,8 @@ class Completa(unittest.TestCase):
 
         def amplitud(r, h):
             return max(f[0] for f in r["paquete"]["escenarios"][h]["R"]) - min(
-                f[0] for f in r["paquete"]["escenarios"][h]["R"])
+                f[0] for f in r["paquete"]["escenarios"][h]["R"]
+            )
 
         self.assertGreater(amplitud(con, "3"), 1.5 * amplitud(sin, "3"))
         self.assertAlmostEqual(amplitud(con, "6"), amplitud(sin, "6"))
@@ -118,6 +132,7 @@ class Completa(unittest.TestCase):
 class Inclinaciones(unittest.TestCase):
     def test_solo_con_regla_aprobada_y_nunca_mas_del_tope(self):
         from inversor import mercado_plan
+
         dia = mercado_plan.Dia(base_de_prueba.crear(), comun.perfil(), planes_config.cargar())
         dentro, _ = dia.instrumentos(6)
         apagada = {"reglas": {"6": {"tendencia": {"aprobada": False, "exceso_anual": 0.5}}}}

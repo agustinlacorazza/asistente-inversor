@@ -1,4 +1,5 @@
 """El icono reemplaza un Inversor abierto antes de una actualización."""
+
 import json
 import tempfile
 import threading
@@ -33,8 +34,9 @@ def abierto(prueba, huella=None):
 
 
 def cerrar(activo, token=None):
-    return escritorio._pedir(activo.server_address[1], "POST", "/api/cerrar", {},
-                             activo.token if token is None else token, 5)
+    return escritorio._pedir(
+        activo.server_address[1], "POST", "/api/cerrar", {}, activo.token if token is None else token, 5
+    )
 
 
 def esperar_fin(hilo):
@@ -100,8 +102,7 @@ class Reemplazo(ConCarpetaPropia):
     def test_si_el_viejo_no_sabe_cerrarse_avisa(self):
         puerto = servidor_falso(self, b'{"app": "inversor", "token": "x"}')  # sin huella ni /api/cerrar
         self.anotar_instancia(puerto)
-        with mock.patch.object(servidor, "servir") as servir, \
-                mock.patch.object(escritorio, "_avisar_instancia"):
+        with mock.patch.object(servidor, "servir") as servir, mock.patch.object(escritorio, "_avisar_instancia"):
             urls, avisos = self.abrir()
         servir.assert_not_called()
         self.assertEqual(urls, [f"http://127.0.0.1:{puerto}"])
@@ -116,8 +117,11 @@ class Reemplazo(ConCarpetaPropia):
                 pass
 
         urls = []
-        hilo = threading.Thread(daemon=True, target=escritorio.abrir, kwargs=dict(
-            ventana=urls.append, vigia=NuncaApaga(), puerto=0, intervalo=0.01))
+        hilo = threading.Thread(
+            daemon=True,
+            target=escritorio.abrir,
+            kwargs=dict(ventana=urls.append, vigia=NuncaApaga(), puerto=0, intervalo=0.01),
+        )
         hilo.start()
         limite = time.monotonic() + 10
         while not urls and time.monotonic() < limite:

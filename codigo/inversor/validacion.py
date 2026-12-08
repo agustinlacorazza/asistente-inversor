@@ -10,17 +10,30 @@ hoy, y mide qué pasó en los meses siguientes. Lo que no tiene historia se sust
 
 Los parámetros están fijados en la configuración antes de correr la prueba: no se eligen mirando el resultado.
 """
+
 import math
 from bisect import bisect_right
 from datetime import date, timedelta
 
-from . import (analitica, backtest, cartera, comun, db, escenarios, expectativas, mercado_plan, planes,
-               planes_config, renta_fija, riesgo)
+from . import (
+    analitica,
+    backtest,
+    cartera,
+    comun,
+    db,
+    escenarios,
+    expectativas,
+    mercado_plan,
+    planes,
+    planes_config,
+    renta_fija,
+    riesgo,
+)
 from . import planificador as pl
 from .comun import num, pct, valor_en
 from .escenarios import CLASES
 
-CHI2_95 = 3.841          # un grado de libertad
+CHI2_95 = 3.841  # un grado de libertad
 MINIMO_INDEPENDIENTES = 20
 MINIMO_DECISIONES = 12
 FACTORES = [round(1 + i / 10, 1) for i in range(21)]  # 1,0 a 3,0
@@ -101,12 +114,15 @@ class Historia:
             reglas = dict(perfil["bonos"], duracion_maxima=cfg["duracion_maxima_bonos"][str(h)])
             elegidos = cartera.elegir_bonos(analizados, reglas)
             if elegidos:
-                self.bonos[h] = (sum(b["duracion"] for b in elegidos) / len(elegidos),
-                                 {b["ticker"]: db.leer_serie(base, f"bono:{b['ticker']}") for b in elegidos})
+                self.bonos[h] = (
+                    sum(b["duracion"] for b in elegidos) / len(elegidos),
+                    {b["ticker"]: db.leer_serie(base, f"bono:{b['ticker']}") for b in elegidos},
+                )
         costo = cfg["costos_ida_y_vuelta_pct"]
         respaldo = 2 * perfil["backtest"]["costo_por_operacion_pct"]
-        self.costo = {c: (respaldo if costo.get(g) is None else costo[g]) / 100
-                      for c, g in mercado_plan.GRUPO_COSTO.items()}
+        self.costo = {
+            c: (respaldo if costo.get(g) is None else costo[g]) / 100 for c, g in mercado_plan.GRUPO_COSTO.items()
+        }
         prima = cfg["prima_acciones"]["valor_anual_pct"]
         self.prima = None if prima is None else prima / 100
         self._ventanas, self._betas = {}, {}
@@ -146,7 +162,7 @@ class Historia:
         if (clase, t) not in self._betas:
             total = 0.0
             for q, serie in self.canastas[clase]:
-                b = expectativas.beta(serie[:bisect_right(serie, (t, math.inf))], self.spy, t)
+                b = expectativas.beta(serie[: bisect_right(serie, (t, math.inf))], self.spy, t)
                 total += q * (1.0 if b is None else b)
             self._betas[clase, t] = total
         return self._betas[clase, t]
@@ -160,18 +176,23 @@ class Historia:
             mensual = (1 + publicado / 100) ** (1 / 12) - 1
         else:
             mensual = (valor_en(self.ccl, t) / anual) ** (1 / 12) - 1 if anual else 0.02
-        conocida = self.banda[:bisect_right(self.banda, (t, math.inf))]
+        conocida = self.banda[: bisect_right(self.banda, (t, math.inf))]
         if conocida:  # solo lo publicado hasta `t`, extrapolado con su ritmo
             desde, anterior = conocida[-min(30, len(conocida))]
             ultima, valor = conocida[-1]
             diario = (valor / anterior) ** (1 / max((ultima - desde).days, 1))
             techo = valor * diario ** (comun.sumar_meses(t, meses) - ultima).days / valor_en(self.ccl, t) - 1
         else:  # sin banda en esa época: el percentil 80 de las subas pasadas del plazo
-            subas = sorted(f["dolar"] for f in (self.ventana(a, b) for a, b in escenarios.ventanas(
-                [d for d in self.fines if d >= self.inicio()], meses, t)) if f["dolar"] is not None)
+            subas = sorted(
+                f["dolar"]
+                for f in (
+                    self.ventana(a, b)
+                    for a, b in escenarios.ventanas([d for d in self.fines if d >= self.inicio()], meses, t)
+                )
+                if f["dolar"] is not None
+            )
             techo = subas[int(0.8 * (len(subas) - 1))] if subas else (1 + mensual) ** meses - 1
-        return expectativas.ccl_escenarios(p["escenarios_pesos"], meses, mensual, techo,
-                                           p["salto_cambiario_pct"] / 100)
+        return expectativas.ccl_escenarios(p["escenarios_pesos"], meses, mensual, techo, p["salto_cambiario_pct"] / 100)
 
     # ---------- una decisión ----------
 
@@ -186,17 +207,25 @@ class Historia:
         fines = [d for d in self.fines if inicio <= d <= t]
         ventanas = [(a, b, self.ventana(a, b)) for a, b in escenarios.ventanas(fines, meses)]
         rf = (1 + irx / 100) ** h - 1
-        clases = [c for c in RENTA if c in self.canastas
-                  and all(valor_en(s, t) is not None and s[0][0] <= inicio + timedelta(days=40)
-                          for _, s in self.canastas[c])]
+        clases = [
+            c
+            for c in RENTA
+            if c in self.canastas
+            and all(valor_en(s, t) is not None and s[0][0] <= inicio + timedelta(days=40) for _, s in self.canastas[c])
+        ]
         if "acciones_ar" in self.canastas:
             clases.append("acciones_ar")
         mu, dentro, columnas = {}, {}, {}
         bonos = self.bonos.get(meses) if fvx is not None and rp is not None else None
         r_pesos = None if badlar is None else expectativas.rendimiento_caucion(badlar / 100, meses)
-        filas = [(a, b, f) for a, b, f in ventanas
-                 if f["spy"] is not None and f["dolar"] is not None and f["rp"] is not None
-                 and all(f[c] is not None for c in clases)]
+        filas = [
+            (a, b, f)
+            for a, b, f in ventanas
+            if f["spy"] is not None
+            and f["dolar"] is not None
+            and f["rp"] is not None
+            and all(f[c] is not None for c in clases)
+        ]
         if len(filas) < MINIMO_DECISIONES:
             return None
         for clase in clases:
@@ -219,8 +248,9 @@ class Historia:
             duracion = bonos[0]
             carry = (1 + fvx / 100 + rp / 10000) ** h - 1
             p = self.perfil["proyecciones"]
-            perdida = expectativas.perdida_esperada(p["probabilidad_default_anual_pct"] / 100,
-                                                    p["recupero_pct"] / 100, meses)
+            perdida = expectativas.perdida_esperada(
+                p["probabilidad_default_anual_pct"] / 100, p["recupero_pct"] / 100, meses
+            )
             columnas["bonos_usd"] = [max(-1.0, carry - duracion * f["rp"]) for _, _, f in filas]
             mu["bonos_usd"] = carry - perdida - self.costo["bonos_usd"]
             dentro["bonos_usd"] = [{"q": 1 / len(bonos[1])}] * len(bonos[1])
@@ -237,9 +267,14 @@ class Historia:
         spy = [f["spy"] for _, _, f in filas]
         estres = self._estres(t, meses, columnas, spy, r_pesos)
         mu_spy = expectativas.accion(rf, 1.0, self.prima, meses, self.costo["mercado_amplio"])
-        m = escenarios.matriz(columnas, [f"{a:%m/%Y}" for a, _, _ in filas], estres,
-                              self.cfg["peso_estres_pct"] / 100, mu,
-                              extra={"spy": (spy, [f["spy"] for _, f in estres], mu_spy)})
+        m = escenarios.matriz(
+            columnas,
+            [f"{a:%m/%Y}" for a, _, _ in filas],
+            estres,
+            self.cfg["peso_estres_pct"] / 100,
+            mu,
+            extra={"spy": (spy, [f["spy"] for _, f in estres], mu_spy)},
+        )
         vector = [mu.get(c, 0.0) for c in CLASES]
         nivel = self.cfg["nivel_cvar"]
         resultados = planes.fronteras(m, vector, dentro, self.cfg, self.perfil, preferido, nivel)
@@ -255,8 +290,11 @@ class Historia:
                 continue
             w = elegido[0]
             metricas = riesgo.metricas(riesgo.rendimientos(m["R"], [x / 100 for x in w]), m["p"], nivel)
-            salida[nombre] = {"w": w, "tope": tope, **{k: metricas[k] for k in
-                                                      ("esperado", "var", "cvar", "p10", "p90")}}
+            salida[nombre] = {
+                "w": w,
+                "tope": tope,
+                **{k: metricas[k] for k in ("esperado", "var", "cvar", "p10", "p90")},
+            }
         return {"fecha": t, "planes": salida, "rf": rf, "r_pesos": r_pesos, "carry": carry}
 
     def _estres(self, t, meses, columnas, spy, r_pesos):
@@ -315,8 +353,11 @@ class Historia:
             for ticker, serie in precios.items():
                 antes, despues = valor_en(serie, t), valor_en(serie, fin)
                 if antes and despues:
-                    cobrado = sum(x["interes"] + x["capital"] for x in renta_fija.flujos(ticker, self.datos_bonos)
-                                  if t < x["fecha"] <= fin)
+                    cobrado = sum(
+                        x["interes"] + x["capital"]
+                        for x in renta_fija.flujos(ticker, self.datos_bonos)
+                        if t < x["fecha"] <= fin
+                    )
                     propios.append((despues + cobrado) / antes - 1)
             reales = len(propios) == len(precios)
             if reales:
@@ -356,8 +397,9 @@ def decisiones(base, perfil, cfg, meses, historia=None, hasta=None, log=None):
                     continue
                 fila["realizado"] = sum(w * neto[c] for c, w in pesos)
                 partes = cfg["perfiles"][nombre]["referencia"]
-                fila["referencia"] = ((partes.get("SPY", 0) * neto["spy"] + partes.get("^IRX", 0) * decision["rf"])
-                                      / sum(partes.values()))
+                fila["referencia"] = (
+                    partes.get("SPY", 0) * neto["spy"] + partes.get("^IRX", 0) * decision["rf"]
+                ) / sum(partes.values())
             salida.append(fila)
     return salida
 
@@ -366,8 +408,13 @@ def resumir(filas, perfil_riesgo, meses, minimo_ganadas):
     """Los criterios del doc 12 §8 para un perfil y un plazo."""
     todas = [f for f in filas if f["perfil"] == perfil_riesgo]
     con = [f for f in todas if f["w"] is not None]
-    r = {"perfil": perfil_riesgo, "horizonte": meses, "decisiones": len(con), "sin_plan": len(todas) - len(con),
-         "avisos": []}
+    r = {
+        "perfil": perfil_riesgo,
+        "horizonte": meses,
+        "decisiones": len(con),
+        "sin_plan": len(todas) - len(con),
+        "avisos": [],
+    }
     if len(con) < MINIMO_DECISIONES:
         r["estado"] = "sin_validar"
         r["avisos"].append("No hay historia suficiente para probar este plan.")
@@ -385,33 +432,56 @@ def resumir(filas, perfil_riesgo, meses, minimo_ganadas):
     caida_referencia = _caida(f["referencia"] for f in sueltas)
     pasa_valor = ganadas * 100 >= minimo_ganadas and caida >= caida_referencia - 0.05
     r.update(
-        independientes=len(sueltas), excesos_var=excesos(1.0), kupiec=kupiec(excesos(1.0), len(sueltas)),
-        pasa_riesgo=factor == 1.0, factor=factor, cobertura=cobertura, pasa_cobertura=0.7 <= cobertura <= 0.9,
-        ganadas=ganadas, pasa_valor=pasa_valor, caida=caida, caida_referencia=caida_referencia,
-        medio=sum(f["realizado"] for f in con) / len(con), medio_referencia=sum(f["referencia"] for f in con) / len(con),
-        peor=min(f["realizado"] for f in con), con_bonos_reales=sum(f["bonos_reales"] for f in con),
-        desde=con[0]["fecha"].isoformat(), hasta=con[-1]["fecha"].isoformat())
+        independientes=len(sueltas),
+        excesos_var=excesos(1.0),
+        kupiec=kupiec(excesos(1.0), len(sueltas)),
+        pasa_riesgo=factor == 1.0,
+        factor=factor,
+        cobertura=cobertura,
+        pasa_cobertura=0.7 <= cobertura <= 0.9,
+        ganadas=ganadas,
+        pasa_valor=pasa_valor,
+        caida=caida,
+        caida_referencia=caida_referencia,
+        medio=sum(f["realizado"] for f in con) / len(con),
+        medio_referencia=sum(f["referencia"] for f in con) / len(con),
+        peor=min(f["realizado"] for f in con),
+        con_bonos_reales=sum(f["bonos_reales"] for f in con),
+        desde=con[0]["fecha"].isoformat(),
+        hasta=con[-1]["fecha"].isoformat(),
+    )
     if factor != 1.0:
-        r["avisos"].append(f"En la prueba histórica las pérdidas superaron lo previsto: los escenarios se agrandan "
-                           f"{num(factor, 1)} veces.")
+        r["avisos"].append(
+            f"En la prueba histórica las pérdidas superaron lo previsto: los escenarios se agrandan "
+            f"{num(factor, 1)} veces."
+        )
     if not r["pasa_cobertura"]:
-        r["avisos"].append(f"En la prueba, el rango del 10 al 90 acertó {pct(cobertura, 0)} de las veces "
-                           "(se espera entre 70% y 90%).")
+        r["avisos"].append(
+            f"En la prueba, el rango del 10 al 90 acertó {pct(cobertura, 0)} de las veces (se espera entre 70% y 90%)."
+        )
     if not pasa_valor:
-        r["avisos"].append(f"En la prueba no mostró ventaja sobre su referencia (le ganó {pct(ganadas, 0)} de las "
-                           "veces): usalo como control de riesgo, no para ganar más.")
+        r["avisos"].append(
+            f"En la prueba no mostró ventaja sobre su referencia (le ganó {pct(ganadas, 0)} de las "
+            "veces): usalo como control de riesgo, no para ganar más."
+        )
     if len(sueltas) < MINIMO_INDEPENDIENTES:
         r["avisos"].append(f"Solo {len(sueltas)} períodos independientes en la prueba: evidencia débil.")
-    r["estado"] = ("inclinaciones_apagadas" if not pasa_valor else
-                   "evidencia_debil" if len(sueltas) < MINIMO_INDEPENDIENTES else "aprobado")
+    r["estado"] = (
+        "inclinaciones_apagadas"
+        if not pasa_valor
+        else "evidencia_debil"
+        if len(sueltas) < MINIMO_INDEPENDIENTES
+        else "aprobado"
+    )
     return r
 
 
 def probar_reglas(base, perfil, meses):
     """Tendencia y rotación a este plazo, contra la asignación fija (sin ver el futuro y con costos)."""
     pesos = backtest.pesos_base(perfil)
-    series = {t: db.leer_serie(base, f"px:{t}", hasta=comun.hoy())
-              for t in set(pesos) | set(backtest.SECTORES) | {"SPY"}}
+    series = {
+        t: db.leer_serie(base, f"px:{t}", hasta=comun.hoy()) for t in set(pesos) | set(backtest.SECTORES) | {"SPY"}
+    }
     series = {t: s for t, s in series.items() if s}
     efectivo = db.leer_serie(base, "px:^IRX")
     nada = {n: {"aprobada": False, "exceso_anual": None, "ventanas_ganadas": None} for n in REGLAS}
@@ -431,17 +501,30 @@ def probar_reglas(base, perfil, meses):
         datos = backtest.resumen(propia, efectivo)
         ganadas = backtest.ventanas_ganadas(propia, fija, meses)
         exceso = datos["cagr"] - base_fija["cagr"]
-        salida[nombre] = {"ventanas_ganadas": ganadas, "exceso_anual": exceso,
-                          "aprobada": bool(ganadas is not None and ganadas * 100 >= minimo and exceso > 0
-                                           and datos["caida"] >= base_fija["caida"] - 0.05)}
+        salida[nombre] = {
+            "ventanas_ganadas": ganadas,
+            "exceso_anual": exceso,
+            "aprobada": bool(
+                ganadas is not None
+                and ganadas * 100 >= minimo
+                and exceso > 0
+                and datos["caida"] >= base_fija["caida"] - 0.05
+            ),
+        }
     return salida
 
 
 def parametros(perfil, cfg):
     """Huella de todo lo que, si cambia, obliga a correr la prueba de nuevo."""
-    return planes.huella({"motor": pl.VERSION_MOTOR, "cfg": cfg,
-                          "perfil": {k: perfil.get(k) for k in ("asignacion", "vehiculos", "limites", "bonos",
-                                                                "backtest", "proyecciones")}})
+    return planes.huella(
+        {
+            "motor": pl.VERSION_MOTOR,
+            "cfg": cfg,
+            "perfil": {
+                k: perfil.get(k) for k in ("asignacion", "vehiculos", "limites", "bonos", "backtest", "proyecciones")
+            },
+        }
+    )
 
 
 def correr(base, perfil=None, cfg=None, log=print):
@@ -458,10 +541,19 @@ def correr(base, perfil=None, cfg=None, log=print):
         factor[str(meses)] = max([r.get("factor", 1.0) for r in resultados if r["horizonte"] == meses] or [1.0])
     estados = {r["estado"] for r in resultados}
     estado = next(e for e in ("sin_validar", "inclinaciones_apagadas", "evidencia_debil", "aprobado") if e in estados)
-    return {"estado": estado, "fecha": comun.hoy().isoformat(), "version_motor": pl.VERSION_MOTOR,
-            "parametros": parametros(perfil, cfg), "resultados": resultados, "reglas": reglas, "factor": factor,
-            "inclinaciones_apagadas": any(not r.get("pasa_valor", False) for r in resultados),
-            "prima": cfg["prima_acciones"]["valor_anual_pct"],
-            "notas": ["La parte argentina tiene poca historia y cambios de reglas: evidencia débil.",
-                      "Antes de 2021 los bonos son sintéticos y las letras se toman a la tasa BADLAR.",
-                      "La prima de las acciones es la de hoy en todo el pasado: puede favorecer al resultado."]}
+    return {
+        "estado": estado,
+        "fecha": comun.hoy().isoformat(),
+        "version_motor": pl.VERSION_MOTOR,
+        "parametros": parametros(perfil, cfg),
+        "resultados": resultados,
+        "reglas": reglas,
+        "factor": factor,
+        "inclinaciones_apagadas": any(not r.get("pasa_valor", False) for r in resultados),
+        "prima": cfg["prima_acciones"]["valor_anual_pct"],
+        "notas": [
+            "La parte argentina tiene poca historia y cambios de reglas: evidencia débil.",
+            "Antes de 2021 los bonos son sintéticos y las letras se toman a la tasa BADLAR.",
+            "La prima de las acciones es la de hoy en todo el pasado: puede favorecer al resultado.",
+        ],
+    }

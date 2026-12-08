@@ -4,6 +4,7 @@ Acciones y oro: se repiten bloques de 12 meses reales elegidos al azar (conserva
 Bonos: rinden la TIR actual, con una probabilidad anual de reestructuración.
 Pesos: la tasa actual contra tres caminos posibles del dólar.
 """
+
 import random
 
 from . import comun, db
@@ -60,7 +61,7 @@ def simular(historia, supuestos, pesos, aporte, inicial=0.0, anios=5, meta=None,
     techo = (1 + supuestos["tem"]) / (1 + supuestos["deval_techo"]) - 1
 
     valores = [[] for _ in range(meses + 1)]
-    peores, sin_default = [], True
+    peores = []
     for _ in range(caminos):
         valor, indice = inicial, [1.0]
         valores[0].append(valor)
@@ -101,16 +102,28 @@ def simular(historia, supuestos, pesos, aporte, inicial=0.0, anios=5, meta=None,
     for a in (1, 3, 5, 10):
         if a * 12 <= meses:
             v = valores[a * 12]
-            tabla.append({"anios": a, "aportado": aportado[a * 12], "p10": percentil(v, 0.1),
-                          "p50": percentil(v, 0.5), "p90": percentil(v, 0.9)})
+            tabla.append(
+                {
+                    "anios": a,
+                    "aportado": aportado[a * 12],
+                    "p10": percentil(v, 0.1),
+                    "p50": percentil(v, 0.5),
+                    "p90": percentil(v, 0.9),
+                }
+            )
     peores.sort()
-    return {"meses": list(range(meses + 1)), "aportado": aportado,
-            "p10": [percentil(v, 0.1) for v in valores], "p50": [percentil(v, 0.5) for v in valores],
-            "p90": [percentil(v, 0.9) for v in valores], "tabla": tabla,
-            "prob_perdida": sum(v < aportado[-1] for v in final) / len(final),
-            "prob_meta": sum(v >= meta for v in final) / len(final) if meta else None,
-            "peor_anio": percentil(peores, 0.05) if peores else None,
-            "historia_desde": historia[0]["mes"] if historia else None}
+    return {
+        "meses": list(range(meses + 1)),
+        "aportado": aportado,
+        "p10": [percentil(v, 0.1) for v in valores],
+        "p50": [percentil(v, 0.5) for v in valores],
+        "p90": [percentil(v, 0.9) for v in valores],
+        "tabla": tabla,
+        "prob_perdida": sum(v < aportado[-1] for v in final) / len(final),
+        "prob_meta": sum(v >= meta for v in final) / len(final) if meta else None,
+        "peor_anio": percentil(peores, 0.05) if peores else None,
+        "historia_desde": historia[0]["mes"] if historia else None,
+    }
 
 
 def estres(historia, perfil, pesos):
@@ -128,8 +141,16 @@ def estres(historia, perfil, pesos):
         r = sum(pesos.get(c, 0) / total * (crecimiento[c] - 1) for c in RIESGO)
         r += pesos.get("bonos_usd", 0) / total * e["bonos_pct"] / 100
         r += pesos.get("pesos", 0) / total * e["pesos_pct"] / 100
-        salida.append({"nombre": e["nombre"], "resultado": r, "desde": e["desde"], "hasta": e["hasta"],
-                       "bonos": e["bonos_pct"] / 100, "pesos": e["pesos_pct"] / 100})
+        salida.append(
+            {
+                "nombre": e["nombre"],
+                "resultado": r,
+                "desde": e["desde"],
+                "hasta": e["hasta"],
+                "bonos": e["bonos_pct"] / 100,
+                "pesos": e["pesos_pct"] / 100,
+            }
+        )
     return salida
 
 
@@ -138,16 +159,32 @@ def supuestos_actuales(base, perfil, bonos, letras_info, filas):
     p = perfil["proyecciones"]
     elegidos = [b for f in filas if f["clase"] == "bonos_usd" for b in bonos if b["ticker"] == f["ticker"]]
     tir = sum(b["tir"] for b in elegidos) / len(elegidos) if elegidos else 0.08
-    usada = next((l for f in filas if f["clase"] == "pesos" for l in letras_info["letras"]
-                  if l["ticker"] == f["ticker"]), None)
+    usada = next(
+        (
+            letra
+            for f in filas
+            if f["clase"] == "pesos"
+            for letra in letras_info["letras"]
+            if letra["ticker"] == f["ticker"]
+        ),
+        None,
+    )
     esperada = letras_info["inflacion_esperada_mensual"] or (1 + p["inflacion_largo_plazo_pct"] / 100) ** (1 / 12) - 1
     tem = usada["tem"] if usada else esperada
     ccl = db.leer_serie(base, "dolar:ccl")
-    from .analitica import banda_en
     from datetime import timedelta
+
+    from .analitica import banda_en
+
     techo = banda_en(base, comun.hoy() + timedelta(days=365))
     deval = (techo / ccl[-1][1]) ** (1 / 12) - 1 if techo and ccl else esperada
-    return {"tir_bonos": tir, "prob_default": p["probabilidad_default_anual_pct"] / 100,
-            "recupero": p["recupero_pct"] / 100, "tem": tem, "tem_real": (1 + tem) / (1 + esperada) - 1,
-            "deval_techo": max(deval, 0.0), "salto": p["salto_cambiario_pct"] / 100,
-            "escenarios_pesos": p["escenarios_pesos"]}
+    return {
+        "tir_bonos": tir,
+        "prob_default": p["probabilidad_default_anual_pct"] / 100,
+        "recupero": p["recupero_pct"] / 100,
+        "tem": tem,
+        "tem_real": (1 + tem) / (1 + esperada) - 1,
+        "deval_techo": max(deval, 0.0),
+        "salto": p["salto_cambiario_pct"] / 100,
+        "escenarios_pesos": p["escenarios_pesos"],
+    }

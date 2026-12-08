@@ -1,6 +1,7 @@
 """Lo que los planes necesitan saber del día: instrumentos de cada clase, cuánto se espera de cada uno y
 cómo se movieron juntos en la historia. No decide pesos: eso es de `planificador.py`.
 """
+
 import statistics
 from datetime import date, timedelta
 
@@ -10,9 +11,18 @@ from .comun import num, pct, valor_en
 
 DIAS_POR_MES = 365 / 12
 DOLARES = "DOLARES"
-GRUPO_COSTO = {"mercado_amplio": "cedear", "tecnologia_ia": "cedear", "energia": "cedear", "refugio": "cedear",
-               "cripto": "cedear", "acciones_ar": "acciones_ar", "bonos_usd": "bonos_usd", "pesos": "pesos",
-               "dolares": "bonos_usd", "liquidez": "liquidez"}  # los dólares MEP se compran operando un bono
+GRUPO_COSTO = {
+    "mercado_amplio": "cedear",
+    "tecnologia_ia": "cedear",
+    "energia": "cedear",
+    "refugio": "cedear",
+    "cripto": "cedear",
+    "acciones_ar": "acciones_ar",
+    "bonos_usd": "bonos_usd",
+    "pesos": "pesos",
+    "dolares": "bonos_usd",
+    "liquidez": "liquidez",
+}  # los dólares MEP se compran operando un bono
 SIN_FLUJOS = ("refugio", "cripto")  # no generan ingresos: sin prima
 
 
@@ -47,14 +57,17 @@ class Dia:
         self.irx = irx[-1][1] if irx else None
         self.bonos = analitica.bonos(base, self.liq)[0]
         self.pesos = analitica.pesos(base)
-        self.paneles = {n: db.leer_foto(base, n)[0] or {} for n in ("arg_cedears", "arg_stocks", "arg_bonds",
-                                                                    "arg_notes")}
+        self.paneles = {
+            n: db.leer_foto(base, n)[0] or {} for n in ("arg_cedears", "arg_stocks", "arg_bonds", "arg_notes")
+        }
         self.costos = self._costos()
         prima = cfg["prima_acciones"]
         self.prima = None if prima["valor_anual_pct"] is None else prima["valor_anual_pct"] / 100
         if self.prima is None:
-            self.avisos.append("Falta la prima de las acciones con fuente: se las toma rindiendo solo la tasa del "
-                               "Tesoro, así que los planes las eligen menos de lo que podrían.")
+            self.avisos.append(
+                "Falta la prima de las acciones con fuente: se las toma rindiendo solo la tasa del "
+                "Tesoro, así que los planes las eligen menos de lo que podrían."
+            )
         self.tna_caucion, self.fuente_caucion = self._caucion()
         esperada = self.pesos["inflacion_esperada_mensual"]
         if esperada is None:
@@ -74,8 +87,17 @@ class Dia:
         return self._series[nombre]
 
     def faltantes_criticos(self):
-        faltan = [n for n, v in (("el dólar CCL", self.ccl), ("el S&P 500", self.spy), ("la tasa del Tesoro", self.irx),
-                                 ("el riesgo país", self.riesgo_pais), ("los precios de bonos", self.bonos)) if not v]
+        faltan = [
+            n
+            for n, v in (
+                ("el dólar CCL", self.ccl),
+                ("el S&P 500", self.spy),
+                ("la tasa del Tesoro", self.irx),
+                ("el riesgo país", self.riesgo_pais),
+                ("los precios de bonos", self.bonos),
+            )
+            if not v
+        ]
         return f"Faltan datos críticos: {', '.join(faltan)}." if faltan else ""
 
     def _costos(self):
@@ -85,14 +107,18 @@ class Dia:
         for clave in ("cedear", "bonos_usd", "pesos", "acciones_ar", "liquidez"):
             salida[clave] = (respaldo if propio.get(clave) is None else propio[clave]) / 100
         if any(propio.get(c) is None for c in salida):
-            self.avisos.append(f"Costos de compra y venta sin fuente propia: se descuenta {num(respaldo, 1)}% "
-                               "ida y vuelta (el del perfil, dos veces).")
+            self.avisos.append(
+                f"Costos de compra y venta sin fuente propia: se descuenta {num(respaldo, 1)}% "
+                "ida y vuelta (el del perfil, dos veces)."
+            )
         return salida
 
     def _caucion(self):
         plazos = self.pesos["caucion"]
         if plazos:
-            return min(plazos, key=lambda c: abs(c["dias"] - 7))["tna"], f"BYMA, caución al {self.pesos['caucion_fecha']}"
+            return min(plazos, key=lambda c: abs(c["dias"] - 7))[
+                "tna"
+            ], f"BYMA, caución al {self.pesos['caucion_fecha']}"
         badlar = self.serie("bcra:badlar")
         if badlar:
             self.avisos.append("Sin tasas de caución (mercado cerrado): se usa la BADLAR del BCRA.")
@@ -108,8 +134,11 @@ class Dia:
 
     def volumen_ars(self, panel, ticker, por_unidad):
         """Promedio operado en pesos en las últimas 20 fotos guardadas con operaciones. None si no hay."""
-        montos = [f[ticker]["v"] * f[ticker]["c"] / por_unidad
-                  for f in db.ultimas_fotos(self.base, panel, 20) if f.get(ticker, {}).get("v")]
+        montos = [
+            f[ticker]["v"] * f[ticker]["c"] / por_unidad
+            for f in db.ultimas_fotos(self.base, panel, 20)
+            if f.get(ticker, {}).get("v")
+        ]
         return statistics.mean(montos) if montos else None
 
     # ---------- instrumentos de cada clase ----------
@@ -127,8 +156,16 @@ class Dia:
         if self.tna_caucion is None:
             faltan["liquidez"] = "No hay tasa de caución ni BADLAR."
         else:
-            dentro["liquidez"] = [{"ticker": LIQUIDEZ, "q": 1.0, "precio_ars": None, "volumen_ars": None,
-                                   "unidad": "pesos", "tna": self.tna_caucion}]
+            dentro["liquidez"] = [
+                {
+                    "ticker": LIQUIDEZ,
+                    "q": 1.0,
+                    "precio_ars": None,
+                    "volumen_ars": None,
+                    "unidad": "pesos",
+                    "tna": self.tna_caucion,
+                }
+            ]
         return dentro, faltan
 
     def _dolares(self, dentro, faltan):
@@ -138,8 +175,9 @@ class Dia:
             return
         mep = self.serie("dolar:mep") or self.ccl
         if mep:
-            dentro["dolares"] = [{"ticker": DOLARES, "q": 1.0, "precio_ars": mep[-1][1], "volumen_ars": None,
-                                  "unidad": "US$"}]
+            dentro["dolares"] = [
+                {"ticker": DOLARES, "q": 1.0, "precio_ars": mep[-1][1], "volumen_ars": None, "unidad": "US$"}
+            ]
 
     def _agregar(self, dentro, faltan, clase, partes):
         """CEDEARs: entran los que tienen precio local e historia; las partes se reparten entre ellos."""
@@ -150,8 +188,15 @@ class Dia:
         for ticker, parte in partes.items():
             local = panel.get(ticker)
             if local and (local.get("v") or not hubo_operaciones) and self.serie(f"px:{ticker}"):
-                listos.append({"ticker": ticker, "q": parte, "precio_ars": local["c"], "unidad": "CEDEAR",
-                               "volumen_ars": self.volumen_ars("arg_cedears", ticker, 1)})
+                listos.append(
+                    {
+                        "ticker": ticker,
+                        "q": parte,
+                        "precio_ars": local["c"],
+                        "unidad": "CEDEAR",
+                        "volumen_ars": self.volumen_ars("arg_cedears", ticker, 1),
+                    }
+                )
         total = sum(i["q"] for i in listos)
         if not total:
             faltan[clase] = f"Sin CEDEAR con precio de {', '.join(partes) or 'ningún instrumento'}."
@@ -163,7 +208,9 @@ class Dia:
     def _acciones_ar(self, dentro, faltan):
         panel = self.paneles["arg_stocks"]
         if not any(f.get("v") for f in panel.values()):  # feriado o sin apertura: la última foto con operaciones
-            anteriores = [f for f in db.ultimas_fotos(self.base, "arg_stocks", 20) if any(x.get("v") for x in f.values())]
+            anteriores = [
+                f for f in db.ultimas_fotos(self.base, "arg_stocks", 20) if any(x.get("v") for x in f.values())
+            ]
             if anteriores:
                 panel = anteriores[0]
             else:
@@ -174,13 +221,20 @@ class Dia:
             if ticker in self.paneles["arg_stocks"] and serie and (serie[-1][0] - serie[0][0]).days >= 3 * 365:
                 candidatas.append(ticker)
         candidatas.sort(key=lambda t: -panel.get(t, {}).get("v", 0) * panel.get(t, {}).get("c", 0))
-        elegidas = candidatas[:self.cfg["acciones_ar_cantidad"]]
+        elegidas = candidatas[: self.cfg["acciones_ar_cantidad"]]
         if not elegidas:
             faltan["acciones_ar"] = "Ninguna acción argentina con precio y tres años de historia."
             return
-        dentro["acciones_ar"] = [{"ticker": t, "q": 1 / len(elegidas), "unidad": "acción",
-                                  "precio_ars": self.paneles["arg_stocks"][t]["c"],
-                                  "volumen_ars": self.volumen_ars("arg_stocks", t, 1)} for t in elegidas]
+        dentro["acciones_ar"] = [
+            {
+                "ticker": t,
+                "q": 1 / len(elegidas),
+                "unidad": "acción",
+                "precio_ars": self.paneles["arg_stocks"][t]["c"],
+                "volumen_ars": self.volumen_ars("arg_stocks", t, 1),
+            }
+            for t in elegidas
+        ]
 
     def _bonos(self, dentro, faltan, meses):
         reglas = dict(self.perfil["bonos"])
@@ -192,35 +246,61 @@ class Dia:
         dentro["bonos_usd"] = [self.instrumento_bono(b, 1 / len(elegidos)) for b in elegidos]
 
     def instrumento_bono(self, bono, q):
-        return {"ticker": bono["ticker"], "q": q, "unidad": "nominal", "precio_ars": bono["precio_ars"] / 100,
-                "precio_usd": bono["precio"], "tir": bono["tir"], "duracion": bono["duracion"],
-                "volumen_ars": self.volumen_ars("arg_bonds", bono["ticker"], 100)}
+        return {
+            "ticker": bono["ticker"],
+            "q": q,
+            "unidad": "nominal",
+            "precio_ars": bono["precio_ars"] / 100,
+            "precio_usd": bono["precio"],
+            "tir": bono["tir"],
+            "duracion": bono["duracion"],
+            "volumen_ars": self.volumen_ars("arg_bonds", bono["ticker"], 100),
+        }
 
     def _letra(self, dentro, faltan, meses):
         """Inmunización: la letra que vence entre H − 30 días y H con la mayor tasa; si no, la más cercana antes."""
         plazo = (comun.sumar_meses(self.hoy, meses) - self.hoy).days
-        aptas = [l for l in self.pesos["letras"]
-                 if l["precio"] and l["volumen"] >= self.perfil["pesos"]["volumen_minimo_ars"] and l["dias"] <= plazo]
-        justas = [l for l in aptas if l["dias"] >= plazo - 30]
-        letra = max(justas, key=lambda l: l["tem"], default=None) or max(aptas, key=lambda l: l["dias"], default=None)
+        aptas = [
+            letra
+            for letra in self.pesos["letras"]
+            if letra["precio"]
+            and letra["volumen"] >= self.perfil["pesos"]["volumen_minimo_ars"]
+            and letra["dias"] <= plazo
+        ]
+        justas = [letra for letra in aptas if letra["dias"] >= plazo - 30]
+        letra = max(justas, key=lambda item: item["tem"], default=None) or max(
+            aptas, key=lambda item: item["dias"], default=None
+        )
         if not letra:
             faltan["pesos"] = "Ninguna letra líquida vence dentro del plazo."
             return
         dentro["pesos"] = [self.instrumento_letra(letra, 1.0)]
 
     def instrumento_letra(self, letra, q):
-        return {"ticker": letra["ticker"], "q": q, "unidad": "nominal", "precio_ars": letra["precio"] / 100,
-                "volumen_ars": letra["volumen"] or None, "tem": letra["tem"], "tea": letra["tea"],
-                "dias": letra["dias"], "vence": letra["vence"]}
+        return {
+            "ticker": letra["ticker"],
+            "q": q,
+            "unidad": "nominal",
+            "precio_ars": letra["precio"] / 100,
+            "volumen_ars": letra["volumen"] or None,
+            "tem": letra["tem"],
+            "tea": letra["tea"],
+            "dias": letra["dias"],
+            "vence": letra["vence"],
+        }
 
     # ---------- supuestos del dólar y de las tasas en pesos ----------
 
     def escenarios_dolar(self, meses):
         banda = analitica.banda_en(self.base, comun.sumar_meses(self.hoy, meses))
         techo = banda / self.ccl[-1][1] - 1 if banda else (1 + self.inflacion_mensual) ** meses - 1
-        return expectativas.ccl_escenarios(self.perfil["proyecciones"]["escenarios_pesos"], meses,
-                                           self.inflacion_mensual, techo,
-                                           self.perfil["proyecciones"]["salto_cambiario_pct"] / 100)
+        return expectativas.ccl_escenarios(
+            self.perfil["proyecciones"]["escenarios_pesos"],
+            meses,
+            self.inflacion_mensual,
+            techo,
+            self.perfil["proyecciones"]["salto_cambiario_pct"] / 100,
+        )
 
     def rendimiento_en_pesos(self, instrumento, meses):
         """Lo que rinde en pesos hasta el horizonte una letra (más caución después) o la caución sola."""
@@ -246,60 +326,94 @@ class Dia:
         base_irx = f"Tesoro de EE.UU. a 3 meses ({num(self.irx, 2)}% al {fecha_irx:%d/%m/%Y}), Yahoo"
         if clase == "bonos_usd":
             p = self.perfil["proyecciones"]
-            carry = renta_fija.hpr(ticker, instrumento["precio_usd"], instrumento["tir"], self.liq, meses,
-                                   self.datos_bonos)
-            perdida = expectativas.perdida_esperada(p["probabilidad_default_anual_pct"] / 100,
-                                                    p["recupero_pct"] / 100, meses)
-            return {"mu": carry - perdida - costo, "confianza": "alta",
-                    "componentes": {"carry": carry, "perdida_esperada": -perdida, "costo": -costo},
-                    "fuentes": ["data912 (precio)", "cronograma de config/bonos.json",
-                                "probabilidad de incumplimiento y recupero: supuestos del perfil"],
-                    "texto": f"TIR {pct(instrumento['tir'])} anual en dólares: en {meses} meses rinde {pct(carry)} "
-                             f"si el precio acompaña esa tasa; se descuentan {pct(perdida)} de riesgo de "
-                             f"incumplimiento y {pct(costo)} de costos."}
+            carry = renta_fija.hpr(
+                ticker, instrumento["precio_usd"], instrumento["tir"], self.liq, meses, self.datos_bonos
+            )
+            perdida = expectativas.perdida_esperada(
+                p["probabilidad_default_anual_pct"] / 100, p["recupero_pct"] / 100, meses
+            )
+            return {
+                "mu": carry - perdida - costo,
+                "confianza": "alta",
+                "componentes": {"carry": carry, "perdida_esperada": -perdida, "costo": -costo},
+                "fuentes": [
+                    "data912 (precio)",
+                    "cronograma de config/bonos.json",
+                    "probabilidad de incumplimiento y recupero: supuestos del perfil",
+                ],
+                "texto": f"TIR {pct(instrumento['tir'])} anual en dólares: en {meses} meses rinde {pct(carry)} "
+                f"si el precio acompaña esa tasa; se descuentan {pct(perdida)} de riesgo de "
+                f"incumplimiento y {pct(costo)} de costos.",
+            }
         if clase == "dolares":
-            return {"mu": -costo, "confianza": "alta", "componentes": {"costo": -costo},
-                    "fuentes": ["ArgentinaDatos (dólar MEP)"],
-                    "texto": f"No rinde: es la reserva que no se mueve en dólares. Se descuenta {pct(costo)} de "
-                             "comprarlos como MEP."}
+            return {
+                "mu": -costo,
+                "confianza": "alta",
+                "componentes": {"costo": -costo},
+                "fuentes": ["ArgentinaDatos (dólar MEP)"],
+                "texto": f"No rinde: es la reserva que no se mueve en dólares. Se descuenta {pct(costo)} de "
+                "comprarlos como MEP.",
+            }
         if clase in ("pesos", "liquidez"):
             r = self.rendimiento_en_pesos(instrumento, meses)
             dolar = self.escenarios_dolar(meses)
             mu = expectativas.pesos_en_dolares(r, dolar, costo)
             equilibrio = self.ccl[-1][1] * (1 + r)
             fuente = self.fuente_caucion if clase == "liquidez" else "ArgentinaDatos (letras), data912 (precio)"
-            return {"mu": mu, "confianza": "media" if clase == "liquidez" else "alta",
-                    "componentes": {"carry_en_pesos": r, "efecto_dolar": mu + costo - r, "costo": -costo},
-                    "fuentes": [fuente, "REM e inflación y banda del BCRA", "probabilidades del dólar: perfil"],
-                    "equilibrio": equilibrio, "r_pesos": r,
-                    "texto": f"Rinde {pct(r)} en pesos en {meses} meses; en dólares gana si el CCL queda por "
-                             f"debajo de ${num(equilibrio)}."}
+            return {
+                "mu": mu,
+                "confianza": "media" if clase == "liquidez" else "alta",
+                "componentes": {"carry_en_pesos": r, "efecto_dolar": mu + costo - r, "costo": -costo},
+                "fuentes": [fuente, "REM e inflación y banda del BCRA", "probabilidades del dólar: perfil"],
+                "equilibrio": equilibrio,
+                "r_pesos": r,
+                "texto": f"Rinde {pct(r)} en pesos en {meses} meses; en dólares gana si el CCL queda por "
+                f"debajo de ${num(equilibrio)}.",
+            }
         if clase in SIN_FLUJOS:
-            return {"mu": rf - costo, "confianza": "baja", "componentes": {"tasa_sin_riesgo": rf, "costo": -costo},
-                    "fuentes": [base_irx],
-                    "texto": f"No genera ingresos: se espera la tasa sin riesgo ({pct(rf)}) menos costos. Está "
-                             "para diversificar."}
+            return {
+                "mu": rf - costo,
+                "confianza": "baja",
+                "componentes": {"tasa_sin_riesgo": rf, "costo": -costo},
+                "fuentes": [base_irx],
+                "texto": f"No genera ingresos: se espera la tasa sin riesgo ({pct(rf)}) menos costos. Está "
+                "para diversificar.",
+            }
         crudo = expectativas.beta(self.serie_usd(ticker, clase), self.spy, self.hoy)
         b = 1.0 if crudo is None else crudo
         mu = expectativas.accion(rf, b, self.prima, meses, costo, inclinacion)
         premio = mu - rf - inclinacion + costo
-        fuentes = [base_irx, f"beta de 3 años contra SPY (Yahoo): {num(b, 2)}"
-                   + (" (sin historia suficiente, se usa 1)" if crudo is None else "")]
+        fuentes = [
+            base_irx,
+            f"beta de 3 años contra SPY (Yahoo): {num(b, 2)}"
+            + (" (sin historia suficiente, se usa 1)" if crudo is None else ""),
+        ]
         prima = self.cfg["prima_acciones"]
-        fuentes.append(f"prima de mercado: {prima['fuente']} ({prima['fecha']})" if self.prima is not None
-                       else "prima de mercado: s/d")
-        return {"mu": mu, "confianza": "baja", "beta": b,
-                "componentes": {"tasa_sin_riesgo": rf, "prima": premio, "inclinacion": inclinacion, "costo": -costo},
-                "fuentes": fuentes,
-                "texto": f"Tasa sin riesgo {pct(rf)}"
-                         + (f" más {pct(premio)} de prima (beta {num(b, 2)})" if self.prima is not None
-                            else ", sin prima porque falta su fuente")
-                         + (f", {pct(inclinacion, signo=True)} por una regla aprobada" if inclinacion else "")
-                         + f", menos {pct(costo)} de costos."}
+        fuentes.append(
+            f"prima de mercado: {prima['fuente']} ({prima['fecha']})"
+            if self.prima is not None
+            else "prima de mercado: s/d"
+        )
+        return {
+            "mu": mu,
+            "confianza": "baja",
+            "beta": b,
+            "componentes": {"tasa_sin_riesgo": rf, "prima": premio, "inclinacion": inclinacion, "costo": -costo},
+            "fuentes": fuentes,
+            "texto": f"Tasa sin riesgo {pct(rf)}"
+            + (
+                f" más {pct(premio)} de prima (beta {num(b, 2)})"
+                if self.prima is not None
+                else ", sin prima porque falta su fuente"
+            )
+            + (f", {pct(inclinacion, signo=True)} por una regla aprobada" if inclinacion else "")
+            + f", menos {pct(costo)} de costos.",
+        }
 
     def esperado_spy(self, meses):
-        return expectativas.accion(expectativas.tasa_libre(self.irx, meses), 1.0, self.prima, meses,
-                                   self.costos["cedear"])
+        return expectativas.accion(
+            expectativas.tasa_libre(self.irx, meses), 1.0, self.prima, meses, self.costos["cedear"]
+        )
 
     # ---------- historia ----------
 
@@ -307,8 +421,9 @@ class Dia:
         if self.cfg["inicio_comun"]:
             return comun.a_fecha(self.cfg["inicio_comun"])
         series = [self.spy, self.ccl, self.riesgo_pais]
-        series += [self.serie_usd(i["ticker"], c) for c, lista in dentro.items()
-                   if c in backtest_clases() for i in lista]
+        series += [
+            self.serie_usd(i["ticker"], c) for c, lista in dentro.items() if c in backtest_clases() for i in lista
+        ]
         return max(s[0][0] for s in series if s)
 
     def matriz(self, dentro, meses, mu, factor=1.0):
@@ -327,8 +442,15 @@ class Dia:
         columnas = {c: [f[c] for _, f in filas] for c in clases}
         spy = [f["spy"] for _, f in filas]
         estres = self._estres(dentro, meses, r_pesos, {**columnas, "spy": spy})
-        m = escenarios.matriz(columnas, [n for n, _ in filas], estres, self.cfg["peso_estres_pct"] / 100, mu,
-                              factor, extra={"spy": (spy, [f["spy"] for _, f in estres], self.esperado_spy(meses))})
+        m = escenarios.matriz(
+            columnas,
+            [n for n, _ in filas],
+            estres,
+            self.cfg["peso_estres_pct"] / 100,
+            mu,
+            factor,
+            extra={"spy": (spy, [f["spy"] for _, f in estres], self.esperado_spy(meses))},
+        )
         m["historicos"] = len(filas)
         m["independientes"] = len(filas) / meses
         m["desde"] = filas[0][0][:7]
@@ -346,8 +468,13 @@ class Dia:
                 fila[clase] = 0.0
             elif clase == "bonos_usd":
                 salto = (riesgo1 - riesgo0) / 10000
-                fila[clase] = sum(i["q"] * renta_fija.hpr(i["ticker"], i["precio_usd"], max(i["tir"] + salto, 0.005),
-                                                          self.liq, meses, self.datos_bonos) for i in lista)
+                fila[clase] = sum(
+                    i["q"]
+                    * renta_fija.hpr(
+                        i["ticker"], i["precio_usd"], max(i["tir"] + salto, 0.005), self.liq, meses, self.datos_bonos
+                    )
+                    for i in lista
+                )
             elif clase in r_pesos:
                 fila[clase] = (1 + r_pesos[clase]) / (1 + dolar) - 1
             else:
@@ -376,8 +503,11 @@ class Dia:
             nombre = e["nombre"]
             # El riesgo se mide al plazo del plan: de un episodio largo se toman sus peores `meses` para el S&P 500.
             dentro_del_episodio = [d for d in fines if desde - timedelta(days=7) <= d <= hasta]
-            tramos = [t for t in escenarios.ventanas(dentro_del_episodio, meses)
-                      if escenarios.cambio(self.spy, *t) is not None]
+            tramos = [
+                t
+                for t in escenarios.ventanas(dentro_del_episodio, meses)
+                if escenarios.cambio(self.spy, *t) is not None
+            ]
             if tramos:
                 desde, hasta = min(tramos, key=lambda t: escenarios.cambio(self.spy, *t))
                 nombre = f"{nombre} (peores {meses} meses)"

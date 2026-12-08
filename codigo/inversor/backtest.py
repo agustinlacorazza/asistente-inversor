@@ -4,6 +4,7 @@ Una estrategia recibe solo la historia anterior a la fecha de decisión y devuel
 Lo que no se asigna queda en efectivo (letra del Tesoro de EE.UU.).
 Cubre la parte en acciones, ETF y oro: bonos y pesos argentinos no tienen historia suficiente.
 """
+
 import statistics
 from bisect import bisect_right
 
@@ -55,11 +56,17 @@ def solo_sp500(historia, base):
 
 
 ESTRATEGIAS = {
-    "estrategica_fija": ("Tu asignación fija", "Mantiene los pesos del perfil y rebalancea cada mes.",
-                         estrategica_fija),
+    "estrategica_fija": (
+        "Tu asignación fija",
+        "Mantiene los pesos del perfil y rebalancea cada mes.",
+        estrategica_fija,
+    ),
     "tendencia": ("Filtro de tendencia", "Baja a la mitad lo que cae bajo su promedio de 200 días.", tendencia),
-    "momentum_sectores": ("Rotación de sectores", "Cambia cada mes a los 4 sectores con mejor puntaje.",
-                          momentum_sectores),
+    "momentum_sectores": (
+        "Rotación de sectores",
+        "Cambia cada mes a los 4 sectores con mejor puntaje.",
+        momentum_sectores,
+    ),
     "sp500": ("Comprar S&P 500", "Referencia: comprar SPY y no tocar.", solo_sp500),
 }
 
@@ -75,7 +82,7 @@ def simular(series, efectivo, decidir, base, costo, fechas):
         historia = {}
         for ticker, serie in series.items():
             i = bisect_right(serie, (hoy, float("inf")))  # nada posterior a la fecha de decisión
-            historia[ticker] = serie[max(0, i - 260):i]
+            historia[ticker] = serie[max(0, i - 260) : i]
         pesos = decidir(historia, base)
         rendimientos = {}
         for ticker in pesos:
@@ -99,14 +106,18 @@ def resumen(rendimientos, efectivo):
         curva.append([d.isoformat(), round(valor, 4)])
         excesos.append(r - (valor_en(efectivo, d) or 0) / 100 / 12)
     desvio = statistics.stdev(excesos) if len(excesos) > 2 else 0
-    return {"cagr": valor ** (12 / len(rendimientos)) - 1,
-            "vol": statistics.stdev([r for _, r in rendimientos]) * 12 ** 0.5,
-            "caida": caida, "sharpe": statistics.mean(excesos) / desvio * 12 ** 0.5 if desvio else None,
-            "curva": curva}
+    return {
+        "cagr": valor ** (12 / len(rendimientos)) - 1,
+        "vol": statistics.stdev([r for _, r in rendimientos]) * 12**0.5,
+        "caida": caida,
+        "sharpe": statistics.mean(excesos) / desvio * 12**0.5 if desvio else None,
+        "curva": curva,
+    }
 
 
 def ventanas_ganadas(propia, referencia, largo):
     """Fracción de ventanas móviles en que `propia` termina arriba de `referencia`."""
+
     def acumulado(tramo):
         v = 1.0
         for _, r in tramo:
@@ -116,7 +127,7 @@ def ventanas_ganadas(propia, referencia, largo):
     total = len(propia) - largo + 1
     if total <= 0:
         return None
-    return sum(acumulado(propia[i:i + largo]) > acumulado(referencia[i:i + largo]) for i in range(total)) / total
+    return sum(acumulado(propia[i : i + largo]) > acumulado(referencia[i : i + largo]) for i in range(total)) / total
 
 
 def correr(base_datos, perfil=None):
@@ -127,15 +138,21 @@ def correr(base_datos, perfil=None):
     series = {t: s for t, s in series.items() if s}
     efectivo = db.leer_serie(base_datos, "px:^IRX")
     if not base:
-        return {"estrategias": [], "meses": 0, "desde": None,
-                "nota": "Tu perfil no tiene acciones ni oro: no hay reglas que probar."}
+        return {
+            "estrategias": [],
+            "meses": 0,
+            "desde": None,
+            "nota": "Tu perfil no tiene acciones ni oro: no hay reglas que probar.",
+        }
     faltan = [t for t in base if t not in series]
     if faltan or "SPY" not in series:
         return {"estrategias": [], "meses": 0, "desde": None, "nota": f"Faltan series: {', '.join(faltan)}"}
     inicio = max(series[t][0][0] for t in base)  # cuando ya existen todos los vehículos
     fechas = [d for d in fines_de_mes(series["SPY"]) if (d - inicio).days > 300]
-    corridas = {clave: simular(series, efectivo, funcion, base, reglas["costo_por_operacion_pct"] / 100, fechas)
-                for clave, (_, _, funcion) in ESTRATEGIAS.items()}
+    corridas = {
+        clave: simular(series, efectivo, funcion, base, reglas["costo_por_operacion_pct"] / 100, fechas)
+        for clave, (_, _, funcion) in ESTRATEGIAS.items()
+    }
     referencia = corridas["estrategica_fija"]
     caida_referencia = resumen(referencia, efectivo)["caida"]
     salida = []
@@ -143,13 +160,24 @@ def correr(base_datos, perfil=None):
         datos = resumen(corridas[clave], efectivo)
         ganadas = ventanas_ganadas(corridas[clave], referencia, reglas["ventana_meses"])
         es_regla = clave in ("tendencia", "momentum_sectores")
-        aprobada = bool(es_regla and ganadas is not None
-                        and ganadas * 100 >= reglas["minimo_ventanas_ganadas_pct"]
-                        and datos["caida"] >= caida_referencia - 0.05)
+        aprobada = bool(
+            es_regla
+            and ganadas is not None
+            and ganadas * 100 >= reglas["minimo_ventanas_ganadas_pct"]
+            and datos["caida"] >= caida_referencia - 0.05
+        )
         estado = ("aprobada" if aprobada else "desactivada") if es_regla else "referencia"
-        salida.append({"clave": clave, "nombre": nombre, "descripcion": descripcion, "estado": estado,
-                       "ventanas_ganadas": ganadas if es_regla or clave == "sp500" else None,
-                       "ultimos_3": resumen(corridas[clave][-36:], efectivo)["cagr"], **datos})
+        salida.append(
+            {
+                "clave": clave,
+                "nombre": nombre,
+                "descripcion": descripcion,
+                "estado": estado,
+                "ventanas_ganadas": ganadas if es_regla or clave == "sp500" else None,
+                "ultimos_3": resumen(corridas[clave][-36:], efectivo)["cagr"],
+                **datos,
+            }
+        )
     return {"estrategias": salida, "meses": len(referencia), "desde": fechas[0].isoformat(), "nota": ""}
 
 

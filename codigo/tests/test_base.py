@@ -1,4 +1,5 @@
 """Migraciones y copias de seguridad de la base."""
+
 import sqlite3
 import tempfile
 import threading
@@ -10,9 +11,21 @@ from inversor import comun, db, pipeline
 
 from . import base_de_prueba
 
-NUEVAS = {"aportes", "perfiles", "tiempos", "tenencias", "mapa_instrumentos", "operaciones", "ordenes",
-          "verificaciones", "paquetes_plan", "planes", "plan_posiciones", "plan_resultados",
-          "validaciones_plan"}
+NUEVAS = {
+    "aportes",
+    "perfiles",
+    "tiempos",
+    "tenencias",
+    "mapa_instrumentos",
+    "operaciones",
+    "ordenes",
+    "verificaciones",
+    "paquetes_plan",
+    "planes",
+    "plan_posiciones",
+    "plan_resultados",
+    "validaciones_plan",
+}
 
 # La base tal como la creaba la versión 0.1.0, sin tabla de versión.
 ESQUEMA_V1 = """

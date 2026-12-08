@@ -1,4 +1,5 @@
 """La línea de comandos arranca y cierra."""
+
 import contextlib
 import io
 import subprocess
@@ -14,6 +15,7 @@ class Comandos(unittest.TestCase):
     def test_app_abre_el_panel_y_se_cierra_con_ctrl_c(self):
         from inversor import servidor
         from inversor.__main__ import main
+
         activos = []
 
         def interrumpir(self):
@@ -28,8 +30,9 @@ class Comandos(unittest.TestCase):
         self.assertFalse(activos[0].hilo.is_alive())
 
     def test_el_programa_sin_consola_arranca_desde_cualquier_carpeta(self):
-        resultado = subprocess.run([sys.executable, str(PROGRAMA), "--help"], capture_output=True,
-                                   cwd=PROGRAMA.anchor, timeout=60)
+        resultado = subprocess.run(
+            [sys.executable, str(PROGRAMA), "--help"], capture_output=True, cwd=PROGRAMA.anchor, timeout=60
+        )
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
         self.assertIn(b"--generar", resultado.stdout)
 

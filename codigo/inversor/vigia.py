@@ -3,14 +3,15 @@
 Cada ventana manda un latido cada 10 s y avisa al cerrarse. El aviso es lo que apaga rápido; el silencio
 es solo un respaldo, porque el navegador frena los temporizadores de las ventanas ocultas o minimizadas.
 """
+
 import threading
 import time
 
-GRACIA_INICIAL = 120        # esperando que aparezca una ventana
-GRACIA_ADIOS = 5            # por si fue una recarga de la página
-SILENCIO = 300              # sin latidos y sin proceso del navegador
+GRACIA_INICIAL = 120  # esperando que aparezca una ventana
+GRACIA_ADIOS = 5  # por si fue una recarga de la página
+SILENCIO = 300  # sin latidos y sin proceso del navegador
 SILENCIO_CON_VENTANA = 1800  # sin latidos pero con el navegador vivo
-SALTO = 30                  # si entre dos revisiones pasó más, la PC estuvo suspendida
+SALTO = 30  # si entre dos revisiones pasó más, la PC estuvo suspendida
 
 
 class Vigia:

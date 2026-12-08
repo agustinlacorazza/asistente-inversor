@@ -7,12 +7,13 @@ El resultado de un plan es en dólares y neto del costo estimado al armarlo, par
 - liquidez: BADLAR día por día, pasada a dólares; dólares sin invertir: 0.
 Si falta un precio, el plan queda abierto: nunca se completa con un número inventado.
 """
+
 from datetime import timedelta
 
 from . import comun, db, mercado_plan, planes_config, renta_fija
 from .comun import valor_en
 
-DATOS_AL_DIA = 4          # el CCL tiene que llegar hasta (fin − estos días): fines de semana y feriados
+DATOS_AL_DIA = 4  # el CCL tiene que llegar hasta (fin − estos días): fines de semana y feriados
 ESPERADO = {"dentro_del_rango": 0.80, "supero_var": 0.05}
 
 
@@ -59,8 +60,11 @@ class _Mercado:
             precio = valor_en(self.serie(f"bono:{ticker}"), hasta)
             if not precio or not posicion["precio"] or ticker not in self.bonos["bonos"]:
                 return None
-            cobrado = sum(f["interes"] + f["capital"] for f in renta_fija.flujos(ticker, self.bonos)
-                          if desde < f["fecha"] <= hasta)
+            cobrado = sum(
+                f["interes"] + f["capital"]
+                for f in renta_fija.flujos(ticker, self.bonos)
+                if desde < f["fecha"] <= hasta
+            )
             return (precio + cobrado) / posicion["precio"] - 1
         serie = mercado_plan.precios_usd(self.serie, self.universo, self.cfg, ticker, clase)
         antes, despues = valor_en(serie, desde), valor_en(serie, hasta)
@@ -97,10 +101,20 @@ def cerrar_vencidos(base):
         if resultado is None:
             continue
         m = plan["metricas"]
-        db.guardar_resultado_plan(base, registro["id"], {
-            "fecha_cierre": fin.isoformat(), "resultado_usd": resultado, "esperado_usd": m["esperado"],
-            "p10": m["p10"], "p90": m["p90"], "var": m["var"],
-            "dentro_del_rango": int(m["p10"] <= resultado <= m["p90"]), "supero_var": int(-resultado > m["var"])})
+        db.guardar_resultado_plan(
+            base,
+            registro["id"],
+            {
+                "fecha_cierre": fin.isoformat(),
+                "resultado_usd": resultado,
+                "esperado_usd": m["esperado"],
+                "p10": m["p10"],
+                "p90": m["p90"],
+                "var": m["var"],
+                "dentro_del_rango": int(m["p10"] <= resultado <= m["p90"]),
+                "supero_var": int(-resultado > m["var"]),
+            },
+        )
         cerrados += 1
     return cerrados
 
@@ -121,8 +135,11 @@ def acierto(base):
         g["dentro_del_rango"] += r["dentro_del_rango"]
         g["supero_var"] += r["supero_var"]
     total = {k: sum(g[k] for g in grupos.values()) for k in ("cerrados", "dentro_del_rango", "supero_var")}
-    return {"filas": [{"plan": p, "horizonte": h, **grupos[p, h]} for p, h in sorted(grupos)], "total": total,
-            "esperado": ESPERADO}
+    return {
+        "filas": [{"plan": p, "horizonte": h, **grupos[p, h]} for p, h in sorted(grupos)],
+        "total": total,
+        "esperado": ESPERADO,
+    }
 
 
 def disparadores(base):
@@ -157,8 +174,17 @@ def disparadores(base):
             if regla.get("aprobada") and nombre in ahora and not ahora[nombre].get("aprobada"):
                 texto = "Una regla que inclinaba el plan dejó de aprobar la prueba histórica."
                 activos.append({"tipo": "regla", "texto": texto})
-        salida += [{"plan_id": registro["id"], "plan": plan["plan"], "horizonte": plan["horizonte"],
-                    "fecha": plan["fecha"], "elegido": bool(plan.get("elegido")), **a} for a in activos]
+        salida += [
+            {
+                "plan_id": registro["id"],
+                "plan": plan["plan"],
+                "horizonte": plan["horizonte"],
+                "fecha": plan["fecha"],
+                "elegido": bool(plan.get("elegido")),
+                **a,
+            }
+            for a in activos
+        ]
     return salida
 
 
@@ -168,5 +194,7 @@ def avisos(base):
     for d in disparadores(base):
         if d["elegido"]:
             grupos.setdefault((d["plan_id"], d["plan"], d["horizonte"], d["fecha"]), []).append(d["texto"])
-    return [f"Revisa tu plan {plan} a {horizonte} meses del {comun.a_fecha(fecha):%d/%m/%Y}: {' '.join(textos)}"
-            for (_, plan, horizonte, fecha), textos in sorted(grupos.items())]
+    return [
+        f"Revisa tu plan {plan} a {horizonte} meses del {comun.a_fecha(fecha):%d/%m/%Y}: {' '.join(textos)}"
+        for (_, plan, horizonte, fecha), textos in sorted(grupos.items())
+    ]

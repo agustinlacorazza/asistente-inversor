@@ -1,4 +1,5 @@
 """Rendimiento esperado en dólares al horizonte, por fórmula. El promedio histórico no se usa como pronóstico."""
+
 from datetime import timedelta
 
 from .comun import valor_en
@@ -37,9 +38,11 @@ def accion(rf, beta_ajustada, prima_anual, meses, costo, inclinacion=0.0):
 
 def ccl_escenarios(probabilidades, meses, inflacion_mensual, techo, salto):
     """[(nombre, probabilidad, suba del dólar hasta el horizonte)]."""
-    suba = {"acompaña_inflacion": (1 + inflacion_mensual) ** meses - 1,
-            "va_al_techo_de_banda": max(techo, 0.0),
-            "salto_cambiario": max(techo, salto)}
+    suba = {
+        "acompaña_inflacion": (1 + inflacion_mensual) ** meses - 1,
+        "va_al_techo_de_banda": max(techo, 0.0),
+        "salto_cambiario": max(techo, salto),
+    }
     total = sum(probabilidades.values())
     return [(nombre, probabilidades[nombre] / total, suba[nombre]) for nombre in probabilidades if nombre in suba]
 

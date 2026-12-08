@@ -2,6 +2,7 @@
 
 Un fallo en una fuente no detiene a las demás: queda registrado y se usa el último dato guardado.
 """
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
@@ -51,8 +52,7 @@ def actualizar(base, log=print):
     if vivos:
         for casa, clave in (("contadoconliqui", "ccl"), ("bolsa", "mep"), ("oficial", "oficial")):
             if casa in vivos:
-                db.guardar_serie(base, f"dolar:{clave}", [(comun.hoy(), vivos[casa])], "DolarApi",
-                                 reemplazar=False)
+                db.guardar_serie(base, f"dolar:{clave}", [(comun.hoy(), vivos[casa])], "DolarApi", reemplazar=False)
 
     log("Descargando la historia de los bonos…")
     with ThreadPoolExecutor(max_workers=6) as grupo:
@@ -67,18 +67,25 @@ def actualizar(base, log=print):
         datos = _intentar(estado, f"data912 {panel}", lambda p=panel: fuentes.en_vivo(p))
         if datos:
             db.guardar_foto(base, panel, datos)
-    for nombre, etiqueta, funcion in (("ccl_implicito", "CCL implícito", fuentes.ccl_implicito),
-                                      ("letras", "Letras", fuentes.letras),
-                                      ("plazo_fijo", "Plazos fijos", fuentes.plazos_fijos),
-                                      ("caucion", "Cauciones BYMA", fuentes.caucion),
-                                      ("fci", "Fondos comunes", _fondos)):
+    for nombre, etiqueta, funcion in (
+        ("ccl_implicito", "CCL implícito", fuentes.ccl_implicito),
+        ("letras", "Letras", fuentes.letras),
+        ("plazo_fijo", "Plazos fijos", fuentes.plazos_fijos),
+        ("caucion", "Cauciones BYMA", fuentes.caucion),
+        ("fci", "Fondos comunes", _fondos),
+    ):
         datos = _intentar(estado, etiqueta, funcion)
         if datos:
             db.guardar_foto(base, nombre, datos)
     base.commit()
     if fuentes.viejos:
-        estado.append({"fuente": "Copia local", "ok": False,
-                       "detalle": f"{len(fuentes.viejos)} respuestas salieron de la copia guardada (fuente caída)."})
+        estado.append(
+            {
+                "fuente": "Copia local",
+                "ok": False,
+                "detalle": f"{len(fuentes.viejos)} respuestas salieron de la copia guardada (fuente caída).",
+            }
+        )
     return estado
 
 
@@ -87,13 +94,20 @@ def _fondos():
     actuales = fuentes.fci()
     elegidos = {}
     for categoria in fuentes.CATEGORIAS_FCI:
-        propios = [(n, f) for n, f in actuales.items() if f["categoria"] == categoria and f["fecha"]
-                   and (comun.hoy() - comun.a_fecha(f["fecha"])).days < 15]
+        propios = [
+            (n, f)
+            for n, f in actuales.items()
+            if f["categoria"] == categoria and f["fecha"] and (comun.hoy() - comun.a_fecha(f["fecha"])).days < 15
+        ]
         elegidos.update(sorted(propios, key=lambda x: -x[1]["patrimonio"])[:8])
-    pasados = {plazo: fuentes.fci_cerca_de(comun.hoy() - timedelta(days=dias), set(elegidos))
-               for plazo, dias in (("1m", 30), ("3m", 91), ("12m", 365))}
-    return [{"fondo": n, **f, "antes": {p: [v[n]["vcp"], v[n]["fecha"]] for p, v in pasados.items() if n in v}}
-            for n, f in elegidos.items()]
+    pasados = {
+        plazo: fuentes.fci_cerca_de(comun.hoy() - timedelta(days=dias), set(elegidos))
+        for plazo, dias in (("1m", 30), ("3m", 91), ("12m", 365))
+    }
+    return [
+        {"fondo": n, **f, "antes": {p: [v[n]["vcp"], v[n]["fecha"]] for p, v in pasados.items() if n in v}}
+        for n, f in elegidos.items()
+    ]
 
 
 def chequeos(base):
@@ -106,10 +120,14 @@ def chequeos(base):
         return puntos[-1] if puntos else None
 
     for serie, nombre, maximo, critico in (
-            ("dolar:ccl", "Dólar CCL", 7, True), ("px:SPY", "S&P 500", 7, True),
-            ("riesgo_pais", "Riesgo país", 10, False), ("bcra:reservas", "Reservas", 12, False),
-            ("bcra:inflacion_mensual", "Inflación", 75, False), ("bcra:rem_12m", "REM", 75, False),
-            ("bcra:banda_superior", "Banda cambiaria", 7, False)):
+        ("dolar:ccl", "Dólar CCL", 7, True),
+        ("px:SPY", "S&P 500", 7, True),
+        ("riesgo_pais", "Riesgo país", 10, False),
+        ("bcra:reservas", "Reservas", 12, False),
+        ("bcra:inflacion_mensual", "Inflación", 75, False),
+        ("bcra:rem_12m", "REM", 75, False),
+        ("bcra:banda_superior", "Banda cambiaria", 7, False),
+    ):
         punto = ultimo(serie)
         if punto is None:
             (criticos if critico else avisos).append(f"Falta la serie: {nombre}.")
@@ -120,8 +138,10 @@ def chequeos(base):
         recientes = [p for p in db.leer_serie(base, f"px:{ticker}") if (hoy - p[0]).days <= 30]
         for (_, antes), (dia, valor) in zip(recientes, recientes[1:]):
             if antes and abs(valor / antes - 1) > 0.25:
-                avisos.append(f"{ticker}: salto de {comun.pct(valor / antes - 1, signo=True, dec=0)} el {dia:%d/%m}. "
-                              "Puede ser real, un split o un error de la fuente: verifícalo.")
+                avisos.append(
+                    f"{ticker}: salto de {comun.pct(valor / antes - 1, signo=True, dec=0)} el {dia:%d/%m}. "
+                    "Puede ser real, un split o un error de la fuente: verifícalo."
+                )
 
     bonos, fecha = db.leer_foto(base, "arg_bonds")
     if not bonos:

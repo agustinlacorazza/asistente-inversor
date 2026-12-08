@@ -1,4 +1,5 @@
 """Cuándo se apaga el programa de escritorio, con un reloj falso."""
+
 import unittest
 
 from inversor.vigia import Vigia

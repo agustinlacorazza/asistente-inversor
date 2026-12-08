@@ -27,7 +27,8 @@ class Configuracion(unittest.TestCase):
     def test_lo_del_usuario_va_encima_y_la_referencia_se_reemplaza(self):
         with tempfile.TemporaryDirectory() as carpeta:
             (Path(carpeta) / "planes_usuario.json").write_text(
-                '{"perfiles": {"moderado": {"referencia": {"SPY": 100}}}, "robustez_pp": 0.5}', encoding="utf-8")
+                '{"perfiles": {"moderado": {"referencia": {"SPY": 100}}}, "robustez_pp": 0.5}', encoding="utf-8"
+            )
             with mock.patch.object(comun, "DATOS", Path(carpeta)):
                 datos = planes_config.cargar()
         self.assertEqual(datos["perfiles"]["moderado"]["referencia"], {"SPY": 100})
@@ -51,10 +52,25 @@ class HistoriaDeBonos(unittest.TestCase):
                 raise fuentes.ErrorFuente("caída")
             return self.puntos([50, 51])
 
-        otras = ("yahoo", "bcra", "riesgo_pais", "dolar_historico", "dolares_hoy", "en_vivo", "ccl_implicito",
-                 "letras", "plazos_fijos", "caucion")
-        with mock.patch.multiple(fuentes, historia_bono=historia, fci=lambda *a: {}, fci_cerca_de=lambda *a: {},
-                                 **{n: lambda *a: None for n in otras}):
+        otras = (
+            "yahoo",
+            "bcra",
+            "riesgo_pais",
+            "dolar_historico",
+            "dolares_hoy",
+            "en_vivo",
+            "ccl_implicito",
+            "letras",
+            "plazos_fijos",
+            "caucion",
+        )
+        with mock.patch.multiple(
+            fuentes,
+            historia_bono=historia,
+            fci=lambda *a: {},
+            fci_cerca_de=lambda *a: {},
+            **{n: lambda *a: None for n in otras},
+        ):
             estado = ingesta.actualizar(base, log=lambda _: None)
         self.assertEqual(len(db.leer_serie(base, "bono:GD30")), 2)
         self.assertFalse(db.leer_serie(base, "bono:AL30"))

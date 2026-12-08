@@ -8,6 +8,7 @@ Esquema de doble sobre:
 - `preguntas`: los textos de las 2 preguntas cifrados con DPAPI para que no queden en texto plano en disco.
 Ni la contraseña, ni las respuestas, ni los secretos se guardan en texto plano ni vuelven al navegador.
 """
+
 import base64
 import ctypes
 import hashlib
@@ -50,11 +51,25 @@ def _configurar_dpapi():
     crypt32 = ctypes.windll.crypt32
     kernel32 = ctypes.windll.kernel32
     pblob = ctypes.POINTER(_DATA_BLOB)
-    crypt32.CryptProtectData.argtypes = [pblob, wintypes.LPCWSTR, pblob, ctypes.c_void_p, ctypes.c_void_p,
-                                         wintypes.DWORD, pblob]
+    crypt32.CryptProtectData.argtypes = [
+        pblob,
+        wintypes.LPCWSTR,
+        pblob,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        pblob,
+    ]
     crypt32.CryptProtectData.restype = wintypes.BOOL
-    crypt32.CryptUnprotectData.argtypes = [pblob, ctypes.POINTER(wintypes.LPWSTR), pblob, ctypes.c_void_p,
-                                           ctypes.c_void_p, wintypes.DWORD, pblob]
+    crypt32.CryptUnprotectData.argtypes = [
+        pblob,
+        ctypes.POINTER(wintypes.LPWSTR),
+        pblob,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        pblob,
+    ]
     crypt32.CryptUnprotectData.restype = wintypes.BOOL
     kernel32.LocalFree.argtypes = [ctypes.c_void_p]
     kernel32.LocalFree.restype = ctypes.c_void_p
@@ -81,8 +96,14 @@ def proteger_dpapi(datos, entropia=None):
     ent_blob, _buf_ent = _a_blob(entropia) if entropia is not None else (None, None)
     salida = _DATA_BLOB()
     ok = crypt32.CryptProtectData(
-        ctypes.byref(entrada), "Inversor", ctypes.byref(ent_blob) if ent_blob is not None else None,
-        None, None, CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(salida))
+        ctypes.byref(entrada),
+        "Inversor",
+        ctypes.byref(ent_blob) if ent_blob is not None else None,
+        None,
+        None,
+        CRYPTPROTECT_UI_FORBIDDEN,
+        ctypes.byref(salida),
+    )
     if not ok:
         raise ErrorSecretos("Windows no pudo cifrar los datos.")
     try:
@@ -101,8 +122,14 @@ def desproteger_dpapi(blob, entropia=None):
     ent_blob, _buf_ent = _a_blob(entropia) if entropia is not None else (None, None)
     salida = _DATA_BLOB()
     ok = crypt32.CryptUnprotectData(
-        ctypes.byref(entrada), None, ctypes.byref(ent_blob) if ent_blob is not None else None,
-        None, None, CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(salida))
+        ctypes.byref(entrada),
+        None,
+        ctypes.byref(ent_blob) if ent_blob is not None else None,
+        None,
+        None,
+        CRYPTPROTECT_UI_FORBIDDEN,
+        ctypes.byref(salida),
+    )
     if not ok:
         raise ClaveIncorrecta("No se pudieron descifrar las claves guardadas.")
     try:
@@ -215,8 +242,12 @@ class Boveda:
                     tiene_rec = isinstance(archivo, dict) and "sobre_recuperacion" in archivo and "preguntas" in archivo
                 except (OSError, ValueError):
                     tiene_rec = False
-            return {"existe": existe, "desbloqueada": self._llave is not None and self._datos is not None,
-                    "disponible": self.disponible(), "tiene_recuperacion": tiene_rec}
+            return {
+                "existe": existe,
+                "desbloqueada": self._llave is not None and self._datos is not None,
+                "disponible": self.disponible(),
+                "tiene_recuperacion": tiene_rec,
+            }
 
     def _leer_archivo(self):
         ruta = self._ruta()
@@ -303,14 +334,18 @@ class Boveda:
             sobre_rec = self._envolver(llave, PREFIJO_PREGUNTAS, respuestas_norm)
             try:
                 preguntas_cif = _b64(
-                    self._proteger(json.dumps(preguntas, ensure_ascii=False).encode("utf-8"), ENTROPIA_APP))
+                    self._proteger(json.dumps(preguntas, ensure_ascii=False).encode("utf-8"), ENTROPIA_APP)
+                )
             except ErrorSecretos:
                 raise
             except Exception as e:
                 raise ErrorSecretos(f"No se pudieron cifrar las preguntas: {e}") from e
             archivo = {
-                "v": 1, "iteraciones": self._iteraciones, "sobre_clave": sobre_clave,
-                "preguntas": preguntas_cif, "sobre_recuperacion": sobre_rec,
+                "v": 1,
+                "iteraciones": self._iteraciones,
+                "sobre_clave": sobre_clave,
+                "preguntas": preguntas_cif,
+                "sobre_recuperacion": sobre_rec,
                 "datos": self._cifrar_datos(datos, llave),
             }
             try:

@@ -18,10 +18,24 @@ def perfil():
 def letras(base, plazos):
     """Reemplaza las letras de la base: [(ticker, días hasta el vencimiento, TEM %)]."""
     hoy = comun.hoy()
-    db.guardar_foto(base, "letras", {"fechaActualizacion": hoy.isoformat(), "letras": [
-        {"ticker": t, "fechaVencimiento": (hoy + timedelta(days=d)).isoformat(), "temPorcentaje": tem,
-         "teaPorcentaje": ((1 + tem / 100) ** 12 - 1) * 100, "tnaPorcentaje": tem * 12,
-         "volumenEfectivoArs": 5e10} for t, d, tem in plazos]})
+    db.guardar_foto(
+        base,
+        "letras",
+        {
+            "fechaActualizacion": hoy.isoformat(),
+            "letras": [
+                {
+                    "ticker": t,
+                    "fechaVencimiento": (hoy + timedelta(days=d)).isoformat(),
+                    "temPorcentaje": tem,
+                    "teaPorcentaje": ((1 + tem / 100) ** 12 - 1) * 100,
+                    "tnaPorcentaje": tem * 12,
+                    "volumenEfectivoArs": 5e10,
+                }
+                for t, d, tem in plazos
+            ],
+        },
+    )
     db.guardar_foto(base, "arg_notes", {t: {"c": 105, "v": 1e9, "var": 0} for t, _, _ in plazos})
     base.commit()
 
@@ -42,8 +56,10 @@ class Planificador(ConPlanes):
         self.assertEqual(json.dumps(otra, sort_keys=True), json.dumps(self.resultado, sort_keys=True))
 
     def test_salen_los_cuatro_planes_y_el_paquete_es_chico(self):
-        self.assertEqual({(p["perfil"], p["horizonte"]) for p in self.resultado["planes"]},
-                         {("moderado", 3), ("moderado", 6), ("alto", 3), ("alto", 6)})
+        self.assertEqual(
+            {(p["perfil"], p["horizonte"]) for p in self.resultado["planes"]},
+            {("moderado", 3), ("moderado", 6), ("alto", 3), ("alto", 6)},
+        )
         self.assertLess(len(json.dumps(self.paquete)), 500_000)
 
     def test_ningun_plan_sugerido_viola_un_limite_ni_el_tope(self):

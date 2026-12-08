@@ -1,4 +1,5 @@
 """Validación del perfil. La carga (ejemplo + lo del usuario) está en `comun.perfil()`."""
+
 import math
 
 from . import comun
@@ -8,8 +9,14 @@ SIN_VEHICULOS = ("bonos_usd", "pesos")  # se eligen por reglas, no por ticker fi
 APORTE_MAXIMO = 10_000_000_000
 
 # (mínimo, máximo) que se aceptan para cada límite, en puntos porcentuales
-RANGOS_LIMITES = {"max_deuda_tesoro_ar": (0, 60), "max_por_instrumento": (1, 50), "max_por_tema": (0, 40),
-                  "min_liquidez": (0, 50), "banda_clase_pp": (0, 15), "banda_instrumento_pp": (0, 10)}
+RANGOS_LIMITES = {
+    "max_deuda_tesoro_ar": (0, 60),
+    "max_por_instrumento": (1, 50),
+    "max_por_tema": (0, 40),
+    "min_liquidez": (0, 50),
+    "banda_clase_pp": (0, 15),
+    "banda_instrumento_pp": (0, 10),
+}
 
 
 def _numero(x):
@@ -79,6 +86,7 @@ def _validar_vehiculos(vehiculos, asignacion, universo):
     for clase, nombre in CLASES.items():
         pedido, total = asignacion.get(clase), totales.get(clase, 0)
         if clase not in SIN_VEHICULOS and _numero(pedido) and total is not None and abs(total - pedido) > 0.01:
-            errores.append(f"{nombre}: los instrumentos suman {comun.num(total, 1)}% y la clase pide "
-                           f"{comun.num(pedido, 1)}%.")
+            errores.append(
+                f"{nombre}: los instrumentos suman {comun.num(total, 1)}% y la clase pide {comun.num(pedido, 1)}%."
+            )
     return errores

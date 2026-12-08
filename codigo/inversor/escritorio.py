@@ -1,4 +1,5 @@
 """Aplicación de escritorio: ventana propia, instancia única y accesos directos (Windows)."""
+
 import argparse
 import ctypes
 import http.client
@@ -22,18 +23,22 @@ PUERTO = 8765  # el que usa también el panel abierto desde el .bat
 VENTANA = "--window-size=1440,920"
 # Un perfil nuevo de Edge inicia sesión solo con la cuenta de Windows y empieza a sincronizar. Acá no debe.
 SIN_CUENTA = ("--disable-features=msImplicitSignin", "--disable-sync")
-NAVEGADORES = (("msedge.exe", ("Microsoft", "Edge", "Application")),
-               ("chrome.exe", ("Google", "Chrome", "Application")))
+NAVEGADORES = (
+    ("msedge.exe", ("Microsoft", "Edge", "Application")),
+    ("chrome.exe", ("Google", "Chrome", "Application")),
+)
 GUION = Path(__file__).with_name("acceso_directo.ps1")
 AVISOS = {
     "ocupado": "Inversor está generando un informe con la versión anterior, así que se abre esa.\n\n"
-               "Cuando termine, cierra la ventana y vuelve a abrirlo.",
+    "Cuando termine, cierra la ventana y vuelve a abrirlo.",
     "no_sabe": "Quedó abierto Inversor en una versión anterior que no se puede cerrar sola.\n\n"
-               "Cierra todas sus ventanas (y la consola, si lo abriste desde una), espera unos segundos y "
-               "vuelve a abrirlo.",
+    "Cierra todas sus ventanas (y la consola, si lo abriste desde una), espera unos segundos y "
+    "vuelve a abrirlo.",
 }
-ACCESOS = (("Inversor", "inversor.ico", False),  # (nombre, icono, genera el informe)
-           ("Inversor · Generar informe", "generar.ico", True))
+ACCESOS = (
+    ("Inversor", "inversor.ico", False),  # (nombre, icono, genera el informe)
+    ("Inversor · Generar informe", "generar.ico", True),
+)
 
 
 def _del_registro(nombre):
@@ -71,8 +76,17 @@ def abrir_ventana(url, navegador=None):
     if navegador:
         try:
             # Perfil propio: no se mezcla con las pestañas, extensiones ni sesiones del usuario.
-            return subprocess.Popen([navegador, f"--app={url}", f"--user-data-dir={comun.DATOS / 'ventana'}",
-                                     VENTANA, "--no-first-run", "--no-default-browser-check", *SIN_CUENTA])
+            return subprocess.Popen(
+                [
+                    navegador,
+                    f"--app={url}",
+                    f"--user-data-dir={comun.DATOS / 'ventana'}",
+                    VENTANA,
+                    "--no-first-run",
+                    "--no-default-browser-check",
+                    *SIN_CUENTA,
+                ]
+            )
         except OSError:
             log.exception("No se pudo lanzar %s", navegador)
     webbrowser.open(url)
@@ -80,6 +94,7 @@ def abrir_ventana(url, navegador=None):
 
 
 # ---------- instancia única ----------
+
 
 class Cerrojo:
     """Solo un proceso a la vez levanta el servidor. El sistema lo libera aunque el proceso muera."""
@@ -94,10 +109,12 @@ class Cerrojo:
         try:
             if os.name == "nt":
                 import msvcrt
+
                 archivo.seek(0)
                 msvcrt.locking(archivo.fileno(), msvcrt.LK_NBLCK, 1)
             else:
                 import fcntl
+
                 fcntl.flock(archivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             archivo.close()
@@ -110,6 +127,7 @@ class Cerrojo:
             return
         if os.name == "nt":
             import msvcrt
+
             self.archivo.seek(0)
             msvcrt.locking(self.archivo.fileno(), msvcrt.LK_UNLCK, 1)
         self.archivo.close()
@@ -174,7 +192,7 @@ def _desactualizado(puerto):
 
 
 def _pedir_cierre(puerto):
-    """"cerrando", "ocupado", "no_sabe" (versión sin esa función) o None si no respondió."""
+    """ "cerrando", "ocupado", "no_sabe" (versión sin esa función) o None si no respondió."""
     try:
         token = _pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
         codigo = _pedir(puerto, "POST", "/api/cerrar", {}, token, 5)[0]
@@ -194,6 +212,7 @@ def _avisar_instancia(puerto, generar):
 
 
 # ---------- arranque ----------
+
 
 def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20, aviso=None):
     """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender.
@@ -239,15 +258,17 @@ def _atender(generar, ventana, vigia, puerto, intervalo):
     if vigia:
         activo.vigia = vigia
     try:
-        _archivo_instancia().write_text(json.dumps(
-            {"puerto": activo.server_address[1], "pid": os.getpid(), "iniciado": db.ahora()}), encoding="utf-8")
+        _archivo_instancia().write_text(
+            json.dumps({"puerto": activo.server_address[1], "pid": os.getpid(), "iniciado": db.ahora()}),
+            encoding="utf-8",
+        )
         log.info("Abierto en %s", activo.direccion)
         if generar:
             servidor.iniciar_corrida(False, True)
         proceso = ventana(activo.direccion)
         while activo.hilo.is_alive() and not activo.vigia.hay_que_apagar(  # deja de vivir si lo reemplazan
-                ocupado=servidor.PROGRESO["corriendo"],
-                navegador_vivo=proceso is not None and proceso.poll() is None):
+            ocupado=servidor.PROGRESO["corriendo"], navegador_vivo=proceso is not None and proceso.poll() is None
+        ):
             time.sleep(intervalo)
     finally:
         _archivo_instancia().unlink(missing_ok=True)
@@ -272,8 +293,7 @@ class _AlRegistro(io.TextIOBase):
 
 def preparar_registro():
     comun.DATOS.mkdir(parents=True, exist_ok=True)
-    manejador = RotatingFileHandler(comun.DATOS / "registro.log", maxBytes=1_000_000, backupCount=3,
-                                    encoding="utf-8")
+    manejador = RotatingFileHandler(comun.DATOS / "registro.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(manejador)
     log.setLevel(logging.INFO)
@@ -301,6 +321,7 @@ def avisar(mensaje):
 
 # ---------- accesos directos ----------
 
+
 def python_sin_consola(raiz, which=shutil.which, ejecutable=sys.executable):
     """El pythonw del entorno del proyecto; si no, el lanzador de Windows; si no, el de quien instala."""
     propio = Path(raiz) / ".venv" / "Scripts" / "pythonw.exe"
@@ -315,17 +336,33 @@ def accesos(quitar=False, carpeta=None):
     destinos = [("-Carpeta", str(carpeta))] if carpeta else [("-Lugar", "Escritorio"), ("-Lugar", "Inicio")]
     for destino in destinos:
         for nombre, icono, generar in ACCESOS:
-            orden = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(GUION),
-                     "-Nombre", nombre, *destino]
+            orden = [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(GUION),
+                "-Nombre",
+                nombre,
+                *destino,
+            ]
             if quitar:
                 orden.append("-Quitar")
             else:
-                orden += ["-Objetivo", objetivo, "-Programa", str(comun.SOFTWARE / "Inversor.pyw"),
-                          "-Icono", str(comun.WEB / "iconos" / icono)]
+                orden += [
+                    "-Objetivo",
+                    objetivo,
+                    "-Programa",
+                    str(comun.SOFTWARE / "Inversor.pyw"),
+                    "-Icono",
+                    str(comun.WEB / "iconos" / icono),
+                ]
                 if generar:
                     orden.append("-Generar")
-            resultado = subprocess.run(orden, capture_output=True, timeout=60,
-                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            resultado = subprocess.run(
+                orden, capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            )
             if resultado.returncode != 0:
                 detalle = resultado.stderr.decode("utf-8", "replace").strip()
                 raise RuntimeError(f"No se pudo {'quitar' if quitar else 'crear'} «{nombre}»: {detalle}")
@@ -342,13 +379,19 @@ def main(argumentos=None):
         preparar_registro()
         if args.instalar or args.quitar:
             accesos(quitar=args.quitar)
-            print("Accesos directos quitados." if args.quitar else
-                  "Listo: «Inversor» y «Inversor · Generar informe» en el Escritorio y en el menú Inicio.")
+            print(
+                "Accesos directos quitados."
+                if args.quitar
+                else "Listo: «Inversor» y «Inversor · Generar informe» en el Escritorio y en el menú Inicio."
+            )
         else:
             abrir(generar=args.generar)
     except (Exception, SystemExit) as e:  # `servir` sale con SystemExit si no hay puerto
-        que = ("No se pudieron cambiar los accesos directos" if args.instalar or args.quitar
-               else "No se pudo abrir Inversor")
+        que = (
+            "No se pudieron cambiar los accesos directos"
+            if args.instalar or args.quitar
+            else "No se pudo abrir Inversor"
+        )
         log.exception(que)
         avisar_error(f"{que}: {str(e) or type(e).__name__}\n\nDetalle en {comun.DATOS / 'registro.log'}")
         sys.exit(1)

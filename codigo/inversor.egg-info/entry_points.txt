@@ -1,0 +1,2 @@
+[console_scripts]
+inversor = inversor.__main__:main

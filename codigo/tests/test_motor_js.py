@@ -1,4 +1,5 @@
 """El motor del panel (`software/web/motor.js`) tiene que dar lo mismo que Python."""
+
 import json
 import random
 import shutil
@@ -52,8 +53,14 @@ def seguimientos(paquete):
     for plan, h in [("largo", 12), ("moderado", 3), ("moderado", 6), ("alto", 3), ("alto", 6)]:
         r = planes.calcular(paquete, plan, h, 1_000_000)
         if r["posiciones"]:
-            salida.append({"horizonte": h, "posiciones": r["posiciones"], "metricas": r["metricas"],
-                           "esperado": planes.seguimiento_de(paquete, h, r["posiciones"], r["metricas"])})
+            salida.append(
+                {
+                    "horizonte": h,
+                    "posiciones": r["posiciones"],
+                    "metricas": r["metricas"],
+                    "esperado": planes.seguimiento_de(paquete, h, r["posiciones"], r["metricas"]),
+                }
+            )
     return salida
 
 
@@ -65,15 +72,22 @@ class Motor(unittest.TestCase):
             archivo = Path(carpeta) / "casos.json"
             datos = {"paquete": paquete, "casos": casos(paquete), "seguimientos": seguimientos(paquete)}
             archivo.write_text(json.dumps(datos), encoding="utf-8")
-            r = subprocess.run([NODE, str(PRUEBA), str(archivo)], capture_output=True, text=True, encoding="utf-8",
-                               timeout=120)
+            r = subprocess.run(
+                [NODE, str(PRUEBA), str(archivo)], capture_output=True, text=True, encoding="utf-8", timeout=120
+            )
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-4000:])
 
     def test_las_clases_y_los_nombres_son_los_mismos(self):
         from inversor import planificador
+
         codigo = "const M=require(process.argv[1]); process.stdout.write(JSON.stringify([M.CLASES, M.NOMBRES]))"
-        r = subprocess.run([NODE, "-e", codigo, str(comun.WEB / "motor.js")], capture_output=True, text=True,
-                           encoding="utf-8", timeout=60)
+        r = subprocess.run(
+            [NODE, "-e", codigo, str(comun.WEB / "motor.js")],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+        )
         clases, nombres = json.loads(r.stdout)
         self.assertEqual(clases, list(CLASES))
         self.assertEqual(nombres, planificador.NOMBRES)

@@ -1,10 +1,17 @@
 """Cartera del mes: asignación del perfil, ajustes dentro de bandas y límites que nunca se violan."""
+
 import math
 
 from .comun import a_fecha, num, pct
 
-CLASES = {"mercado_amplio": "Mercado amplio", "tecnologia_ia": "Tecnología e IA", "energia": "Energía",
-          "refugio": "Refugio", "bonos_usd": "Bonos en dólares", "pesos": "Pesos"}
+CLASES = {
+    "mercado_amplio": "Mercado amplio",
+    "tecnologia_ia": "Tecnología e IA",
+    "energia": "Energía",
+    "refugio": "Refugio",
+    "bonos_usd": "Bonos en dólares",
+    "pesos": "Pesos",
+}
 LIQUIDEZ = "LIQUIDEZ"
 TEMAS = ("tecnologia_ia", "energia")
 
@@ -13,8 +20,9 @@ def elegir_bonos(bonos, reglas):
     """Mejor spread por unidad de duración, con distintos vencimientos y al menos uno de ley NY.
 
     Se descartan los que no operaron; con `volumen` None (nadie operó) no hay dato para descartar."""
-    aptos = [b for b in bonos if b["duracion"] <= reglas["duracion_maxima"] and b["volumen"] != 0
-             and b["spread"] is not None]
+    aptos = [
+        b for b in bonos if b["duracion"] <= reglas["duracion_maxima"] and b["volumen"] != 0 and b["spread"] is not None
+    ]
     aptos.sort(key=lambda b: -b["spread"] / max(b["duracion"], 0.5))
     elegidos = []
     if reglas.get("al_menos_uno_ley_ny"):
@@ -24,13 +32,19 @@ def elegir_bonos(bonos, reglas):
             break
         if all(b["ticker"][2:] != e["ticker"][2:] for e in elegidos):
             elegidos.append(b)
-    return elegidos[:reglas["cantidad"]]
+    return elegidos[: reglas["cantidad"]]
 
 
 def elegir_letra(letras, reglas):
-    aptas = [l for l in letras if reglas["dias_minimos"] <= l["dias"] <= reglas["dias_maximos"]
-             and l["volumen"] >= reglas["volumen_minimo_ars"] and l["real"] is not None and l["real"] > 0]
-    return max(aptas, key=lambda l: l["tem"], default=None)
+    aptas = [
+        letra
+        for letra in letras
+        if reglas["dias_minimos"] <= letra["dias"] <= reglas["dias_maximos"]
+        and letra["volumen"] >= reglas["volumen_minimo_ars"]
+        and letra["real"] is not None
+        and letra["real"] > 0
+    ]
+    return max(aptas, key=lambda letra: letra["tem"], default=None)
 
 
 def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
@@ -92,8 +106,11 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
                 if clase_de[t] == tema:
                     pesos[t] *= limites["max_por_tema"] / total
 
-    filas = [{"ticker": t, "clase": clase_de[t], "peso": p, "estrategico": estrategico[t], "motivo": motivos[t]}
-             for t, p in pesos.items() if p > 0]
+    filas = [
+        {"ticker": t, "clase": clase_de[t], "peso": p, "estrategico": estrategico[t], "motivo": motivos[t]}
+        for t, p in pesos.items()
+        if p > 0
+    ]
 
     elegidos = elegir_bonos(bonos, perfil["bonos"]) if objetivo_clase["bonos_usd"] > 0 else []
     cupo_bonos = objetivo_clase["bonos_usd"] if elegidos else 0
@@ -107,10 +124,16 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
             cada_uno = tope
         cupo_bonos = cada_uno * len(elegidos)
         for b in elegidos:
-            filas.append({"ticker": b["ticker"], "clase": "bonos_usd", "peso": cada_uno,
-                          "estrategico": perfil["asignacion"]["bonos_usd"] / len(elegidos),
-                          "motivo": f"TIR {pct(b['tir'])}, duración {num(b['duracion'], 1)}, "
-                                    f"ley {'Nueva York' if b['ley'] == 'ny' else 'argentina'}"})
+            filas.append(
+                {
+                    "ticker": b["ticker"],
+                    "clase": "bonos_usd",
+                    "peso": cada_uno,
+                    "estrategico": perfil["asignacion"]["bonos_usd"] / len(elegidos),
+                    "motivo": f"TIR {pct(b['tir'])}, duración {num(b['duracion'], 1)}, "
+                    f"ley {'Nueva York' if b['ley'] == 'ny' else 'argentina'}",
+                }
+            )
 
     letra = elegir_letra(letras, perfil["pesos"])
     en_letra = 0
@@ -119,12 +142,20 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
         margen = max(0, limites["max_deuda_tesoro_ar"] - cupo_bonos)
         en_letra = min(deseado, margen, limites["max_por_instrumento"])
         if en_letra < deseado - 1e-9:
-            anotar(f"Letra reducida de {deseado:.1f}% a {en_letra:.1f}%: la deuda del Tesoro argentino "
-                   f"no puede superar {limites['max_deuda_tesoro_ar']}%.")
+            anotar(
+                f"Letra reducida de {deseado:.1f}% a {en_letra:.1f}%: la deuda del Tesoro argentino "
+                f"no puede superar {limites['max_deuda_tesoro_ar']}%."
+            )
         if en_letra > 0:
-            filas.append({"ticker": letra["ticker"], "clase": "pesos", "peso": en_letra,
-                          "estrategico": max(0, perfil["asignacion"]["pesos"] - limites["min_liquidez"]),
-                          "motivo": f"TEM {pct(letra['tem'], dec=2)}, vence {a_fecha(letra['vence']):%d/%m/%Y}"})
+            filas.append(
+                {
+                    "ticker": letra["ticker"],
+                    "clase": "pesos",
+                    "peso": en_letra,
+                    "estrategico": max(0, perfil["asignacion"]["pesos"] - limites["min_liquidez"]),
+                    "motivo": f"TEM {pct(letra['tem'], dec=2)}, vence {a_fecha(letra['vence']):%d/%m/%Y}",
+                }
+            )
 
     resto = 100 - sum(f["peso"] for f in filas)
     minimo = limites["min_liquidez"]
@@ -134,8 +165,15 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
             f["peso"] *= factor
         anotar(f"Se redujo todo proporcionalmente para dejar {minimo}% líquido.")
         resto = minimo
-    filas.append({"ticker": LIQUIDEZ, "clase": "pesos", "peso": resto, "estrategico": limites["min_liquidez"],
-                  "motivo": "Caución o fondo money market: reserva y excedente de los límites"})
+    filas.append(
+        {
+            "ticker": LIQUIDEZ,
+            "clase": "pesos",
+            "peso": resto,
+            "estrategico": limites["min_liquidez"],
+            "motivo": "Caución o fondo money market: reserva y excedente de los límites",
+        }
+    )
     return filas, recortes
 
 
@@ -145,8 +183,7 @@ def compras(filas, aporte, precios):
     Se compran unidades enteras. Lo que sobra del redondeo va primero a lo que quedó más lejos de su
     objetivo (si le falta al menos media unidad) y el resto a la liquidez."""
     objetivo = {f["ticker"]: aporte * f["peso"] / 100 for f in filas}
-    cantidad = {t: math.floor(m / precios[t] + 1e-9) for t, m in objetivo.items()
-                if t != LIQUIDEZ and precios.get(t)}
+    cantidad = {t: math.floor(m / precios[t] + 1e-9) for t, m in objetivo.items() if t != LIQUIDEZ and precios.get(t)}
     resto = sum(objetivo[t] - q * precios[t] for t, q in cantidad.items())
     while True:
         faltan = {t: objetivo[t] - q * precios[t] for t, q in cantidad.items()}
@@ -164,11 +201,24 @@ def compras(filas, aporte, precios):
             salida.append({"ticker": t, "cantidad": None, "precio": None, "monto": objetivo[t] + resto, "nota": ""})
             resto = 0.0
         elif t in cantidad:
-            salida.append({"ticker": t, "cantidad": cantidad[t], "precio": precios[t],
-                           "monto": cantidad[t] * precios[t],
-                           "nota": "" if cantidad[t] else "No alcanza para 1 unidad: acumúlalo para el mes que viene."})
+            salida.append(
+                {
+                    "ticker": t,
+                    "cantidad": cantidad[t],
+                    "precio": precios[t],
+                    "monto": cantidad[t] * precios[t],
+                    "nota": "" if cantidad[t] else "No alcanza para 1 unidad: acumúlalo para el mes que viene.",
+                }
+            )
         else:
             resto += objetivo[t]
-            salida.append({"ticker": t, "cantidad": None, "precio": None, "monto": 0.0,
-                           "nota": "Sin precio local: revísalo en tu broker."})
+            salida.append(
+                {
+                    "ticker": t,
+                    "cantidad": None,
+                    "precio": None,
+                    "monto": 0.0,
+                    "nota": "Sin precio local: revísalo en tu broker.",
+                }
+            )
     return salida, max(0.0, resto)

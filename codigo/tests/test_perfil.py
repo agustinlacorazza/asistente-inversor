@@ -1,4 +1,5 @@
 """Perfil del usuario: carga, validación y uso. Sin red."""
+
 import json
 import tempfile
 import unittest
@@ -63,6 +64,7 @@ class Carga(ConCarpetaPropia):
 class Validacion(unittest.TestCase):
     def errores(self, **cambios):
         from inversor.perfil import validar
+
         datos = comun.config("perfil")
         for clave, valor in cambios.items():
             datos[clave] = {**datos[clave], **valor} if isinstance(valor, dict) else valor
@@ -90,6 +92,7 @@ class Validacion(unittest.TestCase):
 
     def test_tipos_equivocados_dan_errores_y_no_excepciones(self):
         from inversor.perfil import validar
+
         for cambios in ({"asignacion": []}, {"vehiculos": "x"}, {"limites": None}):
             self.assertTrue(self.errores(**cambios), cambios)
         self.assertTrue(self.errores(vehiculos={"energia": {"XLE": "cinco"}}))
@@ -101,6 +104,7 @@ class Uso(ConCarpetaPropia):
 
     def correr(self, guardar=False):
         from inversor import pipeline
+
         base = base_de_prueba.crear()
         self.addCleanup(base.close)
         with mock.patch.object(comun, "INFORMES", self.datos / "informes"):
@@ -116,6 +120,7 @@ class Uso(ConCarpetaPropia):
 
     def test_un_perfil_invalido_no_genera_corrida(self):
         from inversor import pipeline
+
         self.guardar({"asignacion": {"pesos": 90}})
         base = base_de_prueba.crear()
         self.addCleanup(base.close)
@@ -124,9 +129,19 @@ class Uso(ConCarpetaPropia):
         self.assertEqual(base.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 0)
 
     def test_sin_acciones_la_corrida_funciona(self):
-        self.guardar({"asignacion": {"mercado_amplio": 0, "tecnologia_ia": 0, "energia": 0, "refugio": 0,
-                                     "bonos_usd": 50, "pesos": 50},
-                      "vehiculos": {"mercado_amplio": {}, "tecnologia_ia": {}, "energia": {}, "refugio": {}}})
+        self.guardar(
+            {
+                "asignacion": {
+                    "mercado_amplio": 0,
+                    "tecnologia_ia": 0,
+                    "energia": 0,
+                    "refugio": 0,
+                    "bonos_usd": 50,
+                    "pesos": 50,
+                },
+                "vehiculos": {"mercado_amplio": {}, "tecnologia_ia": {}, "energia": {}, "refugio": {}},
+            }
+        )
         _, informe = self.correr()
         filas = informe["recomendacion"]["filas"]
         self.assertAlmostEqual(sum(f["peso"] for f in filas), 100)
@@ -134,15 +149,24 @@ class Uso(ConCarpetaPropia):
         self.assertTrue(informe["proyeccion"])
 
     def test_sin_bonos_no_aparecen_filas_en_cero(self):
-        self.guardar({"asignacion": {"mercado_amplio": 50, "bonos_usd": 0, "pesos": 30},
-                      "vehiculos": {"mercado_amplio": {"SPY": 20, "VEA": 20, "DIA": 10}}})
+        self.guardar(
+            {
+                "asignacion": {"mercado_amplio": 50, "bonos_usd": 0, "pesos": 30},
+                "vehiculos": {"mercado_amplio": {"SPY": 20, "VEA": 20, "DIA": 10}},
+            }
+        )
         _, informe = self.correr()
         filas = informe["recomendacion"]["filas"]
         self.assertNotIn("bonos_usd", {f["clase"] for f in filas})
         self.assertTrue(all(f["peso"] > 0 for f in filas))
 
     def test_una_clase_vacia_no_rompe_las_proyecciones(self):
-        self.guardar({"asignacion": {"mercado_amplio": 40, "energia": 0}, "vehiculos": {"energia": {}, "mercado_amplio": {"SPY": 20, "VEA": 20}}})
+        self.guardar(
+            {
+                "asignacion": {"mercado_amplio": 40, "energia": 0},
+                "vehiculos": {"energia": {}, "mercado_amplio": {"SPY": 20, "VEA": 20}},
+            }
+        )
         _, informe = self.correr()
         self.assertTrue(informe["proyeccion"])
 

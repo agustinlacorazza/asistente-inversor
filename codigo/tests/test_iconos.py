@@ -1,4 +1,5 @@
 """Armado del .ico y archivos de iconos que van con el programa."""
+
 import json
 import struct
 import sys
@@ -27,7 +28,7 @@ def leer_ico(datos):
     for i in range(cantidad):
         ancho, _, _, _, _, bits, largo, desde = struct.unpack_from("<BBBBHHII", datos, 6 + 16 * i)
         assert bits == 32
-        imagenes.append((ancho or 256, datos[desde:desde + largo]))
+        imagenes.append((ancho or 256, datos[desde : desde + largo]))
     return imagenes
 
 

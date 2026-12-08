@@ -46,13 +46,16 @@ def _percentil(orden, r, p, q):
 def metricas(r, p, nivel=NIVEL):
     orden, cola = _orden(r), 1 - nivel
     peores = _cola(orden, p, cola)
-    return {"esperado": sum(a * b for a, b in zip(r, p)),
-            "var": -r[peores[-1][0]],
-            "cvar": -sum(r[i] * toma for i, toma in peores) / cola,
-            "p10": _percentil(orden, r, p, 0.10), "p50": _percentil(orden, r, p, 0.50),
-            "p90": _percentil(orden, r, p, 0.90),
-            "prob_perdida": sum(b for a, b in zip(r, p) if a < 0),
-            "peor": orden[0]}
+    return {
+        "esperado": sum(a * b for a, b in zip(r, p)),
+        "var": -r[peores[-1][0]],
+        "cvar": -sum(r[i] * toma for i, toma in peores) / cola,
+        "p10": _percentil(orden, r, p, 0.10),
+        "p50": _percentil(orden, r, p, 0.50),
+        "p90": _percentil(orden, r, p, 0.90),
+        "prob_perdida": sum(b for a, b in zip(r, p) if a < 0),
+        "peor": orden[0],
+    }
 
 
 def contribuciones(R, p, w, nivel=NIVEL):

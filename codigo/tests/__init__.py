@@ -1,4 +1,5 @@
 """Las pruebas usan carpetas temporales: nunca leen ni escriben los datos del usuario."""
+
 import atexit
 import os
 import shutil

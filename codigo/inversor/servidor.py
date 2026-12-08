@@ -1,4 +1,5 @@
 """Servidor local del panel. Solo escucha en 127.0.0.1: nada queda expuesto en la red."""
+
 import json
 import logging
 import mimetypes
@@ -16,12 +17,22 @@ from .vigia import Vigia
 log = logging.getLogger("inversor")
 CERROJO = threading.Lock()
 PROGRESO = {"corriendo": False, "mensajes": [], "error": None, "terminado": None}
-TIPOS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
-         ".json": "application/json", ".md": "text/markdown",
-         ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json"}
+TIPOS = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".svg": "image/svg+xml",
+    ".json": "application/json",
+    ".md": "text/markdown",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".webmanifest": "application/manifest+json",
+}
 # El panel no carga nada de afuera; los scripts solo desde archivos propios.
-POLITICA = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
-            "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+POLITICA = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+)
 
 
 def _en_segundo_plano(tarea):
@@ -53,8 +64,9 @@ def _iniciar(tarea):
 
 
 def iniciar_corrida(ia=False, actualizar=True, proveedor=None):
-    return _iniciar(lambda base, anotar: pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar,
-                                                          proveedor=proveedor))
+    return _iniciar(
+        lambda base, anotar: pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar, proveedor=proveedor)
+    )
 
 
 def iniciar_planes():
@@ -99,9 +111,15 @@ def simular(base, pedido):
     supuestos["prob_default"] = numero("prob_default", 0, 50, supuestos["prob_default"] * 100) / 100
     historia = proyecciones.retornos_mensuales(base, perfil)
     resultado = proyecciones.simular(
-        historia, supuestos, pesos, numero("aporte", 0, 1e9, 0), inicial=numero("inicial", 0, 1e12, 0),
-        anios=int(numero("anios", 1, 30, 10)), meta=numero("meta", 0, 1e12, 0) or None,
-        caminos=perfil["proyecciones"]["caminos"])
+        historia,
+        supuestos,
+        pesos,
+        numero("aporte", 0, 1e9, 0),
+        inicial=numero("inicial", 0, 1e12, 0),
+        anios=int(numero("anios", 1, 30, 10)),
+        meta=numero("meta", 0, 1e12, 0) or None,
+        caminos=perfil["proyecciones"]["caminos"],
+    )
     resultado["estres"] = proyecciones.estres(historia, perfil, pesos)
     return resultado
 
@@ -147,8 +165,9 @@ def _probar_ia(pedido):
     resultado = proveedores.probar(proveedor, clave_nueva, ia)
     if estado_b["disponible"]:
         if not estado_b["existe"]:
-            boveda.crear({proveedor: clave_nueva}, pedido.get("contrasena"), pedido.get("preguntas"),
-                         pedido.get("respuestas"))
+            boveda.crear(
+                {proveedor: clave_nueva}, pedido.get("contrasena"), pedido.get("preguntas"), pedido.get("respuestas")
+            )
         else:
             boveda.guardar_clave(proveedor, clave_nueva)
     return {"ok": True, "aviso": resultado["aviso"], "ia": _estado_ia()}
@@ -200,8 +219,7 @@ class Manejador(BaseHTTPRequestHandler):
         puerto = self.server.server_address[1]
         validos = {f"127.0.0.1:{puerto}", f"localhost:{puerto}"}
         origen = self.headers.get("Origin")
-        return (self.headers.get("Host") in validos
-                and (origen is None or urlparse(origen).netloc in validos))
+        return self.headers.get("Host") in validos and (origen is None or urlparse(origen).netloc in validos)
 
     def _con_token(self):
         """Los POST llevan el token de este arranque: otra página no puede leerlo."""
@@ -245,7 +263,7 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta == "/api/progreso":
             return self._enviar(200, PROGRESO)
         if ruta.startswith("/informes/"):
-            return self._archivo(comun.INFORMES, ruta[len("/informes/"):])
+            return self._archivo(comun.INFORMES, ruta[len("/informes/") :])
         return self._archivo(comun.WEB, ruta.lstrip("/") or "index.html")
 
     def _paquete(self, consulta):
@@ -315,8 +333,11 @@ class Manejador(BaseHTTPRequestHandler):
                 elegido = pedido.get("proveedor") or None
                 if elegido is not None and (not isinstance(elegido, str) or elegido not in proveedores.CLASES):
                     raise ValueError("Proveedor de IA desconocido.")
-                iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False,
-                                           **({"proveedor": elegido} if elegido else {}))
+                iniciado = iniciar_corrida(
+                    bool(pedido.get("ia")),
+                    pedido.get("actualizar", True) is not False,
+                    **({"proveedor": elegido} if elegido else {}),
+                )
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
             if self.path == "/api/planes/generar":
                 iniciado = iniciar_planes()

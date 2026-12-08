@@ -1,4 +1,5 @@
 """Rutas, configuración, fechas y formato. No depende de ningún otro módulo del paquete."""
+
 import hashlib
 import json
 import os

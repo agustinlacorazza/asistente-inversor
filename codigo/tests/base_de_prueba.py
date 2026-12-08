@@ -1,4 +1,5 @@
 """Base en memoria (o en archivo) con datos inventados, para probar sin red."""
+
 import math
 from datetime import timedelta
 
@@ -22,37 +23,95 @@ def crear(ruta=":memory:"):
     hoy = comun.hoy()
     for i, ticker in enumerate(universo["renta_variable"]):
         db.guardar_serie(base, f"px:{ticker}", serie(100, 0.04 + i * 0.002, fase=i), "prueba")
-    for simbolo, nivel in {"CL=F": 80, "BZ=F": 85, "^IRX": 4, "^FVX": 4.5, "^TNX": 5, "DX-Y.NYB": 100,
-                           "^VIX": 20, "ARGT": 60, "EMB": 90, "EFA": 70, "BTC-USD": 40000}.items():
+    for simbolo, nivel in {
+        "CL=F": 80,
+        "BZ=F": 85,
+        "^IRX": 4,
+        "^FVX": 4.5,
+        "^TNX": 5,
+        "DX-Y.NYB": 100,
+        "^VIX": 20,
+        "ARGT": 60,
+        "EMB": 90,
+        "EFA": 70,
+        "BTC-USD": 40000,
+    }.items():
         db.guardar_serie(base, f"px:{simbolo}", serie(nivel, 0.0, 0.02), "prueba")
     for casa, nivel in (("ccl", 1200), ("mep", 1150), ("oficial", 1100)):
         db.guardar_serie(base, f"dolar:{casa}", serie(nivel, 0.2, 0.01), "prueba")
     db.guardar_serie(base, "riesgo_pais", serie(800, 0.0), "prueba")
-    for clave, nivel in {"reservas": 40000, "badlar": 25, "tamar": 26, "inflacion_mensual": 2.2,
-                         "inflacion_anual": 33, "rem_12m": 23, "banda_superior": 1900, "banda_inferior": 900}.items():
+    for clave, nivel in {
+        "reservas": 40000,
+        "badlar": 25,
+        "tamar": 26,
+        "inflacion_mensual": 2.2,
+        "inflacion_anual": 33,
+        "rem_12m": 23,
+        "banda_superior": 1900,
+        "banda_inferior": 900,
+    }.items():
         db.guardar_serie(base, f"bcra:{clave}", serie(nivel, 0.0, 0.005), "prueba")
     for ticker in universo["acciones_ar"]:
         db.guardar_serie(base, f"ar:{ticker}", serie(3000, 0.25), "prueba")
         db.guardar_serie(base, f"adr:{ticker}", serie(40, 0.1), "prueba")
 
     bonos = {}
-    for ticker, precio in {"AL29": 52, "AL30": 51, "AL35": 64, "GD29": 53, "GD30": 53, "GD35": 68,
-                           "GD38": 72, "AE38": 67, "AL41": 60, "GD41": 64, "GD46": 61}.items():
+    for ticker, precio in {
+        "AL29": 52,
+        "AL30": 51,
+        "AL35": 64,
+        "GD29": 53,
+        "GD30": 53,
+        "GD35": 68,
+        "GD38": 72,
+        "AE38": 67,
+        "AL41": 60,
+        "GD41": 64,
+        "GD46": 61,
+    }.items():
         bonos[ticker] = {"c": precio * 1650, "v": 1e6, "var": 0}
         bonos[f"{ticker}D"] = {"c": precio, "v": 1e5, "var": 0}
     db.guardar_foto(base, "arg_bonds", bonos)
-    for ticker, precio in {"AL29": 52, "AL30": 51, "AL35": 64, "GD29": 53, "GD30": 53, "GD35": 68,
-                           "GD38": 72, "AE38": 67, "AL41": 60, "GD41": 64, "GD46": 61}.items():
+    for ticker, precio in {
+        "AL29": 52,
+        "AL30": 51,
+        "AL35": 64,
+        "GD29": 53,
+        "GD30": 53,
+        "GD35": 68,
+        "GD38": 72,
+        "AE38": 67,
+        "AL41": 60,
+        "GD41": 64,
+        "GD46": 61,
+    }.items():
         db.guardar_serie(base, f"bono:{ticker}", serie(precio, 0.05, 0.03, dias=1800), "prueba")
-    db.guardar_foto(base, "arg_stocks", {t: {"c": 3000, "v": 1000 * (i + 1), "var": 0}
-                                         for i, t in enumerate(universo["acciones_ar"])})
+    db.guardar_foto(
+        base,
+        "arg_stocks",
+        {t: {"c": 3000, "v": 1000 * (i + 1), "var": 0} for i, t in enumerate(universo["acciones_ar"])},
+    )
     db.guardar_foto(base, "caucion", [[1, 22.0], [7, 23.0], [30, 25.0]])
     db.guardar_foto(base, "arg_cedears", {t: {"c": 15000, "v": 5000, "var": 0} for t in universo["renta_variable"]})
     db.guardar_foto(base, "arg_notes", {"S0001": {"c": 105, "v": 1e9, "var": 0}})
     vence = hoy + timedelta(days=120)
-    db.guardar_foto(base, "letras", {"fechaActualizacion": hoy.isoformat(), "letras": [
-        {"ticker": "S0001", "fechaVencimiento": vence.isoformat(), "temPorcentaje": 2.4, "teaPorcentaje": 32.9,
-         "tnaPorcentaje": 29.2, "volumenEfectivoArs": 5e10}]})
+    db.guardar_foto(
+        base,
+        "letras",
+        {
+            "fechaActualizacion": hoy.isoformat(),
+            "letras": [
+                {
+                    "ticker": "S0001",
+                    "fechaVencimiento": vence.isoformat(),
+                    "temPorcentaje": 2.4,
+                    "teaPorcentaje": 32.9,
+                    "tnaPorcentaje": 29.2,
+                    "volumenEfectivoArs": 5e10,
+                }
+            ],
+        },
+    )
     db.guardar_foto(base, "fuentes", [{"fuente": "prueba", "ok": True, "detalle": ""}])
     base.commit()
     return base
