@@ -207,8 +207,10 @@ def crear_base_sintetica(ruta: str | object = ":memory:", semilla: int = SEMILLA
     db.guardar_foto(
         base,
         "arg_stocks",
-        {t: {"c": round(db.leer_serie(base, f"ar:{t}")[-1][1], 2), "v": 1_500_000 + i * 100_000, "var": 0.0}
-         for i, t in enumerate(universo["acciones_ar"])},
+        {
+            t: {"c": round(db.leer_serie(base, f"ar:{t}")[-1][1], 2), "v": 1_500_000 + i * 100_000, "var": 0.0}
+            for i, t in enumerate(universo["acciones_ar"])
+        },
     )
     cedears = {}
     for i, t in enumerate(universo["renta_variable"]):
