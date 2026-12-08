@@ -99,21 +99,21 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
             datos["ia"] = {k: v for k, v in resultado_ia.items() if k != "sesion"}
 
     log("Proyectando escenarios…")
+    mes = datos["fecha"][:7]
+    aporte = db.aporte_del_mes(base, mes) or perfil["aporte_mensual_ars"]
     proyeccion = estres = supuestos = None
     historia = proyecciones.retornos_mensuales(base, perfil)
     con_riesgo = any(perfil["asignacion"].get(c) for c in proyecciones.RIESGO)
     if filas and (historia or not con_riesgo):  # sin acciones no hace falta historia de precios
         pesos_clase = {c["clase"]: c["peso"] for c in informe.clases(filas, perfil)}
         supuestos = proyecciones.supuestos_actuales(base, perfil, bonos, pesos, filas)
-        aporte_usd = perfil["aporte_mensual_ars"] / datos["ccl"]
+        aporte_usd = aporte / datos["ccl"]
         proyeccion = proyecciones.simular(historia, supuestos, pesos_clase, aporte_usd, anios=10,
                                           caminos=perfil["proyecciones"]["caminos"])
         proyeccion["aporte_usd"] = aporte_usd
         estres = proyecciones.estres(historia, perfil, pesos_clase)
     datos.update(proyeccion=proyeccion, estres=estres, supuestos=supuestos)
 
-    mes = datos["fecha"][:7]
-    aporte = db.aporte_del_mes(base, mes) or perfil["aporte_mensual_ars"]
     anteriores = db.recomendaciones_por_mes(base, antes_de=mes)
     anterior = anteriores[max(anteriores)] if anteriores else None
     compras, sin_asignar = cartera.compras(filas, aporte,
