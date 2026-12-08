@@ -75,7 +75,7 @@ el costo del perfil; por eso pesan menos y quedan más dólares sin invertir.
 Sin probar todavía: la explicación de los planes con IA real, y el cierre de un plan con datos reales (el
 primero vence a los 3 meses).
 
-**IA a elección (Claude, OpenAI o Gemini): hecha** en la rama `ia-proveedores`, **todavía sin unir a `main`**.
-195 pruebas pasan. El panel se revisó con Gemini simulado. **No se hizo ninguna llamada real**: falta una
+**IA a elección (Claude, OpenAI o Gemini): hecha** y unida a `main`, con el plan en
+`instrucciones/planes/2026-12-08-ia-openai-gemini.md`. 195 pruebas pasan. El panel se revisó con Gemini simulado. **No se hizo ninguna llamada real**: falta una
 primera corrida con tu clave para confirmar que la API la acepta y ver cuánto cuesta.
 
