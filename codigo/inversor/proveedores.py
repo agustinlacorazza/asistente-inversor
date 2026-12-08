@@ -15,6 +15,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit, urlunsplit
 
+from . import secretos
+
 BETA_RESPALDO = "server-side-fallback-2026-07-01"
 LARGO = 32000  # en OpenAI y Gemini el razonamiento cuenta dentro de este tope
 ESPERAS = (5, 20, 45)  # segundos, cuando el servicio pide ir más despacio
@@ -260,10 +262,93 @@ class Gemini:
 
 
 CLASES = {c.id: c for c in (Claude, OpenAI, Gemini)}
+URL_PRUEBA = {
+    "openai": "https://api.openai.com/v1/models",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/models",
+    "claude": "https://api.anthropic.com/v1/models",
+}
+
+
+def _clave_entorno(clase):
+    return next((os.environ[v].strip() for v in clase.variables if os.environ.get(v, "").strip()), None)
 
 
 def _clave(clase):
-    return next((os.environ[v].strip() for v in clase.variables if os.environ.get(v, "").strip()), None)
+    return clave_activa(clase.id)
+
+
+def _origen(nombre):
+    guardada = secretos.BOVEDA_IA.obtener().get(nombre)
+    if isinstance(guardada, str) and guardada.strip():
+        return "guardada"
+    if _clave_entorno(CLASES[nombre]):
+        return "entorno"
+    return None
+
+
+def clave_activa(nombre):
+    """Clave disponible para `nombre`: primero la bóveda desbloqueada, después variable de entorno."""
+    if nombre not in CLASES:
+        return None
+    guardada = secretos.BOVEDA_IA.obtener().get(nombre)
+    if isinstance(guardada, str) and guardada.strip():
+        return guardada.strip()
+    return _clave_entorno(CLASES[nombre])
+
+
+def _pedir_get(url, cabeceras, abrir=None):
+    """GET liviano de verificación (sin reenviar cabeceras sensibles en redirecciones)."""
+    pedido = urllib.request.Request(url, method="GET", headers={"User-Agent": "inversor"})
+    for nombre, valor in cabeceras.items():
+        pedido.add_unredirected_header(nombre, valor)
+    secretos_en_linea = [v.split()[-1] for v in cabeceras.values() if v.strip()]
+    ejecutar = abrir or urllib.request.urlopen
+    try:
+        with ejecutar(pedido, timeout=15) as respuesta:
+            return json.loads(respuesta.read())
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise ErrorIA(f"El servicio rechazó la clave o el permiso ({e.code}). Revisa la clave y que la "
+                          "cuenta tenga acceso a la API.") from None
+        try:
+            motivo = json.loads(e.read())["error"]["message"]
+        except (ValueError, KeyError, TypeError, OSError):
+            motivo = str(e.reason)
+        raise ErrorIA(f"El servicio respondió {e.code}: {_limpio(motivo, secretos_en_linea)}") from None
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
+        raise ErrorIA(f"No se pudo conectar con el servicio de IA: "
+                      f"{_limpio(str(getattr(e, 'reason', e)), secretos_en_linea)}") from None
+    except ValueError:
+        raise ErrorIA("No se entendió la respuesta del servicio, o la clave tiene caracteres de más.") from None
+
+
+def probar(nombre, clave, ia, abrir=None):
+    """Valida una API key con un GET gratuito al listado de modelos (0 tokens)."""
+    if nombre not in CLASES:
+        raise ErrorIA(f"Proveedor de IA desconocido: {nombre}.")
+    if not isinstance(clave, str) or not clave.strip():
+        raise ErrorIA("Ingresa una clave de API para probar la conexión.")
+    clave = clave.strip()
+    if nombre == "openai":
+        cabeceras = {"Authorization": f"Bearer {clave}"}
+    elif nombre == "gemini":
+        cabeceras = {"x-goog-api-key": clave}
+    else:
+        cabeceras = {"x-api-key": clave, "anthropic-version": "2023-06-01"}
+    respuesta = _pedir_get(URL_PRUEBA[nombre], cabeceras, abrir=abrir)
+    if nombre == "gemini":
+        modelos = {m["name"].removeprefix("models/") for m in (respuesta.get("models") or [])
+                   if isinstance(m, dict) and isinstance(m.get("name"), str)}
+    else:
+        modelos = {m["id"] for m in (respuesta.get("data") or [])
+                   if isinstance(m, dict) and isinstance(m.get("id"), str)}
+    avisos = []
+    modelo = ajustes(ia, nombre)["modelo"]
+    if modelos and modelo not in modelos:
+        avisos.append(f"El modelo configurado ({modelo}) no apareció en la lista de tu cuenta.")
+    if nombre == "claude" and importlib.util.find_spec("anthropic") is None:
+        avisos.append("Falta instalar el paquete anthropic (ver manual) para generar informes con Claude.")
+    return {"ok": True, "aviso": " ".join(avisos)}
 
 
 def ajustes(ia, proveedor=None):
@@ -280,32 +365,38 @@ def crear(nombre, cliente=None):
     """El adaptador listo para usar. `cliente`: un adaptador ya armado o un SDK de Claude (para las pruebas)."""
     if cliente is not None:
         return cliente if hasattr(cliente, "conversar") else Claude(cliente)
+    if nombre not in CLASES:
+        raise ErrorIA(f"Proveedor de IA desconocido: {nombre}. Usa claude, openai o gemini.")
+    clase = CLASES[nombre]
+    clave = clave_activa(nombre)
     if nombre == "claude":
         try:
             import anthropic
         except ImportError:
             raise ErrorIA("Falta el paquete 'anthropic'. Instálalo en el entorno del proyecto (ver manual).") from None
-        return Claude(anthropic.Anthropic())
-    clase = CLASES[nombre]
-    clave = _clave(clase)
+        if not clave:
+            raise ErrorIA("Falta la clave de Claude: cárgala en el panel o define ANTHROPIC_API_KEY (ver manual).")
+        return Claude(anthropic.Anthropic(api_key=clave))
     if not clave:
-        raise ErrorIA(f"Falta la clave de {clase.nombre}: define la variable de entorno {clase.variables[0]} "
-                      "(ver manual) y vuelve a abrir el programa.")
+        raise ErrorIA(f"Falta la clave de {clase.nombre}: cárgala en el panel o define {clase.variables[0]} "
+                      "(ver manual).")
     return clase(clave)
 
 
 def estado(ia):
-    """Para el panel: qué proveedores se pueden usar. Dice si hay clave, nunca cuál."""
+    """Para el panel: qué proveedores se pueden usar y estado de la bóveda. Nunca devuelve claves."""
+    boveda = secretos.BOVEDA_IA.estado()
+    bloqueada = boveda["existe"] and not boveda["desbloqueada"]
     opciones = []
     for nombre, clase in CLASES.items():
+        origen = _origen(nombre)
         listo, aviso = True, ""
-        if nombre == "claude":
-            if importlib.util.find_spec("anthropic") is None:
-                listo, aviso = False, "Falta instalar el paquete anthropic (ver manual)."
-            elif not _clave(clase):
-                aviso = "Sin ANTHROPIC_API_KEY: funciona solo si iniciaste sesión con la herramienta ant."
-        elif not _clave(clase):
-            listo, aviso = False, f"Falta la variable de entorno {clase.variables[0]} (ver manual)."
+        if nombre == "claude" and importlib.util.find_spec("anthropic") is None:
+            listo, aviso = False, "Falta instalar el paquete anthropic (ver manual)."
+        elif origen is None:
+            listo = False
+            aviso = (f"Desbloquea tus claves guardadas o ingresa tu clave de {clase.nombre}." if bloqueada
+                     else f"Ingresa tu clave de {clase.nombre} o define {clase.variables[0]}.")
         opciones.append({"id": nombre, "nombre": clase.nombre, "modelo": ajustes(ia, nombre)["modelo"],
-                         "listo": listo, "aviso": aviso})
-    return {"proveedor": ia.get("proveedor") or "claude", "opciones": opciones}
+                         "listo": listo, "aviso": aviso, "origen": origen})
+    return {"proveedor": ia.get("proveedor") or "claude", "boveda": boveda, "opciones": opciones}

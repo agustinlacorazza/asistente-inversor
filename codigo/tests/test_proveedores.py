@@ -2,14 +2,17 @@
 import io
 import json
 import os
+import tempfile
 import threading
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest import mock
 
-from inversor import agentes, comun, pipeline, proveedores
+from inversor import agentes, comun, pipeline, proveedores, secretos
 
 from . import base_de_prueba
+from .test_secretos import cifrador_falso
 
 URL_REAL = "https://www.bcra.gob.ar/nota"
 CLAVE = "sk-clave-de-prueba-1234567890"
@@ -271,6 +274,107 @@ class InformeCompleto(unittest.TestCase):
         self.assertTrue(datos["recomendacion"]["filas"])
         self.assertEqual(datos["estado"], "parcial")
         self.assertTrue(any("GEMINI_API_KEY" in a for a in datos["avisos"]))
+
+
+class PruebaConexionYBoveda(unittest.TestCase):
+    def _respuesta(self, objeto):
+        crudo = json.dumps(objeto).encode("utf-8")
+        r = mock.MagicMock()
+        r.__enter__.return_value.read.return_value = crudo
+        return r
+
+    def test_probar_openai_gemini_y_claude_sin_filtrar_clave(self):
+        ia = comun.perfil()["ia"]
+        pedidos = []
+
+        def abrir(pedido, timeout=None):
+            pedidos.append((pedido, timeout))
+            if "openai.com" in pedido.full_url:
+                return self._respuesta({"data": [{"id": ia["openai"]["modelo"]}]})
+            if "googleapis.com" in pedido.full_url:
+                return self._respuesta({"models": [{"name": f"models/{ia['gemini']['modelo']}"}]})
+            return self._respuesta({"data": [{"id": "otro-modelo"}]})
+
+        r_openai = proveedores.probar("openai", CLAVE, ia, abrir=abrir)
+        r_gemini = proveedores.probar("gemini", "AIza-prueba-99", ia, abrir=abrir)
+        with mock.patch("importlib.util.find_spec", return_value=object()):
+            r_claude = proveedores.probar("claude", "sk-ant-prueba-99", ia, abrir=abrir)
+
+        self.assertTrue(r_openai["ok"])
+        self.assertEqual(r_openai["aviso"], "")
+        self.assertTrue(r_gemini["ok"])
+        self.assertEqual(r_gemini["aviso"], "")
+        self.assertTrue(r_claude["ok"])
+        self.assertIn(ia["modelo"], r_claude["aviso"])
+
+        (p_o, _), (p_g, _), (p_c, _) = pedidos
+        self.assertEqual(p_o.full_url, "https://api.openai.com/v1/models")
+        self.assertEqual(p_o.unredirected_hdrs["Authorization"], f"Bearer {CLAVE}")
+        self.assertNotIn(CLAVE, p_o.headers.values())
+        self.assertEqual(p_g.full_url, "https://generativelanguage.googleapis.com/v1beta/models")
+        self.assertEqual(p_g.unredirected_hdrs["X-goog-api-key"], "AIza-prueba-99")
+        self.assertEqual(p_c.full_url, "https://api.anthropic.com/v1/models")
+        self.assertEqual(p_c.unredirected_hdrs["X-api-key"], "sk-ant-prueba-99")
+        self.assertEqual(p_c.unredirected_hdrs["Anthropic-version"], "2023-06-01")
+
+    def test_probar_rechaza_401_y_sanea_errores_con_clave(self):
+        ia = comun.perfil()["ia"]
+        for codigo in (401, 500):
+            err = urllib.error.HTTPError(
+                "https://api.openai.com/v1/models", codigo, "err", {},
+                io.BytesIO(json.dumps({"error": {"message": f"clave invalida {CLAVE}"}}).encode("utf-8")),
+            )
+            with self.assertRaises(proveedores.ErrorIA) as ctx:
+                proveedores.probar("openai", CLAVE, ia, abrir=lambda *a, **k: (_ for _ in ()).throw(err))
+            self.assertNotIn(CLAVE, str(ctx.exception))
+
+    def test_claude_usa_clave_explicita_y_sin_clave_no_figura_listo(self):
+        ia = comun.perfil()["ia"]
+        with tempfile.TemporaryDirectory() as tmp:
+            p, d = cifrador_falso()
+            boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
+            with mock.patch.object(secretos, "BOVEDA_IA", boveda), mock.patch.dict(os.environ, {}, clear=True):
+                with mock.patch("importlib.util.find_spec", return_value=object()):
+                    est = proveedores.estado(ia)
+                claude = next(o for o in est["opciones"] if o["id"] == "claude")
+                self.assertFalse(claude["listo"])
+                self.assertIsNone(claude["origen"])
+
+                boveda.crear({"claude": "sk-ant-boveda"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
+                falso_mod = mock.MagicMock()
+                with mock.patch.dict("sys.modules", {"anthropic": falso_mod}):
+                    proveedores.crear("claude")
+                falso_mod.Anthropic.assert_called_once_with(api_key="sk-ant-boveda")
+
+                with mock.patch("importlib.util.find_spec", return_value=None):
+                    est_sin_pkg = proveedores.estado(ia)
+                    r = proveedores.probar("claude", "sk-ant-boveda", ia,
+                                           abrir=lambda *a, **k: self._respuesta({"data": [{"id": ia["modelo"]}]}))
+                claude_sin_pkg = next(o for o in est_sin_pkg["opciones"] if o["id"] == "claude")
+                self.assertFalse(claude_sin_pkg["listo"])
+                self.assertEqual(claude_sin_pkg["origen"], "guardada")
+                self.assertIn("anthropic", claude_sin_pkg["aviso"])
+                self.assertTrue(r["ok"])
+                self.assertIn("anthropic", r["aviso"])
+
+    def test_boveda_tiene_prioridad_sobre_entorno_y_no_filtra_en_estado(self):
+        ia = comun.perfil()["ia"]
+        with tempfile.TemporaryDirectory() as tmp:
+            p, d = cifrador_falso()
+            boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
+            boveda.crear({"openai": "sk-desde-boveda"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
+            with mock.patch.object(secretos, "BOVEDA_IA", boveda), \
+                 mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-desde-env"}, clear=True):
+                self.assertEqual(proveedores.clave_activa("openai"), "sk-desde-boveda")
+                est = proveedores.estado(ia)
+            openai = next(o for o in est["opciones"] if o["id"] == "openai")
+            self.assertTrue(openai["listo"])
+            self.assertEqual(openai["origen"], "guardada")
+            self.assertTrue(est["boveda"]["existe"])
+            self.assertTrue(est["boveda"]["desbloqueada"])
+            serializado = json.dumps(est)
+            self.assertNotIn("sk-desde-boveda", serializado)
+            self.assertNotIn("sk-desde-env", serializado)
 
 
 if __name__ == "__main__":
