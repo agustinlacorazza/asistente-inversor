@@ -35,7 +35,7 @@ def actualizar(base, log=print):
             db.guardar_serie(base, serie, puntos, "Yahoo")
 
     log("Descargando datos del BCRA, dólar y riesgo país…")
-    desde = comun.hoy() - timedelta(days=365 * 6)
+    desde = comun.hoy() - timedelta(days=365 * 13)  # la prueba de los planes necesita años de tasas
     for variable, (clave, *_resto) in universo["bcra"].items():
         puntos = _intentar(estado, f"BCRA {clave}", lambda v=variable: fuentes.bcra(v, desde))
         if puntos:
@@ -53,6 +53,14 @@ def actualizar(base, log=print):
             if casa in vivos:
                 db.guardar_serie(base, f"dolar:{clave}", [(comun.hoy(), vivos[casa])], "DolarApi",
                                  reemplazar=False)
+
+    log("Descargando la historia de los bonos…")
+    with ThreadPoolExecutor(max_workers=6) as grupo:
+        bonos = {t: grupo.submit(fuentes.historia_bono, t) for t in comun.config("bonos")["bonos"]}
+    for ticker, futuro in bonos.items():
+        puntos = _intentar(estado, f"data912 historia {ticker}", futuro.result)
+        if puntos:
+            db.guardar_serie(base, f"bono:{ticker}", puntos, "data912")
 
     log("Descargando cotizaciones locales, letras y fondos…")
     for panel in ("arg_stocks", "arg_cedears", "arg_bonds", "arg_notes", "arg_corp"):

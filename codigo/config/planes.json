@@ -1,0 +1,42 @@
+{
+  "_nota": "Planes a 3 y 6 meses (doc 12). No editar: lo tuyo va en software/datos/planes_usuario.json.",
+  "horizontes": [3, 6],
+  "nivel_cvar": 0.95,
+  "peso_estres_pct": 4,
+  "inicio_comun": null,
+  "inicio_validacion_anios_despues": 5,
+  "sustitutos": { "VEA": "EFA", "IBIT": "BTC-USD" },
+  "prima_acciones": {
+    "_nota": "Prima anual de las acciones sobre la tasa del Tesoro. Sin valor, las acciones rinden solo la tasa sin riesgo.",
+    "valor_anual_pct": null,
+    "fuente": null,
+    "fecha": null
+  },
+  "costos_ida_y_vuelta_pct": {
+    "_nota": "Comisión, derechos y diferencia compra-venta. null: se usa el costo por operación del perfil, dos veces.",
+    "cedear": null,
+    "bonos_usd": null,
+    "pesos": null,
+    "acciones_ar": null,
+    "liquidez": 0
+  },
+  "grilla": { "paso_grueso": 10, "paso_fino": 5, "vueltas_max": 3, "puntos_frontera_max": 400 },
+  "robustez_pp": 0.25,
+  "sensibilidad_pp": 15,
+  "inclinacion": { "fraccion": 0.5, "maximo_pp_anual": 2 },
+  "liquidez_orden_pct_volumen": 5,
+  "duracion_maxima_bonos": { "3": 3, "6": 4 },
+  "acciones_ar_cantidad": 4,
+  "perfiles": {
+    "moderado": {
+      "referencia": { "SPY": 50, "^IRX": 50 },
+      "limites": { "renta_variable": 60, "argentina": 40, "por_instrumento": 20, "por_tema": 15,
+                   "cripto": 0, "acciones_ar": 0, "liquidez_minima": 5 }
+    },
+    "alto": {
+      "referencia": { "SPY": 100 },
+      "limites": { "renta_variable": 90, "argentina": 60, "por_instrumento": 25, "por_tema": 35,
+                   "cripto": 5, "acciones_ar": 15, "liquidez_minima": 5 }
+    }
+  }
+}

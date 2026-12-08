@@ -40,7 +40,9 @@
     "DX-Y.NYB": ["Índice dólar (DXY)", "puntos"],
     "^VIX": ["Volatilidad (VIX)", "puntos"],
     "ARGT": ["Acciones argentinas (ETF ARGT)", "US$"],
-    "EMB": ["Deuda emergente en US$", "US$"]
+    "EMB": ["Deuda emergente en US$", "US$"],
+    "EFA": ["Desarrollados sin EE.UU. (EFA)", "US$"],
+    "BTC-USD": ["Bitcoin", "US$"]
   },
   "adr_usd": { "VIST": "VIST" },
   "acciones_ar": {
