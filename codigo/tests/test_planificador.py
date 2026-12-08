@@ -65,12 +65,16 @@ class Planificador(ConPlanes):
         azar = random.Random(34)
         limites = self.paquete["limites"]["moderado"]["3"]
         rechazados = aceptados = 0
-        permitidas = [c for c in CLASES if limites["max_clase"][c] > 0]
-        for _ in range(4500):
-            usadas = azar.choice((CLASES, permitidas))  # la mitad sin tocar lo prohibido
-            cortes = sorted(azar.randrange(0, 101, 5) for _ in range(len(usadas) - 1))
-            partes = dict(zip(usadas, (b - a for a, b in zip([0] + cortes, cortes + [100]))))
-            pesos = [partes.get(c, 0) for c in CLASES]
+        for i in range(4500):
+            if i % 2:  # reparto cualquiera
+                cortes = sorted(azar.randrange(0, 101, 5) for _ in range(len(CLASES) - 1))
+                pesos = [b - a for a, b in zip([0] + cortes, cortes + [100])]
+            else:  # reparto prudente: algo de riesgo y el resto en dólares
+                partes = {c: azar.choice((0, 0, 0, 5, 10)) for c in CLASES if limites["max_clase"][c] > 0}
+                partes["liquidez"] = 5
+                partes["dolares"] = 0
+                partes["dolares"] = 100 - sum(partes.values())
+                pesos = [partes.get(c, 0) for c in CLASES]
             r = planes.calcular(self.paquete, "moderado", 3, 1e6, manual=dict(zip(CLASES, pesos)))
             if r["infracciones"]:
                 rechazados += 1
