@@ -24,8 +24,8 @@ Plan escrito en `instrucciones/09_v2_plan_y_prompts.md` (con los documentos 10 y
 `instrucciones/planes/2026-12-08-etapa-9-base.md`. 58 pruebas pasan; panel revisado en navegador sobre una
 copia de los datos (claro, oscuro, celular) y migración verificada en esa copia.
 
-Pendiente de la etapa 9: decidir qué hacer con los archivos del prototipo que están en la raíz sin subir a
-git (no se abrieron ni se movieron).
+Los archivos del prototipo que estaban en la raíz se movieron, sin abrirlos, a `software/datos/legado/`
+(fuera de git).
 
 Detalles menores anotados en la revisión:
 - La validación del perfil no revisa las secciones `bonos`, `pesos`, `backtest` ni `proyecciones`.

@@ -190,7 +190,8 @@ compra lo que quedó por debajo del objetivo.
 - Tabla `mapa_instrumentos (ticker, clase, ticker_universo)` para clasificar lo que no está en el universo
   (por ejemplo `GGAL` → acciones argentinas). Lo que no se puede clasificar queda en "Otros" y no cuenta
   para el objetivo, pero se muestra.
-- **Antes de usar** los archivos del prototipo en la raíz (`cartera.csv`, `historial.csv`, `objetivos.csv`):
+- **Antes de usar** los archivos del prototipo en `software/datos/legado/` (`cartera.csv`, `historial.csv`,
+  `objetivos.csv`):
   preguntarle al usuario si son tenencias reales y si quiere importarlos. No leerlos sin permiso.
 
 ### Página "Mi cartera"
