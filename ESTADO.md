@@ -105,6 +105,11 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - `nucleo/` con tipado estricto (`mypy --strict`, `13` archivos fuente sin errores): `errores.py` (`ErrorInversor` y subclases), `procedencia.py` (`Procedencia`, `Dato[T]`), `dinero.py` (`Moneda`, `Cambio`, `Monto` en `Decimal`, `TipoDeCambio`, `cantidad_lotes` con `ROUND_DOWN`), `fechas.py` (`ZoneInfo("America/Argentina/Buenos_Aires")` + `tzdata` + `Reloj` inyectable + `dias_habiles`), `formato.py` (tabla compartida `formato_casos.json` es-AR y `s/d` en no finitos) y `huella.py` (`huella_json` + `huella_codigo`). Se eliminó `datetime.now()` de `aplicacion/corrida_mensual.py`.
   - `config/` con modelos Pydantic v2 (`extra="forbid"`, descarte recursivo de claves `_*`), `migraciones.py` (`version_config = 1`), validación cruzada (`validar_todo`), errores en español (`archivo → campo: motivo`), esquemas exportados en `codigo/config/esquemas/*.schema.json` y salida CLI con código `2` sin traza.
   - Verificación completa en verde: `mypy` (`13` archivos, `0` errores), `253` pruebas Python (incluido `8/8` golden con **0 diferencias**), `5/5` contratos `import-linter`, `pip-audit` (`0` hallazgos) y `7/7` pruebas JS.
+- **E4 · Fuentes, caché fechada y calidad: hecha** y unida a `main`.
+  - Cliente HTTP común `ClienteHttp` sobre `httpx2` (`ADR-001` en runtime): `User-Agent: Inversor/3 (uso personal)`, tope 20 MB, semáforos (8 total, 4 por host), reintentos en red/429/5xx respetando `Retry-After`, condicionales `If-None-Match` / `If-Modified-Since` (`304`) y respaldo en SQLite.
+  - Migración 4 (`respuestas_fuente`, `salud_fuentes`, `feriados` `STRICT` + migración automática de `cache/*.json` sin borrar carpeta) y modelos Pydantic en las 6 fuentes (`bcra`, `argentinadatos`, `dolarapi`, `data912`, `byma`, `yahoo`) más descarga de feriados, eventos `N de M` y flag `--completo` en `actualizar`.
+  - Rezagos de publicación (`dominio/mercado/rezagos.py` + `publicacion` en `universo.json`) y controles completos `evaluar_calidad` / `Hallazgo` (`04` §7).
+  - Verificación completa en verde: `47` pruebas de contratos (`7` casos × `6` fuentes + caché/HTTP/migración 4), `8/8` golden con **0 diferencias**, `302` pruebas en `verificar.ps1`, `pip-audit` (`0` hallazgos) y `7/7` JS.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 
