@@ -3,23 +3,16 @@
 from inversor.adaptadores.archivos import guardar_archivos
 from inversor.adaptadores.base import RepositorioSQLite, ahora
 from inversor.adaptadores.fuentes import actualizar, chequeos
-from inversor.adaptadores.ia import (
+from inversor.adaptadores.ia import proveedores as ia_proveedores
+from inversor.adaptadores.ia.proveedores import (
     CLASES as CLASES_IA,
 )
-from inversor.adaptadores.ia import (
+from inversor.adaptadores.ia.proveedores import (
     ErrorIA,
-    clave_activa,
-    crear,
     sin_seguimiento,
 )
-from inversor.adaptadores.ia import (
-    estado as estado_proveedores,
-)
-from inversor.adaptadores.ia import (
-    probar as probar_proveedor,
-)
-from inversor.adaptadores.secretos import (
-    BOVEDA_IA,
+from inversor.adaptadores.secretos import boveda as secretos_boveda
+from inversor.adaptadores.secretos.boveda import (
     CANTIDAD_PREGUNTAS,
     MIN_CONTRASENA,
     BovedaBloqueada,
@@ -47,7 +40,7 @@ def corrida_mensual_adaptadores():
     return {
         "actualizar_fuentes": actualizar,
         "chequeos_datos": chequeos,
-        "crear_ia": crear,
+        "crear_ia": ia_proveedores.crear,
         "sin_seguimiento": sin_seguimiento,
         "guardar_informe": guardar_archivos,
         "ahora_fn": ahora,
@@ -76,24 +69,23 @@ def proveedor_valido(nombre):
 
 
 def estado_ia(ia_cfg):
-    return estado_proveedores(ia_cfg)
+    return ia_proveedores.estado(ia_cfg)
 
 
 def probar_ia(proveedor, clave, ia_cfg):
     if not clave:
-        activa = clave_activa(proveedor)
+        activa = ia_proveedores.clave_activa(proveedor)
         if not activa:
             raise ValueError("Ingresa tu clave de API.")
-        return probar_proveedor(proveedor, activa, ia_cfg)
-    return probar_proveedor(proveedor, clave, ia_cfg)
+        return ia_proveedores.probar(proveedor, activa, ia_cfg)
+    return ia_proveedores.probar(proveedor, clave, ia_cfg)
 
 
 def boveda_ia():
-    return BOVEDA_IA
+    return secretos_boveda.BOVEDA_IA
 
 
 __all__ = [
-    "BOVEDA_IA",
     "CANTIDAD_PREGUNTAS",
     "CLASES_IA",
     "MIN_CONTRASENA",

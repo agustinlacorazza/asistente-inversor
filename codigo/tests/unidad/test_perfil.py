@@ -6,15 +6,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from inversor import comun
+from inversor.api import dependencias as deps
+from inversor.config import carga as config_carga
+from inversor.config.validacion import validar_perfil as validar
+from inversor.nucleo import rutas
 
-from . import base_de_prueba
+from tests import base_de_prueba
 
 
 class Aislamiento(unittest.TestCase):
     def test_las_pruebas_no_tocan_los_datos_del_usuario(self):
-        for carpeta in (comun.DATOS, comun.INFORMES):
-            self.assertFalse(carpeta.resolve().is_relative_to(comun.SOFTWARE.resolve()), carpeta)
+        for carpeta in (rutas.DATOS, rutas.INFORMES):
+            self.assertFalse(carpeta.resolve().is_relative_to(rutas.SOFTWARE.resolve()), carpeta)
 
 
 class ConCarpetaPropia(unittest.TestCase):
@@ -22,7 +25,7 @@ class ConCarpetaPropia(unittest.TestCase):
         carpeta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(carpeta.cleanup)
         self.datos = Path(carpeta.name)
-        parche = mock.patch.object(comun, "DATOS", self.datos)
+        parche = mock.patch.object(rutas, "DATOS", self.datos)
         parche.start()
         self.addCleanup(parche.stop)
 
@@ -33,39 +36,37 @@ class ConCarpetaPropia(unittest.TestCase):
 
 class Carga(ConCarpetaPropia):
     def test_sin_archivo_propio_se_usa_el_ejemplo(self):
-        self.assertEqual(comun.perfil(), comun.config("perfil"))
-        self.assertTrue(comun.perfil()["es_ejemplo"])
+        self.assertEqual(config_carga.perfil(), config_carga.config("perfil"))
+        self.assertTrue(config_carga.perfil()["es_ejemplo"])
 
     def test_lo_propio_se_superpone_y_deja_de_ser_ejemplo(self):
         self.guardar({"aporte_mensual_ars": 750000, "limites": {"min_liquidez": 10}})
-        perfil = comun.perfil()
+        perfil = config_carga.perfil()
         self.assertEqual(perfil["aporte_mensual_ars"], 750000)
         self.assertEqual(perfil["limites"]["min_liquidez"], 10)
-        self.assertEqual(perfil["limites"]["max_por_instrumento"], 20)  # lo no cambiado se conserva
+        self.assertEqual(perfil["limites"]["max_por_instrumento"], 20)
         self.assertFalse(perfil["es_ejemplo"])
 
     def test_los_instrumentos_de_una_clase_se_reemplazan(self):
         self.guardar({"vehiculos": {"mercado_amplio": {"SPY": 35}}})
-        vehiculos = comun.perfil()["vehiculos"]
+        vehiculos = config_carga.perfil()["vehiculos"]
         self.assertEqual(vehiculos["mercado_amplio"], {"SPY": 35})
         self.assertEqual(vehiculos["energia"], {"XLE": 5})
 
     def test_acepta_un_archivo_guardado_con_el_bloc_de_notas(self):
         self.guardar({"aporte_mensual_ars": 1}, "utf-8-sig")
-        self.assertEqual(comun.perfil()["aporte_mensual_ars"], 1)
+        self.assertEqual(config_carga.perfil()["aporte_mensual_ars"], 1)
 
     def test_un_archivo_roto_no_se_ignora_en_silencio(self):
         for roto in ("{mal", "[1, 2]"):
             self.guardar(roto)
             with self.assertRaisesRegex(ValueError, "perfil"):
-                comun.perfil()
+                config_carga.perfil()
 
 
 class Validacion(unittest.TestCase):
     def errores(self, **cambios):
-        from inversor.perfil import validar
-
-        datos = comun.config("perfil")
+        datos = config_carga.config("perfil")
         for clave, valor in cambios.items():
             datos[clave] = {**datos[clave], **valor} if isinstance(valor, dict) else valor
         return " ".join(validar(datos))
@@ -91,8 +92,6 @@ class Validacion(unittest.TestCase):
             self.assertIn("aporte", self.errores(aporte_mensual_ars=aporte), aporte)
 
     def test_tipos_equivocados_dan_errores_y_no_excepciones(self):
-        from inversor.perfil import validar
-
         for cambios in ({"asignacion": []}, {"vehiculos": "x"}, {"limites": None}):
             self.assertTrue(self.errores(**cambios), cambios)
         self.assertTrue(self.errores(vehiculos={"energia": {"XLE": "cinco"}}))
@@ -103,12 +102,12 @@ class Uso(ConCarpetaPropia):
     """La corrida completa respeta lo que cargó el usuario."""
 
     def correr(self, guardar=False):
-        from inversor import pipeline
+        from inversor.adaptadores.base import RepositorioSQLite
 
-        base = base_de_prueba.crear()
-        self.addCleanup(base.close)
-        with mock.patch.object(comun, "INFORMES", self.datos / "informes"):
-            return base, pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=guardar)
+        repo = RepositorioSQLite(base_de_prueba.crear())
+        self.addCleanup(repo.cerrar)
+        with mock.patch.object(rutas, "INFORMES", self.datos / "informes"):
+            return repo, deps.correr_mensual(repo, actualizar_datos=False, log=lambda _: None, guardar=guardar)
 
     def test_la_corrida_usa_el_aporte_propio(self):
         self.guardar({"aporte_mensual_ars": 750000})
@@ -119,14 +118,14 @@ class Uso(ConCarpetaPropia):
         self.assertAlmostEqual(total, 750000, delta=1)
 
     def test_un_perfil_invalido_no_genera_corrida(self):
-        from inversor import pipeline
+        from inversor.adaptadores.base import RepositorioSQLite
 
         self.guardar({"asignacion": {"pesos": 90}})
-        base = base_de_prueba.crear()
-        self.addCleanup(base.close)
+        repo = RepositorioSQLite(base_de_prueba.crear())
+        self.addCleanup(repo.cerrar)
         with self.assertRaisesRegex(ValueError, "sumar 100"):
-            pipeline.mensual(base, actualizar=False, log=lambda _: None)
-        self.assertEqual(base.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 0)
+            deps.correr_mensual(repo, actualizar_datos=False, log=lambda _: None)
+        self.assertEqual(repo.conexion.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 0)
 
     def test_sin_acciones_la_corrida_funciona(self):
         self.guardar(

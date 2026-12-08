@@ -176,5 +176,5 @@ def supuestos_actuales_desde_datos(hoy, ccl, banda_serie, perfil, bonos, letras_
         "tem_real": (1 + tem) / (1 + esperada) - 1,
         "deval_techo": max(deval, 0.0),
         "salto": p["salto_cambiario_pct"] / 100,
-        "escenarios_pesos": {k: v / 100 for k, v in p["escenarios_pesos"].items()},
+        "escenarios_pesos": p["escenarios_pesos"],
     }

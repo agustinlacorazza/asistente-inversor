@@ -11,10 +11,16 @@ from pathlib import Path
 from unittest import mock
 
 from inversor import __main__ as linea
-from inversor import comun, db, gestion_planes, informe, pipeline, servidor
+from inversor.adaptadores.base import RepositorioSQLite, migraciones, repositorios
+from inversor.api import dependencias as deps
+from inversor.api import servidor
+from inversor.aplicacion import planes as gestion_planes
+from inversor.dominio.informe import textos as informe
+from inversor.nucleo import rutas
+from inversor.nucleo.fechas import hoy as hoy_actual
 
-from . import base_de_prueba
-from .test_agentes import ClienteFalso, entrega, mensaje
+from tests import base_de_prueba
+from tests.unidad.test_agentes import ClienteFalso, entrega, mensaje
 
 
 class Seguimiento(unittest.TestCase):
@@ -22,14 +28,15 @@ class Seguimiento(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as carpeta:
             raiz = Path(carpeta)
             with (
-                mock.patch.object(comun, "DATOS", raiz / "datos"),
-                mock.patch.object(comun, "INFORMES", raiz / "informes"),
+                mock.patch.object(rutas, "DATOS", raiz / "datos"),
+                mock.patch.object(rutas, "INFORMES", raiz / "informes"),
             ):
                 base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
+                repo = RepositorioSQLite(base)
                 dolares = [("DOLARES", "dolares", 1.0, 1.0, "USD", 1200.0)]
                 for dias, elegido in ((120, False), (5, True)):
-                    fecha = (comun.hoy() - timedelta(days=dias)).isoformat()
-                    db.guardar_plan(
+                    fecha = (hoy_actual() - timedelta(days=dias)).isoformat()
+                    repositorios.guardar_plan(
                         base,
                         None,
                         {
@@ -47,14 +54,14 @@ class Seguimiento(unittest.TestCase):
                         "sistema",
                         dolares,
                     )
-                resultado = pipeline.mensual(base, actualizar=False, log=lambda _: None)
-                self.assertEqual(len(db.resultados_de_planes(base)), 1)
+                resultado = deps.correr_mensual(repo, actualizar_datos=False, log=lambda _: None)
+                self.assertEqual(len(repositorios.resultados_de_planes(base)), 1)
                 self.assertEqual(len(resultado["planes"]["revisar"]), 1)
                 self.assertIn("El CCL supera $1.", informe.markdown(resultado))
-                guardados = gestion_planes.guardados(base)
+                guardados = gestion_planes.guardados(repo)
                 self.assertEqual(guardados["acierto"]["total"]["cerrados"], 1)
                 self.assertEqual(guardados["avisos"], resultado["planes"]["revisar"])
-                base.close()
+                repo.cerrar()
 
 
 class ConServidor(unittest.TestCase):
@@ -63,13 +70,13 @@ class ConServidor(unittest.TestCase):
         cls.carpeta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         raiz = Path(cls.carpeta.name)
         cls.parches = [
-            mock.patch.object(comun, "DATOS", raiz / "datos"),
-            mock.patch.object(comun, "INFORMES", raiz / "informes"),
+            mock.patch.object(rutas, "DATOS", raiz / "datos"),
+            mock.patch.object(rutas, "INFORMES", raiz / "informes"),
         ]
         for p in cls.parches:
             p.start()
         base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
-        cls.informe = pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        cls.informe = deps.correr_mensual(RepositorioSQLite(base), actualizar_datos=False, log=lambda _: None)
         base.close()
         cls.http = servidor.servir(puerto=0, abrir_navegador=False)
         cls.puerto = cls.http.server_address[1]
@@ -176,7 +183,7 @@ class ConServidor(unittest.TestCase):
             self.assertEqual(self.pedir("POST", "/api/planes/guardar", cuerpo)[0], 400, cuerpo)
 
     def test_el_aporte_del_mes_se_guarda_y_se_ve_en_el_estado(self):
-        mes = comun.hoy().isoformat()[:7]
+        mes = hoy_actual().isoformat()[:7]
         codigo, datos, _ = self.pedir("POST", "/api/aporte", {"mes": mes, "monto": 750000})
         self.assertEqual((codigo, datos["monto"], datos["propio"]), (200, 750000, True))
         estado = self.pedir("GET", "/api/estado")[1]["informe"]
@@ -196,7 +203,7 @@ class SinRed(unittest.TestCase):
         self.addCleanup(carpeta.cleanup)
         self.raiz = Path(carpeta.name)
         for nombre, destino in (("DATOS", self.raiz / "datos"), ("INFORMES", self.raiz / "informes")):
-            p = mock.patch.object(comun, nombre, destino)
+            p = mock.patch.object(rutas, nombre, destino)
             p.start()
             self.addCleanup(p.stop)
 
@@ -206,50 +213,53 @@ class SinRed(unittest.TestCase):
         return base
 
     def test_migrar_desde_la_version_2_no_pierde_nada(self):
+        from inversor.adaptadores.base import conexion
+
         ruta = self.raiz / "datos" / "inversor.db"
-        with mock.patch.object(db, "MIGRACIONES", db.MIGRACIONES[:2]):
+        with mock.patch.object(conexion, "MIGRACIONES", migraciones.MIGRACIONES[:2]):
             vieja = base_de_prueba.crear(ruta)
-            db.guardar_aporte(vieja, "2026-11", 123)
+            repositorios.guardar_aporte(vieja, "2026-11", 123)
             vieja.close()
-        nueva = db.abrir(ruta)
+        nueva = conexion.abrir(ruta)
         self.addCleanup(nueva.close)
-        self.assertEqual(db.version(nueva), 3)
-        self.assertEqual(db.aporte_del_mes(nueva, "2026-11"), 123)
-        self.assertEqual(db.listar_planes(nueva), [])
-        self.assertTrue(db.leer_serie(nueva, "px:SPY"))
+        self.assertEqual(migraciones.version(nueva), 3)
+        self.assertEqual(repositorios.aporte_del_mes(nueva, "2026-11"), 123)
+        self.assertEqual(repositorios.listar_planes(nueva), [])
+        self.assertTrue(repositorios.leer_serie(nueva, "px:SPY"))
 
     def test_si_los_planes_fallan_el_informe_sale_igual(self):
         with mock.patch.object(gestion_planes, "preparar", side_effect=RuntimeError("boom")):
-            datos = pipeline.mensual(self.base(), actualizar=False, log=lambda _: None)
+            datos = deps.correr_mensual(RepositorioSQLite(self.base()), actualizar_datos=False, log=lambda _: None)
         self.assertTrue(datos["recomendacion"]["filas"])
         self.assertIsNone(datos["planes"])
         self.assertTrue(any("boom" in a for a in datos["avisos"]))
 
     def test_repetir_la_corrida_no_duplica_los_planes_del_sistema(self):
         base = self.base()
-        pipeline.mensual(base, actualizar=False, log=lambda _: None)
-        pipeline.mensual(base, actualizar=False, log=lambda _: None)
-        self.assertEqual(len(db.listar_planes(base)), 4)
+        repo = RepositorioSQLite(base)
+        deps.correr_mensual(repo, actualizar_datos=False, log=lambda _: None)
+        deps.correr_mensual(repo, actualizar_datos=False, log=lambda _: None)
+        self.assertEqual(len(repositorios.listar_planes(base)), 4)
 
     def test_el_aporte_cargado_cambia_las_compras(self):
         base = self.base()
-        db.guardar_aporte(base, comun.hoy().isoformat()[:7], 2_000_000)
-        datos = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+        repositorios.guardar_aporte(base, hoy_actual().isoformat()[:7], 2_000_000)
+        datos = deps.correr_mensual(RepositorioSQLite(base), actualizar_datos=False, log=lambda _: None, guardar=False)
         self.assertEqual(datos["recomendacion"]["aporte"], 2_000_000)
 
     def test_una_validacion_con_otros_parametros_no_se_usa(self):
         base = self.base()
-        db.guardar_validacion(
+        repositorios.guardar_validacion(
             base,
             {
-                "fecha": comun.hoy().isoformat(),
+                "fecha": hoy_actual().isoformat(),
                 "version_motor": "x",
                 "parametros": "otros",
                 "estado": "aprobado",
                 "resultados": [{"perfil": "alto", "horizonte": 3}],
             },
         )
-        resultado = gestion_planes.preparar(base)
+        resultado = gestion_planes.preparar(RepositorioSQLite(base))
         self.assertEqual(resultado["validacion"]["estado"], "sin_validar")
 
     def test_la_linea_de_comandos_muestra_un_plan(self):
@@ -279,9 +289,16 @@ class SinRed(unittest.TestCase):
                 return super().responder(kw)
 
         base = self.base()
-        db.guardar_aporte(base, comun.hoy().isoformat()[:7], 7_654_321)
+        repositorios.guardar_aporte(base, hoy_actual().isoformat()[:7], 7_654_321)
         cliente = ConPlanes()
-        datos = pipeline.mensual(base, ia=True, actualizar=False, log=lambda _: None, cliente=cliente, guardar=False)
+        datos = deps.correr_mensual(
+            RepositorioSQLite(base),
+            ia=True,
+            actualizar_datos=False,
+            log=lambda _: None,
+            cliente=cliente,
+            guardar=False,
+        )
         explicacion = " ".join(datos["planes"]["explicacion"])
         self.assertIn("El plan alto arriesga", explicacion)
         self.assertNotIn("40%", explicacion)

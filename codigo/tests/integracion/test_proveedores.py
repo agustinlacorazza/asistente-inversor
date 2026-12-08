@@ -10,10 +10,15 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
-from inversor import agentes, comun, pipeline, proveedores, secretos
+from inversor.adaptadores.base import RepositorioSQLite
+from inversor.adaptadores.ia import proveedores
+from inversor.adaptadores.secretos import boveda as secretos
+from inversor.api import dependencias as deps
+from inversor.aplicacion import ia as agentes
+from inversor.config.carga import perfil as cargar_perfil
 
-from . import base_de_prueba
-from .test_secretos import cifrador_falso
+from tests import base_de_prueba
+from tests.unidad.test_secretos import cifrador_falso
 
 URL_REAL = "https://www.bcra.gob.ar/nota"
 CLAVE = "sk-clave-de-prueba-1234567890"
@@ -111,7 +116,7 @@ class GeminiFalso:
 
 
 def pedir(cliente, herramienta="entregar_informe", buscar=True):
-    perfil = comun.perfil()
+    perfil = cargar_perfil()
     ajustes = proveedores.ajustes(perfil["ia"], cliente.id)
     sesion = agentes.Sesion(cliente, ajustes)
     return sesion, sesion.pedir("rol", "Eres un analista.", "Datos", herramienta, "high", buscar)
@@ -128,8 +133,8 @@ class OpenAI(unittest.TestCase):
         self.assertNotIn(CLAVE, json.dumps(cuerpo))
         self.assertIs(cuerpo["store"], False)
         self.assertEqual(cuerpo["reasoning"], {"effort": "high"})
-        self.assertEqual(cuerpo["tools"][0]["filters"]["allowed_domains"], comun.perfil()["ia"]["dominios"])
-        self.assertEqual(cuerpo["max_tool_calls"], comun.perfil()["ia"]["busquedas_por_analista"])
+        self.assertEqual(cuerpo["tools"][0]["filters"]["allowed_domains"], cargar_perfil()["ia"]["dominios"])
+        self.assertEqual(cuerpo["max_tool_calls"], cargar_perfil()["ia"]["busquedas_por_analista"])
         self.assertTrue(cuerpo["tools"][1]["strict"])
         self.assertEqual(set(sesion.urls), {URL_REAL})  # sin el agregado de seguimiento
         self.assertEqual(sesion.registro[0]["busquedas"], 1)
@@ -169,9 +174,9 @@ class OpenAI(unittest.TestCase):
         )
         for respuesta in casos:
             cliente = proveedores.OpenAI(CLAVE, lambda *a, r=respuesta: r)
-            ajustes = proveedores.ajustes(comun.perfil()["ia"], "openai")
+            ajustes = proveedores.ajustes(cargar_perfil()["ia"], "openai")
             sesion = agentes.Sesion(cliente, ajustes)
-            with self.assertRaises(agentes.ErrorIA):
+            with self.assertRaises(proveedores.ErrorIA):
                 sesion.pedir("rol", "s", "m", "verificar")
             self.assertEqual(sesion.registro[0]["entrada"], 1000)
 
@@ -183,7 +188,7 @@ class Gemini(unittest.TestCase):
         self.assertEqual(entrega["ultimo_anio"], "Año movido.")
         self.assertEqual(len(falso.pedidos), 2)
         url, cabeceras, busqueda = falso.pedidos[0]
-        modelo = comun.perfil()["ia"]["gemini"]["modelo"]
+        modelo = cargar_perfil()["ia"]["gemini"]["modelo"]
         self.assertEqual(url, f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent")
         self.assertEqual(cabeceras["x-goog-api-key"], CLAVE)
         self.assertNotIn(CLAVE, url)
@@ -206,7 +211,7 @@ class Gemini(unittest.TestCase):
     def test_bloqueos_y_cortes_son_errores(self):
         casos = ({"promptFeedback": {"blockReason": "SAFETY"}}, candidato([], "MAX_TOKENS"), candidato([], "SAFETY"))
         for respuesta in casos:
-            with self.assertRaises(agentes.ErrorIA):
+            with self.assertRaises(proveedores.ErrorIA):
                 pedir(proveedores.Gemini(CLAVE, lambda *a, r=respuesta: r), "verificar", buscar=False)
 
     def test_si_no_llama_a_la_funcion_reintenta_y_despues_falla(self):
@@ -216,7 +221,7 @@ class Gemini(unittest.TestCase):
             vistos.append(cuerpo)
             return candidato([{"text": "no sé"}])
 
-        with self.assertRaises(agentes.ErrorIA):
+        with self.assertRaises(proveedores.ErrorIA):
             pedir(proveedores.Gemini(CLAVE, falso), "verificar", buscar=False)
         self.assertEqual(len(vistos), 3)
 
@@ -231,7 +236,7 @@ class Transporte(unittest.TestCase):
         with mock.patch(
             "urllib.request.urlopen", side_effect=error_http(401, "Incorrect API key provided: sk-clav***7890")
         ):
-            with self.assertRaises(agentes.ErrorIA) as e:
+            with self.assertRaises(proveedores.ErrorIA) as e:
                 proveedores.enviar_https(
                     "https://api.openai.com/v1/responses", {"Authorization": f"Bearer {CLAVE}"}, {}
                 )
@@ -240,7 +245,7 @@ class Transporte(unittest.TestCase):
 
     def test_otros_errores_muestran_el_motivo_sin_la_clave(self):
         with mock.patch("urllib.request.urlopen", side_effect=error_http(400, f"modelo desconocido {CLAVE}")):
-            with self.assertRaises(agentes.ErrorIA) as e:
+            with self.assertRaises(proveedores.ErrorIA) as e:
                 proveedores.enviar_https(
                     "https://api.openai.com/v1/responses", {"Authorization": f"Bearer {CLAVE}"}, {}
                 )
@@ -271,23 +276,23 @@ class Transporte(unittest.TestCase):
 
 class Eleccion(unittest.TestCase):
     def test_ajustes_por_proveedor(self):
-        ia = comun.perfil()["ia"]
+        ia = cargar_perfil()["ia"]
         self.assertEqual(proveedores.ajustes(ia)["proveedor"], "claude")
         self.assertEqual(proveedores.ajustes(ia, "openai")["modelo"], ia["openai"]["modelo"])
         self.assertEqual(proveedores.ajustes(ia, "gemini")["precios"], ia["gemini"]["precios"])
         self.assertEqual(proveedores.ajustes(ia, "gemini")["dominios"], ia["dominios"])
-        with self.assertRaises(agentes.ErrorIA):
+        with self.assertRaises(proveedores.ErrorIA):
             proveedores.ajustes(ia, "otro")
 
     def test_sin_clave_avisa_cual_variable_falta(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(agentes.ErrorIA) as e:
+            with self.assertRaises(proveedores.ErrorIA) as e:
                 proveedores.crear("openai")
         self.assertIn("OPENAI_API_KEY", str(e.exception))
 
     def test_el_estado_dice_si_esta_la_clave_pero_no_la_muestra(self):
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": CLAVE}, clear=True):
-            estado = proveedores.estado(comun.perfil()["ia"])
+            estado = proveedores.estado(cargar_perfil()["ia"])
         self.assertEqual(estado["proveedor"], "claude")
         listos = {o["id"]: o["listo"] for o in estado["opciones"]}
         self.assertTrue(listos["gemini"])
@@ -297,8 +302,13 @@ class Eleccion(unittest.TestCase):
 
 class InformeCompleto(unittest.TestCase):
     def _correr(self, cliente):
-        return pipeline.mensual(
-            base_de_prueba.crear(), ia=True, actualizar=False, log=lambda _: None, cliente=cliente, guardar=False
+        return deps.correr_mensual(
+            RepositorioSQLite(base_de_prueba.crear()),
+            ia=True,
+            actualizar_datos=False,
+            log=lambda _: None,
+            cliente=cliente,
+            guardar=False,
         )
 
     def test_el_informe_sale_con_openai_y_con_gemini(self):
@@ -310,7 +320,7 @@ class InformeCompleto(unittest.TestCase):
             ia = datos["ia"]
             self.assertTrue(ia["texto"], ia["avisos"])
             self.assertEqual(ia["proveedor"], nombre)
-            self.assertEqual(ia["modelo"], comun.perfil()["ia"][cliente.id]["modelo"])
+            self.assertEqual(ia["modelo"], cargar_perfil()["ia"][cliente.id]["modelo"])
             self.assertEqual(ia["fuentes"], [URL_REAL])
             self.assertEqual(ia["titulos"], {URL_REAL: "bcra.gob.ar"} if nombre == "Gemini" else {})
             self.assertGreater(ia["costo"], 0)
@@ -319,8 +329,13 @@ class InformeCompleto(unittest.TestCase):
 
     def test_sin_clave_queda_la_recomendacion_por_reglas(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            datos = pipeline.mensual(
-                base_de_prueba.crear(), ia=True, proveedor="gemini", actualizar=False, log=lambda _: None, guardar=False
+            datos = deps.correr_mensual(
+                RepositorioSQLite(base_de_prueba.crear()),
+                ia=True,
+                proveedor="gemini",
+                actualizar_datos=False,
+                log=lambda _: None,
+                guardar=False,
             )
         self.assertTrue(datos["recomendacion"]["filas"])
         self.assertEqual(datos["estado"], "parcial")
@@ -335,7 +350,7 @@ class PruebaConexionYBoveda(unittest.TestCase):
         return r
 
     def test_probar_openai_gemini_y_claude_sin_filtrar_clave(self):
-        ia = comun.perfil()["ia"]
+        ia = cargar_perfil()["ia"]
         pedidos = []
 
         def abrir(pedido, timeout=None):
@@ -369,7 +384,7 @@ class PruebaConexionYBoveda(unittest.TestCase):
         self.assertEqual(p_c.unredirected_hdrs["Anthropic-version"], "2023-06-01")
 
     def test_probar_rechaza_401_y_sanea_errores_con_clave(self):
-        ia = comun.perfil()["ia"]
+        ia = cargar_perfil()["ia"]
         for codigo in (401, 500):
             err = urllib.error.HTTPError(
                 "https://api.openai.com/v1/models",
@@ -383,7 +398,7 @@ class PruebaConexionYBoveda(unittest.TestCase):
             self.assertNotIn(CLAVE, str(ctx.exception))
 
     def test_claude_usa_clave_explicita_y_sin_clave_no_figura_listo(self):
-        ia = comun.perfil()["ia"]
+        ia = cargar_perfil()["ia"]
         with tempfile.TemporaryDirectory() as tmp:
             p, d = cifrador_falso()
             boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
@@ -417,7 +432,7 @@ class PruebaConexionYBoveda(unittest.TestCase):
                 self.assertIn("anthropic", r["aviso"])
 
     def test_correccion_e0_claude_credenciales(self):
-        ia = comun.perfil()["ia"]
+        ia = cargar_perfil()["ia"]
         with tempfile.TemporaryDirectory() as tmp:
             p, d = cifrador_falso()
             boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
@@ -461,7 +476,7 @@ class PruebaConexionYBoveda(unittest.TestCase):
                     falso_mod.Anthropic.assert_called_once_with(api_key="sk-ant-env")
 
     def test_boveda_tiene_prioridad_sobre_entorno_y_no_filtra_en_estado(self):
-        ia = comun.perfil()["ia"]
+        ia = cargar_perfil()["ia"]
         with tempfile.TemporaryDirectory() as tmp:
             p, d = cifrador_falso()
             boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)

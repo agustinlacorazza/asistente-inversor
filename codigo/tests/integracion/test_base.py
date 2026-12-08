@@ -7,9 +7,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from inversor import comun, db, pipeline
+from inversor.adaptadores.base import RepositorioSQLite, conexion, migraciones, repositorios, respaldos
+from inversor.api import dependencias as deps
+from inversor.nucleo import rutas
 
-from . import base_de_prueba
+from tests import base_de_prueba
 
 NUEVAS = {
     "aportes",
@@ -53,7 +55,7 @@ class ConCarpeta(unittest.TestCase):
         self.ruta = self.carpeta / "inversor.db"
 
     def abrir(self):
-        base = db.abrir(self.ruta)
+        base = conexion.abrir(self.ruta)
         self.addCleanup(base.close)
         return base
 
@@ -68,16 +70,16 @@ class Migraciones(ConCarpeta):
     def test_una_base_nueva_tiene_todas_las_tablas(self):
         base = self.abrir()
         self.assertTrue(NUEVAS <= tablas(base))
-        self.assertEqual(db.version(base), 3)
+        self.assertEqual(migraciones.version(base), 3)
         self.assertFalse((self.carpeta / "copias").exists())  # no hay nada que proteger
 
     def test_una_base_de_la_version_1_migra_sin_perder_nada(self):
         self.crear_v1()
         base = self.abrir()
         self.assertTrue(NUEVAS <= tablas(base))
-        self.assertEqual(db.version(base), 3)
-        self.assertEqual(db.ultima_corrida(base)["aprobada"], "aprobada")
-        self.assertEqual(db.recomendaciones_por_mes(base)["2026-11"][0]["ticker"], "SPY")
+        self.assertEqual(migraciones.version(base), 3)
+        self.assertEqual(repositorios.ultima_corrida(base)["aprobada"], "aprobada")
+        self.assertEqual(repositorios.recomendaciones_por_mes(base)["2026-11"][0]["ticker"], "SPY")
 
     def test_antes_de_migrar_queda_una_copia_de_la_base_vieja(self):
         self.crear_v1()
@@ -104,7 +106,7 @@ class Migraciones(ConCarpeta):
         soltar = threading.Timer(0.4, otro.rollback)
         soltar.start()
         self.addCleanup(soltar.cancel)
-        self.assertEqual(db.version(self.abrir()), 3)
+        self.assertEqual(migraciones.version(self.abrir()), 3)
 
     def test_varios_a_la_vez_no_chocan(self):
         self.crear_v1()
@@ -112,7 +114,7 @@ class Migraciones(ConCarpeta):
 
         def uno():
             try:
-                db.abrir(self.ruta).close()
+                conexion.abrir(self.ruta).close()
             except Exception as e:  # se informa en el hilo principal
                 errores.append(e)
 
@@ -122,14 +124,14 @@ class Migraciones(ConCarpeta):
         for h in hilos:
             h.join()
         self.assertEqual(errores, [])
-        self.assertEqual(db.version(self.abrir()), 3)
+        self.assertEqual(migraciones.version(self.abrir()), 3)
 
 
 class Copias(ConCarpeta):
     def test_la_copia_se_puede_abrir_y_tiene_los_datos(self):
         base = self.abrir()
-        db.guardar_corrida(base, {"fecha": "2026-01-05", "estado": "ok"}, [])
-        destino = db.respaldar(base)
+        repositorios.guardar_corrida(base, {"fecha": "2026-01-05", "estado": "ok"}, [])
+        destino = respaldos.respaldar(base)
         self.assertEqual(destino.parent, self.carpeta / "copias")
         copia = sqlite3.connect(destino)
         self.addCleanup(copia.close)
@@ -138,23 +140,23 @@ class Copias(ConCarpeta):
     def test_quedan_las_ultimas_y_no_se_toca_la_previa_a_migrar(self):
         self.crear_v1()
         base = self.abrir()
-        hechas = [db.respaldar(base, conservar=3) for _ in range(5)]
+        hechas = [respaldos.respaldar(base, conservar=3) for _ in range(5)]
         copias = sorted((self.carpeta / "copias").glob("inversor-*.db"))
         self.assertEqual(copias, sorted(hechas[-3:]))
         self.assertEqual(len(list((self.carpeta / "copias").glob("antes-de-migrar-*.db"))), 1)
 
     def test_una_base_en_memoria_no_se_copia(self):
-        base = db.abrir(":memory:")
+        base = conexion.abrir(":memory:")
         self.addCleanup(base.close)
-        self.assertIsNone(db.respaldar(base))
+        self.assertIsNone(respaldos.respaldar(base))
 
 
 class CopiaAlGenerar(ConCarpeta):
     def correr(self):
         base = base_de_prueba.crear(self.ruta)
         self.addCleanup(base.close)
-        with mock.patch.object(comun, "INFORMES", self.carpeta / "informes"):
-            return pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        with mock.patch.object(rutas, "INFORMES", self.carpeta / "informes"):
+            return deps.correr_mensual(RepositorioSQLite(base), actualizar_datos=False, log=lambda _: None)
 
     def test_antes_de_cada_corrida_se_copia_la_base(self):
         self.correr()
@@ -165,7 +167,7 @@ class CopiaAlGenerar(ConCarpeta):
         self.assertEqual(copia.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 0)  # es la de antes
 
     def test_si_la_copia_falla_el_informe_sale_igual_con_un_aviso(self):
-        with mock.patch.object(db, "respaldar", side_effect=OSError("disco lleno")):
+        with mock.patch.object(respaldos, "respaldar", side_effect=OSError("disco lleno")):
             informe = self.correr()
         self.assertTrue(informe["recomendacion"]["filas"])
         self.assertTrue(any("disco lleno" in a for a in informe["avisos"]))

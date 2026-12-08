@@ -64,3 +64,60 @@ markers = [
   "golden: caracterización",
   "red: sale a internet; nunca corre en verificar.ps1",
 ]
+
+[tool.importlinter]
+root_package = "inversor"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Capas"
+type = "layers"
+layers = [
+  "inversor.escritorio",
+  "inversor.api",
+  "inversor.adaptadores",
+  "inversor.aplicacion",
+  "inversor.dominio",
+  "inversor.config",
+  "inversor.nucleo",
+]
+
+[[tool.importlinter.contracts]]
+name = "El dominio no hace E/S"
+type = "forbidden"
+source_modules = ["inversor.dominio", "inversor.nucleo"]
+forbidden_modules = [
+  "sqlite3",
+  "httpx",
+  "httpx2",
+  "urllib",
+  "socket",
+  "keyring",
+  "webview",
+  "fastapi",
+  "subprocess",
+  "velopack",
+]
+
+[[tool.importlinter.contracts]]
+name = "El dominio no lee configuracion"
+type = "forbidden"
+source_modules = ["inversor.dominio"]
+forbidden_modules = ["inversor.config.carga"]
+
+[[tool.importlinter.contracts]]
+name = "API solo importa adaptadores en dependencias"
+type = "forbidden"
+source_modules = ["inversor.api"]
+forbidden_modules = ["inversor.adaptadores"]
+allow_indirect_imports = true
+ignore_imports = [
+  "inversor.api.dependencias -> inversor.adaptadores.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "Escritorio no importa dominio ni adaptadores"
+type = "forbidden"
+source_modules = ["inversor.escritorio"]
+forbidden_modules = ["inversor.dominio", "inversor.adaptadores"]
+allow_indirect_imports = true

@@ -4,21 +4,27 @@ import random
 import unittest
 from datetime import timedelta
 
-from inversor import comun, db, mercado_plan, planes, planes_config
-from inversor import planificador as pl
-from inversor.escenarios import CLASES
+from inversor.adaptadores.base import RepositorioSQLite, repositorios
+from inversor.aplicacion import planes as app_planes
+from inversor.config.carga import perfil as cargar_perfil
+from inversor.config.carga import planes_config
+from inversor.dominio.planes import armado as planes_armado
+from inversor.dominio.planes import calculo as planes
+from inversor.dominio.planes import planificador as pl
+from inversor.dominio.riesgo.escenarios import CLASES
+from inversor.nucleo.fechas import hoy as hoy_actual
 
-from . import base_de_prueba
+from tests import base_de_prueba
 
 
 def perfil():
-    return comun.perfil()
+    return cargar_perfil()
 
 
 def letras(base, plazos):
     """Reemplaza las letras de la base: [(ticker, días hasta el vencimiento, TEM %)]."""
-    hoy = comun.hoy()
-    db.guardar_foto(
+    hoy = hoy_actual()
+    repositorios.guardar_foto(
         base,
         "letras",
         {
@@ -36,7 +42,7 @@ def letras(base, plazos):
             ],
         },
     )
-    db.guardar_foto(base, "arg_notes", {t: {"c": 105, "v": 1e9, "var": 0} for t, _, _ in plazos})
+    repositorios.guardar_foto(base, "arg_notes", {t: {"c": 105, "v": 1e9, "var": 0} for t, _, _ in plazos})
     base.commit()
 
 
@@ -44,15 +50,16 @@ class ConPlanes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.base = base_de_prueba.crear()
+        cls.repo = RepositorioSQLite(cls.base)
         letras(cls.base, [("S0001", 75, 2.4), ("S0002", 170, 2.5)])
-        cls.cfg = planes_config.cargar()
-        cls.resultado = planes.generar(cls.base, cfg=cls.cfg)
+        cls.cfg = planes_config()
+        cls.resultado = planes_armado.generar(app_planes._dia(cls.repo, perfil(), cls.cfg), perfil(), cls.cfg)
         cls.paquete = cls.resultado["paquete"]
 
 
 class Planificador(ConPlanes):
     def test_dos_corridas_dan_el_mismo_json_y_la_misma_huella(self):
-        otra = planes.generar(self.base, cfg=self.cfg)
+        otra = planes_armado.generar(app_planes._dia(self.repo, perfil(), self.cfg), perfil(), self.cfg)
         self.assertEqual(json.dumps(otra, sort_keys=True), json.dumps(self.resultado, sort_keys=True))
 
     def test_salen_los_cuatro_planes_y_el_paquete_es_chico(self):
@@ -157,7 +164,7 @@ class Planificador(ConPlanes):
     def test_con_prima_las_acciones_rinden_mas(self):
         cfg = copy.deepcopy(self.cfg)
         cfg["prima_acciones"] = {"valor_anual_pct": 5, "fuente": "prueba", "fecha": "2026-12-01"}
-        con = planes.generar(self.base, cfg=cfg)["paquete"]
+        con = planes_armado.generar(app_planes._dia(self.repo, perfil(), cfg), perfil(), cfg)["paquete"]
         self.assertGreater(con["expectativas"]["3"]["SPY"]["mu"], self.paquete["expectativas"]["3"]["SPY"]["mu"])
 
     def test_dolares_sin_invertir_no_se_mueven_y_se_pueden_apagar(self):
@@ -166,7 +173,7 @@ class Planificador(ConPlanes):
         self.assertEqual(len(columna), 1)
         cfg = copy.deepcopy(self.cfg)
         cfg["permitir_dolares"] = False
-        sin = planes.generar(self.base, cfg=cfg)["paquete"]
+        sin = planes_armado.generar(app_planes._dia(self.repo, perfil(), cfg), perfil(), cfg)["paquete"]
         self.assertEqual(sin["limites"]["moderado"]["3"]["max_clase"]["dolares"], 0)
 
     def test_ninguna_perdida_supera_el_100_por_ciento(self):
@@ -184,7 +191,7 @@ class Inmunizacion(unittest.TestCase):
     def elegida(self, plazos, meses):
         base = base_de_prueba.crear()
         letras(base, plazos)
-        dia = mercado_plan.Dia(base, perfil(), planes_config.cargar())
+        dia = app_planes._dia(RepositorioSQLite(base), perfil(), planes_config())
         dentro, faltan = dia.instrumentos(meses)
         return [i["ticker"] for i in dentro.get("pesos", [])], faltan
 
@@ -231,7 +238,7 @@ class DatosFaltantes(unittest.TestCase):
     def test_sin_ccl_no_hay_plan_ni_numeros(self):
         base = base_de_prueba.crear()
         base.execute("DELETE FROM series WHERE serie='dolar:ccl'")
-        r = planes.generar(base)
+        r = app_planes.preparar(RepositorioSQLite(base))
         self.assertEqual(r["paquete"]["estado"], "sin_plan")
         self.assertIn("CCL", r["paquete"]["motivo"])
         self.assertTrue(all(p["estado"] == "sin_plan" and p["metricas"] is None for p in r["planes"]))

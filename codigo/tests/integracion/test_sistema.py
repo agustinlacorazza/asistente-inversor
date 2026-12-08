@@ -10,10 +10,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from inversor import comun, db, ingesta, pipeline, proveedores, secretos, servidor
+from inversor.adaptadores.base import RepositorioSQLite, repositorios
+from inversor.adaptadores.fuentes import calidad
+from inversor.adaptadores.ia import proveedores
+from inversor.adaptadores.secretos import boveda as secretos
+from inversor.api import dependencias as deps
+from inversor.api import servidor
+from inversor.config.carga import config as cargar_config
+from inversor.nucleo import rutas
+from inversor.nucleo.fechas import hoy as hoy_actual
 
-from . import base_de_prueba
-from .test_secretos import cifrador_falso
+from tests import base_de_prueba
+from tests.unidad.test_secretos import cifrador_falso
 
 
 class Sistema(unittest.TestCase):
@@ -22,13 +30,13 @@ class Sistema(unittest.TestCase):
         cls.carpeta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         raiz = Path(cls.carpeta.name)
         cls.parches = [
-            mock.patch.object(comun, "DATOS", raiz / "datos"),
-            mock.patch.object(comun, "INFORMES", raiz / "informes"),
+            mock.patch.object(rutas, "DATOS", raiz / "datos"),
+            mock.patch.object(rutas, "INFORMES", raiz / "informes"),
         ]
         for p in cls.parches:
             p.start()
         base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
-        cls.informe = pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        cls.informe = deps.correr_mensual(RepositorioSQLite(base), actualizar_datos=False, log=lambda _: None)
         base.close()
         cls.http = servidor.servir(puerto=0, abrir_navegador=False)
         cls.puerto = cls.http.server_address[1]
@@ -151,7 +159,7 @@ class Sistema(unittest.TestCase):
         self.assertIn(self.informe["estado"], ("ok", "parcial"))
         self.assertTrue(self.informe["recomendacion"]["filas"])
         for extension in ("md", "html", "json"):
-            self.assertTrue((comun.INFORMES / f"{self.informe['archivos']}.{extension}").is_file())
+            self.assertTrue((rutas.INFORMES / f"{self.informe['archivos']}.{extension}").is_file())
         json.dumps(self.informe)
 
     def test_estado_simulacion_y_aprobacion(self):
@@ -176,18 +184,21 @@ class Sistema(unittest.TestCase):
 
     def test_sin_precios_de_bonos_no_hay_recomendacion(self):
         base = base_de_prueba.crear()
+        repo = RepositorioSQLite(base)
         base.execute("DELETE FROM fotos WHERE nombre='arg_bonds'")
-        informe = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+        informe = deps.correr_mensual(repo, actualizar_datos=False, log=lambda _: None, guardar=False)
         self.assertEqual(informe["estado"], "sin_recomendacion")
         self.assertEqual(informe["recomendacion"]["filas"], [])
-        self.assertTrue(ingesta.chequeos(base)[0])
+        self.assertTrue(calidad.chequeos(repo, cargar_config("universo"), hoy_actual())[0])
 
     def informe_con_volumen(self, volumen_de):
         """Informe sin guardar con las cotizaciones de bonos cambiadas por `volumen_de(ticker, anterior)`."""
         base = base_de_prueba.crear()
-        foto = db.leer_foto(base, "arg_bonds")[0]
-        db.guardar_foto(base, "arg_bonds", {t: {**f, "v": volumen_de(t, f["v"])} for t, f in foto.items()})
-        informe = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+        foto = repositorios.leer_foto(base, "arg_bonds")[0]
+        repositorios.guardar_foto(base, "arg_bonds", {t: {**f, "v": volumen_de(t, f["v"])} for t, f in foto.items()})
+        informe = deps.correr_mensual(
+            RepositorioSQLite(base), actualizar_datos=False, log=lambda _: None, guardar=False
+        )
         bonos = [f["ticker"] for f in informe["recomendacion"]["filas"] if f["clase"] == "bonos_usd"]
         return informe, bonos
 
@@ -205,10 +216,14 @@ class Sistema(unittest.TestCase):
 
     def test_nunca_se_pisan_corridas(self):
         base = base_de_prueba.crear()
-        db.guardar_corrida(base, {"fecha": "2026-01-05", "estado": "ok"}, [("SPY", "x", 1.0, 100, "USD", 1000)])
-        db.guardar_corrida(base, {"fecha": "2026-01-20", "estado": "ok"}, [("QQQ", "x", 1.0, 100, "USD", 1000)])
+        repositorios.guardar_corrida(
+            base, {"fecha": "2026-01-05", "estado": "ok"}, [("SPY", "x", 1.0, 100, "USD", 1000)]
+        )
+        repositorios.guardar_corrida(
+            base, {"fecha": "2026-01-20", "estado": "ok"}, [("QQQ", "x", 1.0, 100, "USD", 1000)]
+        )
         self.assertEqual(base.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 2)
-        self.assertEqual([f["ticker"] for f in db.recomendaciones_por_mes(base)["2026-01"]], ["QQQ"])
+        self.assertEqual([f["ticker"] for f in repositorios.recomendaciones_por_mes(base)["2026-01"]], ["QQQ"])
 
     def test_endpoints_ia_exigen_token(self):
         for ruta in ("/api/ia/probar", "/api/ia/desbloquear", "/api/ia/recuperar", "/api/ia/borrar"):
@@ -327,9 +342,11 @@ class Sistema(unittest.TestCase):
     def test_correccion_e0_proyeccion_usa_aporte_del_mes(self):
         base = base_de_prueba.crear()
         try:
-            mes = comun.hoy().isoformat()[:7]
-            db.guardar_aporte(base, mes, 1_200_000)
-            datos = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+            mes = hoy_actual().isoformat()[:7]
+            repositorios.guardar_aporte(base, mes, 1_200_000)
+            datos = deps.correr_mensual(
+                RepositorioSQLite(base), actualizar_datos=False, log=lambda _: None, guardar=False
+            )
             esperado = 1_200_000 / datos["ccl"]
             self.assertAlmostEqual(datos["proyeccion"]["aporte_usd"], esperado, places=6)
         finally:

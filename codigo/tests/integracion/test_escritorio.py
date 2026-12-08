@@ -13,7 +13,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from inversor import comun, db, escritorio, servidor
+from inversor.adaptadores.base import conexion
+from inversor.api import servidor
+from inversor.escritorio import principal as escritorio
+from inversor.nucleo import rutas
 
 ENTORNO = {
     "ProgramFiles": r"C:\Program Files",
@@ -51,7 +54,7 @@ class ConCarpetaPropia(unittest.TestCase):
         self.addCleanup(carpeta.cleanup)
         self.datos = Path(carpeta.name) / "datos"
         self.datos.mkdir()
-        parche = mock.patch.object(comun, "DATOS", self.datos)
+        parche = mock.patch.object(rutas, "DATOS", self.datos)
         parche.start()
         self.addCleanup(parche.stop)
 
@@ -179,7 +182,7 @@ class Abrir(ConCarpetaPropia):
 
         self.addCleanup(limpiar)
         with (
-            mock.patch.object(db, "abrir", side_effect=sqlite3.OperationalError("database is locked")),
+            mock.patch.object(conexion, "abrir", side_effect=sqlite3.OperationalError("database is locked")),
             mock.patch.object(escritorio, "avisar_error") as avisar,
             mock.patch.object(escritorio, "PUERTO", 0),
             self.assertRaises(SystemExit),

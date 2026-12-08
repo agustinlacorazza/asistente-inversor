@@ -51,11 +51,11 @@ Ejecutar-Paso "2" "ruff format --check y ruff check" {
 }
 
 # [3] Tipado estático (mypy) desde E3
-$TieneNucleo = (Test-Path "codigo/inversor/nucleo") -or (Test-Path "codigo/inversor/config")
-if ($TieneNucleo) {
+$TieneNucleoTipado = Test-Path "codigo/inversor/nucleo/dinero.py"
+if ($TieneNucleoTipado) {
     Ejecutar-Paso "3" "mypy" { uv run mypy codigo/inversor/nucleo codigo/inversor/config }
 } else {
-    Omitir-Paso "3" "mypy" "todavía no existe código migrado (E3)"
+    Omitir-Paso "3" "mypy" "todavía no existe nucleo/dinero.py tipado (E3)"
 }
 
 # [4] Contratos de capas (import-linter) desde E2

@@ -11,7 +11,17 @@ from pathlib import Path
 
 import pytest
 import time_machine
-from inversor import backtest, comun, db, informe, pipeline, planes, proyecciones, renta_fija, servidor
+from inversor.api import dependencias as deps
+from inversor.api import servidor
+from inversor.aplicacion import mercado
+from inversor.config.carga import config as cargar_config
+from inversor.config.carga import perfil as cargar_perfil
+from inversor.dominio.informe import textos as informe
+from inversor.dominio.planes import calculo as planes
+from inversor.dominio.proyecciones import simulacion as proyecciones
+from inversor.dominio.renta_fija import flujos as rf_flujos
+from inversor.dominio.renta_fija import rendimiento as rf_rendimiento
+from inversor.nucleo import rutas
 
 from tests.golden.comparar import comparar, escribir_diferencias, formatear_diferencias
 
@@ -111,40 +121,42 @@ def entorno_golden(base_sintetica_ruta, tmp_path_factory):
     db_ruta = datos_dir / "inversor.db"
     shutil.copy2(base_sintetica_ruta, db_ruta)
 
-    ant_datos, ant_informes = comun.DATOS, comun.INFORMES
+    ant_datos, ant_informes = rutas.DATOS, rutas.INFORMES
     ant_env_d = os.environ.get("INVERSOR_DATOS")
     ant_env_i = os.environ.get("INVERSOR_INFORMES")
-    comun.DATOS = datos_dir
-    comun.INFORMES = informes_dir
+    rutas.DATOS = datos_dir
+    rutas.INFORMES = informes_dir
     os.environ["INVERSOR_DATOS"] = str(datos_dir)
     os.environ["INVERSOR_INFORMES"] = str(informes_dir)
 
     try:
         with time_machine.travel(RELOJ_CONGELADO, tick=False):
-            base = db.abrir(db_ruta)
+            repo = deps.abrir_repositorio(db_ruta)
             try:
-                corrida_sin_ia = pipeline.mensual(base, actualizar=False, ia=False, log=lambda _: None, guardar=True)
+                corrida_sin_ia = deps.correr_mensual(
+                    repo, actualizar_datos=False, ia=False, log=lambda _: None, guardar=True
+                )
                 md_texto = informe.markdown(corrida_sin_ia)
                 html_texto = informe.a_html(md_texto, f"Informe {corrida_sin_ia['fecha']}")
-                paquete = db.leer_paquete(base)["paquete"]
+                paquete = repo.leer_paquete()["paquete"]
             finally:
-                base.close()
+                repo.cerrar()
 
             # Segunda base separada para la corrida con IA simulada (grupo 8) sin alterar la primera
             db_ia_ruta = raiz / "inversor_ia.db"
             shutil.copy2(base_sintetica_ruta, db_ia_ruta)
-            base_ia = db.abrir(db_ia_ruta)
+            repo_ia = deps.abrir_repositorio(db_ia_ruta)
             try:
-                corrida_con_ia = pipeline.mensual(
-                    base_ia,
-                    actualizar=False,
+                corrida_con_ia = deps.correr_mensual(
+                    repo_ia,
+                    actualizar_datos=False,
                     ia=True,
                     cliente=ClienteIASimulado(),
                     log=lambda _: None,
                     guardar=True,
                 )
             finally:
-                base_ia.close()
+                repo_ia.cerrar()
 
             yield {
                 "db_ruta": db_ruta,
@@ -155,8 +167,8 @@ def entorno_golden(base_sintetica_ruta, tmp_path_factory):
                 "paquete": paquete,
             }
     finally:
-        comun.DATOS = ant_datos
-        comun.INFORMES = ant_informes
+        rutas.DATOS = ant_datos
+        rutas.INFORMES = ant_informes
         if ant_env_d is None:
             os.environ.pop("INVERSOR_DATOS", None)
         else:
@@ -204,10 +216,10 @@ def test_02_planes_grilla(request, entorno_golden):
 @pytest.mark.golden
 def test_03_proyecciones_estres(request, entorno_golden):
     with time_machine.travel(RELOJ_CONGELADO, tick=False):
-        base = db.abrir(entorno_golden["db_ruta"])
+        repo = deps.abrir_repositorio(entorno_golden["db_ruta"])
         try:
-            perfil = comun.perfil()
-            historia = proyecciones.retornos_mensuales(base, perfil)
+            perfil = cargar_perfil()
+            historia = mercado.retornos_mensuales(repo, perfil)
             supuestos = entorno_golden["corrida_sin_ia"]["supuestos"]
             repartos = [
                 ("conservador", {"mercado_amplio": 25, "refugio": 10, "bonos_usd": 45, "pesos": 20}),
@@ -236,34 +248,34 @@ def test_03_proyecciones_estres(request, entorno_golden):
                     }
                 )
         finally:
-            base.close()
+            repo.cerrar()
     _verificar_o_actualizar(request, "03_proyecciones_estres.json", salida)
 
 
 @pytest.mark.golden
 def test_04_backtest(request, entorno_golden):
     with time_machine.travel(RELOJ_CONGELADO, tick=False):
-        base = db.abrir(entorno_golden["db_ruta"])
+        repo = deps.abrir_repositorio(entorno_golden["db_ruta"])
         try:
-            resultado = backtest.correr(base, comun.perfil())
+            resultado = mercado.backtest_correr(repo, cargar_perfil())
         finally:
-            base.close()
+            repo.cerrar()
     _verificar_o_actualizar(request, "04_backtest.json", resultado)
 
 
 @pytest.mark.golden
 def test_05_renta_fija(request, entorno_golden):
-    datos_bonos = comun.config("bonos")
+    datos_bonos = cargar_config("bonos")
     precios = entorno_golden["corrida_sin_ia"]["bonos"]
     por_ticker = {b["ticker"]: b["precio"] for b in precios}
     fechas = (date(2026, 12, 8), date(2026, 6, 8), date(2025, 12, 8))
     salida = {}
     for dia in fechas:
-        liq = renta_fija.liquidacion(dia, datos_bonos["feriados_fijos"])
+        liq = rf_flujos.liquidacion(dia, datos_bonos["feriados_fijos"])
         fila_dia = {}
         for ticker in sorted(datos_bonos["bonos"]):
             precio = por_ticker[ticker]
-            fila_dia[ticker] = renta_fija.analizar(ticker, precio, liq, datos_bonos)
+            fila_dia[ticker] = rf_rendimiento.analizar(ticker, precio, liq, datos_bonos)
         salida[dia.isoformat()] = {"liquidacion": liq.isoformat(), "bonos": fila_dia}
     _verificar_o_actualizar(request, "05_renta_fija.json", salida)
 

@@ -8,13 +8,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from inversor import comun, planes
-from inversor.escenarios import CLASES
+from inversor.adaptadores.base import RepositorioSQLite
+from inversor.aplicacion import planes as app_planes
+from inversor.dominio.planes import calculo as planes
+from inversor.dominio.planes import planificador
+from inversor.dominio.riesgo.escenarios import CLASES
+from inversor.nucleo import rutas
 
-from . import base_de_prueba
+from tests import base_de_prueba
 
 NODE = shutil.which("node")
-PRUEBA = comun.WEB / "pruebas" / "motor.prueba.js"
+PRUEBA = rutas.WEB / "pruebas" / "motor.prueba.js"
 
 
 def casos(paquete):
@@ -67,7 +71,7 @@ def seguimientos(paquete):
 @unittest.skipUnless(NODE, "node no está instalado: no se prueba el motor del panel")
 class Motor(unittest.TestCase):
     def test_paridad_con_python(self):
-        paquete = planes.generar(base_de_prueba.crear())["paquete"]
+        paquete = app_planes.preparar(RepositorioSQLite(base_de_prueba.crear()))["paquete"]
         with tempfile.TemporaryDirectory() as carpeta:
             archivo = Path(carpeta) / "casos.json"
             datos = {"paquete": paquete, "casos": casos(paquete), "seguimientos": seguimientos(paquete)}
@@ -78,11 +82,9 @@ class Motor(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-4000:])
 
     def test_las_clases_y_los_nombres_son_los_mismos(self):
-        from inversor import planificador
-
         codigo = "const M=require(process.argv[1]); process.stdout.write(JSON.stringify([M.CLASES, M.NOMBRES]))"
         r = subprocess.run(
-            [NODE, "-e", codigo, str(comun.WEB / "motor.js")],
+            [NODE, "-e", codigo, str(rutas.WEB / "motor.js")],
             capture_output=True,
             text=True,
             encoding="utf-8",

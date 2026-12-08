@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from inversor import secretos
+from inversor.adaptadores.secretos import boveda as secretos
 
 
 def cifrador_falso():

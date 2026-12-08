@@ -7,9 +7,10 @@ import os
 import sqlite3
 from pathlib import Path
 
-from inversor import comun, pipeline
+from inversor.api import dependencias as deps
+from inversor.nucleo import rutas
 
-RAIZ = comun.RAIZ
+RAIZ = rutas.RAIZ
 
 
 def _rutas_prohibidas() -> tuple[Path, ...]:
@@ -38,8 +39,8 @@ def _es_prohibida(ruta: object, prohibidas: tuple[Path, ...]) -> bool:
 
 def test_rutas_de_prueba_estan_aisladas():
     prohibidas = _rutas_prohibidas()
-    assert not _es_prohibida(comun.DATOS, prohibidas), f"DATOS apunta a carpeta real: {comun.DATOS}"
-    assert not _es_prohibida(comun.INFORMES, prohibidas), f"INFORMES apunta a carpeta real: {comun.INFORMES}"
+    assert not _es_prohibida(rutas.DATOS, prohibidas), f"DATOS apunta a carpeta real: {rutas.DATOS}"
+    assert not _es_prohibida(rutas.INFORMES, prohibidas), f"INFORMES apunta a carpeta real: {rutas.INFORMES}"
 
 
 def test_corrida_no_abre_datos_ni_informes_reales(copia_base_sintetica, monkeypatch):
@@ -60,11 +61,9 @@ def test_corrida_no_abre_datos_ni_informes_reales(copia_base_sintetica, monkeypa
     monkeypatch.setattr(builtins, "open", open_vigilado)
     monkeypatch.setattr(sqlite3, "connect", connect_vigilado)
 
-    from inversor import db
-
-    base = db.abrir(copia_base_sintetica)
+    repo = deps.abrir_repositorio(copia_base_sintetica)
     try:
-        datos = pipeline.mensual(base, actualizar=False, ia=False, log=lambda _: None, guardar=True)
+        datos = deps.correr_mensual(repo, actualizar_datos=False, ia=False, log=lambda _: None, guardar=True)
         assert datos["recomendacion"]["filas"]
     finally:
-        base.close()
+        repo.cerrar()

@@ -3,11 +3,13 @@
 import math
 from datetime import timedelta
 
-from inversor import comun, db
+from inversor.adaptadores.base import conexion, repositorios
+from inversor.config.carga import config
+from inversor.nucleo.fechas import hoy as hoy_actual
 
 
 def serie(inicio, deriva, onda=0.04, dias=2200, fase=0.0):
-    hoy = comun.hoy()
+    hoy = hoy_actual()
     puntos = []
     for i in range(dias, -1, -1):
         d = hoy - timedelta(days=i)
@@ -18,11 +20,11 @@ def serie(inicio, deriva, onda=0.04, dias=2200, fase=0.0):
 
 
 def crear(ruta=":memory:"):
-    base = db.abrir(ruta)
-    universo = comun.config("universo")
-    hoy = comun.hoy()
+    base = conexion.abrir(ruta)
+    universo = config("universo")
+    hoy = hoy_actual()
     for i, ticker in enumerate(universo["renta_variable"]):
-        db.guardar_serie(base, f"px:{ticker}", serie(100, 0.04 + i * 0.002, fase=i), "prueba")
+        repositorios.guardar_serie(base, f"px:{ticker}", serie(100, 0.04 + i * 0.002, fase=i), "prueba")
     for simbolo, nivel in {
         "CL=F": 80,
         "BZ=F": 85,
@@ -36,10 +38,10 @@ def crear(ruta=":memory:"):
         "EFA": 70,
         "BTC-USD": 40000,
     }.items():
-        db.guardar_serie(base, f"px:{simbolo}", serie(nivel, 0.0, 0.02), "prueba")
+        repositorios.guardar_serie(base, f"px:{simbolo}", serie(nivel, 0.0, 0.02), "prueba")
     for casa, nivel in (("ccl", 1200), ("mep", 1150), ("oficial", 1100)):
-        db.guardar_serie(base, f"dolar:{casa}", serie(nivel, 0.2, 0.01), "prueba")
-    db.guardar_serie(base, "riesgo_pais", serie(800, 0.0), "prueba")
+        repositorios.guardar_serie(base, f"dolar:{casa}", serie(nivel, 0.2, 0.01), "prueba")
+    repositorios.guardar_serie(base, "riesgo_pais", serie(800, 0.0), "prueba")
     for clave, nivel in {
         "reservas": 40000,
         "badlar": 25,
@@ -50,10 +52,10 @@ def crear(ruta=":memory:"):
         "banda_superior": 1900,
         "banda_inferior": 900,
     }.items():
-        db.guardar_serie(base, f"bcra:{clave}", serie(nivel, 0.0, 0.005), "prueba")
+        repositorios.guardar_serie(base, f"bcra:{clave}", serie(nivel, 0.0, 0.005), "prueba")
     for ticker in universo["acciones_ar"]:
-        db.guardar_serie(base, f"ar:{ticker}", serie(3000, 0.25), "prueba")
-        db.guardar_serie(base, f"adr:{ticker}", serie(40, 0.1), "prueba")
+        repositorios.guardar_serie(base, f"ar:{ticker}", serie(3000, 0.25), "prueba")
+        repositorios.guardar_serie(base, f"adr:{ticker}", serie(40, 0.1), "prueba")
 
     bonos = {}
     for ticker, precio in {
@@ -71,7 +73,7 @@ def crear(ruta=":memory:"):
     }.items():
         bonos[ticker] = {"c": precio * 1650, "v": 1e6, "var": 0}
         bonos[f"{ticker}D"] = {"c": precio, "v": 1e5, "var": 0}
-    db.guardar_foto(base, "arg_bonds", bonos)
+    repositorios.guardar_foto(base, "arg_bonds", bonos)
     for ticker, precio in {
         "AL29": 52,
         "AL30": 51,
@@ -85,17 +87,19 @@ def crear(ruta=":memory:"):
         "GD41": 64,
         "GD46": 61,
     }.items():
-        db.guardar_serie(base, f"bono:{ticker}", serie(precio, 0.05, 0.03, dias=1800), "prueba")
-    db.guardar_foto(
+        repositorios.guardar_serie(base, f"bono:{ticker}", serie(precio, 0.05, 0.03, dias=1800), "prueba")
+    repositorios.guardar_foto(
         base,
         "arg_stocks",
         {t: {"c": 3000, "v": 1000 * (i + 1), "var": 0} for i, t in enumerate(universo["acciones_ar"])},
     )
-    db.guardar_foto(base, "caucion", [[1, 22.0], [7, 23.0], [30, 25.0]])
-    db.guardar_foto(base, "arg_cedears", {t: {"c": 15000, "v": 5000, "var": 0} for t in universo["renta_variable"]})
-    db.guardar_foto(base, "arg_notes", {"S0001": {"c": 105, "v": 1e9, "var": 0}})
+    repositorios.guardar_foto(base, "caucion", [[1, 22.0], [7, 23.0], [30, 25.0]])
+    repositorios.guardar_foto(
+        base, "arg_cedears", {t: {"c": 15000, "v": 5000, "var": 0} for t in universo["renta_variable"]}
+    )
+    repositorios.guardar_foto(base, "arg_notes", {"S0001": {"c": 105, "v": 1e9, "var": 0}})
     vence = hoy + timedelta(days=120)
-    db.guardar_foto(
+    repositorios.guardar_foto(
         base,
         "letras",
         {
@@ -112,6 +116,6 @@ def crear(ruta=":memory:"):
             ],
         },
     )
-    db.guardar_foto(base, "fuentes", [{"fuente": "prueba", "ok": True, "detalle": ""}])
+    repositorios.guardar_foto(base, "fuentes", [{"fuente": "prueba", "ok": True, "detalle": ""}])
     base.commit()
     return base

@@ -2,7 +2,7 @@
 
 import unittest
 
-from inversor.vigia import Vigia
+from inversor.api.vigia import Vigia
 
 
 class Reloj:

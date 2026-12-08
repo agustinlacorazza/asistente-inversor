@@ -8,13 +8,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-PROGRAMA = Path(__file__).resolve().parents[2] / "software" / "Inversor.pyw"
+PROGRAMA = Path(__file__).resolve().parents[3] / "software" / "Inversor.pyw"
 
 
 class Comandos(unittest.TestCase):
     def test_app_abre_el_panel_y_se_cierra_con_ctrl_c(self):
-        from inversor import servidor
         from inversor.__main__ import main
+        from inversor.api import servidor
 
         activos = []
 

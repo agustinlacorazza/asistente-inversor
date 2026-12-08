@@ -4,14 +4,23 @@ import math
 import unittest
 from datetime import date
 
-from inversor import comun, planes, planes_config, validacion
+from inversor.adaptadores.base import RepositorioSQLite
+from inversor.aplicacion import mercado
+from inversor.aplicacion import planes as app_planes
+from inversor.config.carga import config, planes_config
+from inversor.config.carga import perfil as cargar_perfil
+from inversor.dominio.planes import armado as planes_armado
+from inversor.dominio.planes import validacion
+from inversor.dominio.planes.historia import Historia
+from inversor.dominio.renta_fija.flujos import liquidacion
+from inversor.nucleo.fechas import hoy as hoy_actual
 
-from . import base_de_prueba
+from tests import base_de_prueba
 
 
 def rapida():
     """La configuración real con la grilla gruesa y menos años de calentamiento, para que la prueba sea corta."""
-    cfg = copy.deepcopy(planes_config.cargar())
+    cfg = copy.deepcopy(planes_config())
     cfg["grilla"] = {"paso_grueso": 20, "paso_fino": 10, "vueltas_max": 1, "puntos_frontera_max": 100}
     cfg["inicio_validacion_anios_despues"] = 3
     return cfg
@@ -69,22 +78,31 @@ class Criterios(unittest.TestCase):
 
 
 class SinVerElFuturo(unittest.TestCase):
+    def _historia(self, base, perfil, cfg):
+        repo = RepositorioSQLite(base)
+        hoy = hoy_actual()
+        universo = config("universo")
+        datos_bonos = config("bonos")
+        liq = liquidacion(hoy, datos_bonos["feriados_fijos"])
+        analizados = mercado.bonos(repo, liq, hoy=hoy)[0]
+        return Historia(perfil, cfg, hoy, universo, datos_bonos, analizados, repo.leer_serie)
+
     def test_datos_envenenados_despues_de_t_no_cambian_ninguna_decision(self):
-        cfg, perfil = rapida(), comun.perfil()
+        cfg, perfil = rapida(), cargar_perfil()
         base = base_de_prueba.crear()
-        todas = validacion.decisiones(base, perfil, cfg, 3)
+        todas = validacion.decisiones_desde_historia(self._historia(base, perfil, cfg), perfil, cfg, 3)
         self.assertGreater(len(todas), 10)
         corte = todas[len(todas) // 2]["fecha"]
         base.execute(
             "UPDATE series SET valor = valor * (1.5 + (rowid % 7) / 3.0) WHERE fecha > ?", (corte.isoformat(),)
         )
-        otras = validacion.decisiones(base, perfil, cfg, 3, hasta=corte)
+        otras = validacion.decisiones_desde_historia(self._historia(base, perfil, cfg), perfil, cfg, 3, hasta=corte)
         decidido = ("fecha", "perfil", "w", "tope", "esperado", "var", "cvar", "p10", "p90")
         antes = [{k: f.get(k) for k in decidido} for f in todas if f["fecha"] <= corte]
         despues = [{k: f.get(k) for k in decidido} for f in otras]
         self.assertEqual(despues, antes)
         # El veneno sí llega: lo que pasó después de las decisiones cambia.
-        envenenadas = validacion.decisiones(base, perfil, cfg, 3)
+        envenenadas = validacion.decisiones_desde_historia(self._historia(base, perfil, cfg), perfil, cfg, 3)
         self.assertNotEqual([f.get("realizado") for f in envenenadas], [f.get("realizado") for f in todas])
 
 
@@ -92,7 +110,8 @@ class Completa(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.base, cls.cfg = base_de_prueba.crear(), rapida()
-        cls.v = validacion.correr(cls.base, cfg=cls.cfg, log=lambda *a: None)
+        cls.repo = RepositorioSQLite(cls.base)
+        cls.v = app_planes.validar_ahora(cls.repo, cfg=cls.cfg, log=lambda *a: None)
 
     def test_un_resultado_por_perfil_y_plazo(self):
         self.assertEqual(
@@ -106,7 +125,7 @@ class Completa(unittest.TestCase):
     def test_cambiar_un_parametro_obliga_a_repetirla(self):
         otra = copy.deepcopy(self.cfg)
         otra["peso_estres_pct"] = 6
-        self.assertNotEqual(validacion.parametros(comun.perfil(), otra), self.v["parametros"])
+        self.assertNotEqual(validacion.parametros(cargar_perfil(), otra), self.v["parametros"])
 
     def test_el_plan_muestra_los_avisos_de_su_prueba_y_aplica_el_factor(self):
         v = copy.deepcopy(self.v)
@@ -114,9 +133,11 @@ class Completa(unittest.TestCase):
         v["factor"] = {"3": 2.0, "6": 1.0}
         for r in v["resultados"]:
             r["avisos"] = [f"aviso {r['perfil']} {r['horizonte']}"]
-        con = planes.generar(self.base, cfg=self.cfg, validacion=v)
-        sin = planes.generar(self.base, cfg=self.cfg)
-        plan = next(p for p in con["planes"] if p["perfil"] == "alto" and p["horizonte"] == 3)
+        p = cargar_perfil()
+        dia = app_planes._dia(self.repo, p, self.cfg)
+        con = planes_armado.generar(dia, p, self.cfg, validacion=v)
+        sin = planes_armado.generar(dia, p, self.cfg)
+        plan = next(x for x in con["planes"] if x["perfil"] == "alto" and x["horizonte"] == 3)
         self.assertIn("aviso alto 3", plan["avisos"])
         self.assertNotIn("aviso alto 6", plan["avisos"])
 
@@ -131,17 +152,15 @@ class Completa(unittest.TestCase):
 
 class Inclinaciones(unittest.TestCase):
     def test_solo_con_regla_aprobada_y_nunca_mas_del_tope(self):
-        from inversor import mercado_plan
-
-        dia = mercado_plan.Dia(base_de_prueba.crear(), comun.perfil(), planes_config.cargar())
+        dia = app_planes._dia(RepositorioSQLite(base_de_prueba.crear()), cargar_perfil(), planes_config())
         dentro, _ = dia.instrumentos(6)
         apagada = {"reglas": {"6": {"tendencia": {"aprobada": False, "exceso_anual": 0.5}}}}
-        self.assertEqual(planes.inclinaciones(dia, dentro, 6, apagada), {})
+        self.assertEqual(planes_armado.inclinaciones(dia, dentro, 6, apagada), {})
         prendida = {"reglas": {"6": {"tendencia": {"aprobada": True, "exceso_anual": 0.5}}}}
-        valores = planes.inclinaciones(dia, dentro, 6, prendida)
+        valores = planes_armado.inclinaciones(dia, dentro, 6, prendida)
         self.assertIn("SPY", valores)
         self.assertTrue(all(abs(v) <= 0.01 + 1e-12 for v in valores.values()))
-        self.assertEqual(planes.inclinaciones(dia, dentro, 6, {**prendida, "inclinaciones_apagadas": True}), {})
+        self.assertEqual(planes_armado.inclinaciones(dia, dentro, 6, {**prendida, "inclinaciones_apagadas": True}), {})
 
 
 if __name__ == "__main__":

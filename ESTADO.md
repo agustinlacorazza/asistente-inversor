@@ -96,6 +96,11 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Generador determinista de base sintética a 15 años (`codigo/tests/datos_sinteticos/generar.py`, `0.85s`) con fecha congelada (`time-machine`).
   - Comparador recursivo con tolerancias `1e-9`/`1e-12` (`codigo/tests/golden/comparar.py`), guardia anti-datos-reales (`codigo/tests/test_guardia_datos.py`) e instantáneas de los **8 grupos** (`01_corrida_mensual` a `08_corrida_ia_simulada`, incluyendo IA simulada por `16` D-31) en `~9.1s`.
   - Cero cambios en `codigo/inversor/`; verificación completa en `230` pruebas Python + `7/7` JS.
+- **E2 · Reestructuración en capas: hecha** y unida a `main`.
+  - Separación estricta de `codigo/inversor/` en las 7 capas (`nucleo`, `config`, `dominio`, `aplicacion`, `adaptadores`, `api`, `escritorio`) + retiro completo de los 29 archivos planos anteriores.
+  - Todo `dominio/` quedó puro (sin SQLite, HTTP, subprocesos ni `config.carga`), con todos sus archivos en ≤ 377 líneas y sin globales mutables (`fuentes.viejos` eliminado).
+  - Contratos de `import-linter` activos en `pyproject.toml` (`5 kept, 0 broken`) + `codigo/tests/arquitectura/test_arquitectura.py` (`5/5`) + pruebas reorganizadas en `unidad/` e `integracion/`.
+  - Golden master (`8/8`) con **0 diferencias** y verificación completa en verde (`235` pruebas Python + `7/7` JS + `pip-audit` `0` hallazgos).
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

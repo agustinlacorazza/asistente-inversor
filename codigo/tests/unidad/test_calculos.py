@@ -2,32 +2,42 @@ import random
 import unittest
 from datetime import date, timedelta
 
-from inversor import backtest, cartera, comun, proyecciones, renta_fija
+from inversor.config.carga import config as cargar_config
+from inversor.dominio.cartera import asignacion as cartera
+from inversor.dominio.proyecciones import simulacion as proyecciones
+from inversor.dominio.reglas import backtest
+from inversor.dominio.renta_fija import flujos as rf_flujos
+from inversor.dominio.renta_fija import rendimiento as rf_rendimiento
+
+BONOS_CFG = cargar_config("bonos")
 
 
 class RentaFija(unittest.TestCase):
     def test_cada_bono_devuelve_exactamente_el_capital(self):
-        for ticker in comun.config("bonos")["bonos"]:
+        for ticker in BONOS_CFG["bonos"]:
             with self.subTest(ticker=ticker):
-                self.assertAlmostEqual(sum(f["capital"] for f in renta_fija.flujos(ticker)), 100, places=6)
+                self.assertAlmostEqual(sum(f["capital"] for f in rf_flujos.flujos(ticker, BONOS_CFG)), 100, places=6)
 
     def test_primera_cuota_del_2030(self):
-        pago = next(f for f in renta_fija.flujos("GD30") if f["capital"])
+        pago = next(f for f in rf_flujos.flujos("GD30", BONOS_CFG) if f["capital"])
         self.assertEqual(pago["fecha"], date(2024, 7, 9))
         self.assertAlmostEqual(pago["capital"], 4)
 
     def test_tir_y_precio_son_inversos(self):
         liq = date(2026, 12, 9)
-        precio = renta_fija.precio_desde_tir("GD35", 0.12, liq)
-        self.assertAlmostEqual(renta_fija.analizar("GD35", precio, liq)["tir"], 0.12, places=6)
+        precio = rf_rendimiento.precio_desde_tir("GD35", 0.12, liq, BONOS_CFG)
+        self.assertAlmostEqual(rf_rendimiento.analizar("GD35", precio, liq, BONOS_CFG)["tir"], 0.12, places=6)
 
     def test_mas_precio_es_menos_tir(self):
         liq = date(2026, 12, 9)
-        self.assertGreater(renta_fija.analizar("AL30", 45, liq)["tir"], renta_fija.analizar("AL30", 55, liq)["tir"])
+        self.assertGreater(
+            rf_rendimiento.analizar("AL30", 45, liq, BONOS_CFG)["tir"],
+            rf_rendimiento.analizar("AL30", 55, liq, BONOS_CFG)["tir"],
+        )
 
     def test_liquidacion_salta_feriados_y_fines_de_semana(self):
-        self.assertEqual(renta_fija.liquidacion(date(2026, 12, 7), ["12-08"]), date(2026, 12, 9))
-        self.assertEqual(renta_fija.liquidacion(date(2026, 12, 11), []), date(2026, 12, 14))
+        self.assertEqual(rf_flujos.liquidacion(date(2026, 12, 7), ["12-08"]), date(2026, 12, 9))
+        self.assertEqual(rf_flujos.liquidacion(date(2026, 12, 11), []), date(2026, 12, 14))
 
 
 class PruebaHistorica(unittest.TestCase):
@@ -71,7 +81,7 @@ LETRAS = [{"ticker": "S1", "dias": 120, "volumen": 5e9, "real": 0.005, "tem": 0.
 
 class Cartera(unittest.TestCase):
     def setUp(self):
-        self.perfil = comun.config("perfil")
+        self.perfil = cargar_config("perfil")
 
     def verificar(self, filas):
         limites = self.perfil["limites"]

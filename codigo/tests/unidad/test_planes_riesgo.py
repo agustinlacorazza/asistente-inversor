@@ -3,7 +3,15 @@
 import unittest
 from datetime import date, timedelta
 
-from inversor import comun, escenarios, expectativas, renta_fija, riesgo
+from inversor.config.carga import config as cargar_config
+from inversor.dominio.proyecciones import expectativas
+from inversor.dominio.renta_fija import flujos as rf_flujos
+from inversor.dominio.renta_fija import rendimiento as rf_rendimiento
+from inversor.dominio.riesgo import escenarios
+from inversor.dominio.riesgo import medidas as riesgo
+from inversor.nucleo.fechas import sumar_meses
+
+BONOS_CFG = cargar_config("bonos")
 
 
 class Riesgo(unittest.TestCase):
@@ -93,18 +101,24 @@ class Expectativas(unittest.TestCase):
     def test_bono_con_tir_constante_es_carry(self):
         """Con la misma TIR a la salida, rinde la TIR llevada al plazo (cupón cobrado incluido, sin reinvertir)."""
         liq = date(2026, 12, 9)
-        precio = renta_fija.precio_desde_tir("AL30", 0.10, liq)
-        hpr = renta_fija.hpr("AL30", precio, 0.10, liq, 6)
-        fin = comun.sumar_meses(liq, 6)
-        cobrado = sum(f["interes"] + f["capital"] for f in renta_fija.flujos("AL30") if liq < f["fecha"] <= fin)
+        precio = rf_rendimiento.precio_desde_tir("AL30", 0.10, liq, BONOS_CFG)
+        hpr = rf_rendimiento.hpr("AL30", precio, 0.10, liq, 6, BONOS_CFG)
+        fin = sumar_meses(liq, 6)
+        cobrado = sum(
+            f["interes"] + f["capital"] for f in rf_flujos.flujos("AL30", BONOS_CFG) if liq < f["fecha"] <= fin
+        )
         self.assertGreater(cobrado, 0)  # en enero paga cupón y amortización
-        self.assertAlmostEqual(hpr, (cobrado + renta_fija.precio_desde_tir("AL30", 0.10, fin)) / precio - 1)
+        self.assertAlmostEqual(
+            hpr, (cobrado + rf_rendimiento.precio_desde_tir("AL30", 0.10, fin, BONOS_CFG)) / precio - 1
+        )
         self.assertAlmostEqual(hpr, 1.10**0.5 - 1, delta=0.008)  # AL30 devuelve capital y no se reinvierte
-        self.assertLess(renta_fija.hpr("AL30", precio, 0.20, liq, 6), hpr)  # si sube la tasa, rinde menos
+        self.assertLess(
+            rf_rendimiento.hpr("AL30", precio, 0.20, liq, 6, BONOS_CFG), hpr
+        )  # si sube la tasa, rinde menos
 
     def test_sumar_meses(self):
-        self.assertEqual(comun.sumar_meses(date(2026, 11, 30), 3), date(2027, 2, 28))
-        self.assertEqual(comun.sumar_meses(date(2026, 12, 8), 6), date(2027, 6, 8))
+        self.assertEqual(sumar_meses(date(2026, 11, 30), 3), date(2027, 2, 28))
+        self.assertEqual(sumar_meses(date(2026, 12, 8), 6), date(2027, 6, 8))
 
     def test_tasa_sin_riesgo_y_beta(self):
         self.assertAlmostEqual(expectativas.tasa_libre(4.0, 3), 1.04**0.25 - 1)

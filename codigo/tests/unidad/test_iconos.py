@@ -6,13 +6,13 @@ import sys
 import unittest
 from pathlib import Path
 
-from inversor import comun
+from inversor.nucleo import rutas
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "herramientas"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "herramientas"))
 
 import iconos  # noqa: E402
 
-CARPETA = comun.WEB / "iconos"
+CARPETA = rutas.WEB / "iconos"
 TAMANOS_ICO = (16, 24, 32, 48, 64, 128, 256)
 
 
@@ -53,12 +53,12 @@ class Archivos(unittest.TestCase):
                 self.assertEqual(iconos.medidas(png), (lado, lado), f"{nombre} {lado}")
 
     def test_el_manifiesto_apunta_a_iconos_que_existen(self):
-        manifiesto = json.loads((comun.WEB / "manifest.webmanifest").read_text(encoding="utf-8"))
+        manifiesto = json.loads((rutas.WEB / "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(manifiesto["display"], "standalone")
         self.assertTrue(manifiesto["icons"])
         for icono in manifiesto["icons"]:
             lado = int(icono["sizes"].split("x")[0])
-            self.assertEqual(iconos.medidas((comun.WEB / icono["src"]).read_bytes()), (lado, lado))
+            self.assertEqual(iconos.medidas((rutas.WEB / icono["src"]).read_bytes()), (lado, lado))
 
 
 if __name__ == "__main__":

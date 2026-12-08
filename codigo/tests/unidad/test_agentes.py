@@ -5,9 +5,13 @@ import threading
 import unittest
 from types import SimpleNamespace as N
 
-from inversor import agentes, cartera, comun, pipeline
+from inversor.adaptadores.base import RepositorioSQLite
+from inversor.api import dependencias as deps
+from inversor.aplicacion import ia as agentes
+from inversor.config.carga import config as cargar_config
+from inversor.dominio.cartera import asignacion as cartera
 
-from . import base_de_prueba
+from tests import base_de_prueba
 
 URL_REAL = "https://www.bcra.gob.ar/nota"
 
@@ -123,9 +127,11 @@ class Marcas(unittest.TestCase):
 
 class FlujoCompleto(unittest.TestCase):
     def test_informe_con_ia_simulada(self):
-        base = base_de_prueba.crear()
+        repo = RepositorioSQLite(base_de_prueba.crear())
         cliente = ClienteFalso()
-        datos = pipeline.mensual(base, ia=True, actualizar=False, log=lambda _: None, cliente=cliente, guardar=False)
+        datos = deps.correr_mensual(
+            repo, ia=True, actualizar_datos=False, log=lambda _: None, cliente=cliente, guardar=False
+        )
         ia = datos["ia"]
         self.assertTrue(ia["texto"], ia["avisos"])
         self.assertEqual(ia["fuentes"], [URL_REAL])  # la dirección inventada no pasa
@@ -133,7 +139,7 @@ class FlujoCompleto(unittest.TestCase):
         self.assertNotIn("{{", json.dumps(ia["texto"]))
         self.assertNotIn("45,3%", json.dumps(ia["texto"], ensure_ascii=False))
         self.assertGreater(ia["costo"], 0)
-        banda = comun.config("perfil")["limites"]["banda_instrumento_pp"]
+        banda = cargar_config("perfil")["limites"]["banda_instrumento_pp"]
         qqq = next(f for f in datos["recomendacion"]["filas"] if f["ticker"] == "QQQ")
         self.assertLessEqual(qqq["peso"], qqq["estrategico"] + banda + 1e-9)
         self.assertAlmostEqual(sum(f["peso"] for f in datos["recomendacion"]["filas"]), 100)
@@ -145,8 +151,13 @@ class FlujoCompleto(unittest.TestCase):
         class Roto:
             beta = N(messages=N(stream=lambda **kw: (_ for _ in ()).throw(RuntimeError("sin conexión"))))
 
-        datos = pipeline.mensual(
-            base_de_prueba.crear(), ia=True, actualizar=False, log=lambda _: None, cliente=Roto(), guardar=False
+        datos = deps.correr_mensual(
+            RepositorioSQLite(base_de_prueba.crear()),
+            ia=True,
+            actualizar_datos=False,
+            log=lambda _: None,
+            cliente=Roto(),
+            guardar=False,
         )
         self.assertEqual(datos["estado"], "parcial")
         self.assertTrue(datos["recomendacion"]["filas"])

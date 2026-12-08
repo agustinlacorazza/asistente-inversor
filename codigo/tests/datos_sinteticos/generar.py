@@ -6,7 +6,12 @@ import math
 import random
 from datetime import date, timedelta
 
-from inversor import comun, db, renta_fija
+from inversor.adaptadores.base import conexion as db_conexion
+from inversor.adaptadores.base import repositorios as db
+from inversor.config.carga import config as cargar_config
+from inversor.dominio.renta_fija import flujos as rf_flujos
+from inversor.dominio.renta_fija import rendimiento as rf_rendimiento
+from inversor.nucleo.fechas import sumar_meses
 
 FECHA_REFERENCIA = date(2026, 12, 8)
 ANIOS_HISTORIA = 15
@@ -55,7 +60,7 @@ def _mensuales(desde: date, hasta: date, base_val: float, amplitud: float, fase:
     anio, mes = desde.year, desde.month
     idx = 0
     while date(anio, mes, 1) <= hasta:
-        ultimo = comun.sumar_meses(date(anio, mes, 1), 1) - timedelta(days=1)
+        ultimo = sumar_meses(date(anio, mes, 1), 1) - timedelta(days=1)
         if ultimo <= hasta:
             valor = max(0.1, base_val + amplitud * math.sin(idx / 5.0 + fase))
             puntos.append((ultimo, round(valor, 4)))
@@ -71,8 +76,8 @@ def crear_base_sintetica(ruta: str | object = ":memory:", semilla: int = SEMILLA
     """Genera una base SQLite determinista con ~15 años de datos y las fotos actuales."""
     hoy = hoy or FECHA_REFERENCIA
     azar = random.Random(semilla)
-    universo = comun.config("universo")
-    bonos_cfg = comun.config("bonos")
+    universo = cargar_config("universo")
+    bonos_cfg = cargar_config("bonos")
     feriados_md = _feriados_md(bonos_cfg)
     desde = date(hoy.year - ANIOS_HISTORIA, hoy.month, min(hoy.day, 28))
     dias = _dias_habiles(desde, hoy, feriados_md)
@@ -83,7 +88,7 @@ def crear_base_sintetica(ruta: str | object = ":memory:", semilla: int = SEMILLA
     factor_global = [azar.gauss(0.0, 1.0) for _ in dias]
     factor_arg = [azar.gauss(0.0, 1.0) for _ in dias]
 
-    base = db.abrir(ruta)
+    base = db_conexion.abrir(ruta)
     clase_params = {
         "Mercado amplio": (0.10, 0.16, 0.85, 100.0),
         "Tecnología e IA": (0.14, 0.24, 0.80, 120.0),
@@ -176,7 +181,7 @@ def crear_base_sintetica(ruta: str | object = ":memory:", semilla: int = SEMILLA
         db.guardar_serie(base, f"adr:{ticker}", adr, "sintetico")
 
     # Bonos coherentes con cronogramas de bonos.json
-    liq = renta_fija.liquidacion(hoy, bonos_cfg["feriados_fijos"])
+    liq = rf_flujos.liquidacion(hoy, bonos_cfg["feriados_fijos"])
     ccl_hoy = ccl[-1][1]
     tirs_objetivo = {
         "AL29": 0.145,
@@ -195,7 +200,7 @@ def crear_base_sintetica(ruta: str | object = ":memory:", semilla: int = SEMILLA
     dias_bonos = dias[-min(len(dias), 1500) :]
     for idx, ticker in enumerate(bonos_cfg["bonos"]):
         tir_hoy = tirs_objetivo[ticker]
-        precio_usd = round(renta_fija.precio_desde_tir(ticker, tir_hoy, liq, bonos_cfg), 2)
+        precio_usd = round(rf_rendimiento.precio_desde_tir(ticker, tir_hoy, liq, bonos_cfg), 2)
         panel_bonos[ticker] = {"c": round(precio_usd * ccl_hoy, 2), "v": 1_200_000 + idx * 50_000, "var": 0.0}
         panel_bonos[f"{ticker}D"] = {"c": precio_usd, "v": 220_000 + idx * 15_000, "var": 0.0}
         serie_b = _caminata(dias_bonos, max(20.0, precio_usd * 0.75), 0.05, 0.22, azar, factor_arg, 0.45)

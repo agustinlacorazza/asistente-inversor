@@ -8,9 +8,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from inversor import comun, escritorio, servidor
+from inversor.api import servidor
+from inversor.escritorio import principal as escritorio
+from inversor.nucleo.huella import huella_codigo
 
-from .test_escritorio import ConCarpetaPropia, VigiaFalso, servidor_falso
+from tests.integracion.test_escritorio import ConCarpetaPropia, VigiaFalso, servidor_falso
 
 
 class Huella(unittest.TestCase):
@@ -18,10 +20,10 @@ class Huella(unittest.TestCase):
         with tempfile.TemporaryDirectory() as carpeta:
             ruta = Path(carpeta) / "uno.py"
             ruta.write_text("a = 1", encoding="utf-8")
-            antes = comun.huella_codigo(Path(carpeta))
-            self.assertEqual(antes, comun.huella_codigo(Path(carpeta)))
+            antes = huella_codigo(Path(carpeta))
+            self.assertEqual(antes, huella_codigo(Path(carpeta)))
             ruta.write_text("a = 2", encoding="utf-8")
-            self.assertNotEqual(antes, comun.huella_codigo(Path(carpeta)))
+            self.assertNotEqual(antes, huella_codigo(Path(carpeta)))
 
 
 def abierto(prueba, huella=None):
@@ -48,9 +50,9 @@ class Servidor(ConCarpetaPropia):
     def test_dice_con_que_codigo_arranco(self):
         activo = abierto(self)
         puerto = activo.server_address[1]
-        self.assertEqual(escritorio.salud(puerto)["huella"], comun.huella_codigo())
+        self.assertEqual(escritorio.salud(puerto)["huella"], huella_codigo())
         latido = escritorio._pedir(puerto, "POST", "/api/latido", {"ventana": "a"}, activo.token, 5)[1]
-        self.assertEqual(latido, {"huella": comun.huella_codigo()})
+        self.assertEqual(latido, {"huella": huella_codigo()})
 
     def test_se_cierra_cuando_se_lo_piden_con_el_token(self):
         activo = abierto(self)
