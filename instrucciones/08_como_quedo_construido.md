@@ -113,7 +113,8 @@ cerrar vencidos -> [prueba histórica] -> escenarios -> frontera -> elegir -> pa
 | Dólar esperado | Sin REM de tipo de cambio | La API del BCRA no lo publica |
 | Prueba de acciones argentinas | Usa todas las que tienen historia | No hay registro de cuáles eran las más operadas antes |
 
-**Pendiente de aprobar** (hoy `null` en `planes.json`; el plan lo avisa):
+**Propuesto y no cargado** (decisión del 08/12/2026: quedan en `null`; el plan lo avisa). Si algún día se
+quieren usar, van en `software/datos/planes_usuario.json`:
 
 - Prima de las acciones: 4,62% anual, prima implícita de Damodaran al 01/12/2026
   (<https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm>).

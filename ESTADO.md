@@ -68,8 +68,9 @@ El control de riesgo aguantó, pero **no hay ventaja demostrada** sobre la refer
 quedó angosto (se escapó más por arriba que por abajo). Las reglas de tendencia y de sectores no aprobaron,
 así que no inclinan los planes. No se ajustaron parámetros para que apruebe.
 
-**Falta tu decisión:** la prima de las acciones y los costos de compra y venta siguen en `null` en
-`codigo/config/planes.json` hasta que los apruebes (ver el documento 08).
+**Decidido el 08/12/2026:** los planes quedan **sin prima de las acciones** y sin los costos propuestos
+(`null` en `codigo/config/planes.json`). Las acciones se toman rindiendo la tasa del Tesoro y se descuenta
+el costo del perfil; por eso pesan menos y quedan más dólares sin invertir.
 
 Sin probar todavía: la explicación de los planes con IA real, y el cierre de un plan con datos reales (el
 primero vence a los 3 meses).
