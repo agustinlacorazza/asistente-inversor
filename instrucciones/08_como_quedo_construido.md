@@ -1,0 +1,85 @@
+# 08 · Cómo quedó construido
+
+Los documentos 00 a 06 son la especificación original (el plan). Este describe lo que existe de verdad.
+
+## Recorrido de una corrida (`codigo/inversor/pipeline.py`)
+
+```
+ingesta -> chequeos -> analítica -> backtest -> cartera -> [agentes IA] -> proyecciones -> informe
+```
+
+Si falla un chequeo crítico (sin CCL, S&P 500 o precios de bonos al día), no se genera recomendación.
+
+## Módulos (`codigo/inversor/`)
+
+| Archivo | Responsabilidad |
+|---|---|
+| `comun.py` | Rutas, configuración, fechas, formato argentino |
+| `fuentes.py` | Un cliente por fuente, con reintentos y copia en disco |
+| `db.py` | Esquema SQLite y todo el SQL |
+| `ingesta.py` | Descarga y controles de calidad |
+| `renta_fija.py` | Flujos, TIR, duración, convexidad, paridad |
+| `analitica.py` | Métricas de acciones, bonos, pesos, fondos y tablero macro |
+| `backtest.py` | Prueba histórica mes a mes y aprobación de reglas |
+| `cartera.py` | Reparto, límites duros, elección de bonos y letra, compras |
+| `proyecciones.py` | Simulación y pruebas de estrés |
+| `agentes.py` | IA opcional y verificación de cifras y fuentes |
+| `informe.py` | Textos por reglas, seguimiento, Markdown y HTML |
+| `servidor.py` | Servidor local del panel |
+| `__main__.py` | Línea de comandos |
+
+El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet). Solo pide
+`/api/estado`, `/api/progreso`, `/api/simular`, `/api/actualizar` y `/api/aprobar`.
+
+## Fuentes de datos
+
+BCRA (API v4), ArgentinaDatos (dólar, riesgo país, letras, plazos fijos, fondos), data912 (precios
+locales), BYMA (cauciones), DolarApi (dólar del día) y Yahoo Finance (historia internacional).
+Son gratuitas y sin garantía: pueden cambiar o caerse. data912, BYMA y Yahoo no son APIs oficiales
+documentadas para este uso.
+
+## Diferencias con la especificación
+
+| Tema | Se planeó | Se hizo | Motivo |
+|---|---|---|---|
+| Dependencias | pandas, pydantic, yaml, typer, uv | Solo biblioteca estándar; `anthropic` opcional | Se instala y corre con doble clic |
+| Panel | Streamlit + Plotly | Panel web propio con gráficos SVG | Mejor diseño, sin dependencias pesadas, funciona sin internet |
+| Configuración | YAML | JSON | Sin dependencias |
+| Pruebas | pytest | `unittest` | Sin dependencias |
+| IA: acceso a datos | Herramientas de lectura | Se le entrega una foto de las métricas con marcas `{{id}}` | Más simple y más barato |
+| Base de datos | Tablas por tipo de dato | Series, fotos diarias, corridas, recomendaciones y llamadas de IA | Suficiente para un usuario |
+
+## Lo que falta (en orden sugerido)
+
+**Para confiar en los números**
+- Verificar los cronogramas 2038, 2041 y 2046 contra el prospecto.
+- Comparar TIR y paridad de AL30, GD30 y GD35 con tu broker y agregar esos valores como prueba.
+- Revisar los supuestos: caídas de estrés, probabilidad de reestructuración, escenarios de pesos.
+- Hacer una primera corrida real con IA: solo se probó con un cliente simulado.
+
+**Instrumentos**
+- Bonos CER, TAMAR, duales y dollar linked; obligaciones negociables.
+- Cronogramas de BOPREAL y de los bonos nuevos (AO27, AO28, AO29, AN29): hoy figuran sin analizar.
+
+**Cartera**
+- Cargar tus tenencias reales para que el aporte compre lo que está por debajo del objetivo.
+- Solo el filtro de tendencia puede modificar la cartera si algún mes queda aprobado; la rotación de
+  sectores es informativa aunque apruebe.
+- Estrategias para bonos y pesos (carry, valor) y referencia de reparto igual.
+
+**Panel y seguimiento**
+- Selector pesos / dólares / pesos reales, descarga a CSV, historia de la TIR de cada bono, costo de IA
+  acumulado por mes.
+- Resultado de cada recomendación a 1, 3, 6 y 12 meses y contra la asignación fija.
+
+**Ejecución**
+- Órdenes por la API de PPI (primero en su entorno de prueba, con confirmación por orden). No está
+  implementado: requiere tu cuenta y credenciales de prueba.
+
+## Reglas para seguir desarrollando
+
+1. La IA explica y propone; el código calcula y limita.
+2. Ningún número sin origen en la base o en una fuente citada.
+3. Ninguna regla de inversión se usa sin pasar la prueba histórica.
+4. Los límites viven en `cartera.py` y tienen pruebas: si tocas la cartera, corre las pruebas.
+5. Nada envía órdenes sin confirmación explícita.

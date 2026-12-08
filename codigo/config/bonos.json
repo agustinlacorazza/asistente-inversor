@@ -1,0 +1,37 @@
+{
+  "_fuente": "Suplemento de prospecto del canje 2020 (SEC 424B5): https://www.sec.gov/Archives/edgar/data/914021/000119312520221606/d68512d424b5.htm",
+  "_nota": "Cupones: [vigente hasta, tasa anual %]. Pagos 9 de enero y 9 de julio. Por cada 100 nominales originales. 'verificado': false = tomado de un resumen del prospecto, no del texto: contrastar.",
+  "cronogramas": {
+    "2029": { "verificado": true, "cupones": [["2029-07-09", 1.0]],
+      "primera_amortizacion": "2025-01-09", "cuotas": 10 },
+    "2030": { "verificado": true,
+      "cupones": [["2021-07-09", 0.125], ["2023-07-09", 0.5], ["2027-07-09", 0.75], ["2030-07-09", 1.75]],
+      "primera_amortizacion": "2024-07-09", "cuotas": 13, "primera_cuota_pct": 4 },
+    "2035": { "verificado": true,
+      "cupones": [["2021-07-09", 0.125], ["2022-07-09", 1.125], ["2023-07-09", 1.5], ["2024-07-09", 3.625], ["2027-07-09", 4.125], ["2028-07-09", 4.75], ["2035-07-09", 5.0]],
+      "primera_amortizacion": "2031-01-09", "cuotas": 10 },
+    "2038": { "verificado": false,
+      "cupones": [["2021-07-09", 0.125], ["2022-07-09", 2.0], ["2023-07-09", 3.875], ["2024-07-09", 4.25], ["2038-01-09", 5.0]],
+      "primera_amortizacion": "2027-07-09", "cuotas": 22 },
+    "2041": { "verificado": false,
+      "cupones": [["2021-07-09", 0.125], ["2022-07-09", 2.5], ["2029-07-09", 3.5], ["2041-07-09", 4.875]],
+      "primera_amortizacion": "2028-01-09", "cuotas": 28 },
+    "2046": { "verificado": false,
+      "cupones": [["2021-07-09", 0.125], ["2022-07-09", 1.125], ["2023-07-09", 1.5], ["2024-07-09", 3.625], ["2027-07-09", 4.125], ["2028-07-09", 4.375], ["2046-07-09", 5.0]],
+      "primera_amortizacion": "2025-01-09", "cuotas": 44 }
+  },
+  "bonos": {
+    "AL29": { "cronograma": "2029", "ley": "local" },
+    "AL30": { "cronograma": "2030", "ley": "local" },
+    "AL35": { "cronograma": "2035", "ley": "local" },
+    "AE38": { "cronograma": "2038", "ley": "local" },
+    "AL41": { "cronograma": "2041", "ley": "local" },
+    "GD29": { "cronograma": "2029", "ley": "ny" },
+    "GD30": { "cronograma": "2030", "ley": "ny" },
+    "GD35": { "cronograma": "2035", "ley": "ny" },
+    "GD38": { "cronograma": "2038", "ley": "ny" },
+    "GD41": { "cronograma": "2041", "ley": "ny" },
+    "GD46": { "cronograma": "2046", "ley": "ny" }
+  },
+  "feriados_fijos": ["01-01", "03-24", "04-02", "05-01", "05-25", "06-20", "07-09", "12-08", "12-25"]
+}

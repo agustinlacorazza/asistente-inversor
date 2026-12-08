@@ -1,0 +1,17 @@
+# Estado
+
+## 08/12/2026 · versión 0.1.0
+
+Hecho:
+- Datos, analítica, backtest, cartera con límites, proyecciones, informe, panel web y lanzadores.
+- Agentes de IA implementados y probados con un cliente simulado.
+- 22 pruebas automáticas.
+- Corrida completa con datos reales (sin IA) y revisión del panel en navegador (escritorio, celular,
+  claro y oscuro).
+
+Sin probar todavía:
+- Una corrida real con IA (tiene costo y requiere credencial).
+- Cauciones con el mercado abierto (el 08/12 fue feriado).
+- TIR de los bonos contra la que muestra un broker.
+
+Pendientes: ver `instrucciones/08_como_quedo_construido.md`.

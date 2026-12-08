@@ -1,0 +1,118 @@
+"""La corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> (IA) -> informe."""
+from . import (__version__, agentes, analitica, backtest, cartera, comun, db, informe, ingesta, proyecciones)
+
+
+def _precios_compra(filas, renta_variable, bonos, letras):
+    """Precio en pesos de una unidad (CEDEAR) o de un nominal (bonos y letras)."""
+    precios = {x["ticker"]: x["cedear"] for x in renta_variable if x["cedear"]}
+    precios.update({b["ticker"]: b["precio_ars"] / 100 for b in bonos if b["precio_ars"]})
+    precios.update({l["ticker"]: l["precio"] / 100 for l in letras if l["precio"]})
+    return {f["ticker"]: precios.get(f["ticker"]) for f in filas}
+
+
+def _para_guardar(filas, renta_variable, bonos, letras, ccl):
+    """Filas de la tabla recomendaciones, con el precio de hoy para el seguimiento."""
+    salida = []
+    for f in filas:
+        t = f["ticker"]
+        if t == cartera.LIQUIDEZ:
+            precio, moneda = 1.0, "ARS"
+        elif f["clase"] == "bonos_usd":
+            precio, moneda = next(b["precio"] for b in bonos if b["ticker"] == t), "USD"
+        elif f["clase"] == "pesos":
+            precio, moneda = next(l["precio"] for l in letras if l["ticker"] == t), "ARS"
+        else:
+            precio, moneda = next((x["precio"] for x in renta_variable if x["ticker"] == t), None), "USD"
+        salida.append((t, f["clase"], f["peso"] / 100, precio, moneda, ccl))
+    return salida
+
+
+def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=True):
+    perfil = comun.config("perfil")
+    if actualizar:
+        fuentes = ingesta.actualizar(base, log)
+        db.guardar_foto(base, "fuentes", fuentes)
+        base.commit()
+    else:
+        fuentes = db.leer_foto(base, "fuentes")[0] or []
+
+    log("Revisando la calidad de los datos…")
+    criticos, avisos = ingesta.chequeos(base)
+    avisos += [f"Fuente con problemas: {f['fuente']}. {f['detalle']}" for f in fuentes if not f["ok"]]
+
+    log("Calculando métricas…")
+    renta_variable = analitica.renta_variable(base)
+    bonos, sin_analizar = analitica.bonos(base)
+    pesos = analitica.pesos(base)
+    log("Probando las reglas contra la historia…")
+    pruebas = backtest.correr(base, perfil)
+
+    tendencias = None
+    if "tendencia" in backtest.aprobadas(pruebas):
+        tendencias = {x["ticker"]: x["tendencia"] for x in renta_variable}
+    if any(not b["verificado"] for b in bonos):
+        avisos.append("Algunos cronogramas de bonos no están verificados contra el prospecto.")
+
+    def construir(ajustes):
+        return cartera.construir(perfil, bonos, pesos["letras"], tendencias, ajustes)
+
+    ccl = db.leer_serie(base, "dolar:ccl")
+    datos = {"version": __version__, "fecha": comun.hoy().isoformat(), "generado": db.ahora(),
+             "criticos": criticos, "avisos": avisos, "fuentes": fuentes, "ccl": ccl[-1][1] if ccl else None,
+             "perfil": {k: perfil.get(k) for k in ("es_ejemplo", "aporte_mensual_ars", "asignacion", "limites", "vehiculos")},
+             "tablero": analitica.tablero(base), "renta_variable": renta_variable,
+             "acciones_ar": analitica.acciones_argentinas(base), "bonos": bonos,
+             "bonos_sin_analizar": sin_analizar, "pesos": pesos, "fondos": analitica.fondos(base),
+             "backtests": pruebas, "series": analitica.series_graficos(base), "ia": None}
+    datos["situacion"] = informe.situacion(datos["tablero"])
+
+    filas, recortes = ([], []) if criticos else construir([])
+    datos["recomendacion"] = {"filas": filas}
+
+    resultado_ia = None
+    if ia and filas:
+        try:
+            resultado_ia = agentes.correr(datos, perfil, construir, base, cliente, log)
+            filas, recortes = construir(resultado_ia["ajustes"])
+        except Exception as e:  # sin IA la recomendación por reglas sigue en pie
+            avisos.append(f"No se pudo usar la IA: {e}")
+        if resultado_ia:
+            avisos.extend(resultado_ia["avisos"])
+            datos["ia"] = {k: v for k, v in resultado_ia.items() if k != "sesion"}
+
+    log("Proyectando escenarios…")
+    proyeccion = estres = supuestos = None
+    historia = proyecciones.retornos_mensuales(base, perfil)
+    if filas and historia:
+        pesos_clase = {c["clase"]: c["peso"] for c in informe.clases(filas, perfil)}
+        supuestos = proyecciones.supuestos_actuales(base, perfil, bonos, pesos, filas)
+        aporte_usd = perfil["aporte_mensual_ars"] / datos["ccl"]
+        proyeccion = proyecciones.simular(historia, supuestos, pesos_clase, aporte_usd, anios=10,
+                                          caminos=perfil["proyecciones"]["caminos"])
+        proyeccion["aporte_usd"] = aporte_usd
+        estres = proyecciones.estres(historia, perfil, pesos_clase)
+    datos.update(proyeccion=proyeccion, estres=estres, supuestos=supuestos)
+
+    mes = datos["fecha"][:7]
+    anteriores = db.recomendaciones_por_mes(base, antes_de=mes)
+    anterior = anteriores[max(anteriores)] if anteriores else None
+    compras, sin_asignar = cartera.compras(filas, perfil["aporte_mensual_ars"],
+                                           _precios_compra(filas, renta_variable, bonos, pesos["letras"]))
+    datos["recomendacion"] = {
+        "filas": filas, "clases": informe.clases(filas, perfil), "aporte": perfil["aporte_mensual_ars"],
+        "compras": compras if filas else [], "sin_asignar": sin_asignar if filas else 0,
+        "cambios": informe.cambios(filas, anterior) if filas else [], "recortes": recortes,
+        "explicacion": informe.explicacion(filas, perfil, pruebas, bonos, pesos["letras"]) if filas else [],
+        "riesgos": informe.riesgos(filas, proyeccion, estres) if filas else []}
+    datos["flujos"] = informe.flujos_futuros(bonos)
+    datos["resumen"] = informe.resumen(datos)
+    datos["estado"] = "sin_recomendacion" if criticos else ("parcial" if any(not f["ok"] for f in fuentes)
+                                                           or (ia and not (datos["ia"] or {}).get("texto")) else "ok")
+    if guardar:
+        log("Guardando el informe…")
+        corrida = db.guardar_corrida(base, datos, _para_guardar(filas, renta_variable, bonos, pesos["letras"],
+                                                                datos["ccl"]))
+        if resultado_ia:
+            resultado_ia["sesion"].guardar(corrida)
+        datos["archivos"] = informe.guardar_archivos(datos)
+    return datos

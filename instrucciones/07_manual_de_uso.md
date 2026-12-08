@@ -1,0 +1,114 @@
+# 07 · Manual de uso
+
+## Abrir el programa
+
+Doble clic en `software\Abrir Inversor.bat`. Se abre una ventana negra (el programa) y el navegador.
+Deja la ventana abierta mientras lo usas; para cerrar, ciérrala. Solo se puede entrar desde tu propia PC.
+
+## La rutina de cada mes
+
+1. **Actualizar informe** (arriba a la derecha), con "Descargar datos nuevos" marcado. Hazlo en un día
+   hábil entre las 11 y las 17 para tener precios y cauciones del momento.
+2. Lee los **avisos** amarillos. Si hay uno rojo, no hay recomendación: faltan datos críticos.
+3. Revisa **Este mes**: reparto, qué comprar, por qué, riesgos y cambios contra el mes anterior.
+4. Mira **Argentina** y **Mundo** (último mes y último año).
+5. Si estás de acuerdo, **Marcar como revisada** y compra tú en el broker (Balanz, Cocos, PPI…),
+   confirmando cada precio.
+6. Cada tanto, mira **Historial**: cómo le fue a lo recomendado contra el S&P 500.
+
+## Tu perfil: `codigo\config\perfil.json`
+
+| Campo | Qué es |
+|---|---|
+| `es_ejemplo` | Pon `false` cuando cargues tus datos (quita el cartel de aviso) |
+| `aporte_mensual_ars` | Cuánto inviertes por mes, en pesos |
+| `asignacion` | Reparto objetivo en %. Tiene que sumar 100 |
+| `vehiculos` | Con qué instrumentos se cubre cada clase y con qué peso. La suma de cada clase debe coincidir con `asignacion` |
+| `limites` | Topes que el programa nunca pasa |
+| `bonos`, `pesos` | Reglas para elegir bonos y letras (plazo, volumen, duración) |
+| `backtest` | Costo por operación y exigencia para aprobar una regla |
+| `proyecciones` | Supuestos de la simulación y caídas de las pruebas de estrés |
+| `ia` | Modelo, cantidad de búsquedas, sitios permitidos y precios para estimar el costo |
+
+Guarda el archivo y vuelve a generar el informe (puedes desmarcar "Descargar datos nuevos").
+
+El programa **no conoce tus tenencias**: reparte el aporte del mes según los pesos objetivo. Si tu
+cartera ya está muy cargada de algo, tenlo en cuenta al comprar.
+
+## Otros archivos de configuración
+
+- `universo.json`: qué se sigue (ETF, acciones, indicadores, variables del BCRA). Para agregar un ETF,
+  súmalo a `renta_variable` con su nombre y tema.
+- `bonos.json`: cronogramas de pago de los bonos. Los marcados con `"verificado": false`
+  (2038, 2041 y 2046) hay que revisarlos contra el prospecto antes de confiar en su TIR.
+
+## Análisis con IA (opcional, tiene costo)
+
+Sin IA el informe funciona completo: los textos salen de reglas. Con IA, además, agentes leen noticias,
+proponen ajustes dentro de las bandas, cuestionan el riesgo, redactan y verifican.
+
+**1. Instalar el paquete** (una sola vez, desde `D:\trading`; si ya existe `.venv` con `anthropic`, salta
+este paso):
+
+```powershell
+python -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python.exe -m pip install anthropic
+```
+
+**2. Credencial.** Hazlo tú, en tu propia terminal. No pegues claves ni códigos en ningún chat.
+
+- Opción recomendada: `ant auth login` (inicia sesión en la Consola de Claude desde el navegador, sin
+  crear claves). `ant` es la línea de comandos de Anthropic; en Windows se instala con
+  `go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest` o desde los
+  [zips publicados](https://github.com/anthropics/anthropic-cli/releases).
+- Alternativa: crear una clave en <https://platform.claude.com/settings/keys> y guardarla como variable
+  de entorno `ANTHROPIC_API_KEY`.
+
+La Consola es una cuenta de pago aparte de la suscripción de claude.ai y necesita saldo.
+
+**Si usas Claude Code:** si avisa que su propio `/login` está por vencer o venció, ejecuta `/login`
+antes de seguir. Si no, Claude Code puede pasar a usar esta otra sesión sin preguntar: la conversación
+se enviaría a la organización de la Consola y se te cobraría allí.
+
+**3. Usarla:** en "Actualizar informe", marca "Sumar análisis con IA", o desde la terminal:
+
+```powershell
+.venv\Scripts\python.exe software\iniciar.py mensual --ia
+```
+
+El costo estimado de cada informe se muestra en pantalla y queda en la base. Una estimación previa es de
+US$3 a 8 por informe; todavía **no se probó con una corrida real**, así que mira el costo de la primera.
+
+## Generarlo solo cada mes (opcional)
+
+Este comando crea una tarea de Windows que genera el informe (sin IA) el día 2 de cada mes a las 12:00.
+Ejecútalo tú si lo quieres:
+
+```powershell
+schtasks /create /tn "Inversor mensual" /sc monthly /d 2 /st 12:00 /tr "D:\trading\.venv\Scripts\python.exe D:\trading\software\iniciar.py mensual"
+```
+
+Si mueves el proyecto o no tienes `.venv`, ajusta las rutas. Para quitar la tarea:
+
+```powershell
+schtasks /delete /tn "Inversor mensual"
+```
+
+## Tus datos
+
+Todo queda en tu PC, en `software\datos\inversor.db` y `software\informes\`. Ninguna de las dos carpetas
+se guarda en git. Para empezar de cero, borra `inversor.db` con el programa cerrado. Para hacer copia de
+seguridad, copia esas dos carpetas.
+
+## Problemas comunes
+
+| Qué pasa | Qué hacer |
+|---|---|
+| "Informe parcial" | Alguna fuente no respondió. Mira **Datos y perfil** y vuelve a intentar más tarde |
+| Caución vacía | El mercado estaba cerrado |
+| "No alcanza para 1 unidad" | El CEDEAR cuesta más que la parte del aporte: acumúlalo o cambia de instrumento |
+| La ventana negra se cierra sola | Ejecuta `python software\iniciar.py` desde una terminal para ver el error |
+| Cambié el código y no se nota | Cierra la ventana del programa y vuelve a abrirlo |

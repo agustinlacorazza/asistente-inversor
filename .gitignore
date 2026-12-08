@@ -1,0 +1,13 @@
+# Entorno y caché
+.venv/
+__pycache__/
+*.pyc
+
+# Datos del usuario
+software/datos/
+software/informes/
+
+# Secretos y ajustes locales
+.env
+.env.*
+.claude/settings.local.json

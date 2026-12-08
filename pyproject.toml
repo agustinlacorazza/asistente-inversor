@@ -1,0 +1,18 @@
+[project]
+name = "inversor"
+version = "0.1.0"
+description = "Análisis y recomendación mensual de inversiones, con panel local."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+ia = ["anthropic"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "codigo" }
+packages = ["inversor"]

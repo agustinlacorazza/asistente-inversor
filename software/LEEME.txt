@@ -1,0 +1,16 @@
+INVERSOR - analisis mensual
+===========================
+
+Abrir Inversor.bat           abre el programa en el navegador
+Generar informe del mes.bat  descarga datos y genera el informe sin abrir el panel
+
+web\        la interfaz (no hace falta tocarla)
+datos\      tu base de datos (se crea sola)
+informes\   un informe por cada vez que lo generas (HTML, Markdown y JSON)
+
+El programa usa el motor que esta en la carpeta ..\codigo, asi que no muevas
+esta carpeta por separado.
+
+Manual: ..\instrucciones\07_manual_de_uso.md
+
+No es asesoramiento financiero. No envia ordenes a ningun broker.

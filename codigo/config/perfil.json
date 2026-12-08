@@ -1,0 +1,55 @@
+{
+  "_nota": "Valores de EJEMPLO para un perfil moderado de largo plazo. Cambialos por los tuyos.",
+  "es_ejemplo": true,
+  "aporte_mensual_ars": 500000,
+  "asignacion": {
+    "mercado_amplio": 35,
+    "tecnologia_ia": 10,
+    "energia": 5,
+    "refugio": 5,
+    "bonos_usd": 30,
+    "pesos": 15
+  },
+  "vehiculos": {
+    "mercado_amplio": { "SPY": 20, "VEA": 15 },
+    "tecnologia_ia": { "QQQ": 10 },
+    "energia": { "XLE": 5 },
+    "refugio": { "GLD": 5 }
+  },
+  "limites": {
+    "max_deuda_tesoro_ar": 35,
+    "max_por_instrumento": 20,
+    "max_por_tema": 15,
+    "min_liquidez": 5,
+    "banda_clase_pp": 10,
+    "banda_instrumento_pp": 5
+  },
+  "bonos": { "cantidad": 2, "duracion_maxima": 6, "al_menos_uno_ley_ny": true },
+  "pesos": { "dias_minimos": 20, "dias_maximos": 200, "volumen_minimo_ars": 1000000000 },
+  "backtest": { "costo_por_operacion_pct": 0.6, "ventana_meses": 36, "minimo_ventanas_ganadas_pct": 60 },
+  "proyecciones": {
+    "caminos": 3000,
+    "probabilidad_default_anual_pct": 3,
+    "recupero_pct": 40,
+    "escenarios_pesos": { "acompaña_inflacion": 60, "va_al_techo_de_banda": 30, "salto_cambiario": 10 },
+    "salto_cambiario_pct": 30,
+    "inflacion_largo_plazo_pct": 20,
+    "_estres": "Acciones y oro usan datos reales de cada período. La caída de bonos argentinos y pesos (en US$) son SUPUESTOS editables.",
+    "estres": [
+      { "nombre": "Crisis financiera 2008", "desde": "2007-11", "hasta": "2009-02", "bonos_pct": -60, "pesos_pct": -10 },
+      { "nombre": "Crisis argentina 2018", "desde": "2018-04", "hasta": "2018-12", "bonos_pct": -30, "pesos_pct": -35 },
+      { "nombre": "Covid 2020", "desde": "2020-02", "hasta": "2020-03", "bonos_pct": -30, "pesos_pct": -15 },
+      { "nombre": "Suba de tasas 2022", "desde": "2022-01", "hasta": "2022-10", "bonos_pct": -30, "pesos_pct": 0 }
+    ]
+  },
+  "ia": {
+    "modelo": "claude-opus-5-5",
+    "busquedas_por_analista": 6,
+    "precios": { "entrada_usd_por_millon": 4, "salida_usd_por_millon": 20, "busqueda_usd_por_mil": 10 },
+    "dominios": [
+      "bcra.gob.ar", "indec.gob.ar", "argentina.gob.ar", "byma.com.ar", "ambito.com", "cronista.com",
+      "infobae.com", "lanacion.com.ar", "iprofesional.com", "bloomberglinea.com", "apnews.com",
+      "federalreserve.gov", "bls.gov", "eia.gov", "imf.org", "cnbc.com"
+    ]
+  }
+}
