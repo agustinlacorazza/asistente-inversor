@@ -46,13 +46,25 @@ def casos(paquete):
     return salida
 
 
+def seguimientos(paquete):
+    """Calendario, qué tendría que pasar para perder y disparadores de cada plan."""
+    salida = []
+    for plan, h in [("largo", 12), ("moderado", 3), ("moderado", 6), ("alto", 3), ("alto", 6)]:
+        r = planes.calcular(paquete, plan, h, 1_000_000)
+        if r["posiciones"]:
+            salida.append({"horizonte": h, "posiciones": r["posiciones"], "metricas": r["metricas"],
+                           "esperado": planes.seguimiento_de(paquete, h, r["posiciones"], r["metricas"])})
+    return salida
+
+
 @unittest.skipUnless(NODE, "node no está instalado: no se prueba el motor del panel")
 class Motor(unittest.TestCase):
     def test_paridad_con_python(self):
         paquete = planes.generar(base_de_prueba.crear())["paquete"]
         with tempfile.TemporaryDirectory() as carpeta:
             archivo = Path(carpeta) / "casos.json"
-            archivo.write_text(json.dumps({"paquete": paquete, "casos": casos(paquete)}), encoding="utf-8")
+            datos = {"paquete": paquete, "casos": casos(paquete), "seguimientos": seguimientos(paquete)}
+            archivo.write_text(json.dumps(datos), encoding="utf-8")
             r = subprocess.run([NODE, str(PRUEBA), str(archivo)], capture_output=True, text=True, encoding="utf-8",
                                timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-4000:])

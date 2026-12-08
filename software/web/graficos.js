@@ -292,5 +292,92 @@
     el("path", { d: v.map((q, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(q).toFixed(1)}`).join(""), fill: "none", stroke: "var(--s1)", "stroke-width": 1.8, "vector-effect": "non-scaling-stroke" }, svg);
   }
 
-  window.G = { lineas, barras, columnas, dispersion, abanico, chispa, vacio, ocultar };
+  /* Posición horizontal del puntero en coordenadas del dibujo. */
+  const enDibujo = (svg, e, ancho, alto) => {
+    const r = svg.getBoundingClientRect();
+    return [(e.clientX - r.left) * ancho / r.width, (e.clientY - r.top) * alto / r.height];
+  };
+
+  /* Frontera: rendimiento esperado contra pérdida en el peor 5%.
+     puntos: [{x, y, detalle}] ordenados por x; elegido: {x, y, detalle}; referencias: [{x, y, etiqueta, detalle}] */
+  function frontera(caja, { puntos, elegido, referencias, tope, formato, tituloX, alto = 300 }) {
+    if (!puntos.length) return vacio(caja);
+    const { svg, ancho } = lienzo(caja, alto);
+    const x0 = 52, x1 = ancho - 20, y0 = 14, y1 = alto - 38;
+    const todos = [...puntos, ...referencias, ...(elegido ? [elegido] : [])];
+    const xs = todos.map(p => p.x).concat(tope === null || tope === undefined ? [] : [tope]);
+    const ex = escalas(Math.min(...xs), Math.max(...xs), Math.max(2, Math.min(6, Math.floor(ancho / 110))));
+    const ey = escalas(Math.min(...todos.map(p => p.y)), Math.max(...todos.map(p => p.y)));
+    const x = v => x0 + (x1 - x0) * (v - ex.desde) / (ex.hasta - ex.desde);
+    const y = v => y1 - (y1 - y0) * (v - ey.desde) / (ey.hasta - ey.desde);
+    ejeY(svg, ey, y, x0, x1, formato);
+    for (const v of ex.marcas) texto(svg, x(v), y1 + 16, formato(v), { "text-anchor": "middle" });
+    texto(svg, (x0 + x1) / 2, alto - 4, tituloX, { "text-anchor": "middle" });
+    if (tope !== null && tope !== undefined) {
+      el("line", { x1: x(tope), x2: x(tope), y1: y0, y2: y1, stroke: "var(--suave)", "stroke-width": 1, "stroke-dasharray": "4 4" }, svg);
+      texto(svg, x(tope), y0 - 3, "tope", { "text-anchor": x(tope) > x1 - 20 ? "end" : "middle" });
+    }
+    el("path", {
+      d: puntos.map((p, i) => `${i ? "L" : "M"}${x(p.x).toFixed(1)},${y(p.y).toFixed(1)}`).join(""),
+      fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round"
+    }, svg);
+    for (const p of referencias) el("rect", { x: x(p.x) - 5, y: y(p.y) - 5, width: 10, height: 10, fill: "var(--superficie)", stroke: "var(--suave)", "stroke-width": 2 }, svg);
+    if (elegido) el("circle", { cx: x(elegido.x), cy: y(elegido.y), r: 7, fill: "var(--s2)", stroke: "var(--superficie)", "stroke-width": 2 }, svg);
+    for (const p of referencias) {  // los rótulos van encima, con borde del color del fondo
+      const derecha = x(p.x) < x1 - 130;
+      texto(svg, x(p.x) + (derecha ? 10 : -10), y(p.y) + 17, p.etiqueta, { "text-anchor": derecha ? "start" : "end", class: "halo" });
+    }
+    const marca = el("circle", { r: 4.5, fill: "var(--s1)", stroke: "var(--superficie)", "stroke-width": 2, visibility: "hidden" }, svg);
+    const zona = el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "transparent" }, svg);
+    const candidatos = [...(elegido ? [elegido] : []), ...referencias, ...puntos];
+    zona.addEventListener("pointermove", e => {
+      const [px, py] = enDibujo(svg, e, ancho, alto);
+      const distancia = p => (x(p.x) - px) ** 2 + (y(p.y) - py) ** 2;
+      const p = candidatos.reduce((a, b) => (distancia(b) < distancia(a) ? b : a));
+      marca.setAttribute("cx", x(p.x));
+      marca.setAttribute("cy", y(p.y));
+      marca.setAttribute("visibility", "visible");
+      mostrar(e, p.etiqueta || "Reparto de la frontera", p.detalle);
+    });
+    zona.addEventListener("pointerleave", () => { marca.setAttribute("visibility", "hidden"); ocultar(); });
+  }
+
+  /* Abanico de un plan corto: valor de lo puesto, mes a mes. etiquetas: ["hoy", "1 mes", …] */
+  function abanicoPlan(caja, { etiquetas, p10, p50, p90, base, formato, alto = 300 }) {
+    const { svg, ancho } = lienzo(caja, alto);
+    const x0 = 66, x1 = ancho - 70, y0 = 10, y1 = alto - 24;
+    const n = etiquetas.length - 1;
+    const esc = escalas(Math.min(base, ...p10), Math.max(base, ...p90));
+    const x = i => x0 + (x1 - x0) * i / n;
+    const y = v => y1 - (y1 - y0) * (v - esc.desde) / (esc.hasta - esc.desde);
+    ejeY(svg, esc, y, x0, x1, formato);
+    etiquetas.forEach((t, i) => texto(svg, x(i), alto - 6, t, { "text-anchor": "middle" }));
+    const camino = v => v.map((q, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(q).toFixed(1)}`).join("");
+    el("path", { d: camino(p90) + p10.map((q, i) => [i, q]).reverse().map(([i, q]) => `L${x(i).toFixed(1)},${y(q).toFixed(1)}`).join("") + "Z", fill: "var(--s1)", opacity: .14 }, svg);
+    el("line", { x1: x0, x2: x1, y1: y(base), y2: y(base), stroke: "var(--suave)", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+    el("path", { d: camino(p50), fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+    let anterior = -99;
+    for (const v of [p90[n], p50[n], p10[n]]) {
+      const yy = Math.max(y(v) + 4, anterior + 13);
+      texto(svg, x1 + 6, yy, formato(v), { class: "fuerte" });
+      anterior = yy;
+    }
+    const guia = el("line", { y1: y0, y2: y1, stroke: "var(--base)", visibility: "hidden" }, svg);
+    const zona = el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "transparent" }, svg);
+    zona.addEventListener("pointermove", e => {
+      const i = Math.max(0, Math.min(n, Math.round((enDibujo(svg, e, ancho, alto)[0] - x0) / (x1 - x0) * n)));
+      guia.setAttribute("x1", x(i));
+      guia.setAttribute("x2", x(i));
+      guia.setAttribute("visibility", "visible");
+      mostrar(e, etiquetas[i], [
+        { nombre: "Bueno (1 de 10 queda arriba)", valor: formato(p90[i], true) },
+        { nombre: "Medio", valor: formato(p50[i], true), color: "var(--s1)" },
+        { nombre: "Malo (1 de 10 queda abajo)", valor: formato(p10[i], true) },
+        { nombre: "Lo que pusiste", valor: formato(base, true), color: "var(--suave)" }
+      ]);
+    });
+    zona.addEventListener("pointerleave", () => { guia.setAttribute("visibility", "hidden"); ocultar(); });
+  }
+
+  window.G = { lineas, barras, columnas, dispersion, abanico, chispa, vacio, ocultar, frontera, abanicoPlan };
 })();

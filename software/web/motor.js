@@ -285,8 +285,50 @@
       sin_asignar, costo_estimado: costo * monto };
   }
 
-  const Motor = { CLASES, NOMBRES, evaluar, elegir, validar, enteros, ajustar, aInstrumentos, mover, enDinero,
-    leerMonto, calcular };
+  /* ---------- seguimiento ---------- */
+
+  const miles = (x) => Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+  /* "2026-11-30" + 3 → "2027-02-28": mismo recorte al fin de mes que `comun.sumar_meses`. */
+  function sumarMeses(fecha, meses) {
+    const [anio, mes, dia] = fecha.split("-").map(Number);
+    const ultimo = new Date(Date.UTC(anio, mes + meses, 0)).getUTCDate();
+    return new Date(Date.UTC(anio, mes - 1 + meses, Math.min(dia, ultimo))).toISOString().slice(0, 10);
+  }
+
+  /* Copia de `planes.seguimiento_de`: calendario, qué tendría que pasar para perder y cuándo revisar. */
+  function seguimiento(paquete, horizonte, posiciones, metricas) {
+    const h = String(horizonte);
+    const tickers = posiciones.map(p => p.ticker);
+    const eventos = (t) => paquete.calendario[h][t] || [];
+    const perder = tickers.map(t => paquete.perder[h][t]).filter(Boolean);
+    const calendario = tickers.flatMap(eventos);
+    for (let m = 1; m < horizonte; m++) calendario.push({ fecha: sumarMeses(paquete.fecha, m), texto: "Revisión mensual del plan" });
+    calendario.push({ fecha: sumarMeses(paquete.fecha, horizonte), texto: "Fin del plazo: comparar con lo previsto" });
+    const antes = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    calendario.sort((a, b) => antes(a.fecha, b.fecha) || antes(a.texto, b.texto));
+    const disparadores = [];
+    const niveles = (tipo) => perder.filter(p => p.tipo === tipo && p.valor !== null).map(p => p.valor);
+    if (niveles("ccl").length) {
+      const valor = Math.min(...niveles("ccl"));
+      disparadores.push({ tipo: "ccl", valor, texto: `El CCL supera $${miles(valor)}.` });
+    }
+    if (niveles("riesgo_pais").length) {
+      const valor = Math.min(...niveles("riesgo_pais"));
+      disparadores.push({ tipo: "riesgo_pais", valor, texto: `El riesgo país supera ${miles(valor)} puntos.` });
+    }
+    disparadores.push({ tipo: "caida", valor: metricas.var,
+      texto: `El plan acumula una pérdida en dólares mayor al ${porciento(Math.max(metricas.var, 0))}.` });
+    for (const t of tickers) {
+      for (const e of eventos(t)) {
+        if (e.texto.startsWith("Vence")) disparadores.push({ tipo: "vencimiento", valor: e.fecha, ticker: t, texto: `Venció ${t}.` });
+      }
+    }
+    return { perder, calendario, disparadores };
+  }
+
+  const Motor = { CLASES, NOMBRES, REGLAS_CLASE, evaluar, elegir, validar, enteros, ajustar, aInstrumentos, mover,
+    enDinero, leerMonto, calcular, sumarMeses, seguimiento };
   if (typeof module !== "undefined" && module.exports) module.exports = Motor;
   else raiz.Motor = Motor;
 })(this);

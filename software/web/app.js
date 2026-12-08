@@ -118,14 +118,41 @@
   const enlace = u => /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}</a>` : esc(u);
 
   /* ---------- páginas ---------- */
+  const planes = Planes.crear({
+    esc, num, pct, fecha, mesLargo, tarjeta, tabla, grafico, leyenda, chip,
+    datos: () => D, enviar: (ruta, cuerpo) => enviar(ruta, cuerpo), dibujar: () => dibujar(),
+    seguir: (titulo, error) => seguir(titulo, error), despues: f => pendientes.push(["contenido", f])
+  });
+
   function paginaMes() {
     const R = D.recomendacion;
     let h = alertas();
     if (D.perfil.es_ejemplo) h += `<div class="alerta"><b>Estás viendo un perfil de ejemplo.</b> El aporte y el reparto no son los tuyos: pon los tuyos en <code>software/datos/perfil_usuario.json</code> y vuelve a generar el informe (ver <a href="#sistema">Datos y perfil</a>).</div>`;
     const aprobada = D.aprobada ? chip("bueno", `✓ Aprobada el ${fecha(D.aprobada)}`) : `<button class="boton" type="button" id="aprobar">Marcar como revisada</button>`;
-    h += `<section class="tarjeta"><div class="heroe"><div><p class="suave">Tu aporte de ${mesLargo(D.fecha).split(" de ")[0]}</p><div class="cifra">${pesos(R.aporte)}</div>
+    const acciones = `${R.filas.length ? aprobada : ""}${D.archivos ? `<a class="boton" href="/informes/${esc(D.archivos)}.html" target="_blank">Informe para imprimir</a>` : ""}`;
+    // Con los planes calculados, el inicio es interactivo; sin ellos, la vista fija del informe.
+    if (planes.listo() && R.filas.length) h += planes.inicio(acciones);
+    else h += vistaFija(R, acciones);
+
+    h += tarjeta("En resumen", lista(D.resumen));
+    h += mosaicos([["argentina", "ccl", "ccl"], ["argentina", "riesgo", "riesgo"], ["mundo", "sp500", "spy"], ["mundo", "wti", "wti"]]);
+
+    if (D.ia && D.ia.texto) {
+      const t = D.ia.texto;
+      h += `<div class="rejilla dos">${tarjeta("Lectura de la IA", lista(t.resumen) + "<h3>Por qué esta cartera</h3>" + lista(t.por_que), D.ia.modelo)}
+        ${tarjeta("Qué vigilar", lista(t.que_vigilar) + (D.ia.objeciones.length ? "<h3>Objeciones del revisor de riesgo</h3>" + lista(D.ia.objeciones) : "") + (D.ia.fuentes.length ? `<h3>Fuentes consultadas</h3><ul>${D.ia.fuentes.map(u => `<li>${enlace(u)}</li>`).join("")}</ul>` : ""), `Costo estimado ${usd(D.ia.costo, 2)}`)}</div>`;
+    }
+    if (R.filas.length) {
+      h += `<div class="rejilla dos">${tarjeta("Por qué el plan de largo plazo", lista(R.explicacion))}${tarjeta("Riesgos del plan de largo plazo", lista(R.riesgos))}</div>`;
+      h += `<div class="rejilla dos">${tarjeta("Cambios contra el mes anterior", lista(R.cambios))}${tarjeta("Límites que actuaron", lista(R.recortes))}</div>`;
+    }
+    return h;
+  }
+
+  function vistaFija(R, acciones) {
+    let h = `<section class="tarjeta"><div class="heroe"><div><p class="suave">Tu aporte de ${mesLargo(D.fecha).split(" de ")[0]}</p><div class="cifra">${pesos(R.aporte)}</div>
       <p class="suave">≈ ${usd(R.aporte / D.ccl)} al CCL de ${pesos(D.ccl)}</p></div>
-      <div class="acciones">${R.filas.length ? aprobada : ""}${D.archivos ? `<a class="boton" href="/informes/${esc(D.archivos)}.html" target="_blank">Informe para imprimir</a>` : ""}</div></div>`;
+      <div class="acciones">${acciones}</div></div>`;
     if (R.filas.length) {
       const partes = R.clases.filter(c => c.peso > 0);
       h += `<div class="segmentada" role="img" aria-label="${esc(partes.map(c => `${c.nombre} ${num(c.peso)}%`).join(", "))}">${partes.map(c => `<span class="${CLASES[c.clase][2] ? "oscuro" : ""}" style="flex:${c.peso} 1 0;background:${CLASES[c.clase][1]}" data-globo="${esc(c.nombre)}|${num(c.peso, 1)}% (perfil ${num(c.estrategico)}%)">${c.peso >= 8 ? num(c.peso) + "%" : ""}</span>`).join("")}</div>`;
@@ -145,18 +172,8 @@
       ], R.filas) + `<p class="nota">Cantidades para CEDEARs en unidades; bonos y letras en nominales. Lo que sobra del redondeo queda en liquidez. Los precios son de referencia: confírmalos en tu broker antes de operar.</p>`, "Precios: data912, ArgentinaDatos");
     }
 
-    h += tarjeta("En resumen", lista(D.resumen));
-    h += mosaicos([["argentina", "ccl", "ccl"], ["argentina", "riesgo", "riesgo"], ["mundo", "sp500", "spy"], ["mundo", "wti", "wti"]]);
-
-    if (D.ia && D.ia.texto) {
-      const t = D.ia.texto;
-      h += `<div class="rejilla dos">${tarjeta("Lectura de la IA", lista(t.resumen) + "<h3>Por qué esta cartera</h3>" + lista(t.por_que), D.ia.modelo)}
-        ${tarjeta("Qué vigilar", lista(t.que_vigilar) + (D.ia.objeciones.length ? "<h3>Objeciones del revisor de riesgo</h3>" + lista(D.ia.objeciones) : "") + (D.ia.fuentes.length ? `<h3>Fuentes consultadas</h3><ul>${D.ia.fuentes.map(u => `<li>${enlace(u)}</li>`).join("")}</ul>` : ""), `Costo estimado ${usd(D.ia.costo, 2)}`)}</div>`;
-    }
-    if (R.filas.length) {
-      h += `<div class="rejilla dos">${tarjeta("Por qué", lista(R.explicacion))}${tarjeta("Riesgos de esta cartera", lista(R.riesgos))}</div>`;
-      h += `<div class="rejilla dos">${tarjeta("Cambios contra el mes anterior", lista(R.cambios))}${tarjeta("Límites que actuaron", lista(R.recortes))}</div>`;
-    }
+    if (R.filas.length && !planes.listo()) h += tarjeta("Planes a 3 y 6 meses", `<p>Para ver distintos niveles de riesgo y plazos, y probar otros montos, arma los planes con los datos ya descargados. No tiene costo.</p>
+      <p style="margin-top:12px"><button type="button" class="boton" id="generar-planes">Armar los planes</button></p>`);
     return h;
   }
 
@@ -429,7 +446,7 @@
     ["Resumen"], ["mes", "Este mes", paginaMes],
     ["Contexto"], ["argentina", "Argentina", paginaArgentina], ["mundo", "Mundo", paginaMundo],
     ["Instrumentos"], ["acciones", "Acciones e índices", paginaAcciones], ["bonos", "Bonos", paginaBonos], ["pesos", "Pesos", paginaPesos], ["fondos", "Fondos", paginaFondos],
-    ["Planificación"], ["proyecciones", "Proyecciones", paginaProyecciones], ["estrategias", "Estrategias", paginaEstrategias], ["historial", "Historial", paginaHistorial],
+    ["Planificación"], ["planes", "Planes", () => planes.pagina()], ["proyecciones", "Proyecciones", paginaProyecciones], ["estrategias", "Estrategias", paginaEstrategias], ["historial", "Historial", paginaHistorial],
     ["Sistema"], ["sistema", "Datos y perfil", paginaSistema]
   ];
   const actual = () => PAGINAS.find(p => p[0] === location.hash.slice(1) && p[2]) || PAGINAS[1];
@@ -485,6 +502,7 @@
       const r = await fetch("/api/estado");
       D = (await r.json()).informe;
       vista.sim = null;
+      if (D) await planes.cargar();
       dibujar();
     } catch (e) {
       $("#titulo").textContent = "Sin conexión";
@@ -492,11 +510,12 @@
     }
   }
   let siguiendo = false;
-  async function seguir() {
+  async function seguir(titulo = "Generando el informe…", fallo = "No se pudo generar el informe") {
     if (siguiendo) return;
     siguiendo = true;
     const caja = $("#progreso");
     caja.hidden = false;
+    $("#progreso b").textContent = titulo;
     $("#actualizar").disabled = true;
     for (;;) {
       let p;
@@ -505,7 +524,7 @@
       if (!p.corriendo) {
         caja.hidden = true;
         await cargar();
-        if (p.error) $("#contenido").insertAdjacentHTML("afterbegin", `<div class="alerta critica" role="alert">No se pudo generar el informe: ${esc(p.error)}</div>`);
+        if (p.error) $("#contenido").insertAdjacentHTML("afterbegin", `<div class="alerta critica" role="alert">${esc(fallo)}: ${esc(p.error)}</div>`);
         break;
       }
       await new Promise(r => setTimeout(r, 900));

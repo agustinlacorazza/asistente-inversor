@@ -70,6 +70,12 @@ prueba("ajustar redondea a enteros un reparto con decimales", () => {
   assert.ok(r.w.every(Number.isInteger));
 });
 
+prueba("sumarMeses recorta al último día del mes, como Python", () => {
+  assert.equal(M.sumarMeses("2026-11-30", 3), "2027-02-28");
+  assert.equal(M.sumarMeses("2027-12-31", 2), "2028-02-29");
+  assert.equal(M.sumarMeses("2026-12-08", 6), "2027-06-08");
+});
+
 /* ---------- paridad con Python ---------- */
 
 function comparar(js, py, ruta) {
@@ -88,7 +94,11 @@ function comparar(js, py, ruta) {
 
 const archivo = process.argv[2];
 if (archivo) {
-  const { paquete, casos } = JSON.parse(fs.readFileSync(archivo, "utf8"));
+  const { paquete, casos, seguimientos } = JSON.parse(fs.readFileSync(archivo, "utf8"));
+  assert.ok(seguimientos.length >= 3, "faltan casos de seguimiento");
+  seguimientos.forEach((s, i) => prueba(`seguimiento ${i} a ${s.horizonte} meses`, () => {
+    comparar(M.seguimiento(paquete, s.horizonte, s.posiciones, s.metricas), s.esperado, "seguimiento");
+  }));
   casos.forEach((caso, i) => prueba(`paridad ${i} ${JSON.stringify(caso.estado)}`, () => {
     comparar(M.calcular(paquete, caso.estado), caso.esperado, "resultado");
   }));
