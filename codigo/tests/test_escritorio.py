@@ -180,6 +180,27 @@ class Abrir(ConCarpetaPropia):
         self.assertFalse((self.datos / "instancia.json").exists())
 
 
+class Avisos(ConCarpetaPropia):
+    def avisado(self, argumentos, **parche):
+        """Corre `main` con una falla y devuelve el texto del cuadro."""
+        (nombre, falla), = parche.items()
+        with mock.patch.object(escritorio, "preparar_registro"), \
+                mock.patch.object(escritorio, nombre, side_effect=falla), \
+                mock.patch.object(escritorio, "avisar_error") as avisar, self.assertRaises(SystemExit) as salida:
+            escritorio.main(argumentos)
+        self.assertEqual(salida.exception.code, 1)
+        return avisar.call_args.args[0]
+
+    def test_sin_puerto_libre_tambien_se_ve_el_cuadro(self):
+        texto = self.avisado([], abrir=SystemExit("No hay un puerto libre."))
+        self.assertIn("No hay un puerto libre.", texto)
+
+    def test_el_fallo_al_instalar_dice_que_fallo(self):
+        texto = self.avisado(["--instalar"], accesos=RuntimeError("acceso denegado"))
+        self.assertIn("accesos directos", texto)
+        self.assertIn("acceso denegado", texto)
+
+
 class Accesos(ConCarpetaPropia):
     def test_usa_el_python_del_proyecto_si_existe(self):
         raiz = self.datos
@@ -245,6 +266,14 @@ class Ventana(ConCarpetaPropia):
         self.assertEqual(argumentos[:3], [EDGE, "--app=http://127.0.0.1:8765",
                                           f"--user-data-dir={self.datos / 'ventana'}"])
         self.assertNotIn("shell", lanzar.call_args.kwargs)
+
+    def test_la_ventana_no_inicia_sesion_ni_sincroniza_la_cuenta(self):
+        # Sin esto, Edge entra solo con la cuenta de Windows y copia historial y contraseñas al perfil.
+        with mock.patch.object(escritorio.subprocess, "Popen") as lanzar:
+            escritorio.abrir_ventana("http://127.0.0.1:1", navegador=EDGE)
+        argumentos = lanzar.call_args.args[0]
+        self.assertIn("--disable-features=msImplicitSignin", argumentos)
+        self.assertIn("--disable-sync", argumentos)
 
     def test_sin_edge_ni_chrome_usa_el_navegador_comun(self):
         with mock.patch.object(escritorio, "buscar_navegador", return_value=None), \

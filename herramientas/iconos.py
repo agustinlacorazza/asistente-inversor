@@ -53,7 +53,7 @@ def armar_ico(pngs):
     return struct.pack("<HHH", 0, 1, len(pngs)) + indice + cuerpo
 
 
-def rasterizar(navegador, trabajos):
+def rasterizar(navegador, trabajos, opciones=()):
     """[(texto SVG, lado)] → [bytes PNG], en una sola ejecución del navegador."""
     datos = []
     for svg, lado in trabajos:
@@ -64,7 +64,7 @@ def rasterizar(navegador, trabajos):
         pagina.write_text(PAGINA % json.dumps(datos), encoding="utf-8")
         resultado = subprocess.run(
             [navegador, "--headless=new", "--disable-gpu", f"--user-data-dir={Path(temporal) / 'perfil'}",
-             "--no-first-run", "--virtual-time-budget=10000", "--dump-dom", pagina.as_uri()],
+             "--no-first-run", *opciones, "--virtual-time-budget=10000", "--dump-dom", pagina.as_uri()],
             capture_output=True, timeout=120)
     encontrado = re.search(r'<pre id="salida">(\[.*?\])</pre>', resultado.stdout.decode("utf-8", "replace"), re.S)
     if not encontrado:
@@ -74,7 +74,7 @@ def rasterizar(navegador, trabajos):
 
 def main():
     sys.path.insert(0, str(RAIZ / "codigo"))
-    from inversor.escritorio import buscar_navegador
+    from inversor.escritorio import SIN_CUENTA, buscar_navegador
 
     navegador = buscar_navegador()
     if not navegador:
@@ -83,7 +83,7 @@ def main():
         normal = (CARPETA / f"{nombre}.svg").read_text(encoding="utf-8")
         chico = (CARPETA / f"{nombre}-chico.svg").read_text(encoding="utf-8")
         lados = TAMANOS_ICO + (TAMANOS_APP if nombre == "inversor" else ())
-        pngs = rasterizar(navegador, [(chico if lado <= CHICO else normal, lado) for lado in lados])
+        pngs = rasterizar(navegador, [(chico if lado <= CHICO else normal, lado) for lado in lados], SIN_CUENTA)
         for lado, png in zip(lados, pngs):
             if medidas(png) != (lado, lado):
                 raise RuntimeError(f"{nombre} {lado}: salió de {medidas(png)}")

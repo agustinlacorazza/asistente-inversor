@@ -20,6 +20,8 @@ from . import comun, db, servidor
 log = logging.getLogger("inversor")
 PUERTO = 8765  # el que usa también el panel abierto desde el .bat
 VENTANA = "--window-size=1440,920"
+# Un perfil nuevo de Edge inicia sesión solo con la cuenta de Windows y empieza a sincronizar. Acá no debe.
+SIN_CUENTA = ("--disable-features=msImplicitSignin", "--disable-sync")
 NAVEGADORES = (("msedge.exe", ("Microsoft", "Edge", "Application")),
                ("chrome.exe", ("Google", "Chrome", "Application")))
 GUION = Path(__file__).with_name("acceso_directo.ps1")
@@ -63,7 +65,7 @@ def abrir_ventana(url, navegador=None):
         try:
             # Perfil propio: no se mezcla con las pestañas, extensiones ni sesiones del usuario.
             return subprocess.Popen([navegador, f"--app={url}", f"--user-data-dir={comun.DATOS / 'ventana'}",
-                                     VENTANA, "--no-first-run", "--no-default-browser-check"])
+                                     VENTANA, "--no-first-run", "--no-default-browser-check", *SIN_CUENTA])
         except OSError:
             log.exception("No se pudo lanzar %s", navegador)
     webbrowser.open(url)
@@ -295,8 +297,9 @@ def main(argumentos=None):
                   "Listo: «Inversor» y «Inversor · Generar informe» en el Escritorio y en el menú Inicio.")
         else:
             abrir(generar=args.generar)
-    except Exception as e:
-        log.exception("No se pudo abrir")
-        avisar_error(f"No se pudo abrir Inversor: {str(e) or type(e).__name__}\n\n"
-                     f"Detalle en {comun.DATOS / 'registro.log'}")
+    except (Exception, SystemExit) as e:  # `servir` sale con SystemExit si no hay puerto
+        que = ("No se pudieron cambiar los accesos directos" if args.instalar or args.quitar
+               else "No se pudo abrir Inversor")
+        log.exception(que)
+        avisar_error(f"{que}: {str(e) or type(e).__name__}\n\nDetalle en {comun.DATOS / 'registro.log'}")
         sys.exit(1)
