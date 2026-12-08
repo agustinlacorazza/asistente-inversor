@@ -1,0 +1,53 @@
+{
+  "numero_es": [
+    { "valor": 1234567.89, "dec": 2, "esperado": "1.234.567,89" },
+    { "valor": -1234.5, "dec": 1, "esperado": "−1.234,5" },
+    { "valor": 0, "dec": 0, "esperado": "0" },
+    { "valor": null, "dec": 2, "esperado": "s/d" }
+  ],
+  "pesos": [
+    { "valor": 1234567, "esperado": "$ 1.234.567" },
+    { "valor": 45.5, "esperado": "$ 45,50" },
+    { "valor": -50, "esperado": "−$ 50,00" },
+    { "valor": null, "esperado": "s/d" }
+  ],
+  "dolares": [
+    { "valor": 12345, "esperado": "US$ 12.345" },
+    { "valor": 52.35, "esperado": "US$ 52,35" },
+    { "valor": -120, "esperado": "−US$ 120" },
+    { "valor": null, "esperado": "s/d" }
+  ],
+  "pct": [
+    { "valor": 0.123, "dec": 1, "esperado": "12,3%" },
+    { "valor": 0, "dec": 1, "esperado": "0,0%" },
+    { "valor": null, "dec": 1, "esperado": "s/d" }
+  ],
+  "variacion_pct": [
+    { "valor": 0.034, "dec": 1, "esperado": "+3,4%" },
+    { "valor": -0.021, "dec": 1, "esperado": "−2,1%" },
+    { "valor": 0.0, "dec": 1, "esperado": "0,0%" },
+    { "valor": null, "dec": 1, "esperado": "s/d" }
+  ],
+  "puntos_porcentuales": [
+    { "valor": 2, "esperado": "+2 pp" },
+    { "valor": -3.5, "esperado": "−3,5 pp" },
+    { "valor": 0, "esperado": "0 pp" },
+    { "valor": null, "esperado": "s/d" }
+  ],
+  "grande": [
+    { "valor": 1200000, "esperado": "1,2 M" },
+    { "valor": 345000, "esperado": "345 mil" },
+    { "valor": -2500000, "esperado": "−2,5 M" },
+    { "valor": null, "esperado": "s/d" }
+  ],
+  "fecha_corta": [
+    { "valor": "2026-12-08", "esperado": "8 dic 2026" },
+    { "valor": "2026-01-15", "esperado": "15 ene 2026" }
+  ],
+  "fecha_numerica": [
+    { "valor": "2026-12-08", "esperado": "08/12/2026" }
+  ],
+  "mes_anio": [
+    { "valor": "2026-12-08", "esperado": "diciembre de 2026" }
+  ]
+}
