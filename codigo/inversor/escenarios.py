@@ -1,11 +1,12 @@
 """Escenarios conjuntos: cada fila es lo que pasó en una misma ventana real (o un episodio de estrés).
 
 La historia aporta la forma del riesgo; el centro de cada clase se reemplaza por su rendimiento esperado.
+El reemplazo es proporcional sobre (1 + r): restar una constante daría pérdidas de más del 100%.
 """
 from .comun import valor_en
 
 CLASES = ("mercado_amplio", "tecnologia_ia", "energia", "refugio", "cripto", "acciones_ar", "bonos_usd",
-          "pesos", "liquidez")
+          "pesos", "dolares", "liquidez")
 
 
 def ventanas(fines, meses, hasta=None):
@@ -45,7 +46,8 @@ def matriz(columnas, nombres, estres, peso_estres, mu, factor=1.0, extra=None):
 
     def centrar(valores, esperado):
         media = sum(a * b for a, b in zip(valores, p))
-        return [esperado + factor * (v - media) for v in valores]
+        escala = (1 + esperado) / max(1 + media, 1e-9)
+        return [max(-1.0, esperado + factor * ((1 + v) * escala - 1 - esperado)) for v in valores]
 
     por_clase = []
     for clase in CLASES:

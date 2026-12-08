@@ -3,6 +3,7 @@
   "horizontes": [3, 6],
   "nivel_cvar": 0.95,
   "peso_estres_pct": 4,
+  "permitir_dolares": true,
   "inicio_comun": null,
   "inicio_validacion_anios_despues": 5,
   "sustitutos": { "VEA": "EFA", "IBIT": "BTC-USD" },

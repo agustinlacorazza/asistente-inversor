@@ -23,7 +23,7 @@ def crear(ruta=":memory:"):
     for i, ticker in enumerate(universo["renta_variable"]):
         db.guardar_serie(base, f"px:{ticker}", serie(100, 0.04 + i * 0.002, fase=i), "prueba")
     for simbolo, nivel in {"CL=F": 80, "BZ=F": 85, "^IRX": 4, "^FVX": 4.5, "^TNX": 5, "DX-Y.NYB": 100,
-                           "^VIX": 20, "ARGT": 60, "EMB": 90}.items():
+                           "^VIX": 20, "ARGT": 60, "EMB": 90, "EFA": 70, "BTC-USD": 40000}.items():
         db.guardar_serie(base, f"px:{simbolo}", serie(nivel, 0.0, 0.02), "prueba")
     for casa, nivel in (("ccl", 1200), ("mep", 1150), ("oficial", 1100)):
         db.guardar_serie(base, f"dolar:{casa}", serie(nivel, 0.2, 0.01), "prueba")
@@ -41,6 +41,12 @@ def crear(ruta=":memory:"):
         bonos[ticker] = {"c": precio * 1650, "v": 1e6, "var": 0}
         bonos[f"{ticker}D"] = {"c": precio, "v": 1e5, "var": 0}
     db.guardar_foto(base, "arg_bonds", bonos)
+    for ticker, precio in {"AL29": 52, "AL30": 51, "AL35": 64, "GD29": 53, "GD30": 53, "GD35": 68,
+                           "GD38": 72, "AE38": 67, "AL41": 60, "GD41": 64, "GD46": 61}.items():
+        db.guardar_serie(base, f"bono:{ticker}", serie(precio, 0.05, 0.03, dias=1800), "prueba")
+    db.guardar_foto(base, "arg_stocks", {t: {"c": 3000, "v": 1000 * (i + 1), "var": 0}
+                                         for i, t in enumerate(universo["acciones_ar"])})
+    db.guardar_foto(base, "caucion", [[1, 22.0], [7, 23.0], [30, 25.0]])
     db.guardar_foto(base, "arg_cedears", {t: {"c": 15000, "v": 5000, "var": 0} for t in universo["renta_variable"]})
     db.guardar_foto(base, "arg_notes", {"S0001": {"c": 105, "v": 1e9, "var": 0}})
     vence = hoy + timedelta(days=120)

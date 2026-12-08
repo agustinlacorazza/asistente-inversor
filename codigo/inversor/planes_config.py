@@ -45,6 +45,8 @@ def validar(datos):
             errores.append("nivel_cvar va entre 0,80 y 0,99.")
         if not _entre(datos["peso_estres_pct"], 0, 20):
             errores.append("peso_estres_pct va entre 0 y 20.")
+        if not isinstance(datos["permitir_dolares"], bool):
+            errores.append("permitir_dolares es true o false.")
         prima = datos["prima_acciones"]
         if prima["valor_anual_pct"] is not None:
             if not _entre(prima["valor_anual_pct"], 0, 12):

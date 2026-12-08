@@ -164,6 +164,12 @@ def fotos_anteriores(base, nombre, antes_de):
         yield json.loads(texto)
 
 
+def ultimas_fotos(base, nombre, cuantas):
+    """Las fotos más recientes primero."""
+    return [json.loads(texto) for (texto,) in base.execute(
+        "SELECT json FROM fotos WHERE nombre=? ORDER BY fecha DESC LIMIT ?", (nombre, cuantas))]
+
+
 def guardar_corrida(base, estado, filas):
     """`filas`: [(ticker, clase, peso 0..1, precio, moneda, ccl)]. Nunca pisa corridas anteriores."""
     cursor = base.execute("INSERT INTO corridas (fecha, creado, estado, json) VALUES (?,?,?,?)",
