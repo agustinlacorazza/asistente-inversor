@@ -80,3 +80,8 @@ primero vence a los 3 meses).
 `instrucciones/planes/2026-12-08-ia-openai-gemini.md`. 195 pruebas pasan. El panel se revisó con Gemini simulado. **No se hizo ninguna llamada real**: falta una
 primera corrida con tu clave para confirmar que la API la acepta y ver cuánto cuesta.
 
+**Carga y prueba de claves de IA en el panel (DPAPI + 2 preguntas de recuperación): hecha** en la rama
+`claves-ia-panel`, con diseño en `instrucciones/planes/2026-12-08-claves-ia-panel-diseno.md`. Permite pegar la
+API key en **Actualizar informe**, probar conexión sin gasto (`/models`, tilde verde), guardar cifrado con DPAPI
+de Windows + contraseña/PIN y recuperar acceso respondiendo 2 preguntas propias.
+

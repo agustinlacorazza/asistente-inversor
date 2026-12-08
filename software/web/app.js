@@ -540,24 +540,165 @@
     try { await enviar("/api/actualizar", { ia, actualizar, proveedor }); } catch (e) { alert(e.message); return; }
     seguir();
   }
-  let opcionesIA = [];
-  function avisoIA() {
-    const elegida = opcionesIA.find(o => o.id === $("#op-proveedor").value);
-    $("#ia-aviso").textContent = elegida ? elegida.aviso : "";
-    $("#ia-aviso").classList.toggle("falta", !!elegida && !elegida.listo);
-    $("#eleccion-ia").hidden = !$("#op-ia").checked || !elegida;
+  let estadoIA = null;
+  let iaUI = { editando: false, recuperando: false, preguntas: null, verificado: null, avisoPrueba: "", error: "", ocupado: false };
+
+  function aplicarEstadoIA(datos, elegir) {
+    estadoIA = datos;
+    const sel = $("#op-proveedor");
+    const actual = elegir || sel.value;
+    sel.innerHTML = (datos.opciones || []).map(o =>
+      `<option value="${esc(o.id)}">${esc(o.nombre)} (${esc(o.modelo)})${o.listo ? "" : " — sin configurar"}</option>`).join("");
+    sel.value = (datos.opciones || []).some(o => o.id === actual) ? actual : datos.proveedor;
   }
+
+  function avisoIA() {
+    const activo = $("#op-ia").checked;
+    const elegida = (estadoIA?.opciones || []).find(o => o.id === $("#op-proveedor").value);
+    const boveda = estadoIA?.boveda || { existe: false, desbloqueada: false, disponible: false, tiene_recuperacion: false };
+    $("#eleccion-ia").hidden = !activo || !elegida;
+    $("#op-generar").disabled = activo && (!elegida || !elegida.listo);
+    if (!activo || !elegida) {
+      $("#ia-aviso").textContent = "";
+      $("#ia-panel").innerHTML = "";
+      return;
+    }
+    $("#ia-aviso").textContent = elegida.listo ? "" : (elegida.aviso || "");
+    $("#ia-aviso").classList.toggle("falta", !elegida.listo);
+    dibujarPanelIA(elegida, boveda);
+  }
+
+  function dibujarPanelIA(elegida, boveda) {
+    const panel = $("#ia-panel");
+    const msgError = `<p class="ia-error" id="ia-msg" role="alert" ${iaUI.error ? "" : "hidden"}>${esc(iaUI.error)}</p>`;
+    const msgNota = iaUI.avisoPrueba ? `<p class="ia-nota">${esc(iaUI.avisoPrueba)}</p>` : "";
+    let html = "";
+
+    if (boveda.existe && !boveda.desbloqueada) {
+      if (iaUI.recuperando && iaUI.preguntas) {
+        html += `<div class="ia-caja">
+          <h3>Recuperar acceso a tus claves</h3>
+          <label for="ia-rec-r1">${esc(iaUI.preguntas[0])}</label>
+          <input type="password" id="ia-rec-r1" autocomplete="off" placeholder="Tu respuesta 1">
+          <label for="ia-rec-r2">${esc(iaUI.preguntas[1])}</label>
+          <input type="password" id="ia-rec-r2" autocomplete="off" placeholder="Tu respuesta 2">
+          <label for="ia-rec-pin">Nueva contraseña o PIN</label>
+          <input type="password" id="ia-rec-pin" autocomplete="off" placeholder="Mínimo 4 caracteres">
+          ${msgError}
+          <div class="ia-acciones">
+            <button type="button" class="boton primario chico" id="ia-recuperar">Recuperar acceso</button>
+            <button type="button" class="boton chico" id="ia-volver">Volver</button>
+            <button type="button" class="boton enlace peligro" id="ia-borrar-todo">Borrar claves guardadas</button>
+          </div>
+        </div>`;
+      } else {
+        html += `<div class="ia-caja">
+          <h3>Desbloquear claves guardadas</h3>
+          <div class="ia-fila">
+            <input type="password" id="ia-pin" autocomplete="off" placeholder="Tu contraseña o PIN">
+            <button type="button" class="boton primario chico" id="ia-desbloquear">Desbloquear</button>
+          </div>
+          ${msgError}
+          <div class="ia-acciones">
+            ${boveda.tiene_recuperacion ? `<button type="button" class="boton enlace" id="ia-ir-recuperar">Olvidé mi contraseña</button>` : ""}
+            <button type="button" class="boton enlace peligro" id="ia-borrar-todo">Borrar claves guardadas</button>
+          </div>
+        </div>`;
+      }
+      if (elegida.origen === "entorno") {
+        html += `<div class="ia-caja">
+          <div class="ia-ok">✓ ${iaUI.verificado === elegida.id ? "Conectado" : "Variable de entorno"} (${esc(elegida.nombre)})</div>
+          ${msgNota}
+          <div class="ia-acciones">
+            <button type="button" class="boton chico" id="ia-probar-actual">Probar conexión</button>
+          </div>
+        </div>`;
+      }
+      panel.innerHTML = html;
+      return;
+    }
+
+    if (elegida.origen && !iaUI.editando) {
+      const etiqueta = iaUI.verificado === elegida.id
+        ? `Conectado · ${elegida.origen === "guardada" ? "clave guardada" : "variable de entorno"}`
+        : (elegida.origen === "guardada" ? "Clave guardada" : "Variable de entorno");
+      html = `<div class="ia-caja">
+        <div class="ia-ok">✓ ${esc(etiqueta)}</div>
+        ${msgNota}${msgError}
+        <div class="ia-acciones">
+          <button type="button" class="boton chico" id="ia-probar-actual">Probar conexión</button>
+          <button type="button" class="boton chico" id="ia-cambiar">Cambiar clave</button>
+          ${elegida.origen === "guardada" ? `<button type="button" class="boton enlace peligro" id="ia-quitar">Quitar</button>` : ""}
+        </div>
+      </div>`;
+      panel.innerHTML = html;
+      return;
+    }
+
+    const primeraVez = boveda.disponible && !boveda.existe;
+    html = `<div class="ia-caja">
+      <label for="ia-clave">Clave de API (${esc(elegida.nombre)})</label>
+      <input type="password" id="ia-clave" autocomplete="off" placeholder="Pega tu API key de ${esc(elegida.nombre)}">
+      ${primeraVez ? `<div class="ia-boveda">
+        <h3>Protegé tus claves en esta PC</h3>
+        <p class="ia-nota">Se guardan cifradas con tu usuario de Windows y esta contraseña. Las 2 preguntas te permiten recuperar el acceso si la olvidás.</p>
+        <label for="ia-alta-pin">Contraseña o PIN</label>
+        <input type="password" id="ia-alta-pin" autocomplete="off" placeholder="Mínimo 4 caracteres">
+        <label for="ia-alta-p1">Pregunta de seguridad 1</label>
+        <input type="text" id="ia-alta-p1" autocomplete="off" placeholder="Ej.: ¿Nombre de tu primera mascota?">
+        <input type="password" id="ia-alta-r1" autocomplete="off" placeholder="Tu respuesta 1">
+        <label for="ia-alta-p2">Pregunta de seguridad 2</label>
+        <input type="text" id="ia-alta-p2" autocomplete="off" placeholder="Ej.: ¿Ciudad donde naciste?">
+        <input type="password" id="ia-alta-r2" autocomplete="off" placeholder="Tu respuesta 2">
+      </div>` : ""}
+      ${msgError}
+      <div class="ia-acciones">
+        <button type="button" class="boton primario chico" id="ia-probar">Probar conexión</button>
+        ${iaUI.editando ? `<button type="button" class="boton chico" id="ia-cancelar-edicion">Cancelar</button>` : ""}
+      </div>
+    </div>`;
+    panel.innerHTML = html;
+  }
+
+  async function accionIA(boton, textoEspera, tarea) {
+    if (iaUI.ocupado) return;
+    iaUI.ocupado = true;
+    iaUI.error = "";
+    iaUI.avisoPrueba = "";
+    const controles = $$("#ia-panel input, #ia-panel button");
+    const textoPrevio = boton ? boton.textContent : "";
+    controles.forEach(el => { el.disabled = true; });
+    if (boton && textoEspera) boton.textContent = textoEspera;
+    const msg = $("#ia-msg");
+    if (msg) { msg.textContent = ""; msg.hidden = true; }
+    try {
+      await tarea();
+      iaUI.ocupado = false;
+      avisoIA();
+    } catch (e) {
+      iaUI.ocupado = false;
+      iaUI.error = e.message || "No se pudo completar la operación.";
+      controles.forEach(el => { el.disabled = false; });
+      if (boton && textoPrevio) boton.textContent = textoPrevio;
+      if (msg) { msg.textContent = iaUI.error; msg.hidden = false; } else avisoIA();
+    }
+  }
+
+  async function enviarIA(ruta, cuerpo) {
+    const r = await enviar(ruta, cuerpo);
+    if (r && r.ok === false) throw new Error(r.error || "No se pudo completar la operación.");
+    return r;
+  }
+
   async function abrirDialogo() {
+    iaUI = { editando: false, recuperando: false, preguntas: null, verificado: null, avisoPrueba: "", error: "", ocupado: false };
     $("#dialogo").showModal();
     try {
       const r = await (await fetch("/api/ia")).json();
       let anterior = null;
       try { anterior = localStorage.getItem("inversor.ia"); } catch (e) { /* sin almacenamiento */ }
-      opcionesIA = r.opciones;
-      $("#op-proveedor").innerHTML = opcionesIA.map(o =>
-        `<option value="${esc(o.id)}">${esc(o.nombre)} (${esc(o.modelo)})${o.listo ? "" : " — sin configurar"}</option>`).join("");
-      $("#op-proveedor").value = opcionesIA.some(o => o.id === anterior) ? anterior : r.proveedor;
-    } catch (e) { opcionesIA = []; } // sin la lista, se usa la IA del perfil
+      aplicarEstadoIA(r, anterior);
+    } catch (e) { estadoIA = { proveedor: "claude", boveda: {}, opciones: [] }; }
     avisoIA();
   }
 
@@ -573,6 +714,75 @@
     } else if (t.dataset.plazo) { vista.plazo = t.dataset.plazo; dibujar(); }
     else if (t.dataset.periodo) { vista.periodo = t.dataset.periodo; dibujar(); }
     else if (t.id === "actualizar") abrirDialogo();
+    else if (t.id === "ia-probar") {
+      const prov = $("#op-proveedor").value;
+      const cuerpo = { proveedor: prov, clave: $("#ia-clave")?.value || "" };
+      if ($("#ia-alta-pin")) {
+        cuerpo.contrasena = $("#ia-alta-pin").value;
+        cuerpo.preguntas = [$("#ia-alta-p1").value, $("#ia-alta-p2").value];
+        cuerpo.respuestas = [$("#ia-alta-r1").value, $("#ia-alta-r2").value];
+      }
+      await accionIA(t, "Probando…", async () => {
+        const r = await enviarIA("/api/ia/probar", cuerpo);
+        aplicarEstadoIA(r.ia, prov);
+        iaUI.editando = false;
+        iaUI.verificado = prov;
+        iaUI.avisoPrueba = r.aviso || "";
+      });
+    } else if (t.id === "ia-probar-actual") {
+      const prov = $("#op-proveedor").value;
+      await accionIA(t, "Probando…", async () => {
+        const r = await enviarIA("/api/ia/probar", { proveedor: prov });
+        aplicarEstadoIA(r.ia, prov);
+        iaUI.verificado = prov;
+        iaUI.avisoPrueba = r.aviso || "";
+      });
+    } else if (t.id === "ia-desbloquear") {
+      const prov = $("#op-proveedor").value;
+      const contrasena = $("#ia-pin")?.value || "";
+      await accionIA(t, "Abriendo…", async () => {
+        const r = await enviarIA("/api/ia/desbloquear", { contrasena });
+        aplicarEstadoIA(r.ia, prov);
+      });
+    } else if (t.id === "ia-ir-recuperar") {
+      await accionIA(t, "Cargando…", async () => {
+        const resp = await fetch("/api/ia/preguntas");
+        const datos = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(datos.error || "No se pudieron cargar las preguntas.");
+        iaUI.preguntas = datos.preguntas;
+        iaUI.recuperando = true;
+      });
+    } else if (t.id === "ia-recuperar") {
+      const prov = $("#op-proveedor").value;
+      const respuestas = [$("#ia-rec-r1")?.value || "", $("#ia-rec-r2")?.value || ""];
+      const nueva_contrasena = $("#ia-rec-pin")?.value || "";
+      await accionIA(t, "Verificando…", async () => {
+        const r = await enviarIA("/api/ia/recuperar", { respuestas, nueva_contrasena });
+        aplicarEstadoIA(r.ia, prov);
+        iaUI.recuperando = false;
+        iaUI.preguntas = null;
+      });
+    } else if (t.id === "ia-volver") { iaUI.recuperando = false; iaUI.error = ""; avisoIA(); }
+    else if (t.id === "ia-cambiar") { iaUI.editando = true; iaUI.error = ""; iaUI.avisoPrueba = ""; avisoIA(); }
+    else if (t.id === "ia-cancelar-edicion") { iaUI.editando = false; iaUI.error = ""; avisoIA(); }
+    else if (t.id === "ia-quitar") {
+      const prov = $("#op-proveedor").value;
+      await accionIA(t, "Quitando…", async () => {
+        const r = await enviarIA("/api/ia/borrar", { proveedor: prov });
+        aplicarEstadoIA(r.ia, prov);
+        iaUI.verificado = null;
+      });
+    } else if (t.id === "ia-borrar-todo") {
+      if (!confirm("¿Seguro que querés borrar todas las claves de IA guardadas en esta PC?")) return;
+      const prov = $("#op-proveedor").value;
+      await accionIA(t, "Borrando…", async () => {
+        const r = await enviarIA("/api/ia/borrar", { todas: true });
+        aplicarEstadoIA(r.ia, prov);
+        iaUI.recuperando = false;
+        iaUI.preguntas = null;
+        iaUI.verificado = null;
+      });
+    }
     else if (t.id === "primero") generar(false, true);
     else if (t.id === "sim-reset") { vista.sim = null; dibujar(); }
     else if (t.id === "aprobar") { await enviar("/api/aprobar", { corrida: D.corrida }); await cargar(); }
@@ -583,11 +793,21 @@
       try { localStorage.setItem("tema", raiz.dataset.theme); } catch (err) { /* sin almacenamiento */ }
     }
   });
-  document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.orden) e.target.click(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.dataset?.orden) e.target.click();
+    else if (e.key === "Enter" && e.target.closest?.("#ia-panel") && e.target.tagName === "INPUT") {
+      e.preventDefault();
+      ($("#ia-probar") || $("#ia-desbloquear") || $("#ia-recuperar"))?.click();
+    }
+  });
   document.addEventListener("change", e => {
     if (e.target.id === "op-ia" || e.target.id === "op-proveedor") {
       if (e.target.id === "op-proveedor") {
         try { localStorage.setItem("inversor.ia", e.target.value); } catch (err) { /* sin almacenamiento */ }
+        iaUI.editando = false;
+        iaUI.verificado = null;
+        iaUI.avisoPrueba = "";
+        iaUI.error = "";
       }
       avisoIA();
     } else if (e.target.id === "tema-accion") { vista.tema = e.target.value; dibujar(); }
@@ -614,8 +834,10 @@
   });
   document.addEventListener("pointerout", e => { if (e.target.closest?.("[data-globo]")) G.ocultar(); });
   $("#dialogo").addEventListener("close", () => {
-    if ($("#dialogo").returnValue === "ok") generar($("#op-ia").checked, $("#op-datos").checked, $("#op-proveedor").value || null);
+    const ok = $("#dialogo").returnValue === "ok";
     $("#dialogo").returnValue = "";
+    $("#ia-panel").innerHTML = "";
+    if (ok) generar($("#op-ia").checked, $("#op-datos").checked, $("#op-proveedor").value || null);
   });
   window.addEventListener("hashchange", () => { dibujar(); window.scrollTo(0, 0); $("#contenido").focus({ preventScroll: true }); });
   let ancho = window.innerWidth, espera = null;

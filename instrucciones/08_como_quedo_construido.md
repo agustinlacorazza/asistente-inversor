@@ -141,8 +141,11 @@ consigue. Plan en `instrucciones/planes/2026-12-08-ia-openai-gemini.md`.
 - OpenAI: API Responses con `store: false`, función estricta y `web_search` limitada a los dominios del perfil.
 - Gemini: `generateContent`, con la búsqueda y la entrega en **dos pedidos** (combinarlos todavía es una
   función de prueba). Las fuentes las pone el código a partir de lo que devolvió la búsqueda.
-- Claves solo en variables de entorno; `GET /api/ia` dice si están, nunca cuáles. Los errores se limpian antes
-  de mostrarse y las cabeceras con la clave no se reenvían en una redirección.
+- Claves en variables de entorno o cargadas desde el diálogo **Actualizar informe**: se prueban sin costo contra
+  el listado de modelos del proveedor y se guardan cifradas en `software/datos/secretos/ia.bin` mediante DPAPI de
+  Windows + contraseña/PIN (`secretos.py`, doble sobre con PBKDF2-SHA256) y 2 preguntas de seguridad escritas por el
+  usuario para recuperar el acceso. `GET /api/ia` dice si hay clave, nunca cuál; los errores se limpian antes de
+  mostrarse y las cabeceras con la clave no se reenvían en una redirección.
 
 Límites conocidos: no se probó contra las API reales (las pruebas imitan las respuestas según la
 documentación); Gemini no limita dominios ni cantidad de búsquedas; los términos de Google piden mostrar sus
