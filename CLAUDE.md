@@ -10,6 +10,7 @@ Responder y escribir interfaz y documentación en español.
 - `codigo/tests/` pruebas sin red.
 - `software/web/` panel (HTML, CSS, JS sin librerías ni CDN).
 - `instrucciones/08_como_quedo_construido.md` arquitectura, diferencias con el plan y pendientes.
+- `instrucciones/09` a `11`: plan de la versión 2 (app de escritorio, PPI, cartera real), con etapas y prompts.
 
 ## Comandos
 
@@ -28,5 +29,7 @@ Responder y escribir interfaz y documentación en español.
 - No desactivar la verificación TLS. No poner datos personales en pedidos a servicios externos.
 - No hacer llamadas pagas a la API sin permiso: las pruebas de IA usan un cliente simulado.
 - No enviar órdenes a ningún broker sin confirmación explícita por orden; PPI, primero en prueba.
+- Claves de brokers: solo cifradas (DPAPI) en `software/datos/secretos/`; nunca al navegador, al registro,
+  a los informes ni a la IA. Nunca pedir claves en el chat. Sin permiso, no llamar a PPI real.
 - `software/datos/` y `software/informes/` son datos del usuario: no se suben a git.
 - Textos de la web siempre escapados (`esc`) antes de insertarlos en HTML.

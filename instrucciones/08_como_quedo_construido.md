@@ -51,6 +51,9 @@ documentadas para este uso.
 
 ## Lo que falta (en orden sugerido)
 
+> Casi todo lo de esta lista está planificado, con etapas y prompts, en la versión 2:
+> [09_v2_plan_y_prompts.md](09_v2_plan_y_prompts.md).
+
 **Para confiar en los números**
 - Verificar los cronogramas 2038, 2041 y 2046 contra el prospecto.
 - Comparar TIR y paridad de AL30, GD30 y GD35 con tu broker y agregar esos valores como prueba.

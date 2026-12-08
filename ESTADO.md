@@ -15,3 +15,8 @@ Sin probar todavía:
 - TIR de los bonos contra la que muestra un broker.
 
 Pendientes: ver `instrucciones/08_como_quedo_construido.md`.
+
+## Próximo: versión 2
+
+Plan escrito en `instrucciones/09_v2_plan_y_prompts.md` (con los documentos 10 y 11). Empezar por la
+etapa 9. Ninguna etapa implementada todavía.
