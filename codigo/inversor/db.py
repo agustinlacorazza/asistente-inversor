@@ -299,6 +299,39 @@ def leer_plan(base, plan_id):
                                       ("id", "corrida", "origen", "creado", "cerrado", "resultado_usd")}}
 
 
+def planes_abiertos(base):
+    """[{id, plan}] de los planes con reparto que todavía no tienen resultado."""
+    filas = base.execute("SELECT p.id, p.json FROM planes p LEFT JOIN plan_resultados r ON r.plan_id=p.id "
+                         "WHERE r.plan_id IS NULL AND p.estado!='sin_plan' ORDER BY p.id")
+    return [{"id": i, "plan": json.loads(texto)} for i, texto in filas.fetchall()]
+
+
+def posiciones_de_plan(base, plan_id):
+    columnas = ("ticker", "clase", "peso", "precio", "moneda", "ccl")
+    return [dict(zip(columnas, f)) for f in base.execute(
+        f"SELECT {', '.join(columnas)} FROM plan_posiciones WHERE plan_id=? ORDER BY ticker", (plan_id,))]
+
+
+_COLUMNAS_RESULTADO = ("fecha_cierre", "resultado_usd", "esperado_usd", "p10", "p90", "var", "dentro_del_rango",
+                       "supero_var")
+
+
+def guardar_resultado_plan(base, plan_id, resultado):
+    """Un plan se cierra una sola vez: si ya tiene resultado, no se toca."""
+    with base:
+        base.execute("INSERT OR IGNORE INTO plan_resultados (plan_id, fecha_cierre, resultado_usd, esperado_usd, "
+                     "p10, p90, var, dentro_del_rango, supero_var, creado) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     (plan_id, *(resultado[c] for c in _COLUMNAS_RESULTADO), ahora()))
+
+
+def resultados_de_planes(base):
+    columnas = ("plan", "horizonte", "fecha", "origen", *_COLUMNAS_RESULTADO)
+    return [dict(zip(columnas, f)) for f in base.execute(
+        "SELECT p.perfil_riesgo, p.horizonte_meses, p.fecha, p.origen, r.fecha_cierre, r.resultado_usd, "
+        "r.esperado_usd, r.p10, r.p90, r.var, r.dentro_del_rango, r.supero_var "
+        "FROM plan_resultados r JOIN planes p ON p.id=r.plan_id ORDER BY p.id")]
+
+
 def guardar_validacion(base, validacion):
     texto, momento = json.dumps(validacion, ensure_ascii=False), ahora()
     base.executemany(

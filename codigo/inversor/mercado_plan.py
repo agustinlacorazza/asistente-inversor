@@ -16,6 +16,19 @@ GRUPO_COSTO = {"mercado_amplio": "cedear", "tecnologia_ia": "cedear", "energia":
 SIN_FLUJOS = ("refugio", "cripto")  # no generan ingresos: sin prima
 
 
+def precios_usd(serie, universo, cfg, ticker, clase):
+    """Precio diario en dólares, con el sustituto declarado antes de que existiera.
+
+    `serie(nombre)` devuelve [(fecha, valor)]. La usan los planes de hoy y su seguimiento."""
+    if clase == "acciones_ar":
+        if ticker in universo["adr_usd"]:
+            return serie(f"adr:{ticker}")
+        return analitica.en_dolares(serie(f"ar:{ticker}"), serie("dolar:ccl"))
+    sustituto = cfg["sustitutos"].get(ticker)
+    propia = serie(f"px:{ticker}")
+    return escenarios.empalmar(propia, serie(f"px:{sustituto}")) if sustituto else propia
+
+
 class Dia:
     """Foto de la base a una fecha. Las series se leen una sola vez."""
 
@@ -87,17 +100,11 @@ class Dia:
         return None, None
 
     def serie_usd(self, ticker, clase):
-        """Precio diario en dólares, con el sustituto declarado antes de que existiera."""
-        if clase == "acciones_ar":
-            if ticker in self.universo["adr_usd"]:
-                return self.serie(f"adr:{ticker}")
-            clave = f"usd:{ticker}"
-            if clave not in self._series:
-                self._series[clave] = analitica.en_dolares(self.serie(f"ar:{ticker}"), self.ccl)
-            return self._series[clave]
-        sustituto = self.cfg["sustitutos"].get(ticker)
-        propia = self.serie(f"px:{ticker}")
-        return escenarios.empalmar(propia, self.serie(f"px:{sustituto}")) if sustituto else propia
+        """`precios_usd` a la fecha de la foto, calculado una sola vez."""
+        clave = f"usd:{clase == 'acciones_ar'}:{ticker}"
+        if clave not in self._series:
+            self._series[clave] = precios_usd(self.serie, self.universo, self.cfg, ticker, clase)
+        return self._series[clave]
 
     def volumen_ars(self, panel, ticker, por_unidad):
         """Promedio operado en pesos en las últimas 20 fotos guardadas con operaciones. None si no hay."""

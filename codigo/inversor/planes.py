@@ -473,6 +473,8 @@ def generar(base, perfil=None, cfg=None, largo_filas=None, monto=None, validacio
                 for p in r["posiciones"]:
                     p["motivo"] = f"{p['motivo']}. {paquete['expectativas'][clave][p['ticker']]['texto']}"
             planes.append({"perfil": nombre, **r, "fecha": paquete["fecha"], "version_motor": pl.VERSION_MOTOR,
+                           "r_pesos": {p["ticker"]: paquete["r_pesos"][clave][p["ticker"]]
+                                       for p in r["posiciones"] if p["ticker"] in paquete["r_pesos"][clave]},
                            "expectativas": {p["ticker"]: paquete["expectativas"][clave][p["ticker"]]
                                             for p in r["posiciones"]},
                            "frontera": paquete["frontera"][nombre][clave],

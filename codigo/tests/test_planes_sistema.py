@@ -6,6 +6,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -14,6 +15,32 @@ from inversor import agentes, comun, db, gestion_planes, informe, pipeline, serv
 
 from . import base_de_prueba
 from .test_agentes import ClienteFalso, entrega, mensaje
+
+
+class Seguimiento(unittest.TestCase):
+    def test_la_corrida_mensual_cierra_lo_vencido_y_avisa_lo_que_hay_que_revisar(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as carpeta:
+            raiz = Path(carpeta)
+            with mock.patch.object(comun, "DATOS", raiz / "datos"), \
+                    mock.patch.object(comun, "INFORMES", raiz / "informes"):
+                base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
+                dolares = [("DOLARES", "dolares", 1.0, 1.0, "USD", 1200.0)]
+                for dias, elegido in ((120, False), (5, True)):
+                    fecha = (comun.hoy() - timedelta(days=dias)).isoformat()
+                    db.guardar_plan(base, None, {
+                        "plan": "moderado", "horizonte": 3, "monto": 1000, "fecha": fecha, "huella": fecha,
+                        "version_motor": "1.0", "estado": "ok", "elegido": elegido,
+                        "metricas": {"esperado": 0.0, "p10": -0.01, "p90": 0.01, "var": 0.02},
+                        "disparadores": [{"tipo": "ccl", "valor": 1, "texto": "El CCL supera $1."}]},
+                        "sistema", dolares)
+                resultado = pipeline.mensual(base, actualizar=False, log=lambda _: None)
+                self.assertEqual(len(db.resultados_de_planes(base)), 1)
+                self.assertEqual(len(resultado["planes"]["revisar"]), 1)
+                self.assertIn("El CCL supera $1.", informe.markdown(resultado))
+                guardados = gestion_planes.guardados(base)
+                self.assertEqual(guardados["acierto"]["total"]["cerrados"], 1)
+                self.assertEqual(guardados["avisos"], resultado["planes"]["revisar"])
+                base.close()
 
 
 class ConServidor(unittest.TestCase):

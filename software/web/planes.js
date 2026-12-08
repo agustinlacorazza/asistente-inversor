@@ -31,7 +31,7 @@
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
 
-    let paquete = null, estado = null, guardados = [];
+    let paquete = null, estado = null, guardados = [], acierto = null, revisar = [];
     let deServidor = null, mensaje = "", avisoAjuste = "";
     let arrastre = null, cuadro = 0, espera = null, ajusteAbierto = false;
 
@@ -52,7 +52,11 @@
       restaurar();
     }
     async function cargarGuardados() {
-      try { guardados = (await (await fetch("/api/planes")).json()).planes || []; } catch (e) { guardados = []; }
+      let r = {};
+      try { r = await (await fetch("/api/planes")).json(); } catch (e) { /* sin lista, el resto funciona */ }
+      guardados = r.planes || [];
+      acierto = r.acierto || null;
+      revisar = r.avisos || [];
     }
     function restaurar() {
       const D = ui.datos();
@@ -348,6 +352,11 @@
       } catch (e) { $("#monto-error").textContent = e.message; }
     }
 
+    /* Planes que guardó el usuario y que hoy tienen un motivo para revisarse. */
+    function avisoDeRevision() {
+      return revisar.length ? `<div class="alerta" role="alert"><b>⚠ Tienes planes para revisar</b><ul>${revisar.map((a) => `<li>${esc(a)}</li>`).join("")}</ul><a href="#planes">Ver planes guardados</a></div>` : "";
+    }
+
     /* ---------- inicio ("Este mes") ---------- */
 
     function inicio(acciones) {
@@ -356,7 +365,7 @@
       const mes = D.aporte_del_mes?.mes || D.fecha.slice(0, 7);
       const moneda = (k, t) => `<button type="button" data-moneda="${k}" aria-pressed="${estado.moneda_vista === k}">${t}</button>`;
       ui.despues(() => { actualizarMonto(); actualizarRiesgo(resultado()); actualizarAjuste(resultado()); });
-      return `<section class="tarjeta inicio">
+      return `${avisoDeRevision()}<section class="tarjeta inicio">
           <div class="heroe">
             <div>
               <label class="suave" for="monto">Tu aporte de ${mesLargo(`${mes}-01`).split(" de ")[0]}</label>
@@ -519,7 +528,23 @@
         { t: "Origen", texto: true, h: (x) => (x.origen === "ajuste" ? "Tu ajuste" : "Sistema") },
         { t: "Estado", texto: true, h: (x) => (x.cerrado ? `Cerrado el ${fecha(x.cerrado)}` : x.estado === "sin_plan" ? "Sin plan" : `En curso hasta ${fecha(fin(x))}`) },
         { t: "Resultado en US$", h: (x) => (x.resultado_usd === null || x.resultado_usd === undefined ? "—" : porc(x.resultado_usd)) },
-      ], guardados.slice(0, 40)));
+        { t: "En el rango", h: (x) => (x.dentro_del_rango === null || x.dentro_del_rango === undefined ? "—" : x.dentro_del_rango ? chip("bueno", "✓ sí") : chip("malo", "✕ no")) },
+        { t: "Para revisar", largo: true, h: (x) => (x.disparadores?.length ? esc(x.disparadores.join(" ")) : "—") },
+      ], guardados.slice(0, 40)) + `<p class="nota">El resultado de un plan cerrado es en dólares, neto del costo estimado, con cupones cobrados. Se cierra en la primera actualización posterior al fin del plazo.</p>`);
+    }
+
+    function cuantoAcerto() {
+      if (!acierto) return "";
+      const titulo = "Cuánto acertó el sistema";
+      if (!acierto.total.cerrados) return tarjeta(titulo, `<p class="suave">Todavía no venció ningún plan. Los primeros resultados reales aparecen 3 meses después de generarlos.</p>`);
+      const parte = (n, de) => `${pct(n / de, false, 0)} <span class="suave">(${num(n)} de ${num(de)})</span>`;
+      const filas = [...acierto.filas, { total: true, ...acierto.total }];
+      return tarjeta(titulo, tabla("acierto", [
+        { t: "Plan", texto: true, h: (x) => (x.total ? "<b>Todos</b>" : `${esc(NOMBRE_PLAN[x.plan] || x.plan)} ${num(x.horizonte)} m`) },
+        { t: "Cerrados", h: (x) => num(x.cerrados) },
+        { t: `Dentro del rango (se espera ${pct(acierto.esperado.dentro_del_rango, false, 0)})`, h: (x) => parte(x.dentro_del_rango, x.cerrados) },
+        { t: `Perdió más que el límite (se espera ${pct(acierto.esperado.supero_var, false, 0)})`, h: (x) => parte(x.supero_var, x.cerrados) },
+      ], filas) + `<p class="nota">Cuenta un plan del sistema por mes, no tus ajustes. Los plazos se superponen, así que con pocos casos todavía no dice nada.</p>`);
     }
 
     function pagina() {
@@ -539,7 +564,7 @@
         h += graficoFrontera(r);
       }
       if (explicacion.length) h += tarjeta("Lectura de la IA", explicacion.map((t) => `<p>${esc(t)}</p>`).join(""));
-      return h + tablaDeValidacion() + planesGuardados() + `</div>`;
+      return h + tablaDeValidacion() + cuantoAcerto() + planesGuardados() + `</div>`;
     }
 
     /* ---------- cambios ---------- */

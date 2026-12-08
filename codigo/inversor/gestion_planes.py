@@ -3,7 +3,7 @@
 El servidor es la fuente de verdad: lo que se guarda se recalcula acá desde el paquete guardado, nunca con
 números que mande el navegador.
 """
-from . import comun, db, planes, planes_config, validacion
+from . import comun, db, planes, planes_config, seguimiento_planes, validacion
 from .comun import num, pct
 from .perfil import validar as validar_perfil
 
@@ -87,6 +87,7 @@ def generar_ahora(base, log=print):
     corrida = db.ultima_corrida(base)
     filas = ((corrida or {}).get("recomendacion") or {}).get("filas") or None
     log("Armando los planes a 3 y 6 meses…")
+    seguimiento_planes.cerrar_vencidos(base)
     resultado = preparar(base, largo_filas=filas, validar=True, log=log)
     persistir(base, (corrida or {}).get("corrida"), resultado)
     return resultado
@@ -123,6 +124,9 @@ def guardar_ajuste(base, pedido):
     resultado.update(
         fecha=paquete["fecha"], huella=paquete["huella"], version_motor=paquete["version_motor"],
         aviso=planes.AVISO, referencias=paquete["referencias"][h], validacion=paquete["validacion"],
+        elegido=True,  # lo guardó el usuario: sus disparadores se avisan en el inicio
+        r_pesos={p["ticker"]: paquete["r_pesos"][h][p["ticker"]] for p in resultado["posiciones"]
+                 if p["ticker"] in paquete["r_pesos"][h]},
         expectativas={p["ticker"]: paquete["expectativas"][h][p["ticker"]] for p in resultado["posiciones"]})
     resultado["id"] = db.guardar_plan(base, registro["corrida"], resultado, "ajuste" if ajustado else "sistema",
                                       _posiciones(paquete, resultado["posiciones"]))
@@ -130,7 +134,14 @@ def guardar_ajuste(base, pedido):
 
 
 def guardados(base):
-    return {"planes": db.listar_planes(base)}
+    """Los planes con sus motivos de revisión de hoy, y el acierto acumulado del sistema."""
+    lista, activos = db.listar_planes(base), seguimiento_planes.disparadores(base)
+    for p in lista:
+        propios = [d for d in activos if d["plan_id"] == p["id"]]
+        p["disparadores"] = [d["texto"] for d in propios]
+        p["elegido"] = any(d["elegido"] for d in propios)
+    return {"planes": lista, "acierto": seguimiento_planes.acierto(base),
+            "avisos": seguimiento_planes.avisos(base)}
 
 
 def _resumen_validacion(v):

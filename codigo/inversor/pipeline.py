@@ -2,7 +2,7 @@
 import sqlite3
 
 from . import (__version__, agentes, analitica, backtest, cartera, comun, db, gestion_planes, informe, ingesta,
-               proyecciones)
+               proyecciones, seguimiento_planes)
 from .perfil import validar
 
 
@@ -124,12 +124,19 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
         "cambios": informe.cambios(filas, anterior) if filas else [], "recortes": recortes,
         "explicacion": informe.explicacion(filas, perfil, pruebas, bonos, pesos["letras"]) if filas else [],
         "riesgos": informe.riesgos(filas, proyeccion, estres) if filas else []}
+    revisar = []
+    if guardar:  # antes de armar los planes nuevos: cerrar los que vencieron y mirar los que siguen
+        try:
+            seguimiento_planes.cerrar_vencidos(base)
+            revisar = seguimiento_planes.avisos(base)
+        except Exception as e:
+            avisos.append(f"No se pudo hacer el seguimiento de los planes guardados: {e}")
     log("Armando los planes a 3 y 6 meses…")
     datos["planes"] = resultado_planes = None
     try:  # si los planes fallan, el informe del mes sale igual
         resultado_planes = gestion_planes.preparar(base, perfil, filas or None, aporte,
                                                    validar=actualizar and guardar, log=log)
-        datos["planes"] = gestion_planes.para_informe(resultado_planes)
+        datos["planes"] = {**gestion_planes.para_informe(resultado_planes), "revisar": revisar}
     except Exception as e:
         avisos.append(f"No se pudieron armar los planes a 3 y 6 meses: {e}")
     if resultado_ia and datos["planes"]:

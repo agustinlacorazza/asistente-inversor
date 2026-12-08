@@ -317,6 +317,8 @@ def _seccion_planes(planes):
                       f"{reparto} |")
     lineas += ["", "Resultados en dólares al final del plazo. \"Peor 5%\" es la pérdida promedio en el 5% de los "
                "escenarios más malos.", "", *[f"- {a}" for a in planes["avisos"]], ""]
+    if planes.get("revisar"):
+        lineas += ["### Planes tuyos para revisar", "", *[f"- {a}" for a in planes["revisar"]], ""]
     if planes.get("explicacion"):
         lineas += ["### Explicación de la IA", "", *[f"{p}\n" for p in planes["explicacion"]]]
     return lineas
