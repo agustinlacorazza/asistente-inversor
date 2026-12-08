@@ -57,6 +57,9 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
     log("Calculando métricas…")
     renta_variable = analitica.renta_variable(base)
     bonos, sin_analizar = analitica.bonos(base)
+    if bonos and all(b["volumen"] is None for b in bonos):
+        avisos.insert(0, "No se pudo comprobar la liquidez de los bonos: no registran operaciones hoy (feriado, "
+                         "fin de semana o mercado sin abrir). Se usan los precios del último cierre.")
     pesos = analitica.pesos(base)
     log("Probando las reglas contra la historia…")
     pruebas = backtest.correr(base, perfil)

@@ -10,8 +10,10 @@ TEMAS = ("tecnologia_ia", "energia")
 
 
 def elegir_bonos(bonos, reglas):
-    """Mejor spread por unidad de duración, con distintos vencimientos y al menos uno de ley NY."""
-    aptos = [b for b in bonos if b["duracion"] <= reglas["duracion_maxima"] and b["volumen"] > 0
+    """Mejor spread por unidad de duración, con distintos vencimientos y al menos uno de ley NY.
+
+    Se descartan los que no operaron; con `volumen` None (nadie operó) no hay dato para descartar."""
+    aptos = [b for b in bonos if b["duracion"] <= reglas["duracion_maxima"] and b["volumen"] != 0
              and b["spread"] is not None]
     aptos.sort(key=lambda b: -b["spread"] / max(b["duracion"], 0.5))
     elegidos = []
@@ -95,6 +97,8 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
 
     elegidos = elegir_bonos(bonos, perfil["bonos"]) if objetivo_clase["bonos_usd"] > 0 else []
     cupo_bonos = objetivo_clase["bonos_usd"] if elegidos else 0
+    if objetivo_clase["bonos_usd"] > 0 and not elegidos:
+        anotar(f"Ningún bono cumple las reglas: su {num(objetivo_clase['bonos_usd'])}% quedó en liquidez.")
     if elegidos:
         cada_uno = cupo_bonos / len(elegidos)
         tope = min(limites["max_por_instrumento"], limites["max_deuda_tesoro_ar"] / len(elegidos))

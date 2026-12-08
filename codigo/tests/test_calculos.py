@@ -108,6 +108,12 @@ class Cartera(unittest.TestCase):
         self.assertIn("ny", [b["ley"] for b in elegidos])
         self.assertNotEqual(elegidos[0]["ticker"][2:], elegidos[1]["ticker"][2:])
 
+    def test_si_ningun_bono_cumple_las_reglas_se_dice(self):
+        filas, recortes = cartera.construir(self.perfil, [{**b, "volumen": 0} for b in BONOS], LETRAS)
+        self.verificar(filas)
+        self.assertFalse([f for f in filas if f["clase"] == "bonos_usd"])
+        self.assertTrue([r for r in recortes if "Ningún bono" in r])
+
     def test_las_compras_no_superan_el_aporte(self):
         filas, _ = cartera.construir(self.perfil, BONOS, LETRAS)
         precios = {"SPY": 20000, "VEA": 11000, "QQQ": 55000, "XLE": 54000, "GLD": 12000,

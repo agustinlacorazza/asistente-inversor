@@ -10,6 +10,10 @@ ingesta -> chequeos -> analítica -> backtest -> cartera -> [agentes IA] -> proy
 
 Si falla un chequeo crítico (sin CCL, S&P 500 o precios de bonos al día), no se genera recomendación.
 
+La elección de bonos descarta los que no operaron. data912 pone el volumen en 0 al empezar cada día, así que
+si **ninguno** operó (feriado, fin de semana, antes de la apertura) el volumen se toma como s/d: no se
+descarta a nadie, se usan los precios del último cierre y queda un aviso.
+
 ## Módulos (`codigo/inversor/`)
 
 | Archivo | Responsabilidad |

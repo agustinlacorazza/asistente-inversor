@@ -154,6 +154,27 @@ class Sistema(unittest.TestCase):
         self.assertEqual(informe["recomendacion"]["filas"], [])
         self.assertTrue(ingesta.chequeos(base)[0])
 
+    def informe_con_volumen(self, volumen_de):
+        """Informe sin guardar con las cotizaciones de bonos cambiadas por `volumen_de(ticker, anterior)`."""
+        base = base_de_prueba.crear()
+        foto = db.leer_foto(base, "arg_bonds")[0]
+        db.guardar_foto(base, "arg_bonds", {t: {**f, "v": volumen_de(t, f["v"])} for t, f in foto.items()})
+        informe = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+        bonos = [f["ticker"] for f in informe["recomendacion"]["filas"] if f["clase"] == "bonos_usd"]
+        return informe, bonos
+
+    def test_sin_operaciones_en_todo_el_panel_los_bonos_siguen_y_se_avisa(self):
+        informe, bonos = self.informe_con_volumen(lambda ticker, v: 0)
+        self.assertEqual(len(bonos), 2)
+        self.assertIn("liquidez de los bonos", informe["avisos"][0])
+        self.assertEqual([b["volumen"] for b in informe["bonos"]], [None] * len(informe["bonos"]))
+
+    def test_con_mercado_abierto_un_bono_sin_operaciones_se_descarta(self):
+        _, antes = self.informe_con_volumen(lambda ticker, v: v)
+        informe, despues = self.informe_con_volumen(lambda ticker, v: 0 if ticker == f"{antes[0]}D" else v)
+        self.assertNotIn(antes[0], despues)
+        self.assertFalse([a for a in informe["avisos"] if "liquidez de los bonos" in a])
+
     def test_nunca_se_pisan_corridas(self):
         base = base_de_prueba.crear()
         db.guardar_corrida(base, {"fecha": "2026-01-05", "estado": "ok"}, [("SPY", "x", 1.0, 100, "USD", 1000)])

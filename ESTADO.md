@@ -39,9 +39,10 @@ servidor, apagado 7 s después de cerrar, cierre a mitad de un informe (lo termi
 error con una base dañada. Falta usarla sobre tus datos reales: en el primer arranque se migra la base
 (deja antes una copia).
 
-**Error encontrado, anterior a esta etapa (sin corregir):** en feriados y fines de semana los bonos llegan
-con volumen 0, `cartera.elegir_bonos` los descarta a todos y su parte pasa a liquidez **sin ningún aviso**,
-con el informe marcado como completo.
+**Corregido (anterior a la etapa 10):** la fuente pone el volumen de los bonos en 0 al empezar cada día, así
+que en feriados, fines de semana y antes de la apertura se descartaban todos y su parte pasaba a liquidez sin
+aviso. Ahora, si ningún bono registra operaciones, se usan los del último cierre y el informe avisa que no se
+pudo comprobar la liquidez. Si ningún bono cumple las reglas, queda dicho en "Límites que actuaron".
 
 Detalles menores de la etapa 10:
 - Un panel abierto con una versión anterior no se detecta: hay que cerrarlo antes de usar el icono.

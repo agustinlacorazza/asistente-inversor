@@ -91,6 +91,9 @@ def bonos(base, liq=None):
     datos = comun.config("bonos")
     liq = liq or renta_fija.liquidacion(comun.hoy(), datos["feriados_fijos"])
     curva = curva_tesoro(base)
+    # La fuente pone el volumen en 0 al empezar cada día: en feriados, fines de semana y antes de la apertura
+    # no dice nada sobre la liquidez de cada bono.
+    hubo_operaciones = any((precios.get(f"{t}D") or {}).get("v") for t in datos["bonos"])
     salida = []
     for ticker in datos["bonos"]:
         cotizacion = precios.get(f"{ticker}D")
@@ -98,11 +101,11 @@ def bonos(base, liq=None):
             continue
         m = renta_fija.analizar(ticker, cotizacion["c"], liq, datos)
         tesoro = renta_fija.tasa_tesoro(m["duracion"], curva)
-        salida.append({"ticker": ticker, "precio": cotizacion["c"], "volumen": cotizacion["v"],
+        salida.append({"ticker": ticker, "precio": cotizacion["c"], "volumen": cotizacion["v"] if hubo_operaciones else None,
                        "precio_ars": (precios.get(ticker) or {}).get("c"),
                        "spread": m["tir"] - tesoro if tesoro is not None else None, **m})
     sin = sorted(t for t, f in precios.items()
-                 if t[:2] in ("AO", "AN", "BP") and t[-1] not in "CD" and f["v"])
+                 if t[:2] in ("AO", "AN", "BP") and t[-1] not in "CD" and (f["v"] or not hubo_operaciones))
     return salida, sin
 
 
