@@ -1,0 +1,99 @@
+{
+  "additionalProperties": false,
+  "description": "Universo autorizado de instrumentos e indicadores.",
+  "properties": {
+    "version_config": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version Config",
+      "type": "integer"
+    },
+    "renta_variable": {
+      "additionalProperties": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Renta Variable",
+      "type": "object"
+    },
+    "indicadores": {
+      "additionalProperties": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Indicadores",
+      "type": "object"
+    },
+    "adr_usd": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Adr Usd",
+      "type": "object"
+    },
+    "acciones_ar": {
+      "additionalProperties": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Acciones Ar",
+      "type": "object"
+    },
+    "bcra": {
+      "additionalProperties": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Bcra",
+      "type": "object"
+    }
+  },
+  "required": [
+    "renta_variable",
+    "indicadores",
+    "adr_usd",
+    "acciones_ar",
+    "bcra"
+  ],
+  "title": "Universo",
+  "type": "object"
+}

@@ -7,6 +7,8 @@ from inversor.aplicacion import planes as gestion_planes
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
+from inversor.nucleo import rutas
+from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, compras, construir
 from inversor.dominio.informe.textos import (
     cambios,
@@ -69,9 +71,10 @@ def mensual(
     ahora_fn=None,
 ):
     perfil = cargar_perfil()
-    errores = validar_perfil(perfil)
+    archivo_perfil = "perfil_usuario.json" if (rutas.DATOS / "perfil_usuario.json").is_file() else "perfil.json"
+    errores = validar_perfil(perfil, archivo=archivo_perfil)
     if errores:
-        raise ValueError("Tu perfil tiene errores: " + " ".join(errores))
+        raise ErrorConfiguracion("Tu perfil tiene errores: " + " ".join(errores))
     universo = config("universo")
     bonos_datos = config("bonos")
     hoy = hoy_actual()

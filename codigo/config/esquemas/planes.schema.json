@@ -1,0 +1,400 @@
+{
+  "$defs": {
+    "CostosPlanConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "cedear": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cedear"
+        },
+        "bonos_usd": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bonos Usd"
+        },
+        "pesos": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pesos"
+        },
+        "acciones_ar": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acciones Ar"
+        },
+        "liquidez": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Liquidez"
+        }
+      },
+      "title": "CostosPlanConfig",
+      "type": "object"
+    },
+    "GrillaPlanConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "paso_grueso": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Paso Grueso",
+          "type": "integer"
+        },
+        "paso_fino": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Paso Fino",
+          "type": "integer"
+        },
+        "vueltas_max": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Vueltas Max",
+          "type": "integer"
+        },
+        "puntos_frontera_max": {
+          "maximum": 5000,
+          "minimum": 10,
+          "title": "Puntos Frontera Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paso_grueso",
+        "paso_fino",
+        "vueltas_max",
+        "puntos_frontera_max"
+      ],
+      "title": "GrillaPlanConfig",
+      "type": "object"
+    },
+    "InclinacionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "fraccion": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Fraccion",
+          "type": "number"
+        },
+        "maximo_pp_anual": {
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Maximo Pp Anual",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fraccion",
+        "maximo_pp_anual"
+      ],
+      "title": "InclinacionConfig",
+      "type": "object"
+    },
+    "LimitesPlanPerfil": {
+      "additionalProperties": false,
+      "properties": {
+        "renta_variable": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Renta Variable",
+          "type": "number"
+        },
+        "argentina": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Argentina",
+          "type": "number"
+        },
+        "por_instrumento": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Por Instrumento",
+          "type": "number"
+        },
+        "por_tema": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Por Tema",
+          "type": "number"
+        },
+        "cripto": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Cripto",
+          "type": "number"
+        },
+        "acciones_ar": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Acciones Ar",
+          "type": "number"
+        },
+        "liquidez_minima": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Liquidez Minima",
+          "type": "number"
+        }
+      },
+      "required": [
+        "renta_variable",
+        "argentina",
+        "por_instrumento",
+        "por_tema",
+        "cripto",
+        "acciones_ar",
+        "liquidez_minima"
+      ],
+      "title": "LimitesPlanPerfil",
+      "type": "object"
+    },
+    "PerfilPlanConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "referencia": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Referencia",
+          "type": "object"
+        },
+        "limites": {
+          "$ref": "#/$defs/LimitesPlanPerfil"
+        }
+      },
+      "required": [
+        "referencia",
+        "limites"
+      ],
+      "title": "PerfilPlanConfig",
+      "type": "object"
+    },
+    "PrimaAccionesConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "valor_anual_pct": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 12,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valor Anual Pct"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        },
+        "fecha": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fecha"
+        }
+      },
+      "title": "PrimaAccionesConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Configuración de optimización y seguimiento de planes a 3 y 6 meses.",
+  "properties": {
+    "version_config": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version Config",
+      "type": "integer"
+    },
+    "horizontes": {
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Horizontes",
+      "type": "array"
+    },
+    "nivel_cvar": {
+      "maximum": 0.99,
+      "minimum": 0.8,
+      "title": "Nivel Cvar",
+      "type": "number"
+    },
+    "peso_estres_pct": {
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Peso Estres Pct",
+      "type": "number"
+    },
+    "permitir_dolares": {
+      "title": "Permitir Dolares",
+      "type": "boolean"
+    },
+    "inicio_comun": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Inicio Comun"
+    },
+    "inicio_validacion_anios_despues": {
+      "maximum": 30,
+      "minimum": 0,
+      "title": "Inicio Validacion Anios Despues",
+      "type": "integer"
+    },
+    "sustitutos": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Sustitutos",
+      "type": "object"
+    },
+    "prima_acciones": {
+      "$ref": "#/$defs/PrimaAccionesConfig"
+    },
+    "costos_ida_y_vuelta_pct": {
+      "$ref": "#/$defs/CostosPlanConfig"
+    },
+    "grilla": {
+      "$ref": "#/$defs/GrillaPlanConfig"
+    },
+    "robustez_pp": {
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Robustez Pp",
+      "type": "number"
+    },
+    "sensibilidad_pp": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Sensibilidad Pp",
+      "type": "number"
+    },
+    "inclinacion": {
+      "$ref": "#/$defs/InclinacionConfig"
+    },
+    "liquidez_orden_pct_volumen": {
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "title": "Liquidez Orden Pct Volumen",
+      "type": "number"
+    },
+    "duracion_maxima_bonos": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Duracion Maxima Bonos",
+      "type": "object"
+    },
+    "acciones_ar_cantidad": {
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Acciones Ar Cantidad",
+      "type": "integer"
+    },
+    "perfiles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PerfilPlanConfig"
+      },
+      "propertyNames": {
+        "enum": [
+          "moderado",
+          "alto"
+        ]
+      },
+      "title": "Perfiles",
+      "type": "object"
+    }
+  },
+  "required": [
+    "horizontes",
+    "nivel_cvar",
+    "peso_estres_pct",
+    "permitir_dolares",
+    "inicio_validacion_anios_despues",
+    "sustitutos",
+    "prima_acciones",
+    "costos_ida_y_vuelta_pct",
+    "grilla",
+    "robustez_pp",
+    "sensibilidad_pp",
+    "inclinacion",
+    "liquidez_orden_pct_volumen",
+    "duracion_maxima_bonos",
+    "acciones_ar_cantidad",
+    "perfiles"
+  ],
+  "title": "ConfigPlanes",
+  "type": "object"
+}

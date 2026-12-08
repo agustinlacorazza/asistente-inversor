@@ -1,0 +1,540 @@
+{
+  "$defs": {
+    "AsignacionPerfil": {
+      "additionalProperties": false,
+      "description": "Distribución objetivo por clase en porcentaje (debe sumar 100).",
+      "properties": {
+        "mercado_amplio": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Mercado Amplio",
+          "type": "number"
+        },
+        "tecnologia_ia": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Tecnologia Ia",
+          "type": "number"
+        },
+        "energia": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Energia",
+          "type": "number"
+        },
+        "refugio": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Refugio",
+          "type": "number"
+        },
+        "bonos_usd": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Bonos Usd",
+          "type": "number"
+        },
+        "pesos": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Pesos",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mercado_amplio",
+        "tecnologia_ia",
+        "energia",
+        "refugio",
+        "bonos_usd",
+        "pesos"
+      ],
+      "title": "AsignacionPerfil",
+      "type": "object"
+    },
+    "BacktestConfigPerfil": {
+      "additionalProperties": false,
+      "properties": {
+        "costo_por_operacion_pct": {
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Costo Por Operacion Pct",
+          "type": "number"
+        },
+        "ventana_meses": {
+          "maximum": 240,
+          "minimum": 6,
+          "title": "Ventana Meses",
+          "type": "integer"
+        },
+        "minimo_ventanas_ganadas_pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Minimo Ventanas Ganadas Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "costo_por_operacion_pct",
+        "ventana_meses",
+        "minimo_ventanas_ganadas_pct"
+      ],
+      "title": "BacktestConfigPerfil",
+      "type": "object"
+    },
+    "BonosConfigPerfil": {
+      "additionalProperties": false,
+      "properties": {
+        "cantidad": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Cantidad",
+          "type": "integer"
+        },
+        "duracion_maxima": {
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "title": "Duracion Maxima",
+          "type": "number"
+        },
+        "al_menos_uno_ley_ny": {
+          "title": "Al Menos Uno Ley Ny",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cantidad",
+        "duracion_maxima",
+        "al_menos_uno_ley_ny"
+      ],
+      "title": "BonosConfigPerfil",
+      "type": "object"
+    },
+    "EscenariosPesos": {
+      "additionalProperties": false,
+      "properties": {
+        "acompaña_inflacion": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Acompaña Inflacion",
+          "type": "number"
+        },
+        "va_al_techo_de_banda": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Va Al Techo De Banda",
+          "type": "number"
+        },
+        "salto_cambiario": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Salto Cambiario",
+          "type": "number"
+        }
+      },
+      "required": [
+        "acompaña_inflacion",
+        "va_al_techo_de_banda",
+        "salto_cambiario"
+      ],
+      "title": "EscenariosPesos",
+      "type": "object"
+    },
+    "EstresEscenario": {
+      "additionalProperties": false,
+      "properties": {
+        "nombre": {
+          "minLength": 1,
+          "title": "Nombre",
+          "type": "string"
+        },
+        "desde": {
+          "pattern": "^\\d{4}-\\d{2}$",
+          "title": "Desde",
+          "type": "string"
+        },
+        "hasta": {
+          "pattern": "^\\d{4}-\\d{2}$",
+          "title": "Hasta",
+          "type": "string"
+        },
+        "bonos_pct": {
+          "maximum": 100,
+          "minimum": -100,
+          "title": "Bonos Pct",
+          "type": "number"
+        },
+        "pesos_pct": {
+          "maximum": 100,
+          "minimum": -100,
+          "title": "Pesos Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "nombre",
+        "desde",
+        "hasta",
+        "bonos_pct",
+        "pesos_pct"
+      ],
+      "title": "EstresEscenario",
+      "type": "object"
+    },
+    "IAConfigPerfil": {
+      "additionalProperties": false,
+      "properties": {
+        "proveedor": {
+          "enum": [
+            "claude",
+            "openai",
+            "gemini"
+          ],
+          "title": "Proveedor",
+          "type": "string"
+        },
+        "modelo": {
+          "minLength": 1,
+          "title": "Modelo",
+          "type": "string"
+        },
+        "busquedas_por_analista": {
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Busquedas Por Analista",
+          "type": "integer"
+        },
+        "precios": {
+          "$ref": "#/$defs/PreciosIA"
+        },
+        "dominios": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dominios",
+          "type": "array"
+        },
+        "openai": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProveedorIAConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gemini": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProveedorIAConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "claude": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProveedorIAConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "proveedor",
+        "modelo",
+        "busquedas_por_analista",
+        "precios",
+        "dominios"
+      ],
+      "title": "IAConfigPerfil",
+      "type": "object"
+    },
+    "LimitesPerfil": {
+      "additionalProperties": false,
+      "description": "Límites de riesgo y bandas de tolerancia del perfil.",
+      "properties": {
+        "max_deuda_tesoro_ar": {
+          "maximum": 60,
+          "minimum": 0,
+          "title": "Max Deuda Tesoro Ar",
+          "type": "number"
+        },
+        "max_por_instrumento": {
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Max Por Instrumento",
+          "type": "number"
+        },
+        "max_por_tema": {
+          "maximum": 40,
+          "minimum": 0,
+          "title": "Max Por Tema",
+          "type": "number"
+        },
+        "min_liquidez": {
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Min Liquidez",
+          "type": "number"
+        },
+        "banda_clase_pp": {
+          "maximum": 15,
+          "minimum": 0,
+          "title": "Banda Clase Pp",
+          "type": "number"
+        },
+        "banda_instrumento_pp": {
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Banda Instrumento Pp",
+          "type": "number"
+        }
+      },
+      "required": [
+        "max_deuda_tesoro_ar",
+        "max_por_instrumento",
+        "max_por_tema",
+        "min_liquidez",
+        "banda_clase_pp",
+        "banda_instrumento_pp"
+      ],
+      "title": "LimitesPerfil",
+      "type": "object"
+    },
+    "PesosConfigPerfil": {
+      "additionalProperties": false,
+      "properties": {
+        "dias_minimos": {
+          "maximum": 3650,
+          "minimum": 1,
+          "title": "Dias Minimos",
+          "type": "integer"
+        },
+        "dias_maximos": {
+          "maximum": 3650,
+          "minimum": 1,
+          "title": "Dias Maximos",
+          "type": "integer"
+        },
+        "volumen_minimo_ars": {
+          "minimum": 0,
+          "title": "Volumen Minimo Ars",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dias_minimos",
+        "dias_maximos",
+        "volumen_minimo_ars"
+      ],
+      "title": "PesosConfigPerfil",
+      "type": "object"
+    },
+    "PreciosIA": {
+      "additionalProperties": false,
+      "properties": {
+        "entrada_usd_por_millon": {
+          "minimum": 0,
+          "title": "Entrada Usd Por Millon",
+          "type": "number"
+        },
+        "salida_usd_por_millon": {
+          "minimum": 0,
+          "title": "Salida Usd Por Millon",
+          "type": "number"
+        },
+        "busqueda_usd_por_mil": {
+          "minimum": 0,
+          "title": "Busqueda Usd Por Mil",
+          "type": "number"
+        }
+      },
+      "required": [
+        "entrada_usd_por_millon",
+        "salida_usd_por_millon",
+        "busqueda_usd_por_mil"
+      ],
+      "title": "PreciosIA",
+      "type": "object"
+    },
+    "ProveedorIAConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "modelo": {
+          "minLength": 1,
+          "title": "Modelo",
+          "type": "string"
+        },
+        "precios": {
+          "$ref": "#/$defs/PreciosIA"
+        }
+      },
+      "required": [
+        "modelo",
+        "precios"
+      ],
+      "title": "ProveedorIAConfig",
+      "type": "object"
+    },
+    "ProyeccionesConfigPerfil": {
+      "additionalProperties": false,
+      "properties": {
+        "caminos": {
+          "maximum": 50000,
+          "minimum": 100,
+          "title": "Caminos",
+          "type": "integer"
+        },
+        "probabilidad_default_anual_pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Probabilidad Default Anual Pct",
+          "type": "number"
+        },
+        "recupero_pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Recupero Pct",
+          "type": "number"
+        },
+        "escenarios_pesos": {
+          "$ref": "#/$defs/EscenariosPesos"
+        },
+        "salto_cambiario_pct": {
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Salto Cambiario Pct",
+          "type": "number"
+        },
+        "inflacion_largo_plazo_pct": {
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Inflacion Largo Plazo Pct",
+          "type": "number"
+        },
+        "estres": {
+          "items": {
+            "$ref": "#/$defs/EstresEscenario"
+          },
+          "minItems": 1,
+          "title": "Estres",
+          "type": "array"
+        }
+      },
+      "required": [
+        "caminos",
+        "probabilidad_default_anual_pct",
+        "recupero_pct",
+        "escenarios_pesos",
+        "salto_cambiario_pct",
+        "inflacion_largo_plazo_pct",
+        "estres"
+      ],
+      "title": "ProyeccionesConfigPerfil",
+      "type": "object"
+    },
+    "VehiculosPerfil": {
+      "additionalProperties": false,
+      "description": "Instrumentos fijos para las clases de renta variable.",
+      "properties": {
+        "mercado_amplio": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Mercado Amplio",
+          "type": "object"
+        },
+        "tecnologia_ia": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Tecnologia Ia",
+          "type": "object"
+        },
+        "energia": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Energia",
+          "type": "object"
+        },
+        "refugio": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Refugio",
+          "type": "object"
+        }
+      },
+      "title": "VehiculosPerfil",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Perfil completo del inversor.",
+  "properties": {
+    "version_config": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version Config",
+      "type": "integer"
+    },
+    "es_ejemplo": {
+      "default": false,
+      "title": "Es Ejemplo",
+      "type": "boolean"
+    },
+    "aporte_mensual_ars": {
+      "exclusiveMaximum": 10000000000,
+      "exclusiveMinimum": 0,
+      "title": "Aporte Mensual Ars",
+      "type": "number"
+    },
+    "asignacion": {
+      "$ref": "#/$defs/AsignacionPerfil"
+    },
+    "vehiculos": {
+      "$ref": "#/$defs/VehiculosPerfil"
+    },
+    "limites": {
+      "$ref": "#/$defs/LimitesPerfil"
+    },
+    "bonos": {
+      "$ref": "#/$defs/BonosConfigPerfil"
+    },
+    "pesos": {
+      "$ref": "#/$defs/PesosConfigPerfil"
+    },
+    "backtest": {
+      "$ref": "#/$defs/BacktestConfigPerfil"
+    },
+    "proyecciones": {
+      "$ref": "#/$defs/ProyeccionesConfigPerfil"
+    },
+    "ia": {
+      "$ref": "#/$defs/IAConfigPerfil"
+    }
+  },
+  "required": [
+    "aporte_mensual_ars",
+    "asignacion",
+    "vehiculos",
+    "limites",
+    "bonos",
+    "pesos",
+    "backtest",
+    "proyecciones",
+    "ia"
+  ],
+  "title": "Perfil",
+  "type": "object"
+}

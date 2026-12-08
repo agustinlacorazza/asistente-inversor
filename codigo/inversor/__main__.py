@@ -10,6 +10,7 @@ from inversor.api import dependencias as deps
 from inversor.api import servidor
 from inversor.aplicacion import mercado
 from inversor.aplicacion import planes as gestion_planes
+from inversor.nucleo.errores import ErrorConfiguracion
 
 
 def main(argumentos=None):
@@ -55,51 +56,55 @@ def main(argumentos=None):
 
     repo = deps.abrir_repositorio()
     try:
-        if args.orden == "actualizar":
-            estado = deps.actualizar_fuentes_ahora(repo)
-            repo.guardar_foto("fuentes", estado)
-            repo.commit()
-            fallas = [e for e in estado if not e["ok"]]
-            print(f"{len(estado) - len(fallas)} fuentes correctas, {len(fallas)} con problemas.")
-            for e in fallas:
-                print(f"  - {e['fuente']}: {e['detalle']}")
-        elif args.orden == "mensual":
-            datos = deps.correr_mensual(
-                repo, ia=args.ia is not None, proveedor=args.ia or None, actualizar_datos=not args.sin_bajar
-            )
-            print(f"\nEstado: {datos['estado']}")
-            for linea in datos["resumen"]:
-                print(" -", linea)
-            for f in datos["recomendacion"]["filas"]:
-                print(f"   {f['ticker']:<10} {f['peso']:5.1f}%  {f['motivo']}")
-            for aviso in datos["criticos"] + datos["avisos"]:
-                print(" !", aviso)
-            if datos.get("ia"):
-                print(f"Costo estimado de la IA: US${datos['ia']['costo']:.2f}")
-            print(f"Archivos en software/informes/{datos['archivos']}.html")
-        elif args.orden == "plan":
-            if args.accion == "validar":
-                v = gestion_planes.validar_ahora(repo)
-                print(json.dumps(v, ensure_ascii=False, indent=1) if args.json else gestion_planes.tabla_validacion(v))
-                return
-            if not args.sin_bajar:
-                repo.guardar_foto("fuentes", deps.actualizar_fuentes_ahora(repo))
+        try:
+            if args.orden == "actualizar":
+                estado = deps.actualizar_fuentes_ahora(repo)
+                repo.guardar_foto("fuentes", estado)
                 repo.commit()
-            resultado = gestion_planes.preparar(repo, monto=args.monto)
-            elegido = next(
-                p for p in resultado["planes"] if p["perfil"] == args.riesgo and p["horizonte"] == args.meses
-            )
-            print(
-                json.dumps(elegido, ensure_ascii=False, indent=1) if args.json else gestion_planes.texto_plan(elegido)
-            )
-        elif args.orden == "backtest":
-            resultado = mercado.backtest_correr(repo)
-            print(f"{resultado['meses']} meses desde {resultado['desde']} {resultado['nota']}")
-            for e in resultado["estrategias"]:
-                print(
-                    f"  {e['nombre']:<24} {e['cagr'] * 100:6.1f}% anual  "
-                    f"peor caída {e['caida'] * 100:6.1f}%  {e['estado']}"
+                fallas = [e for e in estado if not e["ok"]]
+                print(f"{len(estado) - len(fallas)} fuentes correctas, {len(fallas)} con problemas.")
+                for e in fallas:
+                    print(f"  - {e['fuente']}: {e['detalle']}")
+            elif args.orden == "mensual":
+                datos = deps.correr_mensual(
+                    repo, ia=args.ia is not None, proveedor=args.ia or None, actualizar_datos=not args.sin_bajar
                 )
+                print(f"\nEstado: {datos['estado']}")
+                for linea in datos["resumen"]:
+                    print(" -", linea)
+                for f in datos["recomendacion"]["filas"]:
+                    print(f"   {f['ticker']:<10} {f['peso']:5.1f}%  {f['motivo']}")
+                for aviso in datos["criticos"] + datos["avisos"]:
+                    print(" !", aviso)
+                if datos.get("ia"):
+                    print(f"Costo estimado de la IA: US${datos['ia']['costo']:.2f}")
+                print(f"Archivos en software/informes/{datos['archivos']}.html")
+            elif args.orden == "plan":
+                if args.accion == "validar":
+                    v = gestion_planes.validar_ahora(repo)
+                    print(json.dumps(v, ensure_ascii=False, indent=1) if args.json else gestion_planes.tabla_validacion(v))
+                    return
+                if not args.sin_bajar:
+                    repo.guardar_foto("fuentes", deps.actualizar_fuentes_ahora(repo))
+                    repo.commit()
+                resultado = gestion_planes.preparar(repo, monto=args.monto)
+                elegido = next(
+                    p for p in resultado["planes"] if p["perfil"] == args.riesgo and p["horizonte"] == args.meses
+                )
+                print(
+                    json.dumps(elegido, ensure_ascii=False, indent=1) if args.json else gestion_planes.texto_plan(elegido)
+                )
+            elif args.orden == "backtest":
+                resultado = mercado.backtest_correr(repo)
+                print(f"{resultado['meses']} meses desde {resultado['desde']} {resultado['nota']}")
+                for e in resultado["estrategias"]:
+                    print(
+                        f"  {e['nombre']:<24} {e['cagr'] * 100:6.1f}% anual  "
+                        f"peor caída {e['caida'] * 100:6.1f}%  {e['estado']}"
+                    )
+        except ErrorConfiguracion as err:
+            print(f"Error de configuración: {err}", file=sys.stderr)
+            sys.exit(2)
     finally:
         repo.cerrar()
 

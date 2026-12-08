@@ -18,6 +18,8 @@ from inversor.dominio.planes.seguimiento import (
 from inversor.dominio.planes.validacion import correr_desde_historia, parametros
 from inversor.dominio.reglas.backtest import SECTORES, pesos_base
 from inversor.dominio.renta_fija.flujos import liquidacion
+from inversor.nucleo import rutas
+from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import a_fecha
 from inversor.nucleo.fechas import hoy as hoy_actual
 from inversor.nucleo.formato import num, pct
@@ -34,9 +36,10 @@ class PlanInvalido(ValueError):
 
 def _perfil(perfil=None):
     perfil = perfil or cargar_perfil()
-    errores = validar_perfil(perfil)
+    archivo_perfil = "perfil_usuario.json" if (rutas.DATOS / "perfil_usuario.json").is_file() else "perfil.json"
+    errores = validar_perfil(perfil, archivo=archivo_perfil)
     if errores:
-        raise ValueError("Tu perfil tiene errores: " + " ".join(errores))
+        raise ErrorConfiguracion("Tu perfil tiene errores: " + " ".join(errores))
     return perfil
 
 
