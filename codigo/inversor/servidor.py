@@ -14,7 +14,8 @@ from . import __version__, comun, db, informe, pipeline, proyecciones
 CERROJO = threading.Lock()
 PROGRESO = {"corriendo": False, "mensajes": [], "error": None, "terminado": None}
 TIPOS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
-         ".json": "application/json", ".md": "text/markdown"}
+         ".json": "application/json", ".md": "text/markdown",
+         ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json"}
 # El panel no carga nada de afuera; los scripts solo desde archivos propios.
 POLITICA = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
             "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")

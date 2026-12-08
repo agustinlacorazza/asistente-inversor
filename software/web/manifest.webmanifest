@@ -1,0 +1,14 @@
+{
+  "name": "Inversor",
+  "short_name": "Inversor",
+  "description": "Análisis mensual de inversiones",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#257de0",
+  "icons": [
+    { "src": "iconos/inversor-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/inversor-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "iconos/inversor-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

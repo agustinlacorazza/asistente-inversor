@@ -80,6 +80,16 @@ class Sistema(unittest.TestCase):
         for nombre in re.findall(r'<script src="([^"]+)"', pagina):
             self.assertEqual(self.pedir("GET", f"/{nombre}")[0], 200, nombre)
 
+    def test_manifiesto_e_iconos_de_la_ventana(self):
+        pagina = self.pedir("GET", "/")[1].decode("utf-8")
+        enlaces = re.findall(r'<(?:link|img)[^>]*(?:href|src)="([^"]*(?:icono|iconos/|manifest)[^"]*)"', pagina)
+        self.assertIn("manifest.webmanifest", enlaces)
+        for nombre in enlaces:
+            self.assertEqual(self.pedir("GET", f"/{nombre}")[0], 200, nombre)
+        for ruta, tipo in (("/manifest.webmanifest", "application/manifest+json"),
+                           ("/iconos/inversor-32.png", "image/png"), ("/iconos/inversor.ico", "image/x-icon")):
+            self.assertTrue(self.pedir("GET", ruta, con_encabezados=True)[2]["Content-Type"].startswith(tipo), ruta)
+
     def test_servir_devuelve_el_servidor_y_se_puede_apagar(self):
         propio = servidor.servir(puerto=0, abrir_navegador=False)
         self.assertTrue(propio.direccion.startswith("http://127.0.0.1:"))
