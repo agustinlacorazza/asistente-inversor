@@ -337,8 +337,9 @@ class PruebaConexionYBoveda(unittest.TestCase):
                 with mock.patch("importlib.util.find_spec", return_value=object()):
                     est = proveedores.estado(ia)
                 claude = next(o for o in est["opciones"] if o["id"] == "claude")
-                self.assertFalse(claude["listo"])
-                self.assertIsNone(claude["origen"])
+                self.assertTrue(claude["listo"])
+                self.assertEqual(claude["origen"], "sesion_ant")
+                self.assertEqual(claude["aviso"], "Sesión de la herramienta ant")
 
                 boveda.crear({"claude": "sk-ant-boveda"}, "pin-1234", ["P1?", "P2?"], ["R1", "R2"])
                 falso_mod = mock.MagicMock()
@@ -356,6 +357,42 @@ class PruebaConexionYBoveda(unittest.TestCase):
                 self.assertIn("anthropic", claude_sin_pkg["aviso"])
                 self.assertTrue(r["ok"])
                 self.assertIn("anthropic", r["aviso"])
+
+    def test_correccion_e0_claude_credenciales(self):
+        ia = comun.perfil()["ia"]
+        with tempfile.TemporaryDirectory() as tmp:
+            p, d = cifrador_falso()
+            boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
+            falso_mod = mock.MagicMock()
+            with mock.patch.object(secretos, "BOVEDA_IA", boveda), mock.patch.dict("sys.modules", {"anthropic": falso_mod}):
+                # 1. Sin clave ni token: usa sesión de `ant` sin argumentos
+                with mock.patch.dict(os.environ, {}, clear=True), \
+                     mock.patch("importlib.util.find_spec", return_value=object()):
+                    proveedores.crear("claude")
+                    falso_mod.Anthropic.assert_called_with()
+                    est = proveedores.estado(ia)
+                    claude = next(o for o in est["opciones"] if o["id"] == "claude")
+                    self.assertTrue(claude["listo"])
+                    self.assertEqual(claude["origen"], "sesion_ant")
+                    self.assertEqual(claude["aviso"], "Sesión de la herramienta ant")
+
+                # 2. ANTHROPIC_AUTH_TOKEN se manda como auth_token (no api_key)
+                falso_mod.Anthropic.reset_mock()
+                with mock.patch.dict(os.environ, {"ANTHROPIC_AUTH_TOKEN": "tok-ant-123"}, clear=True), \
+                     mock.patch("importlib.util.find_spec", return_value=object()):
+                    proveedores.crear("claude")
+                    falso_mod.Anthropic.assert_called_once_with(auth_token="tok-ant-123")
+                    est = proveedores.estado(ia)
+                    claude = next(o for o in est["opciones"] if o["id"] == "claude")
+                    self.assertTrue(claude["listo"])
+                    self.assertEqual(claude["origen"], "entorno")
+
+                # 3. ANTHROPIC_API_KEY tiene prioridad sobre AUTH_TOKEN y se manda como api_key
+                falso_mod.Anthropic.reset_mock()
+                with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-ant-env", "ANTHROPIC_AUTH_TOKEN": "tok"},
+                                     clear=True):
+                    proveedores.crear("claude")
+                    falso_mod.Anthropic.assert_called_once_with(api_key="sk-ant-env")
 
     def test_boveda_tiene_prioridad_sobre_entorno_y_no_filtra_en_estado(self):
         ia = comun.perfil()["ia"]
