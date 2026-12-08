@@ -1,0 +1,70 @@
+"""Guardia: ninguna prueba toca los datos reales (`software/datos/`, `software/informes/`, `%APPDATA%/Inversor`)."""
+
+from __future__ import annotations
+
+import builtins
+import os
+import sqlite3
+from pathlib import Path
+
+from inversor import comun, pipeline
+
+RAIZ = comun.RAIZ
+
+
+def _rutas_prohibidas() -> tuple[Path, ...]:
+    rutas = [
+        (RAIZ / "software" / "datos").resolve(),
+        (RAIZ / "software" / "informes").resolve(),
+    ]
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        rutas.append((Path(appdata) / "Inversor").resolve())
+    return tuple(rutas)
+
+
+def _es_prohibida(ruta: object, prohibidas: tuple[Path, ...]) -> bool:
+    if not isinstance(ruta, (str, os.PathLike)):
+        return False
+    texto = os.fspath(ruta)
+    if texto == ":memory:" or texto.startswith("file::memory:"):
+        return False
+    try:
+        resuelta = Path(texto).resolve()
+    except OSError:
+        return False
+    return any(resuelta == p or p in resuelta.parents for p in prohibidas)
+
+
+def test_rutas_de_prueba_estan_aisladas():
+    prohibidas = _rutas_prohibidas()
+    assert not _es_prohibida(comun.DATOS, prohibidas), f"DATOS apunta a carpeta real: {comun.DATOS}"
+    assert not _es_prohibida(comun.INFORMES, prohibidas), f"INFORMES apunta a carpeta real: {comun.INFORMES}"
+
+
+def test_corrida_no_abre_datos_ni_informes_reales(copia_base_sintetica, monkeypatch):
+    prohibidas = _rutas_prohibidas()
+    orig_open = builtins.open
+    orig_connect = sqlite3.connect
+
+    def open_vigilado(file, *args, **kwargs):
+        if _es_prohibida(file, prohibidas):
+            raise AssertionError(f"Intento de abrir archivo protegido: {file}")
+        return orig_open(file, *args, **kwargs)
+
+    def connect_vigilado(database, *args, **kwargs):
+        if _es_prohibida(database, prohibidas):
+            raise AssertionError(f"Intento de conectar a base protegida: {database}")
+        return orig_connect(database, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", open_vigilado)
+    monkeypatch.setattr(sqlite3, "connect", connect_vigilado)
+
+    from inversor import db
+
+    base = db.abrir(copia_base_sintetica)
+    try:
+        datos = pipeline.mensual(base, actualizar=False, ia=False, log=lambda _: None, guardar=True)
+        assert datos["recomendacion"]["filas"]
+    finally:
+        base.close()
