@@ -5,6 +5,7 @@ description = "Análisis y recomendación mensual de inversiones, con panel loca
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+  "httpx2>=2.12,<3",
   "pydantic>=2.10",
   "tzdata>=2024.1",
 ]
@@ -31,7 +32,6 @@ dev = [
   "pyinstaller>=6.10",
   "numpy>=2.1",
   "scipy>=1.14",
-  "httpx2>=2.12,<3",
   "anthropic>=2",
 ]
 
