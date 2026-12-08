@@ -92,6 +92,10 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Reglas unificadas en `AGENTS.md` (con sección `Modo autónomo`); `CLAUDE.md` y `GEMINI.md` apuntan a `@AGENTS.md`.
   - Correcciones con TDD: credenciales de Claude (`api_key`, `auth_token`, sesión `ant` sin argumentos) en `proveedores.py` + `app.js`, y uso del aporte del mes en la proyección a 10 años en `pipeline.py`.
   - Verificación unificada en `scripts/verificar.ps1`: `220` pruebas Python en `pytest` (con bloqueo de red y carpetas temporales en `conftest.py`), `ruff`, `pip-audit` y pruebas JS (`7/7`) en verde.
+- **E1 · Pruebas de caracterización (golden master): hecha** y unida a `main`.
+  - Generador determinista de base sintética a 15 años (`codigo/tests/datos_sinteticos/generar.py`, `0.85s`) con fecha congelada (`time-machine`).
+  - Comparador recursivo con tolerancias `1e-9`/`1e-12` (`codigo/tests/golden/comparar.py`), guardia anti-datos-reales (`codigo/tests/test_guardia_datos.py`) e instantáneas de los **8 grupos** (`01_corrida_mensual` a `08_corrida_ia_simulada`, incluyendo IA simulada por `16` D-31) en `~9.1s`.
+  - Cero cambios en `codigo/inversor/`; verificación completa en `230` pruebas Python + `7/7` JS.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 
