@@ -10,7 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, comun, db, gestion_planes, informe, pipeline, proveedores, proyecciones
+from . import __version__, comun, db, gestion_planes, informe, pipeline, proveedores, proyecciones, secretos
 from .vigia import Vigia
 
 log = logging.getLogger("inversor")
@@ -106,6 +106,81 @@ def simular(base, pedido):
     return resultado
 
 
+def _estado_ia():
+    return proveedores.estado(comun.perfil()["ia"])
+
+
+def _validar_alta_boveda(pedido):
+    contrasena = pedido.get("contrasena")
+    if not isinstance(contrasena, str) or len(contrasena.strip()) < secretos.MIN_CONTRASENA:
+        raise ValueError(f"La contraseña o PIN tiene que tener al menos {secretos.MIN_CONTRASENA} caracteres.")
+    for campo, nombre in (("preguntas", "preguntas"), ("respuestas", "respuestas")):
+        lista = pedido.get(campo)
+        if not isinstance(lista, list) or len(lista) != secretos.CANTIDAD_PREGUNTAS:
+            raise ValueError(f"Se necesitan exactamente {secretos.CANTIDAD_PREGUNTAS} {nombre}.")
+        if any(not isinstance(x, str) or not x.strip() for x in lista):
+            raise ValueError(f"Completa las {secretos.CANTIDAD_PREGUNTAS} {nombre}.")
+
+
+def _probar_ia(pedido):
+    proveedor = pedido.get("proveedor")
+    if not isinstance(proveedor, str) or proveedor not in proveedores.CLASES:
+        raise ValueError("Proveedor de IA desconocido.")
+    clave_bruta = pedido.get("clave")
+    if clave_bruta is not None and not isinstance(clave_bruta, str):
+        raise ValueError("La clave de API tiene que ser texto.")
+    clave_nueva = (clave_bruta or "").strip()
+    ia = comun.perfil()["ia"]
+    if not clave_nueva:
+        clave = proveedores.clave_activa(proveedor)
+        if not clave:
+            raise ValueError("Ingresa tu clave de API.")
+        resultado = proveedores.probar(proveedor, clave, ia)
+        return {"ok": True, "aviso": resultado["aviso"], "ia": _estado_ia()}
+    boveda = secretos.BOVEDA_IA
+    estado_b = boveda.estado()
+    if estado_b["disponible"]:
+        if estado_b["existe"] and not estado_b["desbloqueada"]:
+            raise secretos.BovedaBloqueada("Desbloquea tus claves guardadas antes de agregar una nueva.")
+        if not estado_b["existe"]:
+            _validar_alta_boveda(pedido)
+    resultado = proveedores.probar(proveedor, clave_nueva, ia)
+    if estado_b["disponible"]:
+        if not estado_b["existe"]:
+            boveda.crear({proveedor: clave_nueva}, pedido.get("contrasena"), pedido.get("preguntas"),
+                         pedido.get("respuestas"))
+        else:
+            actuales = boveda.obtener()
+            actuales[proveedor] = clave_nueva
+            boveda.actualizar(actuales)
+    return {"ok": True, "aviso": resultado["aviso"], "ia": _estado_ia()}
+
+
+def _desbloquear_ia(pedido):
+    secretos.BOVEDA_IA.desbloquear(pedido.get("contrasena"))
+    return {"ok": True, "ia": _estado_ia()}
+
+
+def _recuperar_ia(pedido):
+    secretos.BOVEDA_IA.recuperar(pedido.get("respuestas"), pedido.get("nueva_contrasena"))
+    return {"ok": True, "ia": _estado_ia()}
+
+
+def _borrar_ia(pedido):
+    if pedido.get("todas") is True:
+        secretos.BOVEDA_IA.borrar()
+        return {"ok": True, "ia": _estado_ia()}
+    proveedor = pedido.get("proveedor")
+    if not isinstance(proveedor, str) or proveedor not in proveedores.CLASES:
+        raise ValueError("Proveedor de IA desconocido.")
+    if not secretos.BOVEDA_IA.desbloqueada():
+        raise secretos.BovedaBloqueada("Desbloquea tus claves guardadas antes de quitarlas.")
+    actuales = secretos.BOVEDA_IA.obtener()
+    actuales.pop(proveedor, None)
+    secretos.BOVEDA_IA.actualizar(actuales)
+    return {"ok": True, "ia": _estado_ia()}
+
+
 class Manejador(BaseHTTPRequestHandler):
     server_version = "Inversor"
 
@@ -161,7 +236,14 @@ class Manejador(BaseHTTPRequestHandler):
             finally:
                 base.close()
         if ruta == "/api/ia":
-            return self._enviar(200, proveedores.estado(comun.perfil()["ia"]))
+            return self._enviar(200, _estado_ia())
+        if ruta == "/api/ia/preguntas":
+            if not secretos.BOVEDA_IA.existe():
+                return self._enviar(404, {"error": "Todavía no hay claves guardadas."})
+            try:
+                return self._enviar(200, {"preguntas": secretos.BOVEDA_IA.preguntas()})
+            except secretos.ErrorSecretos as e:
+                return self._enviar(400, {"error": str(e)})
         if ruta == "/api/salud":
             return self._enviar(200, {"app": "inversor", "version": __version__, "huella": self.server.huella})
         if ruta == "/api/sesion":
@@ -207,6 +289,8 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(403, {"error": "Pedido no permitido."})
         try:
             pedido = json.loads(cuerpo or b"{}")
+            if not isinstance(pedido, dict):
+                raise ValueError("El pedido tiene que ser un objeto.")
             if self.path in ("/api/latido", "/api/adios"):
                 ventana = pedido.get("ventana")
                 if not isinstance(ventana, str) or not 0 < len(ventana) <= 64:
@@ -225,9 +309,17 @@ class Manejador(BaseHTTPRequestHandler):
             if self.path == "/api/abrir":
                 self.server.vigia.esperar_ventana()
                 return self._enviar(200, {})
+            if self.path == "/api/ia/desbloquear":
+                return self._enviar(200, _desbloquear_ia(pedido))
+            if self.path == "/api/ia/recuperar":
+                return self._enviar(200, _recuperar_ia(pedido))
+            if self.path == "/api/ia/probar":
+                return self._enviar(200, _probar_ia(pedido))
+            if self.path == "/api/ia/borrar":
+                return self._enviar(200, _borrar_ia(pedido))
             if self.path == "/api/actualizar":
                 elegido = pedido.get("proveedor") or None
-                if elegido is not None and elegido not in list(proveedores.CLASES):
+                if elegido is not None and (not isinstance(elegido, str) or elegido not in proveedores.CLASES):
                     raise ValueError("Proveedor de IA desconocido.")
                 iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False,
                                            **({"proveedor": elegido} if elegido else {}))
@@ -235,8 +327,6 @@ class Manejador(BaseHTTPRequestHandler):
             if self.path == "/api/planes/generar":
                 iniciado = iniciar_planes()
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
-            if not isinstance(pedido, dict):
-                raise ValueError("El pedido tiene que ser un objeto.")
             base = db.abrir()
             try:
                 if self.path == "/api/planes/guardar":
@@ -252,8 +342,12 @@ class Manejador(BaseHTTPRequestHandler):
             return self._enviar(404, {"error": "No existe."})
         except gestion_planes.PlanInvalido as e:
             return self._enviar(422, {"error": str(e), "infracciones": e.infracciones})
-        except (ValueError, KeyError, TypeError) as e:
-            return self._enviar(400, {"error": str(e)})
+        except secretos.ClaveIncorrecta as e:
+            return self._enviar(401, {"ok": False, "error": str(e)})
+        except secretos.BovedaBloqueada as e:
+            return self._enviar(409, {"ok": False, "error": str(e)})
+        except (proveedores.ErrorIA, secretos.ErrorSecretos, ValueError, KeyError, TypeError) as e:
+            return self._enviar(400, {"ok": False, "error": str(e)})
         except Exception as e:
             log.exception("Error en %s", self.path)
             return self._enviar(500, {"error": f"{type(e).__name__}: {e}"})

@@ -9,9 +9,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from inversor import comun, db, ingesta, pipeline, servidor
+from inversor import comun, db, ingesta, pipeline, proveedores, secretos, servidor
 
 from . import base_de_prueba
+from .test_secretos import cifrador_falso
 
 
 class Sistema(unittest.TestCase):
@@ -196,6 +197,85 @@ class Sistema(unittest.TestCase):
         db.guardar_corrida(base, {"fecha": "2026-01-20", "estado": "ok"}, [("QQQ", "x", 1.0, 100, "USD", 1000)])
         self.assertEqual(base.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 2)
         self.assertEqual([f["ticker"] for f in db.recomendaciones_por_mes(base)["2026-01"]], ["QQQ"])
+
+
+    def test_endpoints_ia_exigen_token(self):
+        for ruta in ("/api/ia/probar", "/api/ia/desbloquear", "/api/ia/recuperar", "/api/ia/borrar"):
+            self.assertEqual(self.pedir("POST", ruta, {}, {"X-Inversor": ""})[0], 403, ruta)
+
+    def test_flujo_completo_claves_ia_desbloqueo_y_recuperacion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p, d = cifrador_falso()
+            boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
+            with mock.patch.object(secretos, "BOVEDA_IA", boveda), mock.patch.dict("os.environ", {}, clear=True):
+                # 1. Validaciones de entrada antes de llamar a red
+                with mock.patch.object(proveedores, "probar") as probar_red:
+                    self.assertEqual(self.pedir("POST", "/api/ia/probar", {"proveedor": "openai"})[0], 400)
+                    self.assertEqual(
+                        self.pedir("POST", "/api/ia/probar", {
+                            "proveedor": "openai", "clave": "sk-prueba-abc", "contrasena": "12",
+                            "preguntas": ["P1?", "P2?"], "respuestas": ["R1", "R2"],
+                        })[0], 400)
+                    probar_red.assert_not_called()
+                self.assertFalse(boveda.existe())
+
+                # 2. Fallo de conexión no guarda nada
+                with mock.patch.object(proveedores, "probar", side_effect=proveedores.ErrorIA("Clave rechazada")):
+                    codigo, cuerpo = self.pedir("POST", "/api/ia/probar", {
+                        "proveedor": "openai", "clave": "sk-mala-123", "contrasena": "pin-seguro",
+                        "preguntas": ["¿Mascota?", "¿Ciudad?"], "respuestas": ["Fido", "Cordoba"],
+                    })
+                self.assertEqual(codigo, 400)
+                self.assertFalse(json.loads(cuerpo)["ok"])
+                self.assertFalse(boveda.existe())
+
+                # 3. Conexión válida crea la bóveda y no filtra secretos
+                with mock.patch.object(proveedores, "probar", return_value={"ok": True, "aviso": ""}):
+                    codigo, cuerpo = self.pedir("POST", "/api/ia/probar", {
+                        "proveedor": "openai", "clave": "sk-real-9999", "contrasena": "pin-seguro",
+                        "preguntas": ["¿Mascota?", "¿Ciudad?"], "respuestas": ["Fido", "Cordoba"],
+                    })
+                self.assertEqual(codigo, 200, cuerpo)
+                res = json.loads(cuerpo)
+                self.assertTrue(res["ok"])
+                op_o = next(o for o in res["ia"]["opciones"] if o["id"] == "openai")
+                self.assertTrue(op_o["listo"])
+                self.assertEqual(op_o["origen"], "guardada")
+                for ruta in ("/api/ia", "/api/estado"):
+                    bruto = self.pedir("GET", ruta)[1]
+                    for secreto in (b"sk-real-9999", b"pin-seguro", b"Fido", b"Cordoba"):
+                        self.assertNotIn(secreto, bruto)
+
+                # 4. Bloqueo, desbloqueo fallido y recuperación por 2 preguntas
+                boveda.bloquear()
+                est = json.loads(self.pedir("GET", "/api/ia")[1])
+                self.assertTrue(est["boveda"]["existe"])
+                self.assertFalse(est["boveda"]["desbloqueada"])
+                self.assertEqual(self.pedir("POST", "/api/ia/desbloquear", {"contrasena": "mal"})[0], 401)
+                cod_p, body_p = self.pedir("GET", "/api/ia/preguntas")
+                self.assertEqual(cod_p, 200)
+                self.assertEqual(json.loads(body_p)["preguntas"], ["¿Mascota?", "¿Ciudad?"])
+                self.assertEqual(self.pedir("POST", "/api/ia/recuperar", {
+                    "respuestas": ["Fido", "Otra"], "nueva_contrasena": "pin-nuevo",
+                })[0], 401)
+                cod_r, body_r = self.pedir("POST", "/api/ia/recuperar", {
+                    "respuestas": ["  fido ", " CORDOBA "], "nueva_contrasena": "pin-nuevo",
+                })
+                self.assertEqual(cod_r, 200, body_r)
+                op_o2 = next(o for o in json.loads(body_r)["ia"]["opciones"] if o["id"] == "openai")
+                self.assertTrue(op_o2["listo"])
+
+                # 5. Borrar un proveedor y borrar todo (incluso si ia.bin está corrupto)
+                cod_b1, body_b1 = self.pedir("POST", "/api/ia/borrar", {"proveedor": "openai"})
+                self.assertEqual(cod_b1, 200, body_b1)
+                op_o3 = next(o for o in json.loads(body_b1)["ia"]["opciones"] if o["id"] == "openai")
+                self.assertFalse(op_o3["listo"])
+                (Path(tmp) / "ia.bin").write_bytes(b"{corrupto")
+                boveda.bloquear()
+                self.assertEqual(self.pedir("GET", "/api/ia/preguntas")[0], 400)
+                cod_b2, _ = self.pedir("POST", "/api/ia/borrar", {"todas": True})
+                self.assertEqual(cod_b2, 200)
+                self.assertFalse(boveda.existe())
 
 
 if __name__ == "__main__":
