@@ -50,8 +50,8 @@ Detalles menores de la etapa 10:
 
 Siguiente: etapa 11 (pantalla de carga del informe).
 
-**Planes a 3 y 6 meses (doc 12, etapas P1 a P9): hechas** en la rama `planes`, **todavía sin unir a
-`main`**. 179 pruebas pasan. Panel revisado en navegador sobre una copia de los datos (claro, oscuro,
+**Planes a 3 y 6 meses (doc 12, etapas P1 a P9): hechas** y unidas a `main`, con el plan en
+`instrucciones/planes/2026-12-08-planes-3-y-6-meses.md`. 179 pruebas pasan. Panel revisado en navegador sobre una copia de los datos (claro, oscuro,
 celular, monto chico, normal y enorme). Planes y paquete se arman en 1,4 s; la prueba histórica tarda
 cerca de 1 minuto y se repite cada 3 meses.
 
