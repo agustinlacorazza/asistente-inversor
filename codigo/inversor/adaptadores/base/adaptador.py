@@ -102,3 +102,31 @@ class RepositorioSQLite:
 
     def ultima_validacion(self):
         return repositorios.ultima_validacion(self.conexion)
+
+    def ultima_fecha_serie(self, serie):
+        return repositorios.ultima_fecha_serie(self.conexion, serie)
+
+    def leer_cache(self, clave):
+        return repositorios.leer_cache(self.conexion, clave)
+
+    def guardar_cache(self, clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo):
+        repositorios.guardar_cache(
+            self.conexion, clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo
+        )
+
+    def registrar_salud_fuente(self, fuente, ok, desde_copia, antiguedad_dias, duracion_ms, detalle, momento=None):
+        repositorios.registrar_salud_fuente(
+            self.conexion, fuente, ok, desde_copia, antiguedad_dias, duracion_ms, detalle, momento=momento
+        )
+
+    def salud_fuentes_reciente(self, limite=100):
+        return repositorios.salud_fuentes_reciente(self.conexion, limite=limite)
+
+    def ultima_relectura_completa(self):
+        return repositorios.ultima_relectura_completa(self.conexion)
+
+    def guardar_feriados(self, filas, fuente):
+        repositorios.guardar_feriados(self.conexion, filas, fuente)
+
+    def leer_feriados(self, anio=None):
+        return repositorios.leer_feriados(self.conexion, anio=anio)

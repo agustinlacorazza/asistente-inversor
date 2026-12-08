@@ -222,7 +222,7 @@ class SinRed(unittest.TestCase):
             vieja.close()
         nueva = conexion.abrir(ruta)
         self.addCleanup(nueva.close)
-        self.assertEqual(migraciones.version(nueva), 3)
+        self.assertEqual(migraciones.version(nueva), migraciones.MIGRACIONES[-1][0])
         self.assertEqual(repositorios.aporte_del_mes(nueva, "2026-11"), 123)
         self.assertEqual(repositorios.listar_planes(nueva), [])
         self.assertTrue(repositorios.leer_serie(nueva, "px:SPY"))

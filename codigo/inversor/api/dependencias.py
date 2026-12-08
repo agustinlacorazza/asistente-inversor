@@ -60,8 +60,8 @@ def correr_mensual(repo, ia=False, actualizar_datos=True, log=print, cliente=Non
     )
 
 
-def actualizar_fuentes_ahora(repo, log=print):
-    return actualizar(repo, config("universo"), config("bonos"), hoy_actual(), log=log)
+def actualizar_fuentes_ahora(repo, log=print, completo=False):
+    return actualizar(repo, config("universo"), config("bonos"), hoy_actual(), log=log, completo=completo)
 
 
 def proveedor_valido(nombre):

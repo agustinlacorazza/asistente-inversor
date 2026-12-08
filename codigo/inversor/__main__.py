@@ -32,7 +32,10 @@ def main(argumentos=None):
         help="suma el análisis con IA (usa la API, tiene costo); sin valor, la del perfil",
     )
     mensual.add_argument("--sin-bajar", action="store_true", help="usa los datos ya guardados")
-    sub.add_parser("actualizar", help="solo descarga datos")
+    actualizar_parser = sub.add_parser("actualizar", help="solo descarga datos")
+    actualizar_parser.add_argument(
+        "--completo", action="store_true", help="fuerza relectura completa ignorando caché incremental"
+    )
     sub.add_parser("backtest", help="muestra la prueba histórica de las reglas")
     plan = sub.add_parser("plan", help="plan a 3 o 6 meses, o su prueba histórica (plan validar)")
     plan.add_argument("accion", nargs="?", choices=["validar"])
@@ -58,7 +61,7 @@ def main(argumentos=None):
     try:
         try:
             if args.orden == "actualizar":
-                estado = deps.actualizar_fuentes_ahora(repo)
+                estado = deps.actualizar_fuentes_ahora(repo, completo=args.completo)
                 repo.guardar_foto("fuentes", estado)
                 repo.commit()
                 fallas = [e for e in estado if not e["ok"]]

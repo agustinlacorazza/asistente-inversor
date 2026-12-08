@@ -70,14 +70,14 @@ class Migraciones(ConCarpeta):
     def test_una_base_nueva_tiene_todas_las_tablas(self):
         base = self.abrir()
         self.assertTrue(NUEVAS <= tablas(base))
-        self.assertEqual(migraciones.version(base), 3)
+        self.assertEqual(migraciones.version(base), migraciones.MIGRACIONES[-1][0])
         self.assertFalse((self.carpeta / "copias").exists())  # no hay nada que proteger
 
     def test_una_base_de_la_version_1_migra_sin_perder_nada(self):
         self.crear_v1()
         base = self.abrir()
         self.assertTrue(NUEVAS <= tablas(base))
-        self.assertEqual(migraciones.version(base), 3)
+        self.assertEqual(migraciones.version(base), migraciones.MIGRACIONES[-1][0])
         self.assertEqual(repositorios.ultima_corrida(base)["aprobada"], "aprobada")
         self.assertEqual(repositorios.recomendaciones_por_mes(base)["2026-11"][0]["ticker"], "SPY")
 
@@ -95,7 +95,9 @@ class Migraciones(ConCarpeta):
         self.crear_v1()
         self.abrir().close()
         base = self.abrir()
-        self.assertEqual(base.execute("SELECT COUNT(*) FROM version_esquema").fetchone()[0], 3)
+        self.assertEqual(
+            base.execute("SELECT COUNT(*) FROM version_esquema").fetchone()[0], len(migraciones.MIGRACIONES)
+        )
         self.assertEqual(len(list((self.carpeta / "copias").glob("*.db"))), 1)
 
     def test_si_otro_la_esta_usando_espera_en_vez_de_fallar(self):
@@ -106,7 +108,7 @@ class Migraciones(ConCarpeta):
         soltar = threading.Timer(0.4, otro.rollback)
         soltar.start()
         self.addCleanup(soltar.cancel)
-        self.assertEqual(migraciones.version(self.abrir()), 3)
+        self.assertEqual(migraciones.version(self.abrir()), migraciones.MIGRACIONES[-1][0])
 
     def test_varios_a_la_vez_no_chocan(self):
         self.crear_v1()
@@ -124,7 +126,7 @@ class Migraciones(ConCarpeta):
         for h in hilos:
             h.join()
         self.assertEqual(errores, [])
-        self.assertEqual(migraciones.version(self.abrir()), 3)
+        self.assertEqual(migraciones.version(self.abrir()), migraciones.MIGRACIONES[-1][0])
 
 
 class Copias(ConCarpeta):

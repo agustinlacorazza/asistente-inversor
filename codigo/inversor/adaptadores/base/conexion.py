@@ -2,6 +2,8 @@
 
 import sqlite3
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 
 from inversor.nucleo import rutas
 
@@ -14,8 +16,11 @@ def abrir(ruta=None):
     if ruta != ":memory:":
         ruta.parent.mkdir(parents=True, exist_ok=True)
     base = sqlite3.connect(ruta, timeout=30)
+    base.execute("PRAGMA foreign_keys=ON")
     if ruta != ":memory:":
         _activar_wal(base)
+        base.execute("PRAGMA synchronous=NORMAL")
+        base.execute("PRAGMA temp_store=MEMORY")
     _migrar(base, ruta)
     return base
 
@@ -51,8 +56,28 @@ def _migrar(base, ruta):
             if numero > actual:
                 for sentencia in sentencias:
                     base.execute(sentencia)
+                if numero == 4 and ruta != ":memory:":
+                    _migrar_cache_archivos(base, Path(ruta).parent / "cache")
                 base.execute("INSERT INTO version_esquema VALUES (?,?)", (numero, ahora()))
         base.commit()
     except BaseException:
         base.rollback()
         raise
+
+
+def _migrar_cache_archivos(base, carpeta_cache: Path):
+    """Migra `cache/*.json` heredados a `respuestas_fuente` sin borrar los archivos."""
+    if not carpeta_cache.is_dir():
+        return
+    for archivo in sorted(carpeta_cache.glob("*.json")):
+        try:
+            datos = archivo.read_bytes()
+            mtime = datetime.fromtimestamp(archivo.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")
+        except OSError:
+            continue
+        base.execute(
+            "INSERT OR IGNORE INTO respuestas_fuente "
+            "(clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo, bytes) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (archivo.stem, "cache_legada", "", mtime, 200, None, None, datos, len(datos)),
+        )

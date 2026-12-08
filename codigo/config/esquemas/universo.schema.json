@@ -1,4 +1,32 @@
 {
+  "$defs": {
+    "ReglaPublicacion": {
+      "additionalProperties": false,
+      "description": "Rezago de publicación de una serie para evitar sesgo de futuro.",
+      "properties": {
+        "tipo": {
+          "enum": [
+            "habiles",
+            "fin_de_mes"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "dias": {
+          "maximum": 90,
+          "minimum": 0,
+          "title": "Dias",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tipo",
+        "dias"
+      ],
+      "title": "ReglaPublicacion",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "description": "Universo autorizado de instrumentos e indicadores.",
   "properties": {
@@ -84,6 +112,13 @@
         "type": "array"
       },
       "title": "Bcra",
+      "type": "object"
+    },
+    "publicacion": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ReglaPublicacion"
+      },
+      "title": "Publicacion",
       "type": "object"
     }
   },

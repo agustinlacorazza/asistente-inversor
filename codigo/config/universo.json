@@ -69,5 +69,17 @@
     "44": ["tamar", "Tasa TAMAR", "% TNA"],
     "1187": ["banda_inferior", "Banda cambiaria: piso", "$"],
     "1188": ["banda_superior", "Banda cambiaria: techo", "$"]
+  },
+  "publicacion": {
+    "px:*": { "tipo": "habiles", "dias": 1 },
+    "ar:*": { "tipo": "habiles", "dias": 1 },
+    "adr:*": { "tipo": "habiles", "dias": 1 },
+    "bono:*": { "tipo": "habiles", "dias": 1 },
+    "dolar:*": { "tipo": "habiles", "dias": 1 },
+    "riesgo_pais": { "tipo": "habiles", "dias": 1 },
+    "bcra:inflacion_mensual": { "tipo": "fin_de_mes", "dias": 15 },
+    "bcra:inflacion_anual": { "tipo": "fin_de_mes", "dias": 15 },
+    "bcra:rem_12m": { "tipo": "fin_de_mes", "dias": 7 },
+    "bcra:*": { "tipo": "habiles", "dias": 2 }
   }
 }

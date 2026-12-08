@@ -1,45 +1,384 @@
-"""Cliente HTTP con reintentos y copia local de respaldo por ejecución (sin estado global mutable)."""
+"""Cliente HTTP común sobre httpx2 con reintentos, tope de tamaño, concurrencia y caché en SQLite."""
+
+from __future__ import annotations
 
 import hashlib
 import json
+import random
+import sqlite3
+import threading
 import time
-import urllib.error
-import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any
+from urllib.parse import urlsplit
 
-from inversor.nucleo import rutas
+import httpx2
+from pydantic import ValidationError
+
+from inversor.nucleo.errores import ErrorFuente
+from inversor.nucleo.fechas import ZONA, Reloj, ahora_utc
+
+USER_AGENT = "Inversor/3 (uso personal)"
+MAX_BYTES_DEFECTO = 20 * 1024 * 1024
+MAX_REDIRECCIONES = 3
+MAX_CONCURRENCIA_GLOBAL = 8
+MAX_CONCURRENCIA_HOST = 4
 
 
-class ErrorFuente(Exception):
-    pass
+@dataclass(frozen=True, slots=True)
+class ResultadoHttp:
+    """Resultado completo de una solicitud HTTP JSON."""
+
+    datos: Any
+    estado_http: int
+    desde_copia: bool
+    obtenido: datetime | None
+    bytes_descargados: int
+    url: str
+    etag: str | None = None
+    ultima_modificacion: str | None = None
+    duracion_ms: int = 0
 
 
-def pedir(url, cuerpo=None, intentos=3, usar_copia=True, viejos=None):
-    """GET (o POST con `cuerpo`) que devuelve JSON. Si falla, usa la última respuesta guardada."""
-    clave = hashlib.sha1((url + str(cuerpo)).encode()).hexdigest()
-    copia = rutas.DATOS / "cache" / f"{clave}.json"
-    cabeceras = {"User-Agent": "Mozilla/5.0 (inversor-local)"}
-    if cuerpo is not None:
-        cabeceras["Content-Type"] = "application/json"
-    datos = None if cuerpo is None else json.dumps(cuerpo).encode()
-    error = None
-    for intento in range(intentos):
-        try:
-            pedido = urllib.request.Request(url, data=datos, headers=cabeceras)
-            with urllib.request.urlopen(pedido, timeout=30) as r:
-                respuesta = json.loads(r.read().decode("utf-8"))
-            if usar_copia:
-                copia.parent.mkdir(parents=True, exist_ok=True)
-                copia.write_text(json.dumps(respuesta), encoding="utf-8")
-            return respuesta
-        except urllib.error.HTTPError as e:
-            error = e
-            if e.code < 500 and e.code != 429:
-                break
-        except (OSError, ValueError) as e:
-            error = e
-        time.sleep(1.5 * (intento + 1))
-    if usar_copia and copia.exists():
-        if viejos is not None:
+def _clave_cache(metodo: str, url: str, cuerpo: Any) -> str:
+    cuerpo_canon = "" if cuerpo is None else json.dumps(cuerpo, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(f"{metodo}|{url}|{cuerpo_canon}".encode("utf-8")).hexdigest()
+
+
+def _parsear_dt(texto: str | None) -> datetime | None:
+    if not texto:
+        return None
+    try:
+        dt = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=timezone.utc)
+        return dt
+    except ValueError:
+        return None
+
+
+def _ruta_sqlite(repo: Any) -> str | None:
+    if repo is None or not hasattr(repo, "conexion"):
+        return None
+    try:
+        filas = repo.conexion.execute("PRAGMA database_list").fetchall()
+        for fila in filas:
+            if fila[1] == "main":
+                return str(fila[2] or "")
+    except Exception:
+        return None
+    return None
+
+
+class ClienteHttp:
+    """Cliente HTTP único (httpx2) con semáforos, reintentos, condicionales y caché en SQLite."""
+
+    def __init__(
+        self,
+        repo: Any = None,
+        *,
+        transport: httpx2.BaseTransport | None = None,
+        espera_base: float = 1.0,
+        reloj: Reloj | None = None,
+        max_bytes: int = MAX_BYTES_DEFECTO,
+    ) -> None:
+        self._repo = repo
+        self._hilo_repo = threading.get_ident()
+        self._ruta_db = _ruta_sqlite(repo)
+        self._espera_base = espera_base
+        self._reloj = reloj
+        self._max_bytes = max_bytes
+        self._lock = threading.Lock()
+        self._semaforo_global = threading.BoundedSemaphore(MAX_CONCURRENCIA_GLOBAL)
+        self._semaforos_host: dict[str, threading.BoundedSemaphore] = {}
+        self._cache_mem: dict[str, dict[str, Any]] = {}
+        self.bytes_descargados: int = 0
+        self.copias_usadas: list[dict[str, Any]] = []
+        self._client = httpx2.Client(
+            http2=False,
+            verify=True,
+            timeout=httpx2.Timeout(10.0, read=30.0),
+            follow_redirects=True,
+            max_redirects=MAX_REDIRECCIONES,
+            headers={"User-Agent": USER_AGENT},
+            transport=transport,
+        )
+
+    def __enter__(self) -> ClienteHttp:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.cerrar()
+
+    def cerrar(self) -> None:
+        self._client.close()
+
+    def _semaforo_de_host(self, url: str) -> threading.BoundedSemaphore:
+        host = urlsplit(url).netloc or "local"
+        with self._lock:
+            sem = self._semaforos_host.get(host)
+            if sem is None:
+                sem = threading.BoundedSemaphore(MAX_CONCURRENCIA_HOST)
+                self._semaforos_host[host] = sem
+            return sem
+
+    def _leer_cache(self, clave: str) -> dict[str, Any] | None:
+        with self._lock:
+            if self._repo is not None:
+                if threading.get_ident() == self._hilo_repo:
+                    return self._repo.leer_cache(clave)
+                if self._ruta_db:
+                    conn = sqlite3.connect(self._ruta_db, timeout=30)
+                    try:
+                        fila = conn.execute(
+                            "SELECT clave, fuente, url, obtenido, estado_http, etag, "
+                            "ultima_modificacion, cuerpo, bytes "
+                            "FROM respuestas_fuente WHERE clave=?",
+                            (clave,),
+                        ).fetchone()
+                        if not fila:
+                            return None
+                        cols = (
+                            "clave",
+                            "fuente",
+                            "url",
+                            "obtenido",
+                            "estado_http",
+                            "etag",
+                            "ultima_modificacion",
+                            "cuerpo",
+                            "bytes",
+                        )
+                        return dict(zip(cols, fila))
+                    finally:
+                        conn.close()
+            return self._cache_mem.get(clave)
+
+    def _guardar_cache(
+        self,
+        clave: str,
+        fuente: str,
+        url: str,
+        obtenido: str,
+        estado_http: int,
+        etag: str | None,
+        ultima_modificacion: str | None,
+        cuerpo: bytes,
+    ) -> None:
+        with self._lock:
+            if self._repo is not None:
+                if threading.get_ident() == self._hilo_repo:
+                    self._repo.guardar_cache(
+                        clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo
+                    )
+                    return
+                if self._ruta_db:
+                    conn = sqlite3.connect(self._ruta_db, timeout=30)
+                    try:
+                        with conn:
+                            conn.execute(
+                                "INSERT OR REPLACE INTO respuestas_fuente "
+                                "(clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo, bytes) "
+                                "VALUES (?,?,?,?,?,?,?,?,?)",
+                                (
+                                    clave,
+                                    fuente,
+                                    url,
+                                    obtenido,
+                                    estado_http,
+                                    etag,
+                                    ultima_modificacion,
+                                    cuerpo,
+                                    len(cuerpo),
+                                ),
+                            )
+                    finally:
+                        conn.close()
+                    return
+            self._cache_mem[clave] = {
+                "clave": clave,
+                "fuente": fuente,
+                "url": url,
+                "obtenido": obtenido,
+                "estado_http": estado_http,
+                "etag": etag,
+                "ultima_modificacion": ultima_modificacion,
+                "cuerpo": cuerpo,
+                "bytes": len(cuerpo),
+            }
+
+    def _esperar(self, intento: int, retry_after: str | None = None) -> None:
+        if self._espera_base <= 0:
+            return
+        demora: float | None = None
+        if retry_after:
+            try:
+                demora = min(float(retry_after), 60.0)
+            except ValueError:
+                demora = None
+        if demora is None:
+            demora = self._espera_base * (2**intento) * random.uniform(0.7, 1.3)
+        if demora > 0:
+            time.sleep(demora)
+
+    def solicitar_json(
+        self,
+        url: str,
+        *,
+        fuente: str,
+        cuerpo: Any = None,
+        usar_copia: bool = True,
+        intentos: int = 3,
+        validador: Callable[[Any], Any] | None = None,
+        condicional: bool = True,
+    ) -> ResultadoHttp:
+        metodo = "GET" if cuerpo is None else "POST"
+        clave = _clave_cache(metodo, url, cuerpo)
+        previo = self._leer_cache(clave) if usar_copia else None
+        req_headers: dict[str, str] = {}
+        if cuerpo is not None:
+            req_headers["Content-Type"] = "application/json"
+        if previo and condicional:
+            if previo.get("etag"):
+                req_headers["If-None-Match"] = str(previo["etag"])
+            if previo.get("ultima_modificacion"):
+                req_headers["If-Modified-Since"] = str(previo["ultima_modificacion"])
+
+        sem_host = self._semaforo_de_host(url)
+        error: Exception | None = None
+        t0 = time.monotonic()
+
+        for intento in range(max(1, intentos)):
+            try:
+                with self._semaforo_global, sem_host:
+                    resp = self._client.request(metodo, url, json=cuerpo, headers=req_headers)
+                duracion_ms = int((time.monotonic() - t0) * 1000)
+
+                if resp.status_code == 304 and previo is not None:
+                    datos_copia = json.loads(bytes(previo["cuerpo"]).decode("utf-8"))
+                    if validador is not None:
+                        validador(datos_copia)
+                    return ResultadoHttp(
+                        datos=datos_copia,
+                        estado_http=304,
+                        desde_copia=False,
+                        obtenido=_parsear_dt(previo.get("obtenido")),
+                        bytes_descargados=0,
+                        url=url,
+                        etag=previo.get("etag"),
+                        ultima_modificacion=previo.get("ultima_modificacion"),
+                        duracion_ms=duracion_ms,
+                    )
+
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    error = ErrorFuente(f"HTTP {resp.status_code}")
+                    if intento + 1 < intentos:
+                        self._esperar(intento, resp.headers.get("retry-after"))
+                        continue
+                    break
+
+                if resp.status_code >= 400:
+                    error = ErrorFuente(f"HTTP {resp.status_code}")
+                    break
+
+                raw = resp.content
+                if len(raw) > self._max_bytes:
+                    error = ErrorFuente(f"La respuesta supera el máximo de {self._max_bytes} bytes.")
+                    break
+
+                with self._lock:
+                    self.bytes_descargados += len(raw)
+
+                datos = json.loads(raw.decode("utf-8"))
+                if validador is not None:
+                    validador(datos)
+
+                obtenido_dt = ahora_utc(self._reloj)
+                obtenido_iso = obtenido_dt.isoformat(timespec="seconds")
+                etag = resp.headers.get("etag")
+                last_mod = resp.headers.get("last-modified")
+                if usar_copia:
+                    self._guardar_cache(clave, fuente, url, obtenido_iso, resp.status_code, etag, last_mod, raw)
+                return ResultadoHttp(
+                    datos=datos,
+                    estado_http=resp.status_code,
+                    desde_copia=False,
+                    obtenido=obtenido_dt,
+                    bytes_descargados=len(raw),
+                    url=url,
+                    etag=etag,
+                    ultima_modificacion=last_mod,
+                    duracion_ms=duracion_ms,
+                )
+            except (httpx2.RequestError, ValueError, ValidationError, ErrorFuente) as exc:
+                error = exc
+                if isinstance(exc, httpx2.TooManyRedirects):
+                    break
+                if isinstance(exc, (ValueError, ValidationError)) and not isinstance(exc, httpx2.RequestError):
+                    break
+                if intento + 1 < intentos:
+                    self._esperar(intento)
+                    continue
+
+        if usar_copia and previo is not None:
+            try:
+                datos_copia = json.loads(bytes(previo["cuerpo"]).decode("utf-8"))
+                if validador is not None:
+                    validador(datos_copia)
+                obtenido_dt = _parsear_dt(previo.get("obtenido")) or ahora_utc(self._reloj)
+                fecha_ba = obtenido_dt.astimezone(ZONA)
+                mensaje = f"{fuente}: se usó la copia del {fecha_ba:%d/%m/%Y} (la fuente no respondió)."
+                with self._lock:
+                    self.copias_usadas.append(
+                        {"fuente": fuente, "url": url, "obtenido": obtenido_dt, "mensaje": mensaje}
+                    )
+                return ResultadoHttp(
+                    datos=datos_copia,
+                    estado_http=int(previo.get("estado_http") or 200),
+                    desde_copia=True,
+                    obtenido=obtenido_dt,
+                    bytes_descargados=0,
+                    url=url,
+                    etag=previo.get("etag"),
+                    ultima_modificacion=previo.get("ultima_modificacion"),
+                    duracion_ms=int((time.monotonic() - t0) * 1000),
+                )
+            except Exception:
+                pass
+
+        raise ErrorFuente(f"{fuente} ({url}): {error}") from error
+
+
+def pedir(
+    url: str,
+    cuerpo: Any = None,
+    intentos: int = 3,
+    usar_copia: bool = True,
+    viejos: list[str] | None = None,
+    *,
+    cliente: ClienteHttp | None = None,
+    fuente: str = "Fuente externa",
+    validador: Callable[[Any], Any] | None = None,
+    condicional: bool = True,
+) -> Any:
+    """Atajo compatible para pedidos JSON usando ClienteHttp."""
+    propio = cliente is None
+    cli = cliente or ClienteHttp()
+    try:
+        res = cli.solicitar_json(
+            url,
+            fuente=fuente,
+            cuerpo=cuerpo,
+            usar_copia=usar_copia,
+            intentos=intentos,
+            validador=validador,
+            condicional=condicional,
+        )
+        if res.desde_copia and viejos is not None:
             viejos.append(url)
-        return json.loads(copia.read_text(encoding="utf-8"))
-    raise ErrorFuente(f"{url}: {error}")
+        return res.datos
+    finally:
+        if propio:
+            cli.cerrar()

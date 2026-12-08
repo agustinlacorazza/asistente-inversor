@@ -1,13 +1,60 @@
-"""Cliente de precios históricos de Yahoo Finance."""
+"""Cliente de precios históricos de Yahoo Finance validado con Pydantic."""
 
-import time
-from datetime import datetime, timezone
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from typing import Any
 from urllib.parse import quote
 
-from inversor.adaptadores.fuentes.http import ErrorFuente, pedir
+from pydantic import BaseModel, ConfigDict, Field
+
+from inversor.adaptadores.fuentes.http import ClienteHttp, ErrorFuente, pedir
+from inversor.nucleo.fechas import Reloj, ahora_utc
 
 
-def ajustar_splits(serie):
+class _YahooMeta(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    gmtoffset: int = 0
+
+
+class _YahooQuote(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    close: list[float | None] = Field(default_factory=list)
+
+
+class _YahooAdjClose(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    adjclose: list[float | None] = Field(default_factory=list)
+
+
+class _YahooIndicators(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    quote: list[_YahooQuote] = Field(min_length=1)
+    adjclose: list[_YahooAdjClose] = Field(default_factory=list)
+
+
+class _YahooResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    meta: _YahooMeta = Field(default_factory=_YahooMeta)
+    timestamp: list[int]
+    indicators: _YahooIndicators
+
+
+class _YahooChart(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    result: list[_YahooResult]
+
+
+class _YahooRespuesta(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    chart: _YahooChart
+
+
+def _validar_yahoo(datos: Any) -> _YahooRespuesta:
+    return _YahooRespuesta.model_validate(datos)
+
+
+def ajustar_splits(serie: list[tuple[date, float]]) -> list[tuple[date, float]]:
     """Corrige saltos de 3x o más que la fuente no ajustó."""
     serie = list(serie)
     for i in range(len(serie) - 1, 0, -1):
@@ -19,19 +66,36 @@ def ajustar_splits(serie):
     return serie
 
 
-def yahoo(simbolo, viejos=None):
-    """Historia diaria completa, ajustada por dividendos y splits."""
-    fin = int(time.time()) + 86400
-    r = pedir(
-        f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(simbolo)}?period1=0&period2={fin}&interval=1d",
+def yahoo(
+    simbolo: str,
+    viejos: list[str] | None = None,
+    *,
+    cliente: ClienteHttp | None = None,
+    desde: date | None = None,
+    reloj: Reloj | None = None,
+) -> list[tuple[date, float]]:
+    """Historia diaria completa o incremental desde `desde`, ajustada por dividendos y splits."""
+    dia_maniana = ahora_utc(reloj).date()
+    fin = int(datetime(dia_maniana.year, dia_maniana.month, dia_maniana.day, tzinfo=timezone.utc).timestamp()) + 86400
+    period1 = (
+        int(datetime(desde.year, desde.month, desde.day, tzinfo=timezone.utc).timestamp()) if desde is not None else 0
+    )
+    raw = pedir(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(simbolo)}?period1={period1}&period2={fin}&interval=1d",
         viejos=viejos,
-    )["chart"]["result"][0]
-    ind = r["indicators"]
-    cierres = (ind.get("adjclose") or [{}])[0].get("adjclose") or ind["quote"][0]["close"]
-    desfase = r["meta"].get("gmtoffset", 0)
-    por_dia = {
-        datetime.fromtimestamp(t + desfase, timezone.utc).date(): c
-        for t, c in zip(r["timestamp"], cierres)
+        cliente=cliente,
+        fuente=f"Yahoo {simbolo}",
+        validador=_validar_yahoo,
+    )
+    modelo = _YahooRespuesta.model_validate(raw)
+    if not modelo.chart.result:
+        raise ErrorFuente(f"{simbolo}: sin datos")
+    r = modelo.chart.result[0]
+    cierres = r.indicators.adjclose[0].adjclose if r.indicators.adjclose else r.indicators.quote[0].close
+    desfase = r.meta.gmtoffset
+    por_dia: dict[date, float] = {
+        datetime.fromtimestamp(t + desfase, timezone.utc).date(): float(c)
+        for t, c in zip(r.timestamp, cierres)
         if c and c > 0
     }
     if not por_dia:

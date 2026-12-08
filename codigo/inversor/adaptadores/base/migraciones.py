@@ -56,6 +56,18 @@ MIGRACIONES = [
             horizonte INTEGER, perfil_riesgo TEXT, json TEXT, creado TEXT)""",
         ],
     ),
+    (
+        4,
+        [
+            """CREATE TABLE respuestas_fuente (clave TEXT PRIMARY KEY, fuente TEXT NOT NULL, url TEXT NOT NULL,
+            obtenido TEXT NOT NULL, estado_http INTEGER NOT NULL, etag TEXT, ultima_modificacion TEXT,
+            cuerpo BLOB NOT NULL, bytes INTEGER NOT NULL) STRICT""",
+            """CREATE TABLE salud_fuentes (id INTEGER PRIMARY KEY, momento TEXT NOT NULL, fuente TEXT NOT NULL,
+            ok INTEGER NOT NULL, desde_copia INTEGER NOT NULL, antiguedad_dias REAL, duracion_ms INTEGER,
+            detalle TEXT) STRICT""",
+            "CREATE TABLE feriados (fecha TEXT PRIMARY KEY, motivo TEXT, fuente TEXT NOT NULL) STRICT",
+        ],
+    ),
 ]
 
 

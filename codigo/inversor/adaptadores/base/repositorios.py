@@ -289,3 +289,70 @@ def guardar_validacion(base, validacion):
 def ultima_validacion(base):
     fila = base.execute("SELECT json FROM validaciones_plan ORDER BY id DESC LIMIT 1").fetchone()
     return json.loads(fila[0]) if fila else None
+
+
+def ultima_fecha_serie(base, serie):
+    fila = base.execute("SELECT MAX(fecha) FROM series WHERE serie=?", (serie,)).fetchone()
+    return a_fecha(fila[0]) if fila and fila[0] else None
+
+
+def leer_cache(base, clave):
+    fila = base.execute(
+        "SELECT clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo, bytes "
+        "FROM respuestas_fuente WHERE clave=?",
+        (clave,),
+    ).fetchone()
+    if not fila:
+        return None
+    columnas = ("clave", "fuente", "url", "obtenido", "estado_http", "etag", "ultima_modificacion", "cuerpo", "bytes")
+    return dict(zip(columnas, fila))
+
+
+def guardar_cache(base, clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo):
+    with base:
+        base.execute(
+            "INSERT OR REPLACE INTO respuestas_fuente "
+            "(clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo, bytes) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (clave, fuente, url, obtenido, estado_http, etag, ultima_modificacion, cuerpo, len(cuerpo)),
+        )
+
+
+def registrar_salud_fuente(base, fuente, ok, desde_copia, antiguedad_dias, duracion_ms, detalle, momento=None):
+    with base:
+        base.execute(
+            "INSERT INTO salud_fuentes "
+            "(momento, fuente, ok, desde_copia, antiguedad_dias, duracion_ms, detalle) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (momento or ahora(), fuente, int(bool(ok)), int(bool(desde_copia)), antiguedad_dias, duracion_ms, detalle),
+        )
+
+
+def salud_fuentes_reciente(base, limite=100):
+    columnas = ("id", "momento", "fuente", "ok", "desde_copia", "antiguedad_dias", "duracion_ms", "detalle")
+    filas = base.execute(
+        f"SELECT {', '.join(columnas)} FROM salud_fuentes ORDER BY id DESC LIMIT ?", (limite,)
+    ).fetchall()
+    return [dict(zip(columnas, f)) for f in filas]
+
+
+def ultima_relectura_completa(base):
+    fila = base.execute("SELECT MAX(momento) FROM salud_fuentes WHERE fuente='relectura_completa' AND ok=1").fetchone()
+    return a_fecha(fila[0]) if fila and fila[0] else None
+
+
+def guardar_feriados(base, filas, fuente):
+    with base:
+        base.executemany(
+            "INSERT OR REPLACE INTO feriados (fecha, motivo, fuente) VALUES (?,?,?)",
+            [(fecha, motivo, fuente) for fecha, motivo in filas],
+        )
+
+
+def leer_feriados(base, anio=None):
+    if anio is None:
+        filas = base.execute("SELECT fecha FROM feriados").fetchall()
+    else:
+        prefijo = f"{int(anio):04d}-%"
+        filas = base.execute("SELECT fecha FROM feriados WHERE fecha LIKE ?", (prefijo,)).fetchall()
+    return frozenset(a_fecha(f[0]) for f in filas)

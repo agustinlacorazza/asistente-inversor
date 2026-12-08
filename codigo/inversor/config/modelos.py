@@ -70,6 +70,13 @@ class _ModeloBase(BaseModel):
         return data
 
 
+class ReglaPublicacion(_ModeloBase):
+    """Rezago de publicación de una serie para evitar sesgo de futuro."""
+
+    tipo: Literal["habiles", "fin_de_mes"]
+    dias: EnteroEstricto = Field(ge=0, le=90)
+
+
 class Universo(_ModeloBase):
     """Universo autorizado de instrumentos e indicadores."""
 
@@ -79,6 +86,7 @@ class Universo(_ModeloBase):
     adr_usd: dict[str, str]
     acciones_ar: dict[str, tuple[str, str]]
     bcra: dict[str, tuple[str, str, str]]
+    publicacion: dict[str, ReglaPublicacion] = Field(default_factory=dict)
 
 
 class CronogramaDetalle(_ModeloBase):
