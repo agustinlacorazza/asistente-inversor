@@ -80,19 +80,18 @@ primero vence a los 3 meses).
 `instrucciones/planes/2026-12-08-ia-openai-gemini.md`. 195 pruebas pasan. El panel se revisó con Gemini simulado. **No se hizo ninguna llamada real**: falta una
 primera corrida con tu clave para confirmar que la API la acepta y ver cuánto cuesta.
 
-**Carga y prueba de claves de IA en el panel (DPAPI + 2 preguntas de recuperación): hecha** en la rama
-`claves-ia-panel`, con diseño en `instrucciones/planes/2026-12-08-claves-ia-panel-diseno.md`. Permite pegar la
-API key en **Actualizar informe**, probar conexión sin gasto (`/models`, tilde verde), guardar cifrado con DPAPI
-de Windows + contraseña/PIN y recuperar acceso respondiendo 2 preguntas propias.
+**Carga y prueba de claves de IA en el panel (DPAPI + 2 preguntas de recuperación): hecha** y unida a `main`, con diseño en `instrucciones/planes/2026-12-08-claves-ia-panel-diseno.md`. Permite pegar la API key en **Actualizar informe**, probar conexión sin gasto (`/models`, tilde verde), guardar cifrado con DPAPI de Windows + contraseña/PIN y recuperar acceso respondiendo 2 preguntas propias.
 
-## Versión 3: protocolo escrito (08/12/2026)
+## Versión 3: protocolo escrito y ejecución autónoma (08/12/2026)
 
-Protocolo técnico completo en `instrucciones/13_estado_del_arte/` (arquitectura en capas, FastAPI, React +
-TypeScript, ventana nativa, secretos en Windows, diseño visual, seguridad, pruebas) con 20 etapas (E0 a E14, más
-E5b, E7a, E7b, E8a y E8b) y un prompt por etapa para ejecutarlas con Gemini. Todavía no se empezó ninguna etapa.
-La E0 corrige dos errores encontrados en la revisión: Claude exige clave y ya no usa la sesión de `ant` (y
-`ANTHROPIC_AUTH_TOKEN` se manda como API key), y la proyección a 10 años usa el aporte del perfil en vez del
-aporte del mes.
+Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E0` a `E14` (con `E13` excluida en modo autónomo según `instrucciones/planes/modo_autonomo.md`).
+
+- **E0 · Preparación, reglas y correcciones urgentes: hecha** y unida a `main`.
+  - Entorno `uv 0.13.13` con Python `3.14.6` (`.python-version`, `pyproject.toml`, `uv.lock`) verificado con `scripts/humo_factibilidad.py` (`ventana: ok`, `keyring: ok`, `empaquetado: ok`).
+  - `ADR-001` fija `httpx2` + `httpx2.MockTransport` como cliente HTTP único (`03_backend.md` actualizado).
+  - Reglas unificadas en `AGENTS.md` (con sección `Modo autónomo`); `CLAUDE.md` y `GEMINI.md` apuntan a `@AGENTS.md`.
+  - Correcciones con TDD: credenciales de Claude (`api_key`, `auth_token`, sesión `ant` sin argumentos) en `proveedores.py` + `app.js`, y uso del aporte del mes en la proyección a 10 años en `pipeline.py`.
+  - Verificación unificada en `scripts/verificar.ps1`: `220` pruebas Python en `pytest` (con bloqueo de red y carpetas temporales en `conftest.py`), `ruff`, `pip-audit` y pruebas JS (`7/7`) en verde.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 
