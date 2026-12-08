@@ -1,7 +1,5 @@
 """Caso de uso de la corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> IA."""
 
-from datetime import datetime
-
 from inversor import __version__
 from inversor.aplicacion import ia as agentes
 from inversor.aplicacion import mercado
@@ -21,12 +19,12 @@ from inversor.dominio.informe.textos import (
 from inversor.dominio.mercado.situacion import situacion
 from inversor.dominio.proyecciones.simulacion import RIESGO, estres, simular
 from inversor.dominio.reglas.backtest import aprobadas
-from inversor.nucleo.fechas import BUENOS_AIRES
+from inversor.nucleo.fechas import ahora_ba
 from inversor.nucleo.fechas import hoy as hoy_actual
 
 
 def _ahora_por_defecto():
-    return datetime.now(BUENOS_AIRES).isoformat(timespec="seconds")
+    return ahora_ba().isoformat(timespec="seconds")
 
 
 def _precios_compra(filas, renta_variable, bonos, letras):
