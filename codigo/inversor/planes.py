@@ -298,13 +298,25 @@ def _union(limites):
             "liquidez_minima": min(x["liquidez_minima"] for x in limites)}
 
 
-def _planes_del_plazo(dia, h, cfg, perfil, referencias, preferido, nivel):
-    """Frontera, límites, topes y sensibilidad de cada perfil de riesgo para un plazo."""
-    m = h["m"]
-    ev = pl.Evaluador(m, h["mu"], nivel)
-    limites = {n: pl.limites(p["limites"], perfil, h["dentro"]) for n, p in cfg["perfiles"].items()}
+def fronteras(m, mu, dentro, cfg, perfil, preferido, nivel):
+    """{perfil de riesgo: (límites, repartos evaluados que los cumplen, frontera)} de un plazo.
+
+    La usan los planes de hoy y la prueba histórica: las dos deciden exactamente igual."""
+    ev = pl.Evaluador(m, mu, nivel)
+    limites = {n: pl.limites(p["limites"], perfil, dentro) for n, p in cfg["perfiles"].items()}
     grilla = cfg["grilla"]
     puntos = pl.grilla(ev, _union(list(limites.values())), grilla["paso_grueso"])
+    salida = {}
+    for nombre, lim in limites.items():
+        propios = {w: v for w, v in puntos.items() if not pl.cumple(w, lim)}
+        curva = pl.refinar(propios, ev, lim, preferido, grilla["paso_fino"], grilla["vueltas_max"])
+        salida[nombre] = (lim, propios, pl.adelgazar(curva, grilla["puntos_frontera_max"]))
+    return salida
+
+
+def _planes_del_plazo(h, cfg, perfil, referencias, preferido, nivel):
+    """Frontera, límites, topes y sensibilidad de cada perfil de riesgo para un plazo."""
+    m = h["m"]
     deltas = []
     for k in range(len(CLASES)):
         media = sum(p * fila[k] for p, fila in zip(m["p"], m["R"]))
@@ -312,10 +324,8 @@ def _planes_del_plazo(dia, h, cfg, perfil, referencias, preferido, nivel):
         deltas.append(desvio / math.sqrt(max(m["independientes"], 1)))
     robustez = cfg["robustez_pp"] / 100
     salida = {}
-    for nombre, lim in limites.items():
-        propios = {w: v for w, v in puntos.items() if not pl.cumple(w, lim)}
-        curva = pl.refinar(propios, ev, lim, preferido, grilla["paso_fino"], grilla["vueltas_max"])
-        curva = pl.adelgazar(curva, grilla["puntos_frontera_max"])
+    for nombre, (lim, propios, curva) in fronteras(m, h["mu"], h["dentro"], cfg, perfil, preferido,
+                                                   nivel).items():
         referencia = next(r for r in referencias if r["clave"] == nombre)
         tope = referencia["cvar"]
         elegido = pl.elegir(curva, tope, robustez)
@@ -349,7 +359,9 @@ def _avisos_del_plan(dia, h, nombre, cfg, datos, resultado, validacion):
     if validacion["estado"] == "sin_validar":
         avisos.append("El planificador todavía no pasó la prueba histórica.")
     else:
-        avisos += validacion.get("avisos", [])
+        for r in validacion["resultados"]:
+            if r["perfil"] == nombre and r["horizonte"] == h["meses"]:
+                avisos += r["avisos"]
     if any(c in resultado["clases"] for c in pl.ARGENTINA):
         avisos.append("La parte argentina tiene poca historia y cambios de reglas: evidencia débil.")
     avisos.append("No se calculan impuestos.")
@@ -417,7 +429,7 @@ def generar(base, perfil=None, cfg=None, largo_filas=None, monto=None, validacio
     preferido = tuple(largo)
     for meses in cfg["horizontes"]:
         h, clave = horizontes[meses], str(meses)
-        for nombre, datos in _planes_del_plazo(dia, h, cfg, perfil, paquete["referencias"][clave], preferido,
+        for nombre, datos in _planes_del_plazo(h, cfg, perfil, paquete["referencias"][clave], preferido,
                                                nivel).items():
             paquete["dentro_de_clase"].setdefault(nombre, {})[clave] = dentro_de(h)
             for campo in ("limites", "frontera", "topes"):
