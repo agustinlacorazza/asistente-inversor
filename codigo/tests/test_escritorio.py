@@ -1,8 +1,10 @@
 """Aplicación de escritorio: sin abrir ventanas ni depender de lo instalado."""
 import json
 import logging
+import os
 import socket
 import sqlite3
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -176,6 +178,62 @@ class Abrir(ConCarpetaPropia):
         limpiar()
         self.assertIn("database is locked", (self.datos / "registro.log").read_text(encoding="utf-8"))
         self.assertFalse((self.datos / "instancia.json").exists())
+
+
+class Accesos(ConCarpetaPropia):
+    def test_usa_el_python_del_proyecto_si_existe(self):
+        raiz = self.datos
+        self.assertEqual(escritorio.python_sin_consola(raiz, which=lambda _: r"C:\Windows\pyw.exe"),
+                         r"C:\Windows\pyw.exe")
+        self.assertEqual(escritorio.python_sin_consola(raiz, which=lambda _: None,
+                                                       ejecutable=r"C:\Py\python.exe"),
+                         str(Path(r"C:\Py\pythonw.exe")))
+        propio = raiz / ".venv" / "Scripts" / "pythonw.exe"
+        propio.parent.mkdir(parents=True)
+        propio.write_bytes(b"")
+        self.assertEqual(escritorio.python_sin_consola(raiz, which=lambda _: None), str(propio))
+
+    def test_pasa_las_rutas_como_argumentos(self):
+        with mock.patch.object(escritorio.subprocess, "run") as correr:
+            correr.return_value.returncode = 0
+            escritorio.accesos()
+        ordenes = [llamada.args[0] for llamada in correr.call_args_list]
+        self.assertEqual(len(ordenes), 4)  # dos accesos en el escritorio y dos en el menú Inicio
+        for orden in ordenes:
+            self.assertNotIn("-Command", orden)
+            self.assertEqual(orden[orden.index("-File") + 1], str(escritorio.GUION))
+            self.assertTrue(Path(orden[orden.index("-Programa") + 1]).is_file())
+            self.assertTrue(Path(orden[orden.index("-Icono") + 1]).is_file())
+        self.assertEqual({o[o.index("-Lugar") + 1] for o in ordenes}, {"Escritorio", "Inicio"})
+        self.assertEqual(sum("-Generar" in o for o in ordenes), 2)
+
+    def test_un_fallo_de_powershell_no_pasa_inadvertido(self):
+        with mock.patch.object(escritorio.subprocess, "run") as correr, self.assertRaises(RuntimeError):
+            correr.return_value.returncode = 1
+            correr.return_value.stderr = b"acceso denegado"
+            escritorio.accesos()
+
+    @unittest.skipUnless(os.name == "nt", "accesos directos de Windows")
+    def test_crea_y_quita_accesos_de_verdad(self):
+        carpeta = self.datos / "Menu de prueba"
+        escritorio.accesos(carpeta=carpeta)
+        nombres = sorted(p.name for p in carpeta.iterdir())
+        self.assertEqual(nombres, ["Inversor · Generar informe.lnk", "Inversor.lnk"])
+        leer = ("param($ruta)", "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+                "$a = (New-Object -ComObject WScript.Shell).CreateShortcut($ruta)",
+                "$a.TargetPath; $a.Arguments; $a.IconLocation")
+        guion = self.datos / "leer.ps1"
+        guion.write_text("; ".join(leer).replace("; ", chr(10), 1), encoding="ascii")
+        salida = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(guion),
+             str(carpeta / "Inversor · Generar informe.lnk")],
+            capture_output=True, check=True, timeout=60).stdout.decode("utf-8-sig")
+        objetivo, argumentos, icono = salida.splitlines()[:3]
+        self.assertTrue(objetivo.strip().lower().endswith("w.exe"), objetivo)
+        self.assertTrue(argumentos.strip().endswith('Inversor.pyw" --generar'), argumentos)
+        self.assertTrue(icono.strip().endswith("generar.ico,0"), icono)
+        escritorio.accesos(quitar=True, carpeta=carpeta)
+        self.assertEqual(list(carpeta.iterdir()), [])
 
 
 class Ventana(ConCarpetaPropia):

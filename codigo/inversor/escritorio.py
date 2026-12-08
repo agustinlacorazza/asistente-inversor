@@ -6,6 +6,7 @@ import io
 import json
 import logging
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -21,6 +22,9 @@ PUERTO = 8765  # el que usa también el panel abierto desde el .bat
 VENTANA = "--window-size=1440,920"
 NAVEGADORES = (("msedge.exe", ("Microsoft", "Edge", "Application")),
                ("chrome.exe", ("Google", "Chrome", "Application")))
+GUION = Path(__file__).with_name("acceso_directo.ps1")
+ACCESOS = (("Inversor", "inversor.ico", False),  # (nombre, icono, genera el informe)
+           ("Inversor · Generar informe", "generar.ico", True))
 
 
 def _del_registro(nombre):
@@ -244,15 +248,55 @@ def avisar_error(mensaje):
         print(mensaje, file=sys.stderr)
 
 
+# ---------- accesos directos ----------
+
+def python_sin_consola(raiz, which=shutil.which, ejecutable=sys.executable):
+    """El pythonw del entorno del proyecto; si no, el lanzador de Windows; si no, el de quien instala."""
+    propio = Path(raiz) / ".venv" / "Scripts" / "pythonw.exe"
+    if propio.is_file():
+        return str(propio)
+    return which("pyw") or str(Path(ejecutable).with_name("pythonw.exe"))
+
+
+def accesos(quitar=False, carpeta=None):
+    """Crea (o quita) los accesos del Escritorio y del menú Inicio. `carpeta`: otro destino."""
+    objetivo = python_sin_consola(comun.RAIZ)
+    destinos = [("-Carpeta", str(carpeta))] if carpeta else [("-Lugar", "Escritorio"), ("-Lugar", "Inicio")]
+    for destino in destinos:
+        for nombre, icono, generar in ACCESOS:
+            orden = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(GUION),
+                     "-Nombre", nombre, *destino]
+            if quitar:
+                orden.append("-Quitar")
+            else:
+                orden += ["-Objetivo", objetivo, "-Programa", str(comun.SOFTWARE / "Inversor.pyw"),
+                          "-Icono", str(comun.WEB / "iconos" / icono)]
+                if generar:
+                    orden.append("-Generar")
+            resultado = subprocess.run(orden, capture_output=True, timeout=60,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if resultado.returncode != 0:
+                detalle = resultado.stderr.decode("utf-8", "replace").strip()
+                raise RuntimeError(f"No se pudo {'quitar' if quitar else 'crear'} «{nombre}»: {detalle}")
+
+
 def main(argumentos=None):
     parser = argparse.ArgumentParser(prog="Inversor", description="Aplicación de escritorio.")
     parser.add_argument("--generar", action="store_true", help="abre y genera el informe del mes")
+    grupo = parser.add_mutually_exclusive_group()
+    grupo.add_argument("--instalar", action="store_true", help="crea los accesos directos")
+    grupo.add_argument("--quitar", action="store_true", help="borra los accesos directos")
     args = parser.parse_args(argumentos)
     try:
         preparar_registro()
-        abrir(generar=args.generar)
+        if args.instalar or args.quitar:
+            accesos(quitar=args.quitar)
+            print("Accesos directos quitados." if args.quitar else
+                  "Listo: «Inversor» y «Inversor · Generar informe» en el Escritorio y en el menú Inicio.")
+        else:
+            abrir(generar=args.generar)
     except Exception as e:
         log.exception("No se pudo abrir")
-        avisar_error(f"No se pudo abrir Inversor: {e or type(e).__name__}\n\n"
+        avisar_error(f"No se pudo abrir Inversor: {str(e) or type(e).__name__}\n\n"
                      f"Detalle en {comun.DATOS / 'registro.log'}")
         sys.exit(1)
