@@ -1,8 +1,11 @@
-"""Uso:  python -m inversor app | mensual [--ia] [--sin-bajar] | actualizar | backtest"""
+"""Uso:  python -m inversor app | mensual [--ia] [--sin-bajar] | actualizar | backtest
+      python -m inversor plan --riesgo moderado --meses 3 --monto 1000000 [--sin-bajar] [--json]
+      python -m inversor plan validar"""
 import argparse
+import json
 import sys
 
-from . import backtest, db, ingesta, pipeline, servidor
+from . import backtest, db, gestion_planes, ingesta, pipeline, servidor
 
 
 def main(argumentos=None):
@@ -19,6 +22,13 @@ def main(argumentos=None):
     mensual.add_argument("--sin-bajar", action="store_true", help="usa los datos ya guardados")
     sub.add_parser("actualizar", help="solo descarga datos")
     sub.add_parser("backtest", help="muestra la prueba histórica de las reglas")
+    plan = sub.add_parser("plan", help="plan a 3 o 6 meses, o su prueba histórica (plan validar)")
+    plan.add_argument("accion", nargs="?", choices=["validar"])
+    plan.add_argument("--riesgo", choices=["moderado", "alto"], default="moderado")
+    plan.add_argument("--meses", type=int, choices=[3, 6], default=6)
+    plan.add_argument("--monto", type=float, help="en pesos; si falta, el aporte del mes")
+    plan.add_argument("--sin-bajar", action="store_true", help="usa los datos ya guardados")
+    plan.add_argument("--json", action="store_true")
     args = parser.parse_args(argumentos)
 
     if args.orden == "app":
@@ -52,6 +62,18 @@ def main(argumentos=None):
         if datos.get("ia"):
             print(f"Costo estimado de la IA: US${datos['ia']['costo']:.2f}")
         print(f"Archivos en software/informes/{datos['archivos']}.html")
+    elif args.orden == "plan":
+        if args.accion == "validar":
+            v = gestion_planes.validar_ahora(base)
+            print(json.dumps(v, ensure_ascii=False, indent=1) if args.json else gestion_planes.tabla_validacion(v))
+            return
+        if not args.sin_bajar:
+            db.guardar_foto(base, "fuentes", ingesta.actualizar(base))
+            base.commit()
+        resultado = gestion_planes.preparar(base, monto=args.monto)
+        elegido = next(p for p in resultado["planes"] if p["perfil"] == args.riesgo and p["horizonte"] == args.meses)
+        print(json.dumps(elegido, ensure_ascii=False, indent=1) if args.json
+              else gestion_planes.texto_plan(elegido))
     elif args.orden == "backtest":
         resultado = backtest.correr(base)
         print(f"{resultado['meses']} meses desde {resultado['desde']} {resultado['nota']}")

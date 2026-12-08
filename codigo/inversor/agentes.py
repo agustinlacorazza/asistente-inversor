@@ -38,6 +38,7 @@ HERRAMIENTAS = {
     "redactar": _objeto(resumen=LISTA, argentina_mes=TEXTO, argentina_anio=TEXTO, mundo_mes=TEXTO,
                         mundo_anio=TEXTO, por_que=LISTA, que_vigilar=LISTA),
     "verificar": _objeto(correcto={"type": "boolean"}, problemas=LISTA),
+    "explicar": _objeto(parrafos=LISTA),
 }
 
 COMUN = """Trabajas dentro de un sistema que ayuda a una persona en Argentina que ahorra e invierte una vez
@@ -300,3 +301,36 @@ def correr(datos, perfil, construir, base=None, cliente=None, log=print):
     resultado["fuentes"] = list(dict.fromkeys(citadas))
     resultado["costo"] = sesion.costo()
     return resultado
+
+
+def marcas_planes(planes):
+    """Lo que la IA puede citar de los planes: solo porcentajes, nunca el monto."""
+    salida = {}
+    for p in planes["planes"]:
+        base = f"plan.{p['perfil']}.{p['horizonte']}"
+        nombre = f"plan {p['perfil']} a {p['horizonte']} meses"
+        if p["esperado"] is None:
+            continue
+        for campo, texto in (("esperado", "resultado esperado"), ("p10", "escenario malo (10)"),
+                             ("p90", "escenario bueno (90)"), ("cvar", "pérdida media en el peor 5%"),
+                             ("tope", "máximo de pérdida aceptado"), ("prob_perdida", "probabilidad de perder")):
+            salida[f"{base}.{campo}"] = (pct(p[campo]), f"{nombre}: {texto}")
+        for clase, peso in p["clases"].items():
+            salida[f"{base}.peso.{clase}"] = (f"{num(peso, 1)}%", f"{nombre}: peso de {clase}")
+    return salida
+
+
+def explicar_planes(planes, sesion, log=print):
+    """Párrafos que explican los planes usando solo su JSON. No cambia pesos ni topes."""
+    disponibles = marcas_planes(planes)
+    if not disponibles:
+        return []
+    log("IA: explicando los planes a 3 y 6 meses…")
+    material = (f"Datos disponibles:\n{_bloque_datos(disponibles)}\n\n"
+                f"Avisos de los planes: {json.dumps(planes['avisos'], ensure_ascii=False)}\n"
+                f"Estado de la prueba histórica: {planes['validacion']['estado']}")
+    respuesta = sesion.pedir(
+        "planes", "Explica en 2 a 4 párrafos cortos en qué se diferencian estos planes y qué puede salir mal. "
+                  "No propongas cambios de pesos ni prometas resultados. Si la prueba histórica no los aprobó, "
+                  "dilo.", material, "explicar")
+    return [t for t in (completar(x, disponibles)[0] for x in respuesta["parrafos"]) if t]

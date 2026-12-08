@@ -1,0 +1,220 @@
+"""Planes de punta a punta: base, servidor, línea de comandos, informe e IA simulada. Sin red."""
+import contextlib
+import http.client
+import io
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from inversor import __main__ as linea
+from inversor import agentes, comun, db, gestion_planes, informe, pipeline, servidor
+
+from . import base_de_prueba
+from .test_agentes import ClienteFalso, entrega, mensaje
+
+
+class ConServidor(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.carpeta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        raiz = Path(cls.carpeta.name)
+        cls.parches = [mock.patch.object(comun, "DATOS", raiz / "datos"),
+                       mock.patch.object(comun, "INFORMES", raiz / "informes")]
+        for p in cls.parches:
+            p.start()
+        base = base_de_prueba.crear(raiz / "datos" / "inversor.db")
+        cls.informe = pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        base.close()
+        cls.http = servidor.servir(puerto=0, abrir_navegador=False)
+        cls.puerto = cls.http.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.http.apagar()
+        for p in cls.parches:
+            p.stop()
+        cls.carpeta.cleanup()
+
+    def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None, con_token=True):
+        conexion = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=60)
+        cabeceras = dict(cabeceras or {})
+        if metodo == "POST":
+            cabeceras["Content-Type"] = "application/json"
+            if con_token:
+                cabeceras["X-Inversor"] = self.http.token
+        conexion.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None, cabeceras)
+        r = conexion.getresponse()
+        datos = r.read()
+        conexion.close()
+        return r.status, (json.loads(datos) if datos else None), r.headers
+
+    def paquete(self):
+        return self.pedir("GET", "/api/plan/paquete")[1]
+
+    def contar_planes(self):
+        return len(self.pedir("GET", "/api/planes")[1]["planes"])
+
+    def test_la_corrida_mensual_guarda_el_paquete_y_los_cuatro_planes(self):
+        self.assertEqual(len(self.informe["planes"]["planes"]), 4)
+        guardados = self.pedir("GET", "/api/planes")[1]["planes"]
+        self.assertGreaterEqual(len([p for p in guardados if p["origen"] == "sistema"]), 4)
+        uno = self.pedir("GET", f"/api/planes/{guardados[-1]['id']}")[1]
+        self.assertIn("metricas", uno)
+        self.assertEqual(self.pedir("GET", "/api/planes/999999")[0], 404)
+
+    def test_el_paquete_se_sirve_con_su_huella_como_etiqueta(self):
+        codigo, paquete, cabeceras = self.pedir("GET", "/api/plan/paquete")
+        self.assertEqual(codigo, 200)
+        self.assertEqual(cabeceras["ETag"], f'"{paquete["huella"]}"')
+        codigo, cuerpo, _ = self.pedir("GET", "/api/plan/paquete", cabeceras={"If-None-Match": cabeceras["ETag"]})
+        self.assertEqual((codigo, cuerpo), (304, None))
+        self.assertEqual(self.pedir("GET", "/api/plan/paquete?corrida=999")[0], 404)
+        self.assertEqual(self.pedir("GET", "/api/plan/paquete?corrida=x")[0], 400)
+
+    def test_sin_token_no_se_guarda_nada(self):
+        antes = self.contar_planes()
+        for ruta in ("/api/planes/guardar", "/api/planes/generar", "/api/aporte"):
+            self.assertEqual(self.pedir("POST", ruta, {"monto": 1}, con_token=False)[0], 403)
+        self.assertEqual(self.contar_planes(), antes)
+
+    def test_guardar_recalcula_en_el_servidor_y_no_confia_en_el_navegador(self):
+        codigo, plan, _ = self.pedir("POST", "/api/planes/guardar", {
+            "plan": "alto", "horizonte": 6, "monto": 1_000_000,
+            "metricas": {"esperado": 9.9}, "posiciones": [{"ticker": "FALSO", "peso": 100}]})
+        self.assertEqual(codigo, 200, plan)
+        self.assertLess(plan["metricas"]["esperado"], 1)
+        self.assertNotIn("FALSO", [p["ticker"] for p in plan["posiciones"]])
+        guardado = self.pedir("GET", f"/api/planes/{plan['id']}")[1]
+        self.assertEqual((guardado["origen"], guardado["monto"]), ("sistema", 1_000_000))
+
+    def test_un_ajuste_que_viola_un_limite_da_422_y_no_se_guarda(self):
+        antes = self.contar_planes()
+        codigo, cuerpo, _ = self.pedir("POST", "/api/planes/guardar", {
+            "plan": "moderado", "horizonte": 3, "monto": 1e6, "manual": {"cripto": 100}})
+        self.assertEqual(codigo, 422)
+        self.assertTrue(any(x["clave"] == "cripto" for x in cuerpo["infracciones"]))
+        self.assertEqual(self.contar_planes(), antes)
+
+    def test_un_ajuste_valido_queda_como_ajuste(self):
+        codigo, plan, _ = self.pedir("POST", "/api/planes/guardar", {
+            "plan": "alto", "horizonte": 3, "monto": 5e5, "manual": {"dolares": 95, "liquidez": 5}})
+        self.assertEqual(codigo, 200, plan)
+        self.assertEqual(self.pedir("GET", f"/api/planes/{plan['id']}")[1]["origen"], "ajuste")
+
+    def test_pedidos_mal_formados_dan_400(self):
+        paquete = self.paquete()
+        arriba = paquete["topes"]["alto"]["3"]["maximo"] + 0.05
+        for cuerpo in ({"plan": "otro", "horizonte": 3, "monto": 1e6},
+                       {"plan": "alto", "horizonte": 4, "monto": 1e6},
+                       {"plan": "alto", "horizonte": "3", "monto": 1e6},
+                       {"plan": "alto", "horizonte": 3, "monto": 0},
+                       {"plan": "alto", "horizonte": 3, "monto": 1e11},
+                       {"plan": "alto", "horizonte": 3, "monto": "1000"},
+                       {"plan": "alto", "horizonte": 3, "monto": 1e6, "tope": arriba},
+                       {"plan": "alto", "horizonte": 3, "monto": 1e6, "manual": [1]}, [1, 2]):
+            self.assertEqual(self.pedir("POST", "/api/planes/guardar", cuerpo)[0], 400, cuerpo)
+
+    def test_el_aporte_del_mes_se_guarda_y_se_ve_en_el_estado(self):
+        mes = comun.hoy().isoformat()[:7]
+        codigo, datos, _ = self.pedir("POST", "/api/aporte", {"mes": mes, "monto": 750000})
+        self.assertEqual((codigo, datos["monto"], datos["propio"]), (200, 750000, True))
+        estado = self.pedir("GET", "/api/estado")[1]["informe"]
+        self.assertEqual(estado["aporte_del_mes"]["monto"], 750000)
+        for cuerpo in ({"mes": "2026-13", "monto": 1}, {"mes": mes, "monto": -1}, {"mes": mes, "monto": True}):
+            self.assertEqual(self.pedir("POST", "/api/aporte", cuerpo)[0], 400, cuerpo)
+
+    def test_el_informe_trae_los_planes_y_el_texto_fijo(self):
+        texto = informe.markdown(self.informe)
+        self.assertIn("## Planes a 3 y 6 meses", texto)
+        self.assertIn("No es asesoramiento financiero. Los rangos son escenarios, no promesas.", texto)
+
+
+class SinRed(unittest.TestCase):
+    def setUp(self):
+        carpeta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(carpeta.cleanup)
+        self.raiz = Path(carpeta.name)
+        for nombre, destino in (("DATOS", self.raiz / "datos"), ("INFORMES", self.raiz / "informes")):
+            p = mock.patch.object(comun, nombre, destino)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def base(self):
+        base = base_de_prueba.crear(self.raiz / "datos" / "inversor.db")
+        self.addCleanup(base.close)
+        return base
+
+    def test_migrar_desde_la_version_2_no_pierde_nada(self):
+        ruta = self.raiz / "datos" / "inversor.db"
+        with mock.patch.object(db, "MIGRACIONES", db.MIGRACIONES[:2]):
+            vieja = base_de_prueba.crear(ruta)
+            db.guardar_aporte(vieja, "2026-11", 123)
+            vieja.close()
+        nueva = db.abrir(ruta)
+        self.addCleanup(nueva.close)
+        self.assertEqual(db.version(nueva), 3)
+        self.assertEqual(db.aporte_del_mes(nueva, "2026-11"), 123)
+        self.assertEqual(db.listar_planes(nueva), [])
+        self.assertTrue(db.leer_serie(nueva, "px:SPY"))
+
+    def test_si_los_planes_fallan_el_informe_sale_igual(self):
+        with mock.patch.object(gestion_planes, "preparar", side_effect=RuntimeError("boom")):
+            datos = pipeline.mensual(self.base(), actualizar=False, log=lambda _: None)
+        self.assertTrue(datos["recomendacion"]["filas"])
+        self.assertIsNone(datos["planes"])
+        self.assertTrue(any("boom" in a for a in datos["avisos"]))
+
+    def test_repetir_la_corrida_no_duplica_los_planes_del_sistema(self):
+        base = self.base()
+        pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        self.assertEqual(len(db.listar_planes(base)), 4)
+
+    def test_el_aporte_cargado_cambia_las_compras(self):
+        base = self.base()
+        db.guardar_aporte(base, comun.hoy().isoformat()[:7], 2_000_000)
+        datos = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+        self.assertEqual(datos["recomendacion"]["aporte"], 2_000_000)
+
+    def test_una_validacion_con_otros_parametros_no_se_usa(self):
+        base = self.base()
+        db.guardar_validacion(base, {"fecha": comun.hoy().isoformat(), "version_motor": "x", "parametros": "otros",
+                                     "estado": "aprobado", "resultados": [{"perfil": "alto", "horizonte": 3}]})
+        resultado = gestion_planes.preparar(base)
+        self.assertEqual(resultado["validacion"]["estado"], "sin_validar")
+
+    def test_la_linea_de_comandos_muestra_un_plan(self):
+        self.base().close()
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            linea.main(["plan", "--riesgo", "alto", "--meses", "3", "--monto", "900000", "--sin-bajar"])
+        self.assertIn("Plan alto a 3 meses", salida.getvalue())
+        self.assertIn("$900.000", salida.getvalue())
+
+    def test_la_ia_explica_sin_recibir_el_monto(self):
+        class ConPlanes(ClienteFalso):
+            def responder(self, kw):
+                if kw["tools"][-1]["name"] == "explicar":
+                    return mensaje([entrega("explicar", {"parrafos": [
+                        "El plan alto arriesga {{plan.alto.3.cvar}} en el peor caso. Ganará 40% seguro."]})])
+                return super().responder(kw)
+
+        base = self.base()
+        db.guardar_aporte(base, comun.hoy().isoformat()[:7], 7_654_321)
+        cliente = ConPlanes()
+        datos = pipeline.mensual(base, ia=True, actualizar=False, log=lambda _: None, cliente=cliente,
+                                 guardar=False)
+        explicacion = " ".join(datos["planes"]["explicacion"])
+        self.assertIn("El plan alto arriesga", explicacion)
+        self.assertNotIn("40%", explicacion)
+        pedido = next(p for p in cliente.pedidos if p["tools"][-1]["name"] == "explicar")
+        enviado = json.dumps(pedido["messages"], ensure_ascii=False)
+        for rastro in ("7654321", "7.654.321"):
+            self.assertNotIn(rastro, enviado)
+
+
+if __name__ == "__main__":
+    unittest.main()

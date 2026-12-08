@@ -2,14 +2,15 @@
 import json
 import logging
 import mimetypes
+import re
 import secrets
 import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, comun, db, informe, pipeline, proyecciones
+from . import __version__, comun, db, gestion_planes, informe, pipeline, proyecciones
 from .vigia import Vigia
 
 log = logging.getLogger("inversor")
@@ -23,14 +24,14 @@ POLITICA = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-
             "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 
 
-def _correr(ia, actualizar):
+def _en_segundo_plano(tarea):
     def anotar(texto):
         PROGRESO["mensajes"].append(texto)
 
     base = None
     try:
         base = db.abrir()
-        pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar)
+        tarea(base, anotar)
         PROGRESO["terminado"] = db.ahora()
     except Exception as e:
         log.exception("Falló la corrida")
@@ -41,20 +42,45 @@ def _correr(ia, actualizar):
         PROGRESO["corriendo"] = False
 
 
-def iniciar_corrida(ia=False, actualizar=True):
+def _iniciar(tarea):
+    """Una sola tarea larga por vez; su avance se lee en /api/progreso."""
     with CERROJO:
         if PROGRESO["corriendo"]:
             return False
         PROGRESO.update(corriendo=True, mensajes=[], error=None, terminado=None)
-    threading.Thread(target=_correr, args=(ia, actualizar), daemon=True).start()
+    threading.Thread(target=_en_segundo_plano, args=(tarea,), daemon=True).start()
     return True
+
+
+def iniciar_corrida(ia=False, actualizar=True):
+    return _iniciar(lambda base, anotar: pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar))
+
+
+def iniciar_planes():
+    return _iniciar(lambda base, anotar: gestion_planes.generar_ahora(base, log=anotar))
 
 
 def estado_actual(base):
     estado = db.ultima_corrida(base)
     if estado:
         estado["historial"] = informe.seguimiento(base)
+        estado["aporte_del_mes"] = aporte_vigente(base, comun.hoy().isoformat()[:7])
     return estado
+
+
+def aporte_vigente(base, mes):
+    propio = db.aporte_del_mes(base, mes)
+    return {"mes": mes, "monto": propio or comun.perfil()["aporte_mensual_ars"], "propio": propio is not None}
+
+
+def guardar_aporte(base, pedido):
+    mes, monto = pedido.get("mes"), pedido.get("monto")
+    if not isinstance(mes, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", mes):
+        raise ValueError("El mes va como AAAA-MM.")
+    if not isinstance(monto, (int, float)) or isinstance(monto, bool) or not 0 < monto < 1e10:
+        raise ValueError("El aporte tiene que ser mayor que cero y menor a 10.000 millones.")
+    db.guardar_aporte(base, mes, float(monto))
+    return aporte_vigente(base, mes)
 
 
 def simular(base, pedido):
@@ -85,12 +111,14 @@ class Manejador(BaseHTTPRequestHandler):
     def log_message(self, formato, *args):  # sin ruido en la consola
         pass
 
-    def _enviar(self, codigo, cuerpo, tipo="application/json"):
+    def _enviar(self, codigo, cuerpo, tipo="application/json", etiqueta=None):
         datos = cuerpo if isinstance(cuerpo, bytes) else json.dumps(cuerpo, ensure_ascii=False).encode("utf-8")
         self.send_response(codigo)
         self.send_header("Content-Type", f"{tipo}; charset=utf-8")
         self.send_header("Content-Length", str(len(datos)))
-        self.send_header("Cache-Control", "no-store")
+        if etiqueta:  # el navegador puede guardarlo, pero pregunta siempre si cambió
+            self.send_header("ETag", etiqueta)
+        self.send_header("Cache-Control", "no-cache" if etiqueta else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", POLITICA)
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -120,6 +148,17 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._enviar(200, {"informe": estado_actual(base)})
             finally:
                 base.close()
+        if ruta == "/api/plan/paquete":
+            return self._paquete(parse_qs(urlparse(self.path).query))
+        if ruta == "/api/planes" or re.fullmatch(r"/api/planes/\d{1,12}", ruta):
+            base = db.abrir()
+            try:
+                if ruta == "/api/planes":
+                    return self._enviar(200, gestion_planes.guardados(base))
+                plan = db.leer_plan(base, int(ruta.rsplit("/", 1)[1]))
+                return self._enviar(200, plan) if plan else self._enviar(404, {"error": "No existe."})
+            finally:
+                base.close()
         if ruta == "/api/salud":
             return self._enviar(200, {"app": "inversor", "version": __version__})
         if ruta == "/api/sesion":
@@ -129,6 +168,22 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta.startswith("/informes/"):
             return self._archivo(comun.INFORMES, ruta[len("/informes/"):])
         return self._archivo(comun.WEB, ruta.lstrip("/") or "index.html")
+
+    def _paquete(self, consulta):
+        corrida = consulta.get("corrida", [None])[0]
+        if corrida is not None and not re.fullmatch(r"\d{1,12}", corrida):
+            return self._enviar(400, {"error": "Corrida no válida."})
+        base = db.abrir()
+        try:
+            registro = db.leer_paquete(base, None if corrida is None else int(corrida))
+        finally:
+            base.close()
+        if not registro:
+            return self._enviar(404, {"error": "Todavía no hay planes: genera el informe del mes."})
+        etiqueta = f'"{registro["paquete"]["huella"]}"'
+        if self.headers.get("If-None-Match") == etiqueta:
+            return self._enviar(304, b"", etiqueta=etiqueta)
+        return self._enviar(200, registro["paquete"], etiqueta=etiqueta)
 
     def _archivo(self, carpeta, nombre):
         destino = (carpeta / nombre).resolve()
@@ -161,8 +216,17 @@ class Manejador(BaseHTTPRequestHandler):
             if self.path == "/api/actualizar":
                 iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False)
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
+            if self.path == "/api/planes/generar":
+                iniciado = iniciar_planes()
+                return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
+            if not isinstance(pedido, dict):
+                raise ValueError("El pedido tiene que ser un objeto.")
             base = db.abrir()
             try:
+                if self.path == "/api/planes/guardar":
+                    return self._enviar(200, gestion_planes.guardar_ajuste(base, pedido))
+                if self.path == "/api/aporte":
+                    return self._enviar(200, guardar_aporte(base, pedido))
                 if self.path == "/api/simular":
                     return self._enviar(200, simular(base, pedido))
                 if self.path == "/api/aprobar":
@@ -170,6 +234,8 @@ class Manejador(BaseHTTPRequestHandler):
             finally:
                 base.close()
             return self._enviar(404, {"error": "No existe."})
+        except gestion_planes.PlanInvalido as e:
+            return self._enviar(422, {"error": str(e), "infracciones": e.infracciones})
         except (ValueError, KeyError, TypeError) as e:
             return self._enviar(400, {"error": str(e)})
         except Exception as e:

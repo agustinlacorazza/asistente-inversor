@@ -40,6 +40,20 @@ MIGRACIONES = [
         """CREATE TABLE verificaciones (id INTEGER PRIMARY KEY, fecha TEXT, ticker TEXT, fuente TEXT,
             resultado TEXT, detalle_json TEXT, creado TEXT)""",
     ]),
+    (3, [  # planes a 3 y 6 meses (doc 12)
+        """CREATE TABLE paquetes_plan (id INTEGER PRIMARY KEY, corrida_id INTEGER, huella TEXT,
+            version_motor TEXT, json TEXT, creado TEXT)""",
+        """CREATE TABLE planes (id INTEGER PRIMARY KEY, corrida_id INTEGER, fecha TEXT, perfil_riesgo TEXT,
+            horizonte_meses INTEGER, monto_ars REAL, origen TEXT, tope_cvar REAL, huella TEXT,
+            version_motor TEXT, estado TEXT, json TEXT, creado TEXT)""",
+        """CREATE TABLE plan_posiciones (plan_id INTEGER, ticker TEXT, clase TEXT, peso REAL, precio REAL,
+            moneda TEXT, ccl REAL, PRIMARY KEY (plan_id, ticker))""",
+        """CREATE TABLE plan_resultados (plan_id INTEGER PRIMARY KEY, fecha_cierre TEXT, resultado_usd REAL,
+            esperado_usd REAL, p10 REAL, p90 REAL, var REAL, dentro_del_rango INTEGER, supero_var INTEGER,
+            creado TEXT)""",
+        """CREATE TABLE validaciones_plan (id INTEGER PRIMARY KEY, fecha TEXT, version_motor TEXT,
+            horizonte INTEGER, perfil_riesgo TEXT, json TEXT, creado TEXT)""",
+    ]),
 ]
 
 
@@ -215,3 +229,86 @@ def guardar_llamada_ia(base, corrida, rol, respuesta, entrada, salida, costo):
     base.execute("INSERT INTO llamadas_ia VALUES (?,?,?,?,?,?)",
                  (corrida, rol, json.dumps(respuesta, ensure_ascii=False), entrada, salida, costo))
     base.commit()
+
+
+def guardar_aporte(base, mes, monto):
+    base.execute("INSERT INTO aportes (mes, monto_ars, creado) VALUES (?,?,?)", (mes, monto, ahora()))
+    base.commit()
+
+
+def aporte_del_mes(base, mes):
+    """El último aporte cargado para el mes (AAAA-MM), o None."""
+    fila = base.execute("SELECT monto_ars FROM aportes WHERE mes=? ORDER BY id DESC LIMIT 1", (mes,)).fetchone()
+    return fila[0] if fila else None
+
+
+def guardar_paquete(base, corrida, paquete):
+    base.execute("INSERT INTO paquetes_plan (corrida_id, huella, version_motor, json, creado) VALUES (?,?,?,?,?)",
+                 (corrida, paquete["huella"], paquete["version_motor"], json.dumps(paquete, ensure_ascii=False),
+                  ahora()))
+    base.commit()
+
+
+def leer_paquete(base, corrida=None):
+    """El paquete más reciente (de una corrida, si se indica), o None."""
+    filtro, args = ("WHERE corrida_id=?", (corrida,)) if corrida is not None else ("", ())
+    fila = base.execute(f"SELECT json, corrida_id FROM paquetes_plan {filtro} ORDER BY id DESC LIMIT 1",
+                        args).fetchone()
+    if not fila:
+        return None
+    return {"paquete": json.loads(fila[0]), "corrida": fila[1]}
+
+
+def guardar_plan(base, corrida, plan, origen, posiciones):
+    """`posiciones`: [(ticker, clase, peso 0..1, precio, moneda, ccl)]. Devuelve el id."""
+    cursor = base.execute(
+        "INSERT INTO planes (corrida_id, fecha, perfil_riesgo, horizonte_meses, monto_ars, origen, tope_cvar, "
+        "huella, version_motor, estado, json, creado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (corrida, plan["fecha"], plan["plan"], plan["horizonte"], plan["monto"], origen,
+         (plan.get("tope") or {}).get("cvar"), plan["huella"], plan["version_motor"], plan["estado"],
+         json.dumps(plan, ensure_ascii=False), ahora()))
+    base.executemany("INSERT INTO plan_posiciones VALUES (?,?,?,?,?,?,?)",
+                     [(cursor.lastrowid, *p) for p in posiciones])
+    base.commit()
+    return cursor.lastrowid
+
+
+def existe_plan(base, huella, perfil_riesgo, horizonte, origen):
+    return base.execute("SELECT 1 FROM planes WHERE huella=? AND perfil_riesgo=? AND horizonte_meses=? "
+                        "AND origen=?", (huella, perfil_riesgo, horizonte, origen)).fetchone() is not None
+
+
+_COLUMNAS_PLAN = ("id", "corrida", "fecha", "plan", "horizonte", "monto", "origen", "tope", "estado", "creado",
+                  "cerrado", "resultado_usd", "dentro_del_rango", "supero_var")
+_SELECT_PLAN = ("SELECT p.id, p.corrida_id, p.fecha, p.perfil_riesgo, p.horizonte_meses, p.monto_ars, p.origen, "
+                "p.tope_cvar, p.estado, p.creado, r.fecha_cierre, r.resultado_usd, r.dentro_del_rango, "
+                "r.supero_var FROM planes p LEFT JOIN plan_resultados r ON r.plan_id = p.id")
+
+
+def listar_planes(base, limite=200):
+    return [dict(zip(_COLUMNAS_PLAN, f)) for f in
+            base.execute(f"{_SELECT_PLAN} ORDER BY p.id DESC LIMIT ?", (limite,))]
+
+
+def leer_plan(base, plan_id):
+    fila = base.execute("SELECT json FROM planes WHERE id=?", (plan_id,)).fetchone()
+    if not fila:
+        return None
+    resumen = dict(zip(_COLUMNAS_PLAN, base.execute(f"{_SELECT_PLAN} WHERE p.id=?", (plan_id,)).fetchone()))
+    return {**json.loads(fila[0]), **{k: resumen[k] for k in
+                                      ("id", "corrida", "origen", "creado", "cerrado", "resultado_usd")}}
+
+
+def guardar_validacion(base, validacion):
+    texto, momento = json.dumps(validacion, ensure_ascii=False), ahora()
+    base.executemany(
+        "INSERT INTO validaciones_plan (fecha, version_motor, horizonte, perfil_riesgo, json, creado) "
+        "VALUES (?,?,?,?,?,?)",
+        [(validacion["fecha"], validacion["version_motor"], r["horizonte"], r["perfil"], texto, momento)
+         for r in validacion["resultados"]])
+    base.commit()
+
+
+def ultima_validacion(base):
+    fila = base.execute("SELECT json FROM validaciones_plan ORDER BY id DESC LIMIT 1").fetchone()
+    return json.loads(fila[0]) if fila else None

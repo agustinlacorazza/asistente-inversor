@@ -1,7 +1,8 @@
 """La corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> (IA) -> informe."""
 import sqlite3
 
-from . import (__version__, agentes, analitica, backtest, cartera, comun, db, informe, ingesta, proyecciones)
+from . import (__version__, agentes, analitica, backtest, cartera, comun, db, gestion_planes, informe, ingesta,
+               proyecciones)
 from .perfil import validar
 
 
@@ -112,16 +113,32 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
     datos.update(proyeccion=proyeccion, estres=estres, supuestos=supuestos)
 
     mes = datos["fecha"][:7]
+    aporte = db.aporte_del_mes(base, mes) or perfil["aporte_mensual_ars"]
     anteriores = db.recomendaciones_por_mes(base, antes_de=mes)
     anterior = anteriores[max(anteriores)] if anteriores else None
-    compras, sin_asignar = cartera.compras(filas, perfil["aporte_mensual_ars"],
+    compras, sin_asignar = cartera.compras(filas, aporte,
                                            _precios_compra(filas, renta_variable, bonos, pesos["letras"]))
     datos["recomendacion"] = {
-        "filas": filas, "clases": informe.clases(filas, perfil), "aporte": perfil["aporte_mensual_ars"],
+        "filas": filas, "clases": informe.clases(filas, perfil), "aporte": aporte,
         "compras": compras if filas else [], "sin_asignar": sin_asignar if filas else 0,
         "cambios": informe.cambios(filas, anterior) if filas else [], "recortes": recortes,
         "explicacion": informe.explicacion(filas, perfil, pruebas, bonos, pesos["letras"]) if filas else [],
         "riesgos": informe.riesgos(filas, proyeccion, estres) if filas else []}
+    log("Armando los planes a 3 y 6 meses…")
+    datos["planes"] = resultado_planes = None
+    try:  # si los planes fallan, el informe del mes sale igual
+        resultado_planes = gestion_planes.preparar(base, perfil, filas or None, aporte,
+                                                   validar=actualizar and guardar, log=log)
+        datos["planes"] = gestion_planes.para_informe(resultado_planes)
+    except Exception as e:
+        avisos.append(f"No se pudieron armar los planes a 3 y 6 meses: {e}")
+    if resultado_ia and datos["planes"]:
+        try:
+            datos["planes"]["explicacion"] = agentes.explicar_planes(datos["planes"], resultado_ia["sesion"], log)
+            datos["ia"]["costo"] = resultado_ia["sesion"].costo()
+        except Exception as e:
+            avisos.append(f"La IA no pudo explicar los planes: {e}")
+
     datos["flujos"] = informe.flujos_futuros(bonos)
     datos["resumen"] = informe.resumen(datos)
     datos["estado"] = "sin_recomendacion" if criticos else ("parcial" if any(not f["ok"] for f in fuentes)
@@ -132,5 +149,10 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
                                                                 datos["ccl"]))
         if resultado_ia:
             resultado_ia["sesion"].guardar(corrida)
+        if resultado_planes:
+            try:
+                gestion_planes.persistir(base, corrida, resultado_planes)
+            except sqlite3.Error as e:
+                avisos.append(f"No se pudieron guardar los planes: {e}")
         datos["archivos"] = informe.guardar_archivos(datos)
     return datos

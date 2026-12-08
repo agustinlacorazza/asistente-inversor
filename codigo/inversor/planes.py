@@ -368,6 +368,19 @@ def _avisos_del_plan(dia, h, nombre, cfg, datos, resultado, validacion):
     return avisos + resultado["avisos"]
 
 
+def _precio_de_seguimiento(dia, clase, instrumento):
+    """Con qué precio se medirá después el resultado: en dólares, salvo lo que rinde en pesos."""
+    t = instrumento["ticker"]
+    if clase == "bonos_usd":
+        return {"precio": instrumento["precio_usd"], "moneda": "USD"}
+    if clase == "pesos":
+        return {"precio": instrumento["precio_ars"], "moneda": "ARS"}
+    if clase in ("liquidez", "dolares"):
+        return {"precio": 1.0, "moneda": "ARS" if clase == "liquidez" else "USD"}
+    serie = dia.serie_usd(t, clase)
+    return {"precio": serie[-1][1] if serie else None, "moneda": "USD"}
+
+
 def _sin_datos(cfg, hoy, motivo, monto):
     paquete = {"estado": "sin_plan", "motivo": motivo, "fecha": hoy.isoformat(), "version_motor": pl.VERSION_MOTOR}
     paquete["huella"] = huella(paquete)
@@ -405,7 +418,7 @@ def generar(base, perfil=None, cfg=None, largo_filas=None, monto=None, validacio
         "clases": [{"clave": c, "nombre": pl.NOMBRES[c]} for c in CLASES], "largo": largo,
         "validacion": validacion, "instrumentos": {}, "dentro_de_clase": {}, "escenarios": {}, "esperado": {},
         "limites": {}, "frontera": {}, "topes": {}, "referencias": {}, "expectativas": {}, "perder": {},
-        "calendario": {}, "plan": {}}
+        "calendario": {}, "plan": {}, "seguimiento": {}, "r_pesos": {}}
     for meses, h in horizontes.items():
         clave = str(meses)
         m = h["m"]
@@ -416,11 +429,13 @@ def generar(base, perfil=None, cfg=None, largo_filas=None, monto=None, validacio
             t: {k: e[k] for k in ("mu", "componentes", "confianza", "fuentes", "texto")}
             for t, e in h["esperados"].items()}
         paquete["perder"][clave], paquete["calendario"][clave] = _perder_y_calendario(dia, h)
+        paquete["r_pesos"][clave] = {t: e["r_pesos"] for t, e in h["esperados"].items() if "r_pesos" in e}
         for clase, lista in h["dentro"].items():
             for i in lista:
                 paquete["instrumentos"][i["ticker"]] = {
                     "clase": clase, "precio": i["precio_ars"], "unidad": i["unidad"],
                     "volumen_ars": i["volumen_ars"], "costo": dia.costos[mercado_plan.GRUPO_COSTO[clase]]}
+                paquete["seguimiento"][i["ticker"]] = _precio_de_seguimiento(dia, clase, i)
         paquete["referencias"][clave] = _referencias(dia, h, cfg, largo, nivel)
 
     def dentro_de(h):

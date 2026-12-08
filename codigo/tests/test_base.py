@@ -11,7 +11,8 @@ from inversor import comun, db, pipeline
 from . import base_de_prueba
 
 NUEVAS = {"aportes", "perfiles", "tiempos", "tenencias", "mapa_instrumentos", "operaciones", "ordenes",
-          "verificaciones"}
+          "verificaciones", "paquetes_plan", "planes", "plan_posiciones", "plan_resultados",
+          "validaciones_plan"}
 
 # La base tal como la creaba la versión 0.1.0, sin tabla de versión.
 ESQUEMA_V1 = """
@@ -54,14 +55,14 @@ class Migraciones(ConCarpeta):
     def test_una_base_nueva_tiene_todas_las_tablas(self):
         base = self.abrir()
         self.assertTrue(NUEVAS <= tablas(base))
-        self.assertEqual(db.version(base), 2)
+        self.assertEqual(db.version(base), 3)
         self.assertFalse((self.carpeta / "copias").exists())  # no hay nada que proteger
 
     def test_una_base_de_la_version_1_migra_sin_perder_nada(self):
         self.crear_v1()
         base = self.abrir()
         self.assertTrue(NUEVAS <= tablas(base))
-        self.assertEqual(db.version(base), 2)
+        self.assertEqual(db.version(base), 3)
         self.assertEqual(db.ultima_corrida(base)["aprobada"], "aprobada")
         self.assertEqual(db.recomendaciones_por_mes(base)["2026-11"][0]["ticker"], "SPY")
 
@@ -79,7 +80,7 @@ class Migraciones(ConCarpeta):
         self.crear_v1()
         self.abrir().close()
         base = self.abrir()
-        self.assertEqual(base.execute("SELECT COUNT(*) FROM version_esquema").fetchone()[0], 2)
+        self.assertEqual(base.execute("SELECT COUNT(*) FROM version_esquema").fetchone()[0], 3)
         self.assertEqual(len(list((self.carpeta / "copias").glob("*.db"))), 1)
 
     def test_si_otro_la_esta_usando_espera_en_vez_de_fallar(self):
@@ -90,7 +91,7 @@ class Migraciones(ConCarpeta):
         soltar = threading.Timer(0.4, otro.rollback)
         soltar.start()
         self.addCleanup(soltar.cancel)
-        self.assertEqual(db.version(self.abrir()), 2)
+        self.assertEqual(db.version(self.abrir()), 3)
 
     def test_varios_a_la_vez_no_chocan(self):
         self.crear_v1()
@@ -108,7 +109,7 @@ class Migraciones(ConCarpeta):
         for h in hilos:
             h.join()
         self.assertEqual(errores, [])
-        self.assertEqual(db.version(self.abrir()), 2)
+        self.assertEqual(db.version(self.abrir()), 3)
 
 
 class Copias(ConCarpeta):

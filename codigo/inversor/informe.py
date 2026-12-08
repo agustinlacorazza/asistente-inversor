@@ -282,6 +282,7 @@ def markdown(e):
                    "## Cambios contra el mes anterior", *[f"- {x}" for x in rec["cambios"]], ""]
         if rec["recortes"]:
             lineas += ["## Límites que actuaron", *[f"- {x}" for x in rec["recortes"]], ""]
+    lineas += _seccion_planes(e.get("planes"))
     for region, titulo in (("argentina", "Argentina"), ("mundo", "Mundo")):
         s = e["situacion"][region]
         lineas += [f"## {titulo}", ""]
@@ -294,6 +295,31 @@ def markdown(e):
                    ("argentina_mes", "argentina_anio", "mundo_mes", "mundo_anio")]
         lineas += ["### Fuentes consultadas", *[f"- {u}" for u in ia["fuentes"]], ""]
     return "\n".join(lineas)
+
+
+VALIDACION = {"aprobado": "aprobada", "evidencia_debil": "evidencia débil",
+              "inclinaciones_apagadas": "sin ventaja demostrada", "sin_validar": "todavía sin hacer"}
+
+
+def _seccion_planes(planes):
+    if not planes:
+        return []
+    lineas = ["## Planes a 3 y 6 meses", "", f"> {planes['aviso']}", "",
+              f"Prueba histórica: {VALIDACION[planes['validacion']['estado']]}.", "",
+              "| Plan | Plazo | Esperado | Rango 10 a 90 | Peor 5% | Reparto |", "|---|---|---:|---|---:|---|"]
+    for p in planes["planes"]:
+        if p["esperado"] is None:
+            lineas.append(f"| {p['perfil'].title()} | {p['horizonte']} meses | s/d | s/d | s/d | {p['motivo']} |")
+            continue
+        reparto = ", ".join(f"{x['ticker']} {num(x['peso'])}%" for x in p["posiciones"])
+        lineas.append(f"| {p['perfil'].title()} | {p['horizonte']} meses | {pct(p['esperado'], signo=True)} | "
+                      f"{pct(p['p10'], signo=True)} a {pct(p['p90'], signo=True)} | -{pct(max(p['cvar'], 0))} | "
+                      f"{reparto} |")
+    lineas += ["", "Resultados en dólares al final del plazo. \"Peor 5%\" es la pérdida promedio en el 5% de los "
+               "escenarios más malos.", "", *[f"- {a}" for a in planes["avisos"]], ""]
+    if planes.get("explicacion"):
+        lineas += ["### Explicación de la IA", "", *[f"{p}\n" for p in planes["explicacion"]]]
+    return lineas
 
 
 def a_html(texto_md, titulo):
