@@ -29,8 +29,7 @@ def main(argumentos=None):
             activo.esperar()
         except KeyboardInterrupt:
             activo.apagar()
-            print("
-Cerrado.")
+            print("\nCerrado.")
         return
     base = db.abrir()
     if args.orden == "actualizar":
