@@ -29,6 +29,7 @@ descarta a nadie, se usan los precios del último cierre y queda un aviso.
 | `cartera.py` | Reparto, límites duros, elección de bonos y letra, compras |
 | `proyecciones.py` | Simulación y pruebas de estrés |
 | `agentes.py` | IA opcional y verificación de cifras y fuentes |
+| `proveedores.py` | Adaptadores de Claude, OpenAI y Gemini |
 | `informe.py` | Textos por reglas, seguimiento, Markdown y HTML |
 | `servidor.py` | Servidor local del panel |
 | `escritorio.py` | Ventana propia, instancia única, registro, avisos de error y accesos directos |
@@ -128,6 +129,21 @@ quieren usar, van en `software/datos/planes_usuario.json`:
 - La parte argentina tiene poca historia y cambios de reglas.
 - No se calculan impuestos.
 
+## IA: Claude, OpenAI o Gemini
+
+`agentes.py` no sabe con quién habla: pide una entrega con un esquema y el adaptador de `proveedores.py` la
+consigue. Plan en `instrucciones/planes/2026-12-08-ia-openai-gemini.md`.
+
+- OpenAI: API Responses con `store: false`, función estricta y `web_search` limitada a los dominios del perfil.
+- Gemini: `generateContent`, con la búsqueda y la entrega en **dos pedidos** (combinarlos todavía es una
+  función de prueba). Las fuentes las pone el código a partir de lo que devolvió la búsqueda.
+- Claves solo en variables de entorno; `GET /api/ia` dice si están, nunca cuáles. Los errores se limpian antes
+  de mostrarse y las cabeceras con la clave no se reenvían en una redirección.
+
+Límites conocidos: no se probó contra las API reales (las pruebas imitan las respuestas según la
+documentación); Gemini no limita dominios ni cantidad de búsquedas; los términos de Google piden mostrar sus
+"sugerencias de búsqueda" junto a resultados basados en la búsqueda, y el panel no las muestra.
+
 ## Fuentes de datos
 
 BCRA (API v4), ArgentinaDatos (dólar, riesgo país, letras, plazos fijos, fondos), data912 (precios
@@ -155,7 +171,7 @@ documentadas para este uso.
 - Verificar los cronogramas 2038, 2041 y 2046 contra el prospecto.
 - Comparar TIR y paridad de AL30, GD30 y GD35 con tu broker y agregar esos valores como prueba.
 - Revisar los supuestos: caídas de estrés, probabilidad de reestructuración, escenarios de pesos.
-- Hacer una primera corrida real con IA: solo se probó con un cliente simulado.
+- Hacer una primera corrida real con IA (Claude, OpenAI y Gemini): solo se probaron con clientes simulados.
 
 **Instrumentos**
 - Bonos CER, TAMAR, duales y dollar linked; obligaciones negociables.

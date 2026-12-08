@@ -43,6 +43,7 @@
     ]
   },
   "ia": {
+    "proveedor": "claude",
     "modelo": "claude-opus-5-5",
     "busquedas_por_analista": 6,
     "precios": { "entrada_usd_por_millon": 4, "salida_usd_por_millon": 20, "busqueda_usd_por_mil": 10 },
@@ -50,6 +51,14 @@
       "bcra.gob.ar", "indec.gob.ar", "argentina.gob.ar", "byma.com.ar", "ambito.com", "cronista.com",
       "infobae.com", "lanacion.com.ar", "iprofesional.com", "bloomberglinea.com", "apnews.com",
       "federalreserve.gov", "bls.gov", "eia.gov", "imf.org", "cnbc.com"
-    ]
+    ],
+    "openai": {
+      "modelo": "gpt-6.2-sol",
+      "precios": { "entrada_usd_por_millon": 2, "salida_usd_por_millon": 10, "busqueda_usd_por_mil": 10 }
+    },
+    "gemini": {
+      "modelo": "gemini-4-hydrogen",
+      "precios": { "entrada_usd_por_millon": 1.5, "salida_usd_por_millon": 7.5, "busqueda_usd_por_mil": 14 }
+    }
   }
 }

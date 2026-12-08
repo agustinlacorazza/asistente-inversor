@@ -66,6 +66,21 @@ class Sistema(unittest.TestCase):
             self.assertEqual(self.pedir("POST", "/api/actualizar", {})[0], 202)
         iniciar.assert_called_once()
 
+    def test_eleccion_de_la_ia(self):
+        with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "sk-secreta-de-prueba"}):
+            codigo, datos = self.pedir("GET", "/api/ia")
+        self.assertEqual(codigo, 200)
+        self.assertNotIn(b"sk-secreta", datos)
+        opciones = {o["id"]: o for o in json.loads(datos)["opciones"]}
+        self.assertEqual(sorted(opciones), ["claude", "gemini", "openai"])
+        self.assertTrue(opciones["openai"]["listo"])
+        with mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar:
+            self.assertEqual(self.pedir("POST", "/api/actualizar", {"ia": True, "proveedor": "gemini"})[0], 202)
+            iniciar.assert_called_once_with(True, True, proveedor="gemini")
+            for malo in ("otro", ["openai"], 3):
+                self.assertEqual(self.pedir("POST", "/api/actualizar", {"ia": True, "proveedor": malo})[0], 400)
+            iniciar.assert_called_once()
+
     def test_politica_de_contenido(self):
         for ruta in ("/", "/api/estado"):
             encabezados = self.pedir("GET", ruta, con_encabezados=True)[2]

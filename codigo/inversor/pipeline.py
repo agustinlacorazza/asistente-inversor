@@ -31,7 +31,7 @@ def _para_guardar(filas, renta_variable, bonos, letras, ccl):
     return salida
 
 
-def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=True):
+def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=True, proveedor=None):
     perfil = comun.perfil()
     errores = validar(perfil)
     if errores:
@@ -90,7 +90,7 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
     resultado_ia = None
     if ia and filas:
         try:
-            resultado_ia = agentes.correr(datos, perfil, construir, base, cliente, log)
+            resultado_ia = agentes.correr(datos, perfil, construir, base, cliente, log, proveedor)
             filas, recortes = construir(resultado_ia["ajustes"])
         except Exception as e:  # sin IA la recomendación por reglas sigue en pie
             avisos.append(f"No se pudo usar la IA: {e}")

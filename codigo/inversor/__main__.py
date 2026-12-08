@@ -1,4 +1,4 @@
-"""Uso:  python -m inversor app | mensual [--ia] [--sin-bajar] | actualizar | backtest
+"""Uso:  python -m inversor app | mensual [--ia [claude|openai|gemini]] [--sin-bajar] | actualizar | backtest
       python -m inversor plan --riesgo moderado --meses 3 --monto 1000000 [--sin-bajar] [--json]
       python -m inversor plan validar"""
 import argparse
@@ -18,7 +18,9 @@ def main(argumentos=None):
     app.add_argument("--puerto", type=int, default=8765)
     app.add_argument("--sin-navegador", action="store_true")
     mensual = sub.add_parser("mensual", help="genera el informe del mes")
-    mensual.add_argument("--ia", action="store_true", help="suma el análisis con IA (usa la API, tiene costo)")
+    mensual.add_argument("--ia", nargs="?", const="", choices=["", "claude", "openai", "gemini"],
+                         metavar="claude|openai|gemini",
+                         help="suma el análisis con IA (usa la API, tiene costo); sin valor, la del perfil")
     mensual.add_argument("--sin-bajar", action="store_true", help="usa los datos ya guardados")
     sub.add_parser("actualizar", help="solo descarga datos")
     sub.add_parser("backtest", help="muestra la prueba histórica de las reglas")
@@ -51,7 +53,8 @@ def main(argumentos=None):
         for e in fallas:
             print(f"  - {e['fuente']}: {e['detalle']}")
     elif args.orden == "mensual":
-        datos = pipeline.mensual(base, ia=args.ia, actualizar=not args.sin_bajar)
+        datos = pipeline.mensual(base, ia=args.ia is not None, proveedor=args.ia or None,
+                                 actualizar=not args.sin_bajar)
         print(f"\nEstado: {datos['estado']}")
         for linea in datos["resumen"]:
             print(" -", linea)

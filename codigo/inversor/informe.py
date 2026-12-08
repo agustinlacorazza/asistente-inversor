@@ -291,9 +291,13 @@ def markdown(e):
     ia = e.get("ia")
     if ia and ia.get("texto"):
         lineas += ["## Análisis con IA", ""]
+        if ia.get("proveedor"):
+            lineas += [f"Hecho con {ia['proveedor']} ({ia['modelo']}).", ""]
         lineas += [f"{ia['texto'].get(k, '')}\n" for k in
                    ("argentina_mes", "argentina_anio", "mundo_mes", "mundo_anio")]
-        lineas += ["### Fuentes consultadas", *[f"- {u}" for u in ia["fuentes"]], ""]
+        titulos = ia.get("titulos") or {}
+        lineas += ["### Fuentes consultadas",
+                   *[f"- {titulos[u]}: {u}" if u in titulos else f"- {u}" for u in ia["fuentes"]], ""]
     return "\n".join(lineas)
 
 

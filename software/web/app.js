@@ -115,7 +115,7 @@
     return h;
   }
   const lista = items => items && items.length ? `<ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="suave">Nada para señalar.</p>`;
-  const enlace = u => /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}</a>` : esc(u);
+  const enlace = (u, titulo) => /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(titulo || u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}</a>` : esc(u);
 
   /* ---------- páginas ---------- */
   const planes = Planes.crear({
@@ -139,8 +139,8 @@
 
     if (D.ia && D.ia.texto) {
       const t = D.ia.texto;
-      h += `<div class="rejilla dos">${tarjeta("Lectura de la IA", lista(t.resumen) + "<h3>Por qué esta cartera</h3>" + lista(t.por_que), D.ia.modelo)}
-        ${tarjeta("Qué vigilar", lista(t.que_vigilar) + (D.ia.objeciones.length ? "<h3>Objeciones del revisor de riesgo</h3>" + lista(D.ia.objeciones) : "") + (D.ia.fuentes.length ? `<h3>Fuentes consultadas</h3><ul>${D.ia.fuentes.map(u => `<li>${enlace(u)}</li>`).join("")}</ul>` : ""), `Costo estimado ${usd(D.ia.costo, 2)}`)}</div>`;
+      h += `<div class="rejilla dos">${tarjeta("Lectura de la IA", lista(t.resumen) + "<h3>Por qué esta cartera</h3>" + lista(t.por_que), [D.ia.proveedor, D.ia.modelo].filter(Boolean).join(" · "))}
+        ${tarjeta("Qué vigilar", lista(t.que_vigilar) + (D.ia.objeciones.length ? "<h3>Objeciones del revisor de riesgo</h3>" + lista(D.ia.objeciones) : "") + (D.ia.fuentes.length ? `<h3>Fuentes consultadas</h3><ul>${D.ia.fuentes.map(u => `<li>${enlace(u, (D.ia.titulos || {})[u])}</li>`).join("")}</ul>` : ""), `Costo estimado ${usd(D.ia.costo, 2)}`)}</div>`;
     }
     if (R.filas.length) {
       h += `<div class="rejilla dos">${tarjeta("Por qué el plan de largo plazo", lista(R.explicacion))}${tarjeta("Riesgos del plan de largo plazo", lista(R.riesgos))}</div>`;
@@ -532,9 +532,29 @@
     $("#actualizar").disabled = false;
     siguiendo = false;
   }
-  async function generar(ia, actualizar) {
-    try { await enviar("/api/actualizar", { ia, actualizar }); } catch (e) { alert(e.message); return; }
+  async function generar(ia, actualizar, proveedor) {
+    try { await enviar("/api/actualizar", { ia, actualizar, proveedor }); } catch (e) { alert(e.message); return; }
     seguir();
+  }
+  let opcionesIA = [];
+  function avisoIA() {
+    const elegida = opcionesIA.find(o => o.id === $("#op-proveedor").value);
+    $("#ia-aviso").textContent = elegida ? elegida.aviso : "";
+    $("#ia-aviso").classList.toggle("falta", !!elegida && !elegida.listo);
+    $("#eleccion-ia").hidden = !$("#op-ia").checked || !elegida;
+  }
+  async function abrirDialogo() {
+    $("#dialogo").showModal();
+    try {
+      const r = await (await fetch("/api/ia")).json();
+      let anterior = null;
+      try { anterior = localStorage.getItem("inversor.ia"); } catch (e) { /* sin almacenamiento */ }
+      opcionesIA = r.opciones;
+      $("#op-proveedor").innerHTML = opcionesIA.map(o =>
+        `<option value="${esc(o.id)}">${esc(o.nombre)} (${esc(o.modelo)})${o.listo ? "" : " — sin configurar"}</option>`).join("");
+      $("#op-proveedor").value = opcionesIA.some(o => o.id === anterior) ? anterior : r.proveedor;
+    } catch (e) { opcionesIA = []; } // sin la lista, se usa la IA del perfil
+    avisoIA();
   }
 
   /* ---------- eventos ---------- */
@@ -548,7 +568,7 @@
       dibujar();
     } else if (t.dataset.plazo) { vista.plazo = t.dataset.plazo; dibujar(); }
     else if (t.dataset.periodo) { vista.periodo = t.dataset.periodo; dibujar(); }
-    else if (t.id === "actualizar") $("#dialogo").showModal();
+    else if (t.id === "actualizar") abrirDialogo();
     else if (t.id === "primero") generar(false, true);
     else if (t.id === "sim-reset") { vista.sim = null; dibujar(); }
     else if (t.id === "aprobar") { await enviar("/api/aprobar", { corrida: D.corrida }); await cargar(); }
@@ -561,7 +581,12 @@
   });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.orden) e.target.click(); });
   document.addEventListener("change", e => {
-    if (e.target.id === "tema-accion") { vista.tema = e.target.value; dibujar(); }
+    if (e.target.id === "op-ia" || e.target.id === "op-proveedor") {
+      if (e.target.id === "op-proveedor") {
+        try { localStorage.setItem("inversor.ia", e.target.value); } catch (err) { /* sin almacenamiento */ }
+      }
+      avisoIA();
+    } else if (e.target.id === "tema-accion") { vista.tema = e.target.value; dibujar(); }
     else if (e.target.id === "bono") { vista.bono = e.target.value; dibujar(); }
     else if (e.target.id === "monto-bono") { vista.montoBono = Math.max(0, Number(e.target.value) || 0); dibujar(); }
   });
@@ -585,7 +610,7 @@
   });
   document.addEventListener("pointerout", e => { if (e.target.closest?.("[data-globo]")) G.ocultar(); });
   $("#dialogo").addEventListener("close", () => {
-    if ($("#dialogo").returnValue === "ok") generar($("#op-ia").checked, $("#op-datos").checked);
+    if ($("#dialogo").returnValue === "ok") generar($("#op-ia").checked, $("#op-datos").checked, $("#op-proveedor").value || null);
     $("#dialogo").returnValue = "";
   });
   window.addEventListener("hashchange", () => { dibujar(); window.scrollTo(0, 0); $("#contenido").focus({ preventScroll: true }); });

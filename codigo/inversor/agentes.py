@@ -10,16 +10,12 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from . import db
+from . import db, proveedores
 from .comun import num, pct
+from .proveedores import ErrorIA
 
-BETA_RESPALDO = "server-side-fallback-2026-07-01"
 MARCA = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
 CIFRA_SUELTA = re.compile(r"\d+[.,]\d+|\d+\s?%|(?:US)?\$\s?\d")
-
-
-class ErrorIA(Exception):
-    pass
 
 
 def _objeto(**campos):
@@ -123,54 +119,21 @@ def _validar(entrada, esquema):
 class Sesion:
     def __init__(self, cliente, ajustes, base=None, log=print):
         self.cliente, self.ajustes, self.base, self.log = cliente, ajustes, base, log
-        self.urls, self.registro = set(), []
+        self.urls, self.registro = {}, []  # urls: {dirección: título}
 
     def pedir(self, rol, sistema, mensaje, herramienta, esfuerzo="medium", buscar=False):
         """Una conversación hasta que el modelo entrega con `herramienta`."""
         esquema = HERRAMIENTAS[herramienta]
-        tools = [{"name": herramienta, "description": "Entrega tu resultado. Úsala una sola vez, al final.",
-                  "strict": True, "input_schema": esquema}]
-        if buscar:
-            tools.insert(0, {"type": "web_search_20260209", "name": "web_search",
-                             "max_uses": self.ajustes["busquedas_por_analista"],
-                             "allowed_domains": self.ajustes["dominios"]})
-        mensajes = [{"role": "user", "content": mensaje}]
         uso = {"entrada": 0, "salida": 0, "busquedas": 0}
         try:
-            for _ in range(6):
-                with self.cliente.beta.messages.stream(
-                        model=self.ajustes["modelo"], max_tokens=16000, system=f"{COMUN}\n\n{sistema}",
-                        messages=mensajes, tools=tools, output_config={"effort": esfuerzo},
-                        betas=[BETA_RESPALDO], fallbacks="default") as flujo:
-                    r = flujo.get_final_message()
-                self._contar(r, uso)
-                if r.stop_reason == "refusal":
-                    raise ErrorIA("El modelo rechazó el pedido.")
-                if r.stop_reason == "max_tokens":
-                    raise ErrorIA("La respuesta se cortó por largo.")
-                entrega = next((b for b in r.content if b.type == "tool_use" and b.name == herramienta), None)
-                if entrega:
-                    valida = _validar(entrega.input, esquema)
-                    self.registro.append({"rol": rol, "respuesta": valida, **uso})
-                    return valida
-                mensajes.append({"role": "assistant", "content": r.content})
-                if r.stop_reason != "pause_turn":
-                    mensajes.append({"role": "user", "content": f"Entrega el resultado con la herramienta {herramienta}."})
-            raise ErrorIA("No entregó un resultado.")
+            entrega = self.cliente.conversar(f"{COMUN}\n\n{sistema}", mensaje, herramienta, esquema, esfuerzo,
+                                             buscar, self.ajustes, uso, self.urls)
+            valida = _validar(entrega, esquema)
+            self.registro.append({"rol": rol, "respuesta": valida, **uso})
+            return valida
         except Exception:  # lo ya consumido se cobra igual: queda registrado
             self.registro.append({"rol": rol, "respuesta": None, **uso})
             raise
-
-    def _contar(self, respuesta, uso):
-        u = respuesta.usage
-        uso["entrada"] += (u.input_tokens + (getattr(u, "cache_creation_input_tokens", 0) or 0)
-                           + (getattr(u, "cache_read_input_tokens", 0) or 0))
-        uso["salida"] += u.output_tokens
-        servidor = getattr(u, "server_tool_use", None)
-        uso["busquedas"] += getattr(servidor, "web_search_requests", 0) or 0 if servidor else 0
-        for bloque in respuesta.content:
-            if bloque.type == "web_search_tool_result" and isinstance(bloque.content, list):
-                self.urls.update(r.url for r in bloque.content if getattr(r, "url", None))
 
     def costo(self):
         p = self.ajustes["precios"]
@@ -186,27 +149,20 @@ class Sesion:
                                   + r["busquedas"] * p["busqueda_usd_por_mil"] / 1000)
 
 
-def crear_cliente():
-    try:
-        import anthropic
-    except ImportError:
-        raise ErrorIA("Falta el paquete 'anthropic'. Instálalo en el entorno del proyecto (ver manual).") from None
-    return anthropic.Anthropic()
-
-
 def _bloque_datos(disponibles):
     return "\n".join(f"{{{{{i}}}}} = {valor}  ({texto})" for i, (valor, texto) in disponibles.items())
 
 
-def correr(datos, perfil, construir, base=None, cliente=None, log=print):
+def correr(datos, perfil, construir, base=None, cliente=None, log=print, proveedor=None):
     """`construir(ajustes)` -> (filas, recortes). Devuelve el bloque 'ia' del informe y los ajustes aplicados."""
-    ajustes_ia = perfil["ia"]
-    sesion = Sesion(cliente or crear_cliente(), ajustes_ia, base, log)
+    ajustes_ia = proveedores.ajustes(perfil["ia"], proveedor or getattr(cliente, "id", None))
+    adaptador = proveedores.crear(ajustes_ia["proveedor"], cliente)
+    sesion = Sesion(adaptador, ajustes_ia, base, log)
     disponibles = marcas(datos)
     contexto = f"Fecha: {datos['fecha']}\n\nDatos disponibles:\n{_bloque_datos(disponibles)}"
     avisos = []
 
-    log("IA: los cuatro analistas están buscando y leyendo…")
+    log(f"IA ({adaptador.nombre}): los cuatro analistas están buscando y leyendo…")
 
     def analizar(rol):
         try:
@@ -219,7 +175,7 @@ def correr(datos, perfil, construir, base=None, cliente=None, log=print):
         informes = dict(zip(ANALISTAS, grupo.map(analizar, ANALISTAS)))
     informes = {k: v for k, v in informes.items() if v}
     resultado = {"avisos": avisos, "texto": None, "ajustes": [], "objeciones": [], "fuentes": [], "costo": 0.0,
-                 "modelo": ajustes_ia["modelo"], "sesion": sesion}
+                 "titulos": {}, "proveedor": adaptador.nombre, "modelo": ajustes_ia["modelo"], "sesion": sesion}
     if not informes:
         avisos.append("Ningún analista respondió: se usa solo el análisis por reglas.")
         resultado["costo"] = sesion.costo()
@@ -297,8 +253,10 @@ def correr(datos, perfil, construir, base=None, cliente=None, log=print):
         resultado["ajustes"] = []
 
     # solo direcciones que la búsqueda devolvió de verdad
-    citadas = [u for i in informes.values() for u in i["fuentes"] if u in sesion.urls]
+    citadas = [u for i in informes.values() for u in map(proveedores.sin_seguimiento, i["fuentes"])
+               if u in sesion.urls]
     resultado["fuentes"] = list(dict.fromkeys(citadas))
+    resultado["titulos"] = {u: sesion.urls[u] for u in resultado["fuentes"] if sesion.urls[u]}
     resultado["costo"] = sesion.costo()
     return resultado
 

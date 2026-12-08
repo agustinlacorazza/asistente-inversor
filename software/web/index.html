@@ -49,8 +49,13 @@
       </label>
       <label class="opcion">
         <input type="checkbox" id="op-ia">
-        <span><b>Sumar análisis con IA</b><small>Lee noticias y redacta el contexto. Usa la API de Claude: tiene costo y requiere haber configurado la credencial (ver manual).</small></span>
+        <span><b>Sumar análisis con IA</b><small>Lee noticias y redacta el contexto. Usa la API de la IA elegida: tiene costo y requiere haber configurado su clave (ver manual).</small></span>
       </label>
+      <div class="eleccion-ia" id="eleccion-ia" hidden>
+        <label for="op-proveedor">IA a usar</label>
+        <select id="op-proveedor" aria-describedby="ia-aviso"></select>
+        <small id="ia-aviso" aria-live="polite"></small>
+      </div>
       <div class="botones">
         <button class="boton" value="cancelar">Cancelar</button>
         <button class="boton primario" value="ok">Generar</button>

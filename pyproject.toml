@@ -7,7 +7,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-ia = ["anthropic"]
+ia = ["anthropic"]  # solo para Claude; OpenAI y Gemini no necesitan paquetes
 
 [build-system]
 requires = ["setuptools>=68"]

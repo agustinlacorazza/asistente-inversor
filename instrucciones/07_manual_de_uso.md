@@ -123,10 +123,31 @@ cartera ya está muy cargada de algo, tenlo en cuenta al comprar.
 ## Análisis con IA (opcional, tiene costo)
 
 Sin IA el informe funciona completo: los textos salen de reglas. Con IA, además, agentes leen noticias,
-proponen ajustes dentro de las bandas, cuestionan el riesgo, redactan y verifican.
+proponen ajustes dentro de las bandas, cuestionan el riesgo, redactan y verifican. Puedes usar **Claude,
+OpenAI o Gemini**: se elige una por informe.
 
-**1. Instalar el paquete** (una sola vez, desde `D:\trading`; si ya existe `.venv` con `anthropic`, salta
-este paso):
+Las tres cuentas se pagan aparte de las suscripciones de claude.ai, ChatGPT o Gemini, y se usan con una clave
+que creas tú. **No pegues claves ni códigos en ningún chat.**
+
+### Preparar la que quieras usar
+
+**OpenAI** (no hay que instalar nada): crea la clave en <https://platform.openai.com/api-keys> y guárdala
+como variable de entorno `OPENAI_API_KEY`.
+
+**Gemini** (no hay que instalar nada): crea la clave en <https://aistudio.google.com/apikey> y guárdala como
+variable de entorno `GEMINI_API_KEY`.
+
+Para crear la variable, abre el cuadro de Windows, toca "Nueva" y pon el nombre y la clave:
+
+```powershell
+rundll32 sysdm.cpl,EditEnvironmentVariables
+```
+
+Después **cierra y vuelve a abrir Inversor** (si no la toma, cierra la sesión de Windows y vuelve a entrar).
+El programa no guarda la clave ni la muestra: solo dice si está.
+
+**Claude** necesita además un paquete (una sola vez, desde `D:\trading`; si ya existe `.venv` con
+`anthropic`, salta este paso):
 
 ```powershell
 python -m venv .venv
@@ -136,7 +157,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install anthropic
 ```
 
-**2. Credencial.** Hazlo tú, en tu propia terminal. No pegues claves ni códigos en ningún chat.
+Su credencial:
 
 - Opción recomendada: `ant auth login` (inicia sesión en la Consola de Claude desde el navegador, sin
   crear claves). `ant` es la línea de comandos de Anthropic; en Windows se instala con
@@ -145,20 +166,52 @@ python -m venv .venv
 - Alternativa: crear una clave en <https://platform.claude.com/settings/keys> y guardarla como variable
   de entorno `ANTHROPIC_API_KEY`.
 
-La Consola es una cuenta de pago aparte de la suscripción de claude.ai y necesita saldo.
-
 **Si usas Claude Code:** si avisa que su propio `/login` está por vencer o venció, ejecuta `/login`
 antes de seguir. Si no, Claude Code puede pasar a usar esta otra sesión sin preguntar: la conversación
 se enviaría a la organización de la Consola y se te cobraría allí.
 
-**3. Usarla:** en "Actualizar informe", marca "Sumar análisis con IA", o desde la terminal:
+### Usarla
+
+En "Actualizar informe", marca "Sumar análisis con IA" y elige en "IA a usar". El panel recuerda la última
+elección y avisa si a una le falta la clave. Desde la terminal:
 
 ```powershell
-.venv\Scripts\python.exe software\iniciar.py mensual --ia
+.venv\Scripts\python.exe software\iniciar.py mensual --ia gemini
 ```
 
-El costo estimado de cada informe se muestra en pantalla y queda en la base. Una estimación previa es de
-US$3 a 8 por informe; todavía **no se probó con una corrida real**, así que mira el costo de la primera.
+Valen `claude`, `openai` y `gemini`; sin nombre se usa la del perfil. El informe dice con cuál se hizo.
+
+### Modelos, costo y diferencias
+
+| IA | Modelo por defecto | Precio de lista por millón (entrada / salida), al 08/12/2026 |
+|---|---|---|
+| Claude | `claude-opus-5-5` | US$4 / US$20 |
+| OpenAI | `gpt-6.2-sol` | US$2 / US$10 |
+| Gemini | `gemini-4-hydrogen` | US$1,50 / US$7,50 |
+
+Las búsquedas se cobran aparte. El costo estimado de cada informe se muestra en pantalla y queda en la base.
+Para Claude la estimación previa es de US$3 a 8 por informe. **Ninguna de las tres se probó con una corrida
+real**, así que mira el costo de la primera. Con Gemini el estimado usa el precio pago aunque estés en el
+nivel gratuito; revisa en las condiciones de Google qué hacen con lo que envías en ese nivel. Lo que se envía
+son datos de mercado, los pesos sugeridos y los límites en porcentaje: nunca montos ni tus datos personales.
+
+**Gemini no permite limitar la búsqueda a los sitios del perfil** (Claude y OpenAI sí): puede leer cualquier
+página. Sus fuentes aparecen con el nombre del sitio y el enlace pasa por Google.
+
+Para cambiar de modelo o la IA por defecto, en `software\datos\perfil_usuario.json` (si cambias el modelo,
+cambia también sus precios):
+
+```json
+{
+  "ia": {
+    "proveedor": "openai",
+    "openai": {
+      "modelo": "gpt-6.2-astra",
+      "precios": { "entrada_usd_por_millon": 8, "salida_usd_por_millon": 40, "busqueda_usd_por_mil": 10 }
+    }
+  }
+}
+```
 
 ## Generarlo solo cada mes (opcional)
 

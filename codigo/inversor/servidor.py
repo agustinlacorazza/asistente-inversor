@@ -10,7 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, comun, db, gestion_planes, informe, pipeline, proyecciones
+from . import __version__, comun, db, gestion_planes, informe, pipeline, proveedores, proyecciones
 from .vigia import Vigia
 
 log = logging.getLogger("inversor")
@@ -52,8 +52,9 @@ def _iniciar(tarea):
     return True
 
 
-def iniciar_corrida(ia=False, actualizar=True):
-    return _iniciar(lambda base, anotar: pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar))
+def iniciar_corrida(ia=False, actualizar=True, proveedor=None):
+    return _iniciar(lambda base, anotar: pipeline.mensual(base, ia=ia, actualizar=actualizar, log=anotar,
+                                                          proveedor=proveedor))
 
 
 def iniciar_planes():
@@ -159,6 +160,8 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._enviar(200, plan) if plan else self._enviar(404, {"error": "No existe."})
             finally:
                 base.close()
+        if ruta == "/api/ia":
+            return self._enviar(200, proveedores.estado(comun.perfil()["ia"]))
         if ruta == "/api/salud":
             return self._enviar(200, {"app": "inversor", "version": __version__})
         if ruta == "/api/sesion":
@@ -214,7 +217,11 @@ class Manejador(BaseHTTPRequestHandler):
                 self.server.vigia.esperar_ventana()
                 return self._enviar(200, {})
             if self.path == "/api/actualizar":
-                iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False)
+                elegido = pedido.get("proveedor") or None
+                if elegido is not None and elegido not in list(proveedores.CLASES):
+                    raise ValueError("Proveedor de IA desconocido.")
+                iniciado = iniciar_corrida(bool(pedido.get("ia")), pedido.get("actualizar", True) is not False,
+                                           **({"proveedor": elegido} if elegido else {}))
                 return self._enviar(202 if iniciado else 409, {"iniciado": iniciado})
             if self.path == "/api/planes/generar":
                 iniciado = iniciar_planes()
