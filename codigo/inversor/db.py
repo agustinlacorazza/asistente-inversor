@@ -3,6 +3,7 @@ import json
 import sqlite3
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from . import comun
 
@@ -98,6 +99,18 @@ def _migrar(base, ruta):
     except BaseException:
         base.rollback()
         raise
+
+
+def respaldar(base, conservar=12):
+    """Copia la base a `copias/`, junto a ella, y deja las últimas `conservar`. None si está en memoria."""
+    archivo = base.execute("PRAGMA database_list").fetchone()[2]
+    if not archivo:
+        return None
+    carpeta = Path(archivo).parent / "copias"
+    destino = _copiar(base, carpeta, "inversor")
+    for vieja in sorted(carpeta.glob("inversor-*.db"))[:-conservar]:
+        vieja.unlink()
+    return destino
 
 
 def _copiar(base, carpeta, prefijo):

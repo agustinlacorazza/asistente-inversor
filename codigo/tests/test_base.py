@@ -4,8 +4,11 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from inversor import db
+from inversor import comun, db, pipeline
+
+from . import base_de_prueba
 
 NUEVAS = {"aportes", "perfiles", "tiempos", "tenencias", "mapa_instrumentos", "operaciones", "ordenes",
           "verificaciones"}
@@ -106,6 +109,52 @@ class Migraciones(ConCarpeta):
             h.join()
         self.assertEqual(errores, [])
         self.assertEqual(db.version(self.abrir()), 2)
+
+
+class Copias(ConCarpeta):
+    def test_la_copia_se_puede_abrir_y_tiene_los_datos(self):
+        base = self.abrir()
+        db.guardar_corrida(base, {"fecha": "2026-01-05", "estado": "ok"}, [])
+        destino = db.respaldar(base)
+        self.assertEqual(destino.parent, self.carpeta / "copias")
+        copia = sqlite3.connect(destino)
+        self.addCleanup(copia.close)
+        self.assertEqual(copia.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 1)
+
+    def test_quedan_las_ultimas_y_no_se_toca_la_previa_a_migrar(self):
+        self.crear_v1()
+        base = self.abrir()
+        hechas = [db.respaldar(base, conservar=3) for _ in range(5)]
+        copias = sorted((self.carpeta / "copias").glob("inversor-*.db"))
+        self.assertEqual(copias, sorted(hechas[-3:]))
+        self.assertEqual(len(list((self.carpeta / "copias").glob("antes-de-migrar-*.db"))), 1)
+
+    def test_una_base_en_memoria_no_se_copia(self):
+        base = db.abrir(":memory:")
+        self.addCleanup(base.close)
+        self.assertIsNone(db.respaldar(base))
+
+
+class CopiaAlGenerar(ConCarpeta):
+    def correr(self):
+        base = base_de_prueba.crear(self.ruta)
+        self.addCleanup(base.close)
+        with mock.patch.object(comun, "INFORMES", self.carpeta / "informes"):
+            return pipeline.mensual(base, actualizar=False, log=lambda _: None)
+
+    def test_antes_de_cada_corrida_se_copia_la_base(self):
+        self.correr()
+        copias = list((self.carpeta / "copias").glob("inversor-*.db"))
+        self.assertEqual(len(copias), 1)
+        copia = sqlite3.connect(copias[0])
+        self.addCleanup(copia.close)
+        self.assertEqual(copia.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 0)  # es la de antes
+
+    def test_si_la_copia_falla_el_informe_sale_igual_con_un_aviso(self):
+        with mock.patch.object(db, "respaldar", side_effect=OSError("disco lleno")):
+            informe = self.correr()
+        self.assertTrue(informe["recomendacion"]["filas"])
+        self.assertTrue(any("disco lleno" in a for a in informe["avisos"]))
 
 
 if __name__ == "__main__":

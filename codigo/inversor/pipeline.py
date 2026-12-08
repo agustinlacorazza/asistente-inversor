@@ -1,4 +1,6 @@
 """La corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> (IA) -> informe."""
+import sqlite3
+
 from . import (__version__, agentes, analitica, backtest, cartera, comun, db, informe, ingesta, proyecciones)
 from .perfil import validar
 
@@ -33,6 +35,12 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
     errores = validar(perfil)
     if errores:
         raise ValueError("Tu perfil tiene errores: " + " ".join(errores))
+    sin_copia = None
+    if guardar:  # antes de tocar nada
+        try:
+            db.respaldar(base)
+        except (OSError, sqlite3.Error) as e:  # sin copia igual se genera el informe
+            sin_copia = f"No se pudo hacer la copia de seguridad de la base: {e}"
     if actualizar:
         fuentes = ingesta.actualizar(base, log)
         db.guardar_foto(base, "fuentes", fuentes)
@@ -42,6 +50,8 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
 
     log("Revisando la calidad de los datos…")
     criticos, avisos = ingesta.chequeos(base)
+    if sin_copia:
+        avisos.append(sin_copia)
     avisos += [f"Fuente con problemas: {f['fuente']}. {f['detalle']}" for f in fuentes if not f["ok"]]
 
     log("Calculando métricas…")
