@@ -58,6 +58,14 @@ def precio_desde_tir(ticker, tir, liq, datos=None):
     return sum(m / (1 + tir) ** t for t, m in _pagos(ticker, liq, datos))
 
 
+def hpr(ticker, precio, tir_salida, liq, meses, datos=None):
+    """Rendimiento de comprar a `precio` y valuar a `tir_salida` dentro de `meses`, con lo cobrado en el medio."""
+    datos = datos or comun.config("bonos")
+    fin = comun.sumar_meses(liq, meses)
+    cobrado = sum(f["interes"] + f["capital"] for f in flujos(ticker, datos) if liq < f["fecha"] <= fin)
+    return (cobrado + precio_desde_tir(ticker, tir_salida, fin, datos)) / precio - 1
+
+
 def analizar(ticker, precio, liq, datos=None):
     """TIR efectiva anual y semestral, duración modificada, convexidad, paridad e intereses corridos."""
     datos = datos or comun.config("bonos")

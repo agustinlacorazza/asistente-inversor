@@ -70,6 +70,13 @@ def variacion(serie, dias, tolerancia=10):
     return valor / antes - 1 if antes else None
 
 
+def sumar_meses(dia, meses):
+    total = dia.year * 12 + dia.month - 1 + meses
+    anio, mes = divmod(total, 12)
+    ultimo = (date(anio + (mes == 11), (mes + 1) % 12 + 1, 1) - timedelta(days=1)).day
+    return date(anio, mes + 1, min(dia.day, ultimo))
+
+
 def a_fecha(texto):
     return date.fromisoformat(texto[:10])
 
