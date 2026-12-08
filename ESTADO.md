@@ -20,7 +20,7 @@ Pendientes: ver `instrucciones/08_como_quedo_construido.md`.
 
 Plan escrito en `instrucciones/09_v2_plan_y_prompts.md` (con los documentos 10 y 11).
 
-**Etapa 9 (base): hecha** en la rama `etapa-9`, con el plan en
+**Etapa 9 (base): hecha** y unida a `main`, con el plan en
 `instrucciones/planes/2026-12-08-etapa-9-base.md`. 58 pruebas pasan; panel revisado en navegador sobre una
 copia de los datos (claro, oscuro, celular) y migración verificada en esa copia.
 
