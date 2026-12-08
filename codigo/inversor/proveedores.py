@@ -277,7 +277,21 @@ def _clave(clase):
     return clave_activa(clase.id)
 
 
+def _credencial_claude():
+    """Devuelve (tipo, valor, origen) para Claude: ('api_key'|'auth_token'|None, str|None, str)."""
+    guardada = secretos.BOVEDA_IA.obtener().get("claude")
+    if isinstance(guardada, str) and guardada.strip():
+        return "api_key", guardada.strip(), "guardada"
+    if os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        return "api_key", os.environ["ANTHROPIC_API_KEY"].strip(), "entorno"
+    if os.environ.get("ANTHROPIC_AUTH_TOKEN", "").strip():
+        return "auth_token", os.environ["ANTHROPIC_AUTH_TOKEN"].strip(), "entorno"
+    return None, None, "sesion_ant"
+
+
 def _origen(nombre):
+    if nombre == "claude":
+        return _credencial_claude()[2]
     guardada = secretos.BOVEDA_IA.obtener().get(nombre)
     if isinstance(guardada, str) and guardada.strip():
         return "guardada"
@@ -290,6 +304,8 @@ def clave_activa(nombre):
     """Clave disponible para `nombre`: primero la bóveda desbloqueada, después variable de entorno."""
     if nombre not in CLASES:
         return None
+    if nombre == "claude":
+        return _credencial_claude()[1]
     guardada = secretos.BOVEDA_IA.obtener().get(nombre)
     if isinstance(guardada, str) and guardada.strip():
         return guardada.strip()
@@ -367,16 +383,19 @@ def crear(nombre, cliente=None):
         return cliente if hasattr(cliente, "conversar") else Claude(cliente)
     if nombre not in CLASES:
         raise ErrorIA(f"Proveedor de IA desconocido: {nombre}. Usa claude, openai o gemini.")
-    clase = CLASES[nombre]
-    clave = clave_activa(nombre)
     if nombre == "claude":
         try:
             import anthropic
         except ImportError:
             raise ErrorIA("Falta el paquete 'anthropic'. Instálalo en el entorno del proyecto (ver manual).") from None
-        if not clave:
-            raise ErrorIA("Falta la clave de Claude: cárgala en el panel o define ANTHROPIC_API_KEY (ver manual).")
-        return Claude(anthropic.Anthropic(api_key=clave))
+        tipo, valor, _origen_claude = _credencial_claude()
+        if tipo == "api_key":
+            return Claude(anthropic.Anthropic(api_key=valor))
+        if tipo == "auth_token":
+            return Claude(anthropic.Anthropic(auth_token=valor))
+        return Claude(anthropic.Anthropic())
+    clase = CLASES[nombre]
+    clave = clave_activa(nombre)
     if not clave:
         raise ErrorIA(f"Falta la clave de {clase.nombre}: cárgala en el panel o define {clase.variables[0]} "
                       "(ver manual).")
@@ -393,6 +412,8 @@ def estado(ia):
         listo, aviso = True, ""
         if nombre == "claude" and importlib.util.find_spec("anthropic") is None:
             listo, aviso = False, "Falta instalar el paquete anthropic (ver manual)."
+        elif nombre == "claude" and origen == "sesion_ant":
+            aviso = "Sesión de la herramienta ant"
         elif origen is None:
             listo = False
             aviso = (f"Desbloquea tus claves guardadas o ingresa tu clave de {clase.nombre}." if bloqueada

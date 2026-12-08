@@ -619,15 +619,15 @@
     }
 
     if (elegida.origen && !iaUI.editando) {
-      const etiqueta = iaUI.verificado === elegida.id
-        ? `Conectado · ${elegida.origen === "guardada" ? "clave guardada" : "variable de entorno"}`
-        : (elegida.origen === "guardada" ? "Clave guardada" : "Variable de entorno");
+      const esAnt = elegida.origen === "sesion_ant";
+      const textoOrigen = esAnt ? "Sesión de la herramienta ant" : (elegida.origen === "guardada" ? "Clave guardada" : "Variable de entorno");
+      const etiqueta = iaUI.verificado === elegida.id ? `Conectado · ${textoOrigen.toLowerCase()}` : textoOrigen;
       html = `<div class="ia-caja">
         <div class="ia-ok">✓ ${esc(etiqueta)}</div>
         ${msgNota}${msgError}
         <div class="ia-acciones">
-          <button type="button" class="boton chico" id="ia-probar-actual">Probar conexión</button>
-          <button type="button" class="boton chico" id="ia-cambiar">Cambiar clave</button>
+          ${esAnt ? "" : `<button type="button" class="boton chico" id="ia-probar-actual">Probar conexión</button>`}
+          <button type="button" class="boton chico" id="ia-cambiar">${esAnt ? "Usar clave de API" : "Cambiar clave"}</button>
           ${elegida.origen === "guardada" ? `<button type="button" class="boton enlace peligro" id="ia-quitar">Quitar</button>` : ""}
         </div>
       </div>`;
