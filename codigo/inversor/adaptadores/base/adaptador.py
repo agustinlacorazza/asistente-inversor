@@ -31,56 +31,56 @@ class RepositorioSQLite:
     def guardar_serie(self, serie, puntos, fuente, reemplazar=True):
         repositorios.guardar_serie(self.conexion, serie, puntos, fuente, reemplazar=reemplazar)
 
-    def leer_serie(self, serie, hasta=None):
-        return repositorios.leer_serie(self.conexion, serie, hasta=hasta)
+    def leer_serie(self, serie, desde=None, hasta=None):
+        return repositorios.leer_serie(self.conexion, serie, desde=desde, hasta=hasta)
 
-    def guardar_foto(self, panel, datos, fecha=None):
-        repositorios.guardar_foto(self.conexion, panel, datos, fecha=fecha)
+    def guardar_foto(self, nombre, datos):
+        repositorios.guardar_foto(self.conexion, nombre, datos)
 
-    def leer_foto(self, panel):
-        return repositorios.leer_foto(self.conexion, panel)
+    def leer_foto(self, nombre):
+        return repositorios.leer_foto(self.conexion, nombre)
 
-    def fotos_anteriores(self, panel, antes_de):
-        return repositorios.fotos_anteriores(self.conexion, panel, antes_de)
+    def fotos_anteriores(self, nombre, antes_de):
+        return repositorios.fotos_anteriores(self.conexion, nombre, antes_de)
 
-    def ultimas_fotos(self, panel, limite=20):
-        return repositorios.ultimas_fotos(self.conexion, panel, limite=limite)
+    def ultimas_fotos(self, nombre, cuantas=20):
+        return repositorios.ultimas_fotos(self.conexion, nombre, cuantas)
 
-    def guardar_corrida(self, fecha, estado, resumen):
-        return repositorios.guardar_corrida(self.conexion, fecha, estado, resumen)
+    def guardar_corrida(self, estado, filas):
+        return repositorios.guardar_corrida(self.conexion, estado, filas)
 
     def ultima_corrida(self):
         return repositorios.ultima_corrida(self.conexion)
 
-    def aprobar(self, corrida_id):
-        repositorios.aprobar(self.conexion, corrida_id)
+    def aprobar(self, corrida):
+        return repositorios.aprobar(self.conexion, corrida)
 
-    def recomendaciones_por_mes(self):
-        return repositorios.recomendaciones_por_mes(self.conexion)
+    def recomendaciones_por_mes(self, antes_de=None):
+        return repositorios.recomendaciones_por_mes(self.conexion, antes_de=antes_de)
 
-    def guardar_llamada_ia(self, corrida_id, datos):
-        repositorios.guardar_llamada_ia(self.conexion, corrida_id, datos)
+    def guardar_llamada_ia(self, corrida, rol, respuesta, entrada, salida, costo):
+        repositorios.guardar_llamada_ia(self.conexion, corrida, rol, respuesta, entrada, salida, costo)
 
-    def guardar_aporte(self, mes, monto_ars):
-        repositorios.guardar_aporte(self.conexion, mes, monto_ars)
+    def guardar_aporte(self, mes, monto):
+        repositorios.guardar_aporte(self.conexion, mes, monto)
 
     def aporte_del_mes(self, mes):
         return repositorios.aporte_del_mes(self.conexion, mes)
 
-    def guardar_paquete(self, paquete):
-        repositorios.guardar_paquete(self.conexion, paquete)
+    def guardar_paquete(self, corrida, paquete):
+        repositorios.guardar_paquete(self.conexion, corrida, paquete)
 
-    def leer_paquete(self):
-        return repositorios.leer_paquete(self.conexion)
+    def leer_paquete(self, corrida=None):
+        return repositorios.leer_paquete(self.conexion, corrida=corrida)
 
-    def guardar_plan(self, resultado, fecha=None, origen="sistema"):
-        return repositorios.guardar_plan(self.conexion, resultado, fecha=fecha, origen=origen)
+    def guardar_plan(self, corrida, plan, origen, posiciones):
+        return repositorios.guardar_plan(self.conexion, corrida, plan, origen, posiciones)
 
-    def existe_plan(self, huella, plan, horizonte):
-        return repositorios.existe_plan(self.conexion, huella, plan, horizonte)
+    def existe_plan(self, huella, perfil_riesgo, horizonte, origen):
+        return repositorios.existe_plan(self.conexion, huella, perfil_riesgo, horizonte, origen)
 
-    def listar_planes(self, perfil=None, horizonte=None, limite=30):
-        return repositorios.listar_planes(self.conexion, perfil=perfil, horizonte=horizonte, limite=limite)
+    def listar_planes(self, limite=200):
+        return repositorios.listar_planes(self.conexion, limite=limite)
 
     def leer_plan(self, plan_id):
         return repositorios.leer_plan(self.conexion, plan_id)
@@ -91,14 +91,14 @@ class RepositorioSQLite:
     def posiciones_de_plan(self, plan_id):
         return repositorios.posiciones_de_plan(self.conexion, plan_id)
 
-    def guardar_resultado_plan(self, plan_id, datos):
-        repositorios.guardar_resultado_plan(self.conexion, plan_id, datos)
+    def guardar_resultado_plan(self, plan_id, resultado):
+        repositorios.guardar_resultado_plan(self.conexion, plan_id, resultado)
 
     def resultados_de_planes(self):
         return repositorios.resultados_de_planes(self.conexion)
 
-    def guardar_validacion(self, datos):
-        repositorios.guardar_validacion(self.conexion, datos)
+    def guardar_validacion(self, validacion):
+        repositorios.guardar_validacion(self.conexion, validacion)
 
     def ultima_validacion(self):
         return repositorios.ultima_validacion(self.conexion)
