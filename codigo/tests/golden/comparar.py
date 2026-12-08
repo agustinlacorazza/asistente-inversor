@@ -49,9 +49,23 @@ def comparar(
         claves_e = set(esperado)
         claves_a = set(actual)
         for faltante in sorted(claves_e - claves_a):
-            diffs.append({"ruta": f"{ruta}.{faltante}", "viejo": esperado[faltante], "nuevo": "<falta>", "diferencia": "clave faltante"})
+            diffs.append(
+                {
+                    "ruta": f"{ruta}.{faltante}",
+                    "viejo": esperado[faltante],
+                    "nuevo": "<falta>",
+                    "diferencia": "clave faltante",
+                }
+            )
         for sobrante in sorted(claves_a - claves_e):
-            diffs.append({"ruta": f"{ruta}.{sobrante}", "viejo": "<ausente>", "nuevo": actual[sobrante], "diferencia": "clave nueva"})
+            diffs.append(
+                {
+                    "ruta": f"{ruta}.{sobrante}",
+                    "viejo": "<ausente>",
+                    "nuevo": actual[sobrante],
+                    "diferencia": "clave nueva",
+                }
+            )
         for clave in sorted(claves_e & claves_a):
             diffs.extend(comparar(esperado[clave], actual[clave], rel=rel, abs_tol=abs_tol, ruta=f"{ruta}.{clave}"))
         return diffs
