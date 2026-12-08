@@ -1,0 +1,134 @@
+"""El icono reemplaza un Inversor abierto antes de una actualización."""
+import json
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from inversor import comun, escritorio, servidor
+
+from .test_escritorio import ConCarpetaPropia, VigiaFalso, servidor_falso
+
+
+class Huella(unittest.TestCase):
+    def test_cambia_cuando_cambia_el_codigo(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "uno.py"
+            ruta.write_text("a = 1", encoding="utf-8")
+            antes = comun.huella_codigo(Path(carpeta))
+            self.assertEqual(antes, comun.huella_codigo(Path(carpeta)))
+            ruta.write_text("a = 2", encoding="utf-8")
+            self.assertNotEqual(antes, comun.huella_codigo(Path(carpeta)))
+
+
+def abierto(prueba, huella=None):
+    """Un servidor de verdad; con `huella`, como si hubiera arrancado con otro código."""
+    activo = servidor.servir(puerto=0, abrir_navegador=False)
+    prueba.addCleanup(activo.apagar)
+    if huella:
+        activo.huella = huella
+    return activo
+
+
+def cerrar(activo, token=None):
+    return escritorio._pedir(activo.server_address[1], "POST", "/api/cerrar", {},
+                             activo.token if token is None else token, 5)
+
+
+def esperar_fin(hilo):
+    hilo.join(10)
+    return not hilo.is_alive()
+
+
+class Servidor(ConCarpetaPropia):
+    def test_dice_con_que_codigo_arranco(self):
+        activo = abierto(self)
+        puerto = activo.server_address[1]
+        self.assertEqual(escritorio.salud(puerto)["huella"], comun.huella_codigo())
+        latido = escritorio._pedir(puerto, "POST", "/api/latido", {"ventana": "a"}, activo.token, 5)[1]
+        self.assertEqual(latido, {"huella": comun.huella_codigo()})
+
+    def test_se_cierra_cuando_se_lo_piden_con_el_token(self):
+        activo = abierto(self)
+        self.assertEqual(cerrar(activo, "otro")[0], 403)
+        self.assertTrue(activo.hilo.is_alive())
+        self.assertEqual(cerrar(activo), (200, {"cerrando": True}))
+        self.assertTrue(esperar_fin(activo.hilo))
+
+    def test_no_se_cierra_mientras_genera(self):
+        activo = abierto(self)
+        with mock.patch.dict(servidor.PROGRESO, {"corriendo": True}):
+            self.assertEqual(cerrar(activo), (409, {"cerrando": False}))
+        self.assertTrue(activo.hilo.is_alive())
+
+
+class Reemplazo(ConCarpetaPropia):
+    def abrir(self, **kw):
+        urls, avisos = [], []
+        escritorio.abrir(ventana=urls.append, aviso=avisos.append, vigia=VigiaFalso(), puerto=0, intervalo=0.01, **kw)
+        return urls, avisos
+
+    def test_cierra_el_viejo_y_abre_el_nuevo_en_el_mismo_puerto(self):
+        viejo = abierto(self, huella="vieja")
+        self.anotar_instancia(viejo.server_address[1])
+        urls, avisos = self.abrir()
+        self.assertFalse(viejo.hilo.is_alive())
+        self.assertEqual(urls, [viejo.direccion])  # las ventanas que quedaron abiertas siguen sirviendo
+        self.assertEqual(avisos, [])
+
+    def test_con_la_misma_version_no_cierra_nada(self):
+        igual = abierto(self)
+        self.anotar_instancia(igual.server_address[1])
+        with mock.patch.object(servidor, "servir") as servir:
+            urls, avisos = self.abrir()
+        servir.assert_not_called()
+        self.assertTrue(igual.hilo.is_alive())
+        self.assertEqual((urls, avisos), ([igual.direccion], []))
+
+    def test_si_el_viejo_esta_generando_lo_deja_y_avisa(self):
+        viejo = abierto(self, huella="vieja")
+        self.anotar_instancia(viejo.server_address[1])
+        with mock.patch.dict(servidor.PROGRESO, {"corriendo": True}), mock.patch.object(servidor, "servir") as servir:
+            urls, avisos = self.abrir()
+        servir.assert_not_called()
+        self.assertTrue(viejo.hilo.is_alive())
+        self.assertEqual(urls, [viejo.direccion])
+        self.assertIn("generando", avisos[0])
+
+    def test_si_el_viejo_no_sabe_cerrarse_avisa(self):
+        puerto = servidor_falso(self, b'{"app": "inversor", "token": "x"}')  # sin huella ni /api/cerrar
+        self.anotar_instancia(puerto)
+        with mock.patch.object(servidor, "servir") as servir, \
+                mock.patch.object(escritorio, "_avisar_instancia"):
+            urls, avisos = self.abrir()
+        servir.assert_not_called()
+        self.assertEqual(urls, [f"http://127.0.0.1:{puerto}"])
+        self.assertIn("versión anterior", avisos[0])
+
+    def test_la_aplicacion_termina_si_la_cierran_desde_afuera(self):
+        class NuncaApaga:
+            def hay_que_apagar(self, **kw):
+                return False
+
+            def latido(self, ventana):
+                pass
+
+        urls = []
+        hilo = threading.Thread(daemon=True, target=escritorio.abrir, kwargs=dict(
+            ventana=urls.append, vigia=NuncaApaga(), puerto=0, intervalo=0.01))
+        hilo.start()
+        limite = time.monotonic() + 10
+        while not urls and time.monotonic() < limite:
+            time.sleep(0.02)
+        anotada = json.loads((self.datos / "instancia.json").read_text(encoding="utf-8"))
+        puerto = anotada["puerto"]
+        token = escritorio._pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
+        self.assertEqual(escritorio._pedir(puerto, "POST", "/api/cerrar", {}, token, 5)[0], 200)
+        self.assertTrue(esperar_fin(hilo))
+        self.assertFalse((self.datos / "instancia.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

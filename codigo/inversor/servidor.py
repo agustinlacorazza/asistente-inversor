@@ -163,7 +163,7 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta == "/api/ia":
             return self._enviar(200, proveedores.estado(comun.perfil()["ia"]))
         if ruta == "/api/salud":
-            return self._enviar(200, {"app": "inversor", "version": __version__})
+            return self._enviar(200, {"app": "inversor", "version": __version__, "huella": self.server.huella})
         if ruta == "/api/sesion":
             return self._enviar(200, {"token": self.server.token})
         if ruta == "/api/progreso":
@@ -211,8 +211,17 @@ class Manejador(BaseHTTPRequestHandler):
                 ventana = pedido.get("ventana")
                 if not isinstance(ventana, str) or not 0 < len(ventana) <= 64:
                     raise ValueError("Falta el identificador de la ventana.")
-                (self.server.vigia.latido if self.path == "/api/latido" else self.server.vigia.adios)(ventana)
-                return self._enviar(200, {})
+                if self.path == "/api/adios":
+                    self.server.vigia.adios(ventana)
+                    return self._enviar(200, {})
+                self.server.vigia.latido(ventana)  # si el programa se actualizó, la ventana se recarga
+                return self._enviar(200, {"huella": self.server.huella})
+            if self.path == "/api/cerrar":  # lo pide el icono cuando este programa quedó viejo
+                if PROGRESO["corriendo"]:
+                    return self._enviar(409, {"cerrando": False})
+                self._enviar(200, {"cerrando": True})
+                threading.Thread(target=self.server.apagar, daemon=True).start()
+                return None
             if self.path == "/api/abrir":
                 self.server.vigia.esperar_ventana()
                 return self._enviar(200, {})
@@ -258,6 +267,7 @@ class Servidor(ThreadingHTTPServer):
     def __init__(self, puerto):
         super().__init__(("127.0.0.1", puerto), Manejador)
         self.token = secrets.token_urlsafe(32)
+        self.huella = comun.huella_codigo()  # del código con el que arrancó
         self.direccion = f"http://127.0.0.1:{self.server_address[1]}"
         self.hilo = threading.Thread(target=self.serve_forever, daemon=True)
         self.vigia = Vigia()  # lo consulta la aplicación de escritorio para apagarse sola

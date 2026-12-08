@@ -1,4 +1,5 @@
 """Rutas, configuración, fechas y formato. No depende de ningún otro módulo del paquete."""
+import hashlib
 import json
 import os
 from bisect import bisect_right
@@ -12,6 +13,14 @@ WEB = SOFTWARE / "web"
 DATOS = Path(os.environ.get("INVERSOR_DATOS") or SOFTWARE / "datos")
 INFORMES = Path(os.environ.get("INVERSOR_INFORMES") or SOFTWARE / "informes")
 BUENOS_AIRES = timezone(timedelta(hours=-3))
+
+
+def huella_codigo(carpeta=None):
+    """Cambia cuando cambia el código Python: reconoce un programa abierto antes de actualizar."""
+    resumen = hashlib.sha256()
+    for ruta in sorted((carpeta or Path(__file__).parent).glob("*.py")):
+        resumen.update(ruta.name.encode("utf-8") + b"\0" + ruta.read_bytes())
+    return resumen.hexdigest()[:16]
 
 
 def config(nombre):

@@ -59,6 +59,10 @@ El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet).
 - **Entrada:** `software/Inversor.pyw` (`--generar`, `--instalar`, `--quitar`). Con `.venv` usa su `pythonw`.
 - **Instancia única:** `datos/instancia.lock` (lo libera el sistema aunque el proceso muera) y
   `datos/instancia.json` con el puerto; se confirma con `/api/salud`.
+- **Después de actualizar:** el servidor cuenta en `/api/salud` la huella del código con el que arrancó. Si
+  no coincide con la del disco, el icono le pide cerrarse (`POST /api/cerrar`, con token; se niega mientras
+  genera) y ocupa el mismo puerto. Las ventanas que quedaron abiertas se recargan solas al ver otra huella.
+  Un programa anterior a esta función no se puede cerrar así: se avisa.
 - **Apagado:** la ventana avisa al cerrarse (`fetch` con `keepalive`; `sendBeacon` no admite el token) y el
   programa sale a los 5 s. De respaldo, 5 minutos sin latidos, o 30 si el navegador sigue vivo: el
   navegador frena los temporizadores de las ventanas ocultas, y el doc 10 pedía 40 s.

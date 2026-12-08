@@ -45,7 +45,8 @@ aviso. Ahora, si ningún bono registra operaciones, se usan los del último cier
 pudo comprobar la liquidez. Si ningún bono cumple las reglas, queda dicho en "Límites que actuaron".
 
 Detalles menores de la etapa 10:
-- Un panel abierto con una versión anterior no se detecta: hay que cerrarlo antes de usar el icono.
+- ~~Un panel abierto con una versión anterior no se detecta.~~ Corregido el 08/12/2026: el icono lo cierra
+  y abre la versión nueva (probado entre procesos reales; 204 pruebas pasan).
 - Abrir la ventana anclada desde la barra de tareas la agrupa como Edge.
 
 Siguiente: etapa 11 (pantalla de carga del informe).

@@ -489,7 +489,11 @@
   }
   // El programa de escritorio se apaga cuando no queda ninguna ventana: avisar que esta sigue y cuándo se va.
   const VENTANA = crypto.randomUUID();
-  const latir = () => enviar("/api/latido", { ventana: VENTANA }).catch(() => {});
+  let huella = null;
+  const latir = () => enviar("/api/latido", { ventana: VENTANA }).then(r => {
+    if (huella && r.huella && r.huella !== huella) location.reload(); // el programa se actualizó y reinició
+    huella = huella || r.huella;
+  }).catch(() => {});
   setInterval(latir, 10000);
   window.addEventListener("pageshow", latir);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); });

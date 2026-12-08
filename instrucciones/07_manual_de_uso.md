@@ -10,6 +10,8 @@ menú Inicio dos accesos con icono propio:
 
 Puedes anclarlos a la barra de tareas. Para cerrar, cierra la ventana: el programa se apaga solo a los
 pocos segundos (si está generando un informe, primero lo termina). Abrirlo de nuevo no duplica nada.
+Si había quedado abierto desde antes de una actualización, el icono lo cierra y abre la versión nueva; si
+justo está generando un informe, lo deja terminar y te avisa.
 Solo se puede entrar desde tu propia PC.
 
 La ventana usa Edge (o Chrome) con un perfil aparte, guardado en `software\datos\ventana\`, que no inicia

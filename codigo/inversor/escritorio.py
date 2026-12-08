@@ -25,6 +25,13 @@ SIN_CUENTA = ("--disable-features=msImplicitSignin", "--disable-sync")
 NAVEGADORES = (("msedge.exe", ("Microsoft", "Edge", "Application")),
                ("chrome.exe", ("Google", "Chrome", "Application")))
 GUION = Path(__file__).with_name("acceso_directo.ps1")
+AVISOS = {
+    "ocupado": "Inversor está generando un informe con la versión anterior, así que se abre esa.\n\n"
+               "Cuando termine, cierra la ventana y vuelve a abrirlo.",
+    "no_sabe": "Quedó abierto Inversor en una versión anterior que no se puede cerrar sola.\n\n"
+               "Cierra todas sus ventanas (y la consola, si lo abriste desde una), espera unos segundos y "
+               "vuelve a abrirlo.",
+}
 ACCESOS = (("Inversor", "inversor.ico", False),  # (nombre, icono, genera el informe)
            ("Inversor · Generar informe", "generar.ico", True))
 
@@ -125,12 +132,17 @@ def _pedir(puerto, metodo, ruta, cuerpo=None, token=None, espera=1.0):
         conexion.close()
 
 
-def es_inversor(puerto):
+def salud(puerto):
+    """Lo que cuenta de sí el Inversor de ese puerto, o None si ahí no hay uno."""
     try:
         codigo, datos = _pedir(puerto, "GET", "/api/salud")
     except (OSError, ValueError, http.client.HTTPException):
-        return False
-    return codigo == 200 and isinstance(datos, dict) and datos.get("app") == "inversor"
+        return None
+    return datos if codigo == 200 and isinstance(datos, dict) and datos.get("app") == "inversor" else None
+
+
+def es_inversor(puerto):
+    return salud(puerto) is not None
 
 
 def _ocupado(puerto):
@@ -156,6 +168,23 @@ def instancia_activa(puerto_habitual):
     return None
 
 
+def _desactualizado(puerto):
+    datos = salud(puerto)
+    return datos is not None and datos.get("huella") != comun.huella_codigo()
+
+
+def _pedir_cierre(puerto):
+    """"cerrando", "ocupado", "no_sabe" (versión sin esa función) o None si no respondió."""
+    try:
+        token = _pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
+        codigo = _pedir(puerto, "POST", "/api/cerrar", {}, token, 5)[0]
+    except (ValueError, KeyError, TypeError):
+        return "no_sabe"
+    except (OSError, http.client.HTTPException):
+        return None
+    return {200: "cerrando", 409: "ocupado"}.get(codigo, "no_sabe")
+
+
 def _avisar_instancia(puerto, generar):
     """Le avisa al programa abierto que viene una ventana y, si corresponde, que genere el informe."""
     token = _pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
@@ -166,29 +195,40 @@ def _avisar_instancia(puerto, generar):
 
 # ---------- arranque ----------
 
-def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20):
-    """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender."""
+def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20, aviso=None):
+    """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender.
+
+    Si queda abierto un Inversor anterior a una actualización, le pide que se cierre y ocupa su lugar."""
     ventana = ventana or abrir_ventana
+    aviso = aviso or avisar
     puerto = PUERTO if puerto is None else puerto
+    destino = puerto  # el del programa reemplazado, para que sus ventanas sigan sirviendo
     cerrojo = Cerrojo(comun.DATOS / "instancia.lock")
     limite = time.monotonic() + plazo
     while True:
         activo = instancia_activa(puerto)
         if activo:
-            try:
-                _avisar_instancia(activo, generar)
-            except (OSError, ValueError, KeyError, http.client.HTTPException):
-                log.warning("El programa abierto no respondió; se vuelve a intentar.")
-            else:
-                ventana(f"http://127.0.0.1:{activo}")
-                return
+            cierre = _pedir_cierre(activo) if _desactualizado(activo) else "al_dia"
+            if cierre == "cerrando":
+                log.info("Se reemplaza el Inversor anterior del puerto %s.", activo)
+                destino = activo
+            elif cierre is not None:
+                try:
+                    _avisar_instancia(activo, generar)
+                except (OSError, ValueError, KeyError, http.client.HTTPException):
+                    log.warning("El programa abierto no respondió; se vuelve a intentar.")
+                else:
+                    ventana(f"http://127.0.0.1:{activo}")
+                    if cierre in AVISOS:
+                        aviso(AVISOS[cierre])
+                    return
         elif cerrojo.tomar():
             break
         if time.monotonic() > limite:
             raise RuntimeError("Inversor ya se está abriendo y no responde. Reinicia la computadora.")
         time.sleep(0.2)
     try:
-        _atender(generar, ventana, vigia, puerto, intervalo)
+        _atender(generar, ventana, vigia, destino, intervalo)
     finally:
         cerrojo.soltar()
 
@@ -205,8 +245,9 @@ def _atender(generar, ventana, vigia, puerto, intervalo):
         if generar:
             servidor.iniciar_corrida(False, True)
         proceso = ventana(activo.direccion)
-        while not activo.vigia.hay_que_apagar(ocupado=servidor.PROGRESO["corriendo"],
-                                              navegador_vivo=proceso is not None and proceso.poll() is None):
+        while activo.hilo.is_alive() and not activo.vigia.hay_que_apagar(  # deja de vivir si lo reemplazan
+                ocupado=servidor.PROGRESO["corriendo"],
+                navegador_vivo=proceso is not None and proceso.poll() is None):
             time.sleep(intervalo)
     finally:
         _archivo_instancia().unlink(missing_ok=True)
@@ -243,11 +284,19 @@ def preparar_registro():
         sys.stderr = _AlRegistro(logging.ERROR)
 
 
-def avisar_error(mensaje):
+def _cuadro(mensaje, icono):
     if os.name == "nt":
-        ctypes.windll.user32.MessageBoxW(None, mensaje, "Inversor", 0x10)  # 0x10: icono de error
+        ctypes.windll.user32.MessageBoxW(None, mensaje, "Inversor", icono)
     else:
         print(mensaje, file=sys.stderr)
+
+
+def avisar_error(mensaje):
+    _cuadro(mensaje, 0x10)  # 0x10: icono de error
+
+
+def avisar(mensaje):
+    _cuadro(mensaje, 0x40)  # 0x40: icono de información
 
 
 # ---------- accesos directos ----------
