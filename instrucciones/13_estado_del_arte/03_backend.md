@@ -22,7 +22,7 @@
 | `fastapi` | API local | |
 | `uvicorn` | Servidor ASGI | Sin `[standard]`: no hace falta `uvloop` en Windows |
 | `pydantic` (v2) | Modelos, validación, esquemas JSON | |
-| `httpx` | Pedidos a fuentes y verificación de claves | `verify=True` siempre. Si los SDK fijados usan `httpx2` (el `.venv` de hoy lo trae), se usa ese: un solo cliente HTTP (`16` D-02) |
+| `httpx2` (`>=2.12,<3`) | Pedidos a fuentes y verificación de claves | `verify=True` siempre. Único cliente HTTP del proyecto (`16` D-02, `ADR-001`), compartido con `anthropic`, `openai`, `google-genai` y `fastapi` |
 | `numpy` | Simulación, riesgo, estadística | |
 | `scipy` | `brentq` para TIR, `optimize` si el planificador lo necesita, estadística | |
 | `tzdata` | Zona horaria de Buenos Aires en Windows | |
@@ -31,13 +31,13 @@
 | `velopack` | Instalación y actualizaciones (`10` §6 y §7) | Misma versión que `vpk` en `.config/dotnet-tools.json`; solo en `adaptadores/actualizaciones/` y `empaquetado/entrada.py` |
 | `anthropic`, `openai`, `google-genai` | IA | Importados de forma perezosa: si falta uno, ese proveedor figura "no instalado" |
 
-**De desarrollo:** `pytest`, `pytest-cov`, `pytest-timeout`, `hypothesis`, `respx` (simular `httpx`),
+**De desarrollo:** `pytest`, `pytest-cov`, `pytest-timeout`, `hypothesis`, `httpx2.MockTransport` (simular `httpx2`, sin `respx`; ver `ADR-001`),
 `time-machine` (congelar el reloj), `ruff`, `mypy`, `import-linter`, `pip-audit`. Los íconos se generan con el script actual, que usa Edge sin cabeza (sin dependencias).
 
 **De empaquetado** (grupo `empaquetado` de `uv`, no se instala para usar la app): `pyinstaller`. Fuera de Python:
 SDK de .NET 8 o posterior y `vpk` (herramienta local fijada), solo en la computadora que publica.
 
-Cualquier otro paquete exige un ADR aprobado. Prohibidos: `requests` (se usa `httpx`), `pandas` (no hace falta
+Cualquier otro paquete exige un ADR aprobado. Prohibidos: `requests` (se usa `httpx2`), `httpx` (duplicado), `respx` (incompatible con `httpx2`), `pandas` (no hace falta
 para este volumen; `numpy` alcanza), ORMs, librerías de "trading" que envíen órdenes.
 
 ## 3. `pyproject.toml` (fragmentos obligatorios)
