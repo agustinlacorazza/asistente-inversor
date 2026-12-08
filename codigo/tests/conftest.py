@@ -4,6 +4,8 @@ import os
 import shutil
 import socket
 import tempfile
+import time_machine
+from pathlib import Path
 
 import pytest
 from hypothesis import settings
@@ -22,6 +24,30 @@ settings.register_profile("completo", max_examples=500, database=None)
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "rapido"))
 
 _DESTINOS_LOCALES = {"127.0.0.1", "::1", "localhost", "", "0.0.0.0"}
+
+
+def pytest_addoption(parser):
+    parser.addoption("--actualizar-golden", action="store_true", help="Regenera las instantáneas golden master.")
+
+
+@pytest.fixture(scope="session")
+def base_sintetica_ruta(tmp_path_factory):
+    """Genera una sola vez por sesión la base SQLite sintética (15 años) con fecha congelada."""
+    from tests.datos_sinteticos.generar import crear_base_sintetica
+
+    ruta = tmp_path_factory.mktemp("sintetica") / "sintetica.db"
+    with time_machine.travel("2026-12-08 15:00:00-03:00", tick=False):
+        base = crear_base_sintetica(ruta)
+        base.close()
+    return ruta
+
+
+@pytest.fixture
+def copia_base_sintetica(base_sintetica_ruta, tmp_path):
+    """Copia aislada de la base sintética en SQLite para cada prueba."""
+    destino = tmp_path / "inversor.db"
+    shutil.copy2(base_sintetica_ruta, destino)
+    return Path(destino)
 
 
 @pytest.fixture(autouse=True)
