@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -11,12 +10,12 @@ import pytest
 from inversor.adaptadores.base.adaptador import RepositorioSQLite
 from inversor.adaptadores.fuentes import (
     argentinadatos,
-    bcra,
     byma,
     data912,
     dolarapi,
     ingesta,
 )
+from inversor.adaptadores.fuentes.bcra import bcra as bcra_fn
 from inversor.adaptadores.fuentes.http import ClienteHttp, ErrorFuente
 from inversor.adaptadores.fuentes.yahoo import yahoo
 from inversor.config.carga import config
@@ -127,7 +126,7 @@ def _respuesta_para_caso(fuente: str, caso: str, request: httpx2.Request) -> htt
 
 def _llamar_fuente(fuente: str, cliente: ClienteHttp) -> object:
     if fuente == "bcra":
-        return bcra.bcra("1", date(2026, 12, 1), cliente=cliente)
+        return bcra_fn("1", date(2026, 12, 1), cliente=cliente)
     if fuente == "argentinadatos":
         return argentinadatos.riesgo_pais(cliente=cliente)
     if fuente == "dolarapi":
@@ -160,15 +159,9 @@ def test_contratos_7_casos_por_fuente(fuente: str, caso: str, tmp_path: Path):
                     with pytest.raises(ErrorFuente):
                         _llamar_fuente(fuente, cliente)
             else:
-                # campo_faltante, tipo_inesperado, http_429, http_500 -> nunca tumba fuera de ErrorFuente controlada
-                if caso == "campo_faltante" and fuente in ("dolarapi", "byma"):
-                    assert _llamar_fuente(fuente, cliente) == ([] if fuente == "byma" else {})
-                elif caso == "campo_faltante" and fuente == "data912":
-                    with pytest.raises(ErrorFuente):
-                        _llamar_fuente(fuente, cliente)
-                else:
-                    with pytest.raises(ErrorFuente):
-                        _llamar_fuente(fuente, cliente)
+                # campo_faltante, tipo_inesperado, http_429, http_500 -> ErrorFuente controlada, nunca excepción cruda
+                with pytest.raises(ErrorFuente):
+                    _llamar_fuente(fuente, cliente)
         finally:
             cliente.cerrar()
     finally:

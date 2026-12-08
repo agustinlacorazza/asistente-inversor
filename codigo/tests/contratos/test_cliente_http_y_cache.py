@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -156,9 +155,11 @@ def test_segunda_descarga_incremental_baja_menos_del_10_pct_y_guarda_feriados_y_
             return httpx2.Response(200, headers={"ETag": etag}, json=cuerpo)
 
         if "api.bcra.gob.ar" in url:
+            es_largo = "desde=2013" in url or "desde=2014" in url
+            detalle = [{"fecha": "2026-12-05", "valor": 30000.0 + i * 0.1} for i in range(200 if es_largo else 1)]
             cuerpo = {
-                "metadata": {"resultset": {"count": 1}},
-                "results": [{"detalle": [{"fecha": "2026-12-05", "valor": 30000.0 + i * 0.1} for i in range(200)]}],
+                "metadata": {"resultset": {"count": len(detalle)}},
+                "results": [{"detalle": detalle}],
             }
         elif "api.argentinadatos.com/v1/feriados" in url:
             cuerpo = [{"fecha": "2026-12-08", "tipo": "inamovible", "nombre": "Inmaculada Concepción"}]
