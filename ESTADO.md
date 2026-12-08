@@ -32,4 +32,19 @@ Detalles menores anotados en la revisión:
 - Con un perfil inválido, la línea de comandos muestra el error como traza de Python.
 - Si una copia de la base falla a mitad, puede quedar un archivo `.tmp` en `copias/`.
 
-Siguiente: etapa 10 (aplicación de escritorio).
+**Etapa 10 (aplicación de escritorio): hecha** en la rama `etapa-10`, con el plan en
+`instrucciones/planes/2026-12-08-etapa-10-escritorio.md`. 99 pruebas pasan. Probado con la aplicación real
+sobre una copia de los datos: ventana propia sin barra de direcciones, segundo arranque sin segundo
+servidor, apagado 7 s después de cerrar, cierre a mitad de un informe (lo termina y se apaga) y cuadro de
+error con una base dañada. Falta usarla sobre tus datos reales: en el primer arranque se migra la base
+(deja antes una copia).
+
+**Error encontrado, anterior a esta etapa (sin corregir):** en feriados y fines de semana los bonos llegan
+con volumen 0, `cartera.elegir_bonos` los descarta a todos y su parte pasa a liquidez **sin ningún aviso**,
+con el informe marcado como completo.
+
+Detalles menores de la etapa 10:
+- Un panel abierto con una versión anterior no se detecta: hay que cerrarlo antes de usar el icono.
+- Abrir la ventana anclada desde la barra de tareas la agrupa como Edge.
+
+Siguiente: etapa 11 (pantalla de carga del informe).

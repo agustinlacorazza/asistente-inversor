@@ -2,8 +2,27 @@
 
 ## Abrir el programa
 
-Doble clic en `software\Abrir Inversor.bat`. Se abre una ventana negra (el programa) y el navegador.
-Deja la ventana abierta mientras lo usas; para cerrar, ciérrala. Solo se puede entrar desde tu propia PC.
+**La primera vez:** doble clic en `software\Instalar accesos directos.bat`. Crea en el Escritorio y en el
+menú Inicio dos accesos con icono propio:
+
+- **Inversor**: abre el panel en su propia ventana, sin consola ni barra de direcciones.
+- **Inversor · Generar informe**: abre la ventana y genera el informe del mes (sin IA).
+
+Puedes anclarlos a la barra de tareas. Para cerrar, cierra la ventana: el programa se apaga solo a los
+pocos segundos (si está generando un informe, primero lo termina). Abrirlo de nuevo no duplica nada.
+Solo se puede entrar desde tu propia PC.
+
+La ventana usa Edge (o Chrome) con un perfil aparte, guardado en `software\datos\ventana\`, que no inicia
+sesión con tu cuenta ni se mezcla con tu navegador.
+
+Para quitar los accesos:
+
+```powershell
+python D:\trading\software\Inversor.pyw --quitar
+```
+
+Los archivos `Abrir Inversor.bat` y `Generar informe del mes.bat` siguen funcionando como respaldo. Si
+mueves la carpeta del proyecto, vuelve a ejecutar el instalador.
 
 ## La rutina de cada mes
 
@@ -135,5 +154,7 @@ PC, copia `datos\` e `informes\`.
 | "Informe parcial" | Alguna fuente no respondió. Mira **Datos y perfil** y vuelve a intentar más tarde |
 | Caución vacía | El mercado estaba cerrado |
 | "No alcanza para 1 unidad" | El CEDEAR cuesta más que la parte del aporte: acumúlalo o cambia de instrumento |
-| La ventana negra se cierra sola | Ejecuta `python software\iniciar.py` desde una terminal para ver el error |
-| Cambié el código y no se nota | Cierra la ventana del programa y vuelve a abrirlo |
+| Aparece "No se pudo abrir Inversor" | El detalle queda en `software\datos\registro.log` |
+| El icono no hace nada | Vuelve a ejecutar el instalador; si sigue, usa `Abrir Inversor.bat` para ver el error |
+| La ventana negra del `.bat` se cierra sola | Ejecuta `python software\iniciar.py` desde una terminal para ver el error |
+| Cambié el código y no se nota | Cierra todas las ventanas del programa (también la negra, si la hay) y vuelve a abrirlo |

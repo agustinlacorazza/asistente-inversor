@@ -27,11 +27,14 @@ Si falla un chequeo crítico (sin CCL, S&P 500 o precios de bonos al día), no s
 | `agentes.py` | IA opcional y verificación de cifras y fuentes |
 | `informe.py` | Textos por reglas, seguimiento, Markdown y HTML |
 | `servidor.py` | Servidor local del panel |
+| `escritorio.py` | Ventana propia, instancia única, registro, avisos de error y accesos directos |
+| `vigia.py` | Cuándo apagarse según las ventanas abiertas |
+| `acceso_directo.ps1` | Crea o quita un acceso directo de Windows |
 | `__main__.py` | Línea de comandos |
 
 El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet). Lee
-`/api/estado`, `/api/progreso`, `/api/salud` y `/api/sesion`; envía `/api/simular`, `/api/actualizar` y
-`/api/aprobar`.
+`/api/estado`, `/api/progreso`, `/api/salud` y `/api/sesion`; envía `/api/simular`, `/api/actualizar`,
+`/api/aprobar`, `/api/latido` y `/api/adios` (y el lanzador, `/api/abrir`).
 
 ## Base de la versión 2 (etapa 9)
 
@@ -45,6 +48,23 @@ El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet).
   Todo `POST` exige el encabezado `X-Inversor` con el token de ese arranque; hay política de contenido y
   no se comparten puertos.
 - **Pruebas:** corren sobre carpetas temporales (`tests/__init__.py`), nunca sobre tus datos.
+
+## Aplicación de escritorio (etapa 10)
+
+- **Entrada:** `software/Inversor.pyw` (`--generar`, `--instalar`, `--quitar`). Con `.venv` usa su `pythonw`.
+- **Instancia única:** `datos/instancia.lock` (lo libera el sistema aunque el proceso muera) y
+  `datos/instancia.json` con el puerto; se confirma con `/api/salud`.
+- **Apagado:** la ventana avisa al cerrarse (`fetch` con `keepalive`; `sendBeacon` no admite el token) y el
+  programa sale a los 5 s. De respaldo, 5 minutos sin latidos, o 30 si el navegador sigue vivo: el
+  navegador frena los temporizadores de las ventanas ocultas, y el doc 10 pedía 40 s.
+- **Ventana:** Edge o Chrome con `--app`, perfil propio y `--disable-features=msImplicitSignin
+  --disable-sync`. Sin eso, un perfil nuevo de Edge **inicia sesión solo con la cuenta de Windows y
+  sincroniza** historial y contraseñas. La primera opción no está documentada por Microsoft: si una
+  versión de Edge volviera a mostrar el cartel de sincronización, hay que revisarlo.
+- **Iconos:** `herramientas/iconos.py` los regenera desde los SVG (`canvas` y `--dump-dom`, no
+  `--screenshot`). Los `-chico.svg` son el dibujo para 16 y 24 px.
+- **Pendiente de otras etapas:** pantalla de carga (11) y botón de accesos en Configuración (12). La ventana
+  abierta desde la barra de tareas se agrupa como Edge, no bajo el acceso anclado.
 
 ## Fuentes de datos
 

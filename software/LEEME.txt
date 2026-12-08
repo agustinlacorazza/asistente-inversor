@@ -1,8 +1,14 @@
 INVERSOR - analisis mensual
 ===========================
 
-Abrir Inversor.bat           abre el programa en el navegador
-Generar informe del mes.bat  descarga datos y genera el informe sin abrir el panel
+Instalar accesos directos.bat  una sola vez: crea los iconos "Inversor" y
+                               "Inversor - Generar informe" en el Escritorio y en Inicio
+
+Inversor.pyw                   lo que abren esos iconos (ventana propia, sin consola)
+
+De respaldo, si los iconos no funcionan:
+Abrir Inversor.bat             abre el programa en el navegador
+Generar informe del mes.bat    descarga datos y genera el informe sin abrir el panel
 
 web\        la interfaz (no hace falta tocarla)
 datos\      tu base de datos (se crea sola), sus copias y tu perfil (perfil_usuario.json)
