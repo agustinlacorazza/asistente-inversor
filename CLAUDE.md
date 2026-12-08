@@ -11,6 +11,7 @@ Responder y escribir interfaz y documentación en español.
 - `software/web/` panel (HTML, CSS, JS sin librerías ni CDN).
 - `instrucciones/08_como_quedo_construido.md` arquitectura, diferencias con el plan y pendientes.
 - `instrucciones/09` a `11`: plan de la versión 2 (app de escritorio, PPI, cartera real), con etapas y prompts.
+- `instrucciones/12`: planes deterministas a 3 y 6 meses (riesgo moderado y alto) e inicio interactivo, etapas P1 a P9.
 
 ## Comandos
 

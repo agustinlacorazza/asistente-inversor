@@ -5,7 +5,8 @@
 > [08_como_quedo_construido.md](08_como_quedo_construido.md). Donde difieran, vale el 08.
 > La **versión 2** (aplicación de escritorio, PPI, cartera real) está en
 > [09_v2_plan_y_prompts.md](09_v2_plan_y_prompts.md), [10](10_v2_escritorio_y_experiencia.md) y
-> [11](11_v2_ppi_cartera_y_ordenes.md).
+> [11](11_v2_ppi_cartera_y_ordenes.md). Los planes a 3 y 6 meses y el inicio interactivo, en
+> [12](12_planes_3_y_6_meses.md).
 
 Este set de documentos describe el sistema completo para que lo programes por etapas con Claude Code (Sonnet). Parte del prototipo actual (`analisis.py`, `mercado.py`, `reglas.json`) y lo reemplaza por un proyecto ordenado, con base de datos, analítica verificable, agentes de IA, panel web con gráficos y proyecciones.
 

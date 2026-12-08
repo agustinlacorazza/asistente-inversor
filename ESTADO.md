@@ -49,3 +49,6 @@ Detalles menores de la etapa 10:
 - Abrir la ventana anclada desde la barra de tareas la agrupa como Edge.
 
 Siguiente: etapa 11 (pantalla de carga del informe).
+
+**Planificado (doc 12):** planes deterministas a 3 y 6 meses con riesgo moderado y alto, e inicio interactivo
+(monto editable que recalcula reparto, riesgo y compras al instante). Etapas P1 a P9, sin empezar.

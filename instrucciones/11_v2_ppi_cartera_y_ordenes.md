@@ -59,7 +59,7 @@ propio.
 Cómo confirmarlo sin riesgo: descargar el paquete oficial `ppi-client` **sin instalarlo ni ejecutarlo** en
 una carpeta temporal vacía (`pip download ppi-client --no-deps -d <carpeta>`), descomprimir la rueda y
 **leer** sus constantes de URL y cómo arma los encabezados. Anotar lo encontrado en
-`instrucciones/12_ppi_notas.md` con la versión del paquete. Para la forma de las respuestas: abrir el
+`instrucciones/13_ppi_notas.md` con la versión del paquete. Para la forma de las respuestas: abrir el
 Swagger de prueba y, con permiso del usuario y sus credenciales de prueba, guardar respuestas reales como
 casos de prueba en `codigo/tests/datos_ppi/`, **reemplazando números de cuenta, nombres, CUIT y montos por
 valores ficticios** antes de guardarlos.

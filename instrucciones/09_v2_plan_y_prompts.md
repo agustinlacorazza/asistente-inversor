@@ -100,6 +100,7 @@ Cada etapa es una sesión (o más) de Sonnet. No pasar a la siguiente sin cumpli
 | 15 | Órdenes PPI en entorno de prueba | 13, 14 |
 | 16 | Pulido profesional del panel | 12 |
 | 17 | Opcionales (recordatorio, alertas, preguntas a la IA, instrumentos, metas) | a elección |
+| P1–P9 | Planes a 3 y 6 meses (riesgo moderado y alto) e inicio interactivo: **doc 12 §16** | 9 (P8 usa 11 y 12 si existen) |
 
 10 y 11 pueden hacerse en paralelo (tocan archivos distintos salvo `servidor.py`: hacer primero el
 refactor del servidor en la 9).
@@ -170,7 +171,7 @@ suma 100 % no se guarda y muestra el error.
 **Prompt**
 > Etapa 13. Leé el doc 11 §1 a §3. Primero confirmá lo que la documentación de PPI no dice: descargá
 > `ppi-client` con `pip download --no-deps` a una carpeta temporal vacía, no lo instales ni lo ejecutes,
-> leé su código y anotá en `instrucciones/12_ppi_notas.md` URL base de prueba y real, versión `{v}`,
+> leé su código y anotá en `instrucciones/13_ppi_notas.md` URL base de prueba y real, versión `{v}`,
 > encabezado del token y nombres de campos. Después: `secretos.py` con DPAPI por `ctypes`;
 > `broker_ppi.py` de solo lectura con `urllib`, reintentos, ritmo máximo y errores tipados; servidor
 > PPI falso para las pruebas; formulario de conexión con "Probar conexión" (claves nunca devueltas al
@@ -221,3 +222,8 @@ tiene leyenda, tabla y tooltip; sin errores en la consola.
 ### Etapa 17 · Opcionales
 
 Elegir de la lista "Para después de la versión 2" y pedir cada una en su propia sesión.
+
+### Etapas P1 a P9 · Planes a 3 y 6 meses e inicio interactivo
+
+Carril propio, con sus prompts y aceptación en el doc 12 §16. Si la etapa 12 todavía no se hizo cuando
+llegue la P8, la P8 incluye el aporte editable; si ya se hizo, lo amplía.

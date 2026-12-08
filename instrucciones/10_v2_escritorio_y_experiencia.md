@@ -209,6 +209,10 @@ Hoy "Tu aporte de diciembre" muestra `perfil["aporte_mensual_ars"]` del archivo 
 - El simulador de Proyecciones toma el aporte vigente como valor inicial.
 - Prueba: cambiar el aporte cambia las cantidades y respeta el redondeo y la liquidez.
 
+> **Ampliado en el doc 12 §9**: el encabezado pasa a ser interactivo (monto, plan de largo plazo, moderado o
+> alto, horizonte de 3 o 6 meses, riesgo que aceptás y ajuste a mano), con el reparto, el riesgo y las
+> compras recalculados al instante en el navegador y verificados por el servidor al guardar.
+
 ---
 
 ## 5. Configuración (página nueva)
