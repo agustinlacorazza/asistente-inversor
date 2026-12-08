@@ -82,7 +82,9 @@ def main(argumentos=None):
             elif args.orden == "plan":
                 if args.accion == "validar":
                     v = gestion_planes.validar_ahora(repo)
-                    print(json.dumps(v, ensure_ascii=False, indent=1) if args.json else gestion_planes.tabla_validacion(v))
+                    print(
+                        json.dumps(v, ensure_ascii=False, indent=1) if args.json else gestion_planes.tabla_validacion(v)
+                    )
                     return
                 if not args.sin_bajar:
                     repo.guardar_foto("fuentes", deps.actualizar_fuentes_ahora(repo))
@@ -92,7 +94,9 @@ def main(argumentos=None):
                     p for p in resultado["planes"] if p["perfil"] == args.riesgo and p["horizonte"] == args.meses
                 )
                 print(
-                    json.dumps(elegido, ensure_ascii=False, indent=1) if args.json else gestion_planes.texto_plan(elegido)
+                    json.dumps(elegido, ensure_ascii=False, indent=1)
+                    if args.json
+                    else gestion_planes.texto_plan(elegido)
                 )
             elif args.orden == "backtest":
                 resultado = mercado.backtest_correr(repo)

@@ -101,6 +101,10 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Todo `dominio/` quedó puro (sin SQLite, HTTP, subprocesos ni `config.carga`), con todos sus archivos en ≤ 377 líneas y sin globales mutables (`fuentes.viejos` eliminado).
   - Contratos de `import-linter` activos en `pyproject.toml` (`5 kept, 0 broken`) + `codigo/tests/arquitectura/test_arquitectura.py` (`5/5`) + pruebas reorganizadas en `unidad/` e `integracion/`.
   - Golden master (`8/8`) con **0 diferencias** y verificación completa en verde (`235` pruebas Python + `7/7` JS + `pip-audit` `0` hallazgos).
+- **E3 · Configuración tipada, núcleo y monedas: hecha** y unida a `main`.
+  - `nucleo/` con tipado estricto (`mypy --strict`, `13` archivos fuente sin errores): `errores.py` (`ErrorInversor` y subclases), `procedencia.py` (`Procedencia`, `Dato[T]`), `dinero.py` (`Moneda`, `Cambio`, `Monto` en `Decimal`, `TipoDeCambio`, `cantidad_lotes` con `ROUND_DOWN`), `fechas.py` (`ZoneInfo("America/Argentina/Buenos_Aires")` + `tzdata` + `Reloj` inyectable + `dias_habiles`), `formato.py` (tabla compartida `formato_casos.json` es-AR y `s/d` en no finitos) y `huella.py` (`huella_json` + `huella_codigo`). Se eliminó `datetime.now()` de `aplicacion/corrida_mensual.py`.
+  - `config/` con modelos Pydantic v2 (`extra="forbid"`, descarte recursivo de claves `_*`), `migraciones.py` (`version_config = 1`), validación cruzada (`validar_todo`), errores en español (`archivo → campo: motivo`), esquemas exportados en `codigo/config/esquemas/*.schema.json` y salida CLI con código `2` sin traza.
+  - Verificación completa en verde: `mypy` (`13` archivos, `0` errores), `253` pruebas Python (incluido `8/8` golden con **0 diferencias**), `5/5` contratos `import-linter`, `pip-audit` (`0` hallazgos) y `7/7` pruebas JS.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

@@ -142,14 +142,7 @@ class AsignacionPerfil(_ModeloBase):
 
     @model_validator(mode="after")
     def _validar_suma_100(self) -> AsignacionPerfil:
-        suma = (
-            self.mercado_amplio
-            + self.tecnologia_ia
-            + self.energia
-            + self.refugio
-            + self.bonos_usd
-            + self.pesos
-        )
+        suma = self.mercado_amplio + self.tecnologia_ia + self.energia + self.refugio + self.bonos_usd + self.pesos
         if abs(suma - 100.0) > 0.01:
             raise ValueError(f"El reparto tiene que sumar 100% (actualmente suma {suma:.1f}%).")
         return self
@@ -305,11 +298,7 @@ class GrillaPlanConfig(_ModeloBase):
 
     @model_validator(mode="after")
     def _validar_divisibilidad(self) -> GrillaPlanConfig:
-        if (
-            self.paso_grueso % self.paso_fino != 0
-            or 100 % self.paso_grueso != 0
-            or 100 % self.paso_fino != 0
-        ):
+        if self.paso_grueso % self.paso_fino != 0 or 100 % self.paso_grueso != 0 or 100 % self.paso_fino != 0:
             raise ValueError("Los pasos de la grilla tienen que dividir a 100, y el fino al grueso.")
         return self
 

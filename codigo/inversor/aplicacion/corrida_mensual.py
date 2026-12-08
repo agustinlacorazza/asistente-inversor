@@ -7,8 +7,6 @@ from inversor.aplicacion import planes as gestion_planes
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
-from inversor.nucleo import rutas
-from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, compras, construir
 from inversor.dominio.informe.textos import (
     cambios,
@@ -21,6 +19,8 @@ from inversor.dominio.informe.textos import (
 from inversor.dominio.mercado.situacion import situacion
 from inversor.dominio.proyecciones.simulacion import RIESGO, estres, simular
 from inversor.dominio.reglas.backtest import aprobadas
+from inversor.nucleo import rutas
+from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import ahora_ba
 from inversor.nucleo.fechas import hoy as hoy_actual
 

@@ -83,7 +83,9 @@ def validar_perfil(
         _agregar_sin_duplicar(errores, formatear_errores_pydantic(exc, archivo=archivo))
 
     if archivo and errores:
-        errores = [e if e.startswith(f"{archivo} ") or e.startswith(f"{archivo}:") else f"{archivo} → {e}" for e in errores]
+        errores = [
+            e if e.startswith(f"{archivo} ") or e.startswith(f"{archivo}:") else f"{archivo} → {e}" for e in errores
+        ]
     return errores
 
 
@@ -98,11 +100,7 @@ def _validar_asignacion(asignacion: dict[str, Any]) -> list[str]:
         if not _numero(peso) or not 0 <= peso <= 100:
             errores.append(f"{nombre}: el porcentaje tiene que estar entre 0 y 100.")
     if not errores:
-        suma = sum(
-            float(v)
-            for k, v in asignacion.items()
-            if not (isinstance(k, str) and k.startswith("_"))
-        )
+        suma = sum(float(v) for k, v in asignacion.items() if not (isinstance(k, str) and k.startswith("_")))
         if abs(suma - 100) > 0.01:
             errores.append(f"El reparto suma {num(suma, 1)}% y tiene que sumar 100%.")
     return errores
@@ -123,18 +121,12 @@ def _validar_vehiculos(
         if clase not in CLASES_PERFIL or clase in SIN_VEHICULOS:
             errores.append(f"La clase '{clase}' no lleva instrumentos fijos.")
         elif not isinstance(instrumentos, dict) or not all(
-            _numero(p) and p >= 0
-            for k, p in instrumentos.items()
-            if not (isinstance(k, str) and k.startswith("_"))
+            _numero(p) and p >= 0 for k, p in instrumentos.items() if not (isinstance(k, str) and k.startswith("_"))
         ):
             errores.append(f"{CLASES_PERFIL[clase]}: los instrumentos van como ticker y porcentaje.")
             totales[clase] = None
         else:
-            limpios = {
-                k: float(v)
-                for k, v in instrumentos.items()
-                if not (isinstance(k, str) and k.startswith("_"))
-            }
+            limpios = {k: float(v) for k, v in instrumentos.items() if not (isinstance(k, str) and k.startswith("_"))}
             totales[clase] = sum(limpios.values())
             for ticker in limpios:
                 if ticker not in renta_variable:
@@ -161,7 +153,9 @@ def validar_planes(datos: Any, archivo: str | None = None) -> list[str]:
     errores: list[str] = []
     try:
         horizontes = datos["horizontes"]
-        if not horizontes or not all(isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= 24 for h in horizontes):
+        if not horizontes or not all(
+            isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= 24 for h in horizontes
+        ):
             errores.append("Los horizontes son meses enteros entre 1 y 24.")
         if not _entre(datos["nivel_cvar"], 0.8, 0.99):
             errores.append("nivel_cvar va entre 0,80 y 0,99.")
@@ -211,7 +205,9 @@ def validar_planes(datos: Any, archivo: str | None = None) -> list[str]:
         _agregar_sin_duplicar(errores, formatear_errores_pydantic(exc, archivo=archivo))
 
     if archivo and errores:
-        errores = [e if e.startswith(f"{archivo} ") or e.startswith(f"{archivo}:") else f"{archivo} → {e}" for e in errores]
+        errores = [
+            e if e.startswith(f"{archivo} ") or e.startswith(f"{archivo}:") else f"{archivo} → {e}" for e in errores
+        ]
     return errores
 
 
