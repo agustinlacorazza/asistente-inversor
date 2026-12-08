@@ -58,5 +58,41 @@ class Carga(ConCarpetaPropia):
                 comun.perfil()
 
 
+class Validacion(unittest.TestCase):
+    def errores(self, **cambios):
+        from inversor.perfil import validar
+        datos = comun.config("perfil")
+        for clave, valor in cambios.items():
+            datos[clave] = {**datos[clave], **valor} if isinstance(valor, dict) else valor
+        return " ".join(validar(datos))
+
+    def test_el_perfil_de_ejemplo_es_valido(self):
+        self.assertEqual(self.errores(), "")
+
+    def test_el_reparto_tiene_que_sumar_100(self):
+        self.assertIn("sumar 100", self.errores(asignacion={"pesos": 25}))
+
+    def test_los_instrumentos_tienen_que_sumar_su_clase(self):
+        self.assertIn("Energía", self.errores(vehiculos={"energia": {"XLE": 8}}))
+
+    def test_un_ticker_tiene_que_estar_en_el_universo_y_en_una_sola_clase(self):
+        self.assertIn("ZZZ", self.errores(vehiculos={"energia": {"ZZZ": 5}}))
+        self.assertIn("más de una clase", self.errores(vehiculos={"energia": {"QQQ": 5}}))
+
+    def test_los_limites_tienen_rangos_seguros(self):
+        self.assertIn("max_deuda_tesoro_ar", self.errores(limites={"max_deuda_tesoro_ar": 90}))
+
+    def test_el_aporte_tiene_que_ser_positivo(self):
+        for aporte in (0, -5, "mucho", None, float("inf"), True):
+            self.assertIn("aporte", self.errores(aporte_mensual_ars=aporte), aporte)
+
+    def test_tipos_equivocados_dan_errores_y_no_excepciones(self):
+        from inversor.perfil import validar
+        for cambios in ({"asignacion": []}, {"vehiculos": "x"}, {"limites": None}):
+            self.assertTrue(self.errores(**cambios), cambios)
+        self.assertTrue(self.errores(vehiculos={"energia": {"XLE": "cinco"}}))
+        self.assertTrue(validar(None))
+
+
 if __name__ == "__main__":
     unittest.main()
