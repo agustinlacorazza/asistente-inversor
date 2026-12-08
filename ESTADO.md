@@ -32,7 +32,7 @@ Detalles menores anotados en la revisión:
 - Con un perfil inválido, la línea de comandos muestra el error como traza de Python.
 - Si una copia de la base falla a mitad, puede quedar un archivo `.tmp` en `copias/`.
 
-**Etapa 10 (aplicación de escritorio): hecha** en la rama `etapa-10`, con el plan en
+**Etapa 10 (aplicación de escritorio): hecha** y unida a `main`, con el plan en
 `instrucciones/planes/2026-12-08-etapa-10-escritorio.md`. 99 pruebas pasan. Probado con la aplicación real
 sobre una copia de los datos: ventana propia sin barra de direcciones, segundo arranque sin segundo
 servidor, apagado 7 s después de cerrar, cierre a mitad de un informe (lo termina y se apaga) y cuadro de
