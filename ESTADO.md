@@ -50,5 +50,26 @@ Detalles menores de la etapa 10:
 
 Siguiente: etapa 11 (pantalla de carga del informe).
 
-**Planificado (doc 12):** planes deterministas a 3 y 6 meses con riesgo moderado y alto, e inicio interactivo
-(monto editable que recalcula reparto, riesgo y compras al instante). Etapas P1 a P9, sin empezar.
+**Planes a 3 y 6 meses (doc 12, etapas P1 a P9): hechas** en la rama `planes`, **todavía sin unir a
+`main`**. 179 pruebas pasan. Panel revisado en navegador sobre una copia de los datos (claro, oscuro,
+celular, monto chico, normal y enorme). Planes y paquete se arman en 1,4 s; la prueba histórica tarda
+cerca de 1 minuto y se repite cada 3 meses.
+
+**Qué dio la prueba histórica** (datos reales al 08/12/2026, configuración actual):
+
+| Plan | Decisiones (indep.) | Pérdidas mayores a lo previsto | Dentro del rango (ideal 80%) | Le ganó a la referencia | Medio / referencia | Peor caída / referencia |
+|---|---|---:|---:|---:|---|---|
+| Moderado 3 m | 84 (28) | 1 | 52% | 38% | 0,6% / 1,7% | −16,2% / −13,8% |
+| Alto 3 m | 84 (28) | 2 | 49% | 43% | 2,4% / 2,7% | −23,7% / −26,9% |
+| Moderado 6 m | 81 (14) | 1 | 51% | 48% | 3,8% / 4,1% | −17,8% / −10,6% |
+| Alto 6 m | 81 (14) | 1 | 54% | 53% | 8,0% / 6,9% | −22,9% / −21,4% |
+
+El control de riesgo aguantó, pero **no hay ventaja demostrada** sobre la referencia y el rango probable
+quedó angosto (se escapó más por arriba que por abajo). Las reglas de tendencia y de sectores no aprobaron,
+así que no inclinan los planes. No se ajustaron parámetros para que apruebe.
+
+**Falta tu decisión:** la prima de las acciones y los costos de compra y venta siguen en `null` en
+`codigo/config/planes.json` hasta que los apruebes (ver el documento 08).
+
+Sin probar todavía: la explicación de los planes con IA real, y el cierre de un plan con datos reales (el
+primero vence a los 3 meses).

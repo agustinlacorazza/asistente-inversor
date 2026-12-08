@@ -9,9 +9,10 @@ Rama `planes`, en `.worktrees/planes` (la copia principal sigue en `main`: los i
 | `config/planes.json`, `inversor/planes_config.py` | P1 | Configuración y validación |
 | `inversor/riesgo.py`, `inversor/escenarios.py` | P2 | VaR, CVaR, matriz de escenarios |
 | `inversor/expectativas.py` | P3 | Rendimiento esperado por instrumento |
-| `inversor/planificador.py` | P4 | Instrumentos, límites, grilla, frontera, elección, paquete |
+| `inversor/mercado_plan.py`, `inversor/planificador.py` | P4 | Instrumentos y escenarios de hoy; límites, frontera y elección |
 | `inversor/validacion.py` | P5 | Prueba histórica sin ver el futuro |
-| `inversor/planes.py`, migración 3 en `db.py` | P6 y P9 | Orquestación, guardado, huella, cierre y disparadores |
+| `inversor/planes.py`, `inversor/gestion_planes.py`, migración 3 en `db.py` | P6 | Paquete, guardado y huella |
+| `inversor/seguimiento_planes.py` | P9 | Cierre, acierto y disparadores |
 | `web/motor.js` | P7 | Cálculo del inicio, puro, con paridad contra Python |
 | `web/planes.js` | P8 | Inicio interactivo y pestaña Planes |
 

@@ -728,7 +728,8 @@
       else if (t.id === "copiar-ordenes") copiar();
     });
 
-    return { cargar, listo, inicio, pagina };
+    const motivo = () => (paquete && paquete.estado !== "ok" ? paquete.motivo : "");
+    return { cargar, listo, motivo, inicio, pagina };
   }
 
   raiz.Planes = { crear };

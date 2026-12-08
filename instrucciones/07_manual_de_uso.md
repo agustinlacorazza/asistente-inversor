@@ -35,6 +35,43 @@ mueves la carpeta del proyecto, vuelve a ejecutar el instalador.
    confirmando cada precio.
 6. Cada tanto, mira **Historial**: cómo le fue a lo recomendado contra el S&P 500.
 
+## Probar montos y niveles de riesgo (Este mes)
+
+- **Monto:** escribe el que quieras, en `$` o `US$`; el reparto, el riesgo y las compras cambian mientras
+  escribes. **Enter** lo guarda como tu aporte del mes; **Escape** vuelve al anterior.
+- **Plan:** *Largo plazo* es la recomendación mensual de siempre. *Moderado* y *Alto* arman un plan a 3 o 6
+  meses.
+- **Riesgo que aceptas:** cuánto estás dispuesto a perder, en promedio, en el 5% de los peores casos. El
+  máximo lo fija el plan.
+- **Ajustar a mano:** mueve cada clase; el candado la deja fija. Si pasas un límite se marca en rojo y no se
+  puede guardar.
+- **Guardar este plan** lo anota para seguirlo. **Copiar órdenes** te deja la lista para cargarla en tu
+  broker. El programa no envía órdenes.
+
+La primera vez, si no ves estos controles, aprieta **Armar los planes** (tarda un par de minutos).
+
+## La pestaña Planes
+
+Muestra de dónde sale cada número: composición, cuánto rinde cada nivel de riesgo, cómo puede evolucionar,
+por qué cada peso (datos, cálculo, regla), qué tendría que pasar para perder, fechas, cuándo revisar y la
+**prueba histórica**. Léela antes de confiar: dice si el plan le habría ganado a su referencia.
+
+Abajo quedan los planes guardados. Cuando vence un plazo, la siguiente actualización calcula cómo le fue y
+lo suma a **Cuánto acertó el sistema**. Si un plan que guardaste necesita revisión (saltó el dólar, subió el
+riesgo país, venció una letra), aparece un aviso en **Este mes**.
+
+Son sugerencias calculadas por reglas, no asesoramiento, y los rangos no son promesas.
+
+Desde la terminal:
+
+```powershell
+python D:\trading\software\iniciar.py plan --riesgo moderado --meses 6 --monto 1000000 --sin-bajar
+```
+
+```powershell
+python D:\trading\software\iniciar.py plan validar
+```
+
 ## Tu perfil: `software\datos\perfil_usuario.json`
 
 `codigo\config\perfil.json` trae valores de **ejemplo**; no lo edites. Crea el archivo
@@ -80,6 +117,8 @@ cartera ya está muy cargada de algo, tenlo en cuenta al comprar.
   súmalo a `renta_variable` con su nombre y tema.
 - `bonos.json`: cronogramas de pago de los bonos. Los marcados con `"verificado": false`
   (2038, 2041 y 2046) hay que revisarlos contra el prospecto antes de confiar en su TIR.
+- `planes.json`: límites y supuestos de los planes a 3 y 6 meses. Para cambiar algo, escribe solo eso en
+  `software\datos\planes_usuario.json`.
 
 ## Análisis con IA (opcional, tiene costo)
 

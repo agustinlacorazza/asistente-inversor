@@ -172,7 +172,7 @@
       ], R.filas) + `<p class="nota">Cantidades para CEDEARs en unidades; bonos y letras en nominales. Lo que sobra del redondeo queda en liquidez. Los precios son de referencia: confírmalos en tu broker antes de operar.</p>`, "Precios: data912, ArgentinaDatos");
     }
 
-    if (R.filas.length && !planes.listo()) h += tarjeta("Planes a 3 y 6 meses", `<p>Para ver distintos niveles de riesgo y plazos, y probar otros montos, arma los planes con los datos ya descargados. No tiene costo.</p>
+    if (R.filas.length && !planes.listo()) h += tarjeta("Planes a 3 y 6 meses", `${planes.motivo() ? `<div class="alerta">${esc(planes.motivo())}</div>` : ""}<p>Para ver distintos niveles de riesgo y plazos, y probar otros montos, arma los planes con los datos ya descargados. No tiene costo.</p>
       <p style="margin-top:12px"><button type="button" class="boton" id="generar-planes">Armar los planes</button></p>`);
     return h;
   }

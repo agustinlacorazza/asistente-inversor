@@ -81,8 +81,9 @@ class Cierre(unittest.TestCase):
     def test_no_se_cierra_antes_de_tiempo(self):
         base = mercado()
         guardar(base)
-        with el(FIN - timedelta(days=1)):
-            self.assertEqual(seguimiento_planes.cerrar_vencidos(base), 0)
+        for dia in (FIN - timedelta(days=1), FIN):  # el mismo día todavía no hay precio de cierre
+            with el(dia):
+                self.assertEqual(seguimiento_planes.cerrar_vencidos(base), 0)
 
     def test_no_se_cierra_con_datos_viejos(self):
         base = mercado(hasta=date(2026, 3, 20))

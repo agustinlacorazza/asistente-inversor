@@ -89,7 +89,7 @@ def cerrar_vencidos(base):
     mercado, cerrados = _Mercado(base), 0
     ccl = mercado.serie("dolar:ccl")
     for registro, desde, fin in _abiertos(base):
-        if fin > comun.hoy() or not ccl or ccl[-1][0] < fin - timedelta(days=DATOS_AL_DIA):
+        if fin >= comun.hoy() or not ccl or ccl[-1][0] < fin - timedelta(days=DATOS_AL_DIA):
             continue
         plan = registro["plan"]
         posiciones = db.posiciones_de_plan(base, registro["id"])

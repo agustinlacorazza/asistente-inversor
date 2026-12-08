@@ -70,6 +70,63 @@ El panel es `software/web/` (HTML, CSS y JavaScript sin librerías ni internet).
 - **Pendiente de otras etapas:** pantalla de carga (11) y botón de accesos en Configuración (12). La ventana
   abierta desde la barra de tareas se agrupa como Edge, no bajo el acceso anclado.
 
+## Planes a 3 y 6 meses (doc 12)
+
+La corrida mensual (y el botón "Armar los planes") hace:
+
+```
+cerrar vencidos -> [prueba histórica] -> escenarios -> frontera -> elegir -> paquete -> guardar
+```
+
+| Archivo | Responsabilidad |
+|---|---|
+| `planes_config.py` + `config/planes.json` | Configuración; lo propio va en `software/datos/planes_usuario.json` |
+| `riesgo.py`, `escenarios.py` | VaR, CVaR, contribuciones y matriz de escenarios |
+| `expectativas.py`, `mercado_plan.py` | Instrumentos de hoy, rendimiento esperado y escenarios |
+| `planificador.py` | Límites, grilla, frontera, elección y sensibilidad |
+| `planes.py` | Los cuatro planes y el paquete del inicio interactivo |
+| `validacion.py` | Prueba histórica sin ver el futuro |
+| `gestion_planes.py` | Guardado, ajustes del usuario e informe |
+| `seguimiento_planes.py` | Cierre al vencer, acierto acumulado y disparadores |
+| `web/motor.js` | Repite en el navegador `planes.calcular` (una prueba compara los dos) |
+| `web/planes.js` | Inicio interactivo y pestaña Planes |
+
+- **API:** `GET /api/plan/paquete`, `/api/planes`, `/api/planes/{id}`; `POST /api/planes/generar`,
+  `/api/planes/guardar`, `/api/aporte`. Al guardar, el servidor recalcula todo.
+- **Base:** migración 3 (`paquetes_plan`, `planes`, `plan_posiciones`, `plan_resultados`,
+  `validaciones_plan`). La etapa también empezó a usar `aportes`.
+- **Seguimiento:** un plan se cierra una sola vez, al día siguiente de vencer, con su resultado en dólares
+  neto del costo estimado. Si falta un precio queda abierto. Los disparadores se calculan en cada corrida y
+  al abrir; el aviso del inicio es solo de los planes que guardaste tú.
+
+**Diferencias con el doc 12**
+
+| Tema | Qué se hizo | Motivo |
+|---|---|---|
+| Clases | Se agregó "Dólares sin invertir" (`permitir_dolares`) | Sin nada estable en dólares, ningún plan moderado entraba en su tope |
+| Estrés | De cada crisis se toman sus peores 3 o 6 meses (según el plazo) | Aplicar 16 meses de 2008 a un plan de 3 inflaba el riesgo |
+| Centrado de escenarios | Proporcional, no sumando una constante | La resta daba pérdidas de más del 100% en cripto |
+| `paquetes_plan` | Con identificador propio | No pisar paquetes anteriores |
+| Paridad JS/Python | Los casos se generan al correr la prueba | No quedan archivos de referencia viejos |
+| Prueba histórica | Automática solo en corridas que descargan datos, si falta, tiene más de 90 días o cambió un parámetro | Tarda un minuto |
+| Reglas | Tendencia y rotación solo inclinan el rendimiento esperado | No cambian instrumentos |
+| Dólar esperado | Sin REM de tipo de cambio | La API del BCRA no lo publica |
+| Prueba de acciones argentinas | Usa todas las que tienen historia | No hay registro de cuáles eran las más operadas antes |
+
+**Pendiente de aprobar** (hoy `null` en `planes.json`; el plan lo avisa):
+
+- Prima de las acciones: 4,62% anual, prima implícita de Damodaran al 01/12/2026
+  (<https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm>).
+- Costos de ida y vuelta, del cuadro de Balanz con IVA (<https://balanz.com/comisiones/>): CEDEARs, bonos y
+  acciones locales 1,21%; letras 0,24%. No incluyen derechos de BYMA ni la diferencia compra-venta.
+
+**Límites conocidos**
+
+- El rango probable (10 a 90) cubrió en la prueba cerca del 50% de los casos, no el 80%.
+- Con el perfil de ejemplo, `max_por_tema` 15% frena el 35% que admite el plan alto en tecnología o energía.
+- La parte argentina tiene poca historia y cambios de reglas.
+- No se calculan impuestos.
+
 ## Fuentes de datos
 
 BCRA (API v4), ArgentinaDatos (dólar, riesgo país, letras, plazos fijos, fondos), data912 (precios
