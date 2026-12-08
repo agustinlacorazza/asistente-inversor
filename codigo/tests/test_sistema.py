@@ -277,6 +277,17 @@ class Sistema(unittest.TestCase):
                 self.assertEqual(cod_b2, 200)
                 self.assertFalse(boveda.existe())
 
+    def test_correccion_e0_proyeccion_usa_aporte_del_mes(self):
+        base = base_de_prueba.crear()
+        try:
+            mes = comun.hoy().isoformat()[:7]
+            db.guardar_aporte(base, mes, 1_200_000)
+            datos = pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=False)
+            esperado = 1_200_000 / datos["ccl"]
+            self.assertAlmostEqual(datos["proyeccion"]["aporte_usd"], esperado, places=6)
+        finally:
+            base.close()
+
 
 if __name__ == "__main__":
     unittest.main()
