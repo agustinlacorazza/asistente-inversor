@@ -50,7 +50,7 @@ def estado_actual(base):
 
 
 def simular(base, pedido):
-    perfil = comun.config("perfil")
+    perfil = comun.perfil()
     estado = db.ultima_corrida(base)
     if not estado or not estado.get("supuestos"):
         raise ValueError("Primero genera el informe del mes.")

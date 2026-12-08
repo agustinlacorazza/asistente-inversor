@@ -93,7 +93,7 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
     filas = [{"ticker": t, "clase": clase_de[t], "peso": p, "estrategico": estrategico[t], "motivo": motivos[t]}
              for t, p in pesos.items() if p > 0]
 
-    elegidos = elegir_bonos(bonos, perfil["bonos"])
+    elegidos = elegir_bonos(bonos, perfil["bonos"]) if objetivo_clase["bonos_usd"] > 0 else []
     cupo_bonos = objetivo_clase["bonos_usd"] if elegidos else 0
     if elegidos:
         cada_uno = cupo_bonos / len(elegidos)

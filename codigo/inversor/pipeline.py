@@ -1,5 +1,6 @@
 """La corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> (IA) -> informe."""
 from . import (__version__, agentes, analitica, backtest, cartera, comun, db, informe, ingesta, proyecciones)
+from .perfil import validar
 
 
 def _precios_compra(filas, renta_variable, bonos, letras):
@@ -28,7 +29,10 @@ def _para_guardar(filas, renta_variable, bonos, letras, ccl):
 
 
 def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=True):
-    perfil = comun.config("perfil")
+    perfil = comun.perfil()
+    errores = validar(perfil)
+    if errores:
+        raise ValueError("Tu perfil tiene errores: " + " ".join(errores))
     if actualizar:
         fuentes = ingesta.actualizar(base, log)
         db.guardar_foto(base, "fuentes", fuentes)
@@ -83,7 +87,8 @@ def mensual(base, ia=False, actualizar=True, log=print, cliente=None, guardar=Tr
     log("Proyectando escenarios…")
     proyeccion = estres = supuestos = None
     historia = proyecciones.retornos_mensuales(base, perfil)
-    if filas and historia:
+    con_riesgo = any(perfil["asignacion"].get(c) for c in proyecciones.RIESGO)
+    if filas and (historia or not con_riesgo):  # sin acciones no hace falta historia de precios
         pesos_clase = {c["clase"]: c["peso"] for c in informe.clases(filas, perfil)}
         supuestos = proyecciones.supuestos_actuales(base, perfil, bonos, pesos, filas)
         aporte_usd = perfil["aporte_mensual_ars"] / datos["ccl"]

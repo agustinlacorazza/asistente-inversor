@@ -29,7 +29,7 @@ def retornos_mensuales(base, perfil):
         fila = {"mes": mes}
         for clase, vehiculos in perfil["vehiculos"].items():
             total = sum(vehiculos.values())
-            fila[clase] = sum(p * por_ticker[t][mes] for t, p in vehiculos.items()) / total
+            fila[clase] = sum(p * por_ticker[t][mes] for t, p in vehiculos.items()) / total if total else 0.0
         salida.append(fila)
     return salida
 

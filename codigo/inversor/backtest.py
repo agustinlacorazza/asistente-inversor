@@ -120,12 +120,15 @@ def ventanas_ganadas(propia, referencia, largo):
 
 
 def correr(base_datos, perfil=None):
-    perfil = perfil or comun.config("perfil")
+    perfil = perfil or comun.perfil()
     base = pesos_base(perfil)
     reglas = perfil["backtest"]
     series = {t: db.leer_serie(base_datos, f"px:{t}") for t in set(base) | set(SECTORES) | {"SPY"}}
     series = {t: s for t, s in series.items() if s}
     efectivo = db.leer_serie(base_datos, "px:^IRX")
+    if not base:
+        return {"estrategias": [], "meses": 0, "desde": None,
+                "nota": "Tu perfil no tiene acciones ni oro: no hay reglas que probar."}
     faltan = [t for t in base if t not in series]
     if faltan or "SPY" not in series:
         return {"estrategias": [], "meses": 0, "desde": None, "nota": f"Faltan series: {', '.join(faltan)}"}

@@ -7,6 +7,8 @@ from unittest import mock
 
 from inversor import comun
 
+from . import base_de_prueba
+
 
 class Aislamiento(unittest.TestCase):
     def test_las_pruebas_no_tocan_los_datos_del_usuario(self):
@@ -92,6 +94,57 @@ class Validacion(unittest.TestCase):
             self.assertTrue(self.errores(**cambios), cambios)
         self.assertTrue(self.errores(vehiculos={"energia": {"XLE": "cinco"}}))
         self.assertTrue(validar(None))
+
+
+class Uso(ConCarpetaPropia):
+    """La corrida completa respeta lo que cargó el usuario."""
+
+    def correr(self, guardar=False):
+        from inversor import pipeline
+        base = base_de_prueba.crear()
+        self.addCleanup(base.close)
+        with mock.patch.object(comun, "INFORMES", self.datos / "informes"):
+            return base, pipeline.mensual(base, actualizar=False, log=lambda _: None, guardar=guardar)
+
+    def test_la_corrida_usa_el_aporte_propio(self):
+        self.guardar({"aporte_mensual_ars": 750000})
+        _, informe = self.correr()
+        self.assertEqual(informe["recomendacion"]["aporte"], 750000)
+        self.assertFalse(informe["perfil"]["es_ejemplo"])
+        total = sum(c["monto"] for c in informe["recomendacion"]["compras"]) + informe["recomendacion"]["sin_asignar"]
+        self.assertAlmostEqual(total, 750000, delta=1)
+
+    def test_un_perfil_invalido_no_genera_corrida(self):
+        from inversor import pipeline
+        self.guardar({"asignacion": {"pesos": 90}})
+        base = base_de_prueba.crear()
+        self.addCleanup(base.close)
+        with self.assertRaisesRegex(ValueError, "sumar 100"):
+            pipeline.mensual(base, actualizar=False, log=lambda _: None)
+        self.assertEqual(base.execute("SELECT COUNT(*) FROM corridas").fetchone()[0], 0)
+
+    def test_sin_acciones_la_corrida_funciona(self):
+        self.guardar({"asignacion": {"mercado_amplio": 0, "tecnologia_ia": 0, "energia": 0, "refugio": 0,
+                                     "bonos_usd": 50, "pesos": 50},
+                      "vehiculos": {"mercado_amplio": {}, "tecnologia_ia": {}, "energia": {}, "refugio": {}}})
+        _, informe = self.correr()
+        filas = informe["recomendacion"]["filas"]
+        self.assertAlmostEqual(sum(f["peso"] for f in filas), 100)
+        self.assertEqual({f["clase"] for f in filas}, {"bonos_usd", "pesos"})
+        self.assertTrue(informe["proyeccion"])
+
+    def test_sin_bonos_no_aparecen_filas_en_cero(self):
+        self.guardar({"asignacion": {"mercado_amplio": 50, "bonos_usd": 0, "pesos": 30},
+                      "vehiculos": {"mercado_amplio": {"SPY": 20, "VEA": 20, "DIA": 10}}})
+        _, informe = self.correr()
+        filas = informe["recomendacion"]["filas"]
+        self.assertNotIn("bonos_usd", {f["clase"] for f in filas})
+        self.assertTrue(all(f["peso"] > 0 for f in filas))
+
+    def test_una_clase_vacia_no_rompe_las_proyecciones(self):
+        self.guardar({"asignacion": {"mercado_amplio": 40, "energia": 0}, "vehiculos": {"energia": {}, "mercado_amplio": {"SPY": 20, "VEA": 20}}})
+        _, informe = self.correr()
+        self.assertTrue(informe["proyeccion"])
 
 
 if __name__ == "__main__":
