@@ -101,7 +101,18 @@ def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_
 
 
 def correr_analisis_ia(
-    repo, corrida_id, datos, *, trabajo_id=None, proveedor=None, cliente=None, log=print, avisar=None, cancelado=None
+    repo,
+    corrida_id,
+    datos,
+    *,
+    trabajo_id=None,
+    proveedor=None,
+    cliente=None,
+    reutilizar_analistas=False,
+    forzar=False,
+    log=print,
+    avisar=None,
+    cancelado=None,
 ):
     pasarela = crear_pasarela_ia(proveedor=proveedor, cliente=cliente)
     return analisis_ia.ejecutar(
@@ -112,6 +123,8 @@ def correr_analisis_ia(
         pasarela,
         trabajo_id=trabajo_id,
         proveedor=proveedor,
+        reutilizar_analistas=reutilizar_analistas,
+        forzar=forzar,
         log=log,
         avisar=avisar,
         cancelado=cancelado,

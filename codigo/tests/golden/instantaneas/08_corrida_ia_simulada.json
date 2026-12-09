@@ -182,9 +182,13 @@
     }
   ],
   "analisis_ia": {
+    "analistas_de": null,
     "corrida_id": 1,
-    "costo_usd": "0.11839999999999999",
+    "costo_usd": "0.2066",
     "estado": "completo",
+    "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
+    "huella_foto": "9f4d33092c6b43c50e0cbfb26002d7bc63b37e7171bb45d84f189149f68ceb1a",
+    "huella_textos": "9846d65e10f2233912491f914381a170b4d7b652bc03542d2950d5632491fb8a",
     "id": 1,
     "modelo": "claude-opus-5-5",
     "proveedor": "claude",
@@ -219,7 +223,7 @@
             "El riesgo país sigue en 142 puntos y el S&P 500 en US$831,02."
           ]
         },
-        "costo_usd": "0.0196",
+        "costo_usd": "0.0098",
         "estado": "lista",
         "fuentes": {},
         "intento": 1,
@@ -229,15 +233,15 @@
         "quitadas": 0,
         "respaldo_de": null,
         "seccion": "resumen",
-        "tokens_entrada": 2400,
-        "tokens_salida": 500
+        "tokens_entrada": 1200,
+        "tokens_salida": 250
       },
       {
         "contenido": {
           "anio": "Año con tasas reales positivas.",
           "mes": "Mes estable con CCL en $1.110."
         },
-        "costo_usd": "0.0396",
+        "costo_usd": "0.0098",
         "estado": "lista",
         "fuentes": {
           "https://www.bcra.gob.ar/publicaciones": "BCRA"
@@ -249,15 +253,15 @@
         "quitadas": 0,
         "respaldo_de": null,
         "seccion": "argentina",
-        "tokens_entrada": 2400,
-        "tokens_salida": 500
+        "tokens_entrada": 1200,
+        "tokens_salida": 250
       },
       {
         "contenido": {
           "anio": "Crecimiento moderado en Estados Unidos.",
           "mes": "Mercados externos sin sobresaltos."
         },
-        "costo_usd": "0.0396",
+        "costo_usd": "0.0098",
         "estado": "lista",
         "fuentes": {
           "https://www.bcra.gob.ar/publicaciones": "BCRA"
@@ -269,8 +273,8 @@
         "quitadas": 0,
         "respaldo_de": null,
         "seccion": "mundo",
-        "tokens_entrada": 2400,
-        "tokens_salida": 500
+        "tokens_entrada": 1200,
+        "tokens_salida": 250
       },
       {
         "contenido": {
@@ -292,19 +296,23 @@
         "tokens_salida": 250
       },
       {
-        "contenido": null,
-        "costo_usd": null,
-        "estado": "no_disponible",
+        "contenido": {
+          "parrafos": [
+            "Mantiene diversificación global y cobertura cambiaria."
+          ]
+        },
+        "costo_usd": "0.0098",
+        "estado": "lista",
         "fuentes": {},
         "intento": 1,
-        "modelo": null,
-        "motivo": "La sección de costos con IA se habilita en E8b.",
-        "proveedor": null,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
         "quitadas": 0,
         "respaldo_de": null,
         "seccion": "costos",
-        "tokens_entrada": null,
-        "tokens_salida": null
+        "tokens_entrada": 1200,
+        "tokens_salida": 250
       },
       {
         "contenido": {
@@ -342,7 +350,7 @@
         "tokens_salida": 500
       }
     ],
-    "secciones_listas": 6,
+    "secciones_listas": 7,
     "secciones_total": 7,
     "variante": {
       "ajustes": [

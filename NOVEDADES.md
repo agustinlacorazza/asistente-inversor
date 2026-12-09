@@ -1,5 +1,12 @@
 # Novedades de Inversor
 
+## 2.8.1 · 08/12/2026
+
+- El análisis con IA ahora corre en paralelo desde el segundo cero (explicación de planes y los cuatro analistas juntos, y redacción por secciones verificadas de a una).
+- Cada sección validada se muestra ni bien termina, y un fallo aislado ya no frena al resto del informe.
+- Suma la séptima sección automática **Costos**, reutilización instantánea sin llamadas si los datos no cambiaron, y opción para regenerar solo la redacción reutilizando búsquedas.
+- Nuevo comando `inversor evaluar-ia --simulada` para medir calidad y reglas sobre diez casos fijos.
+
 ## 2.8.0 · 08/12/2026
 
 - Tus claves de IA ahora se guardan directamente en el Administrador de credenciales de Windows cifradas con DPAPI.

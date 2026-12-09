@@ -70,6 +70,7 @@ class PedidoTrabajo(Modelo):
 class PedidoAnalisis(Modelo):
     proveedor: ProveedorId | None = None
     reutilizar_analistas: bool = False
+    forzar: bool = False
 
 
 class TrabajoCreado(Modelo):

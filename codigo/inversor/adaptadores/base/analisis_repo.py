@@ -18,6 +18,10 @@ def crear_analisis(
     modelo: str | None = None,
     reutilizado_de: int | None = None,
     estado: str = "en_curso",
+    huella_foto: str | None = None,
+    huella_config: str | None = None,
+    huella_textos: str | None = None,
+    analistas_de: int | None = None,
 ) -> dict:
     momento = ahora()
     with base:
@@ -27,9 +31,23 @@ def crear_analisis(
         version = int(fila[0]) + 1
         cur = base.execute(
             "INSERT INTO analisis_ia "
-            "(corrida_id, version, trabajo_id, proveedor, modelo, estado, creado, reutilizado_de) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (corrida_id, version, trabajo_id, proveedor, modelo, estado, momento, reutilizado_de),
+            "(corrida_id, version, trabajo_id, proveedor, modelo, estado, creado, reutilizado_de, "
+            "huella_foto, huella_config, huella_textos, analistas_de) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                corrida_id,
+                version,
+                trabajo_id,
+                proveedor,
+                modelo,
+                estado,
+                momento,
+                reutilizado_de,
+                huella_foto,
+                huella_config,
+                huella_textos,
+                analistas_de,
+            ),
         )
     return {
         "id": cur.lastrowid,
@@ -43,6 +61,10 @@ def crear_analisis(
         "terminado": None,
         "costo_usd": None,
         "reutilizado_de": reutilizado_de,
+        "huella_foto": huella_foto,
+        "huella_config": huella_config,
+        "huella_textos": huella_textos,
+        "analistas_de": analistas_de,
         "variante": None,
     }
 
@@ -194,14 +216,15 @@ def leer_analisis(base, corrida_id: int, version: int | None = None) -> dict | N
     if version is None:
         fila = base.execute(
             "SELECT id, corrida_id, version, trabajo_id, proveedor, modelo, estado, creado, terminado, "
-            "costo_usd, reutilizado_de, variante_json FROM analisis_ia WHERE corrida_id=? "
-            "ORDER BY version DESC LIMIT 1",
+            "costo_usd, reutilizado_de, variante_json, huella_foto, huella_config, huella_textos, analistas_de "
+            "FROM analisis_ia WHERE corrida_id=? ORDER BY version DESC LIMIT 1",
             (corrida_id,),
         ).fetchone()
     else:
         fila = base.execute(
             "SELECT id, corrida_id, version, trabajo_id, proveedor, modelo, estado, creado, terminado, "
-            "costo_usd, reutilizado_de, variante_json FROM analisis_ia WHERE corrida_id=? AND version=?",
+            "costo_usd, reutilizado_de, variante_json, huella_foto, huella_config, huella_textos, analistas_de "
+            "FROM analisis_ia WHERE corrida_id=? AND version=?",
             (corrida_id, version),
         ).fetchone()
     if not fila:
@@ -221,10 +244,83 @@ def leer_analisis(base, corrida_id: int, version: int | None = None) -> dict | N
         "costo_usd": fila[9],
         "reutilizado_de": fila[10],
         "variante": json.loads(fila[11]) if fila[11] is not None else None,
+        "huella_foto": fila[12],
+        "huella_config": fila[13],
+        "huella_textos": fila[14],
+        "analistas_de": fila[15],
         "secciones": secciones,
         "secciones_listas": secciones_listas,
         "secciones_total": 7,
     }
+
+
+def buscar_analisis_por_huella(
+    base,
+    corrida_id: int,
+    huella_foto: str,
+    huella_config: str,
+    huella_textos: str,
+) -> dict | None:
+    """Busca un análisis cerrado reutilizable con las mismas huellas (`14` §5.1.6)."""
+    fila = base.execute(
+        "SELECT version FROM analisis_ia "
+        "WHERE corrida_id=? AND huella_foto=? AND huella_config=? AND huella_textos=? "
+        "AND estado IN ('completo', 'reutilizado') "
+        "ORDER BY id DESC LIMIT 1",
+        (corrida_id, huella_foto, huella_config, huella_textos),
+    ).fetchone()
+    if not fila:
+        return None
+    return leer_analisis(base, corrida_id, int(fila[0]))
+
+
+def guardar_resultado_analista(
+    base,
+    analisis_id: int,
+    tarea: str,
+    contenido: dict,
+    fuentes: list[str] | dict[str, str],
+) -> None:
+    momento = ahora()
+    with base:
+        base.execute(
+            "INSERT INTO resultados_analistas (analisis_id, tarea, contenido_json, fuentes_json, creado) "
+            "VALUES (?,?,?,?,?)",
+            (
+                analisis_id,
+                tarea,
+                json.dumps(contenido, ensure_ascii=False),
+                json.dumps(fuentes, ensure_ascii=False),
+                momento,
+            ),
+        )
+
+
+def leer_resultados_analistas(base, analisis_id: int) -> dict[str, dict]:
+    filas = base.execute(
+        "SELECT tarea, contenido_json, fuentes_json FROM resultados_analistas WHERE analisis_id=?",
+        (analisis_id,),
+    ).fetchall()
+    salida: dict[str, dict] = {}
+    for tarea, cont_j, fuen_j in filas:
+        salida[str(tarea)] = {
+            "contenido": json.loads(cont_j),
+            "fuentes": json.loads(fuen_j),
+        }
+    return salida
+
+
+def ultimo_analisis_con_analistas(base, corrida_id: int) -> tuple[int, int, dict[str, dict]] | None:
+    """Devuelve `(analisis_id, version, {tarea: {contenido, fuentes}})` más reciente para la corrida."""
+    filas = base.execute(
+        "SELECT id, version FROM analisis_ia WHERE corrida_id=? ORDER BY id DESC",
+        (corrida_id,),
+    ).fetchall()
+    for aid, ver in filas:
+        res = leer_resultados_analistas(base, int(aid))
+        if res:
+            return int(aid), int(ver), res
+    return None
 
 
 def listar_analisis(base, corrida_id: int) -> list[dict]:

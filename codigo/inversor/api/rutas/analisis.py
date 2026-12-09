@@ -65,6 +65,7 @@ def crear_analisis_corrida(corrida_id: int, pedido: PedidoAnalisis, request: Req
             corrida_id,
             proveedor=pedido.proveedor,
             reutilizar_analistas=pedido.reutilizar_analistas,
+            forzar=pedido.forzar,
         )
     except CarrilOcupado as exc:
         raise ErrorAPI("carril_ocupado", 409, "Carril IA ocupado", str(exc), trabajo_id=exc.trabajo_id) from exc

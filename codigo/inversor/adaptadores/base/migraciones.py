@@ -231,6 +231,24 @@ MIGRACIONES = [
             expira TEXT NOT NULL) STRICT""",
         ],
     ),
+    (
+        9,
+        [
+            "ALTER TABLE analisis_ia ADD COLUMN huella_foto TEXT",
+            "ALTER TABLE analisis_ia ADD COLUMN huella_config TEXT",
+            "ALTER TABLE analisis_ia ADD COLUMN huella_textos TEXT",
+            "ALTER TABLE analisis_ia ADD COLUMN analistas_de INTEGER",
+            (
+                "CREATE INDEX IF NOT EXISTS analisis_ia_por_huella "
+                "ON analisis_ia (huella_foto, huella_config, huella_textos)"
+            ),
+            """CREATE TABLE IF NOT EXISTS resultados_analistas (
+            id INTEGER PRIMARY KEY, analisis_id INTEGER NOT NULL REFERENCES analisis_ia(id),
+            tarea TEXT NOT NULL, contenido_json TEXT NOT NULL, fuentes_json TEXT NOT NULL,
+            creado TEXT NOT NULL, UNIQUE (analisis_id, tarea)) STRICT""",
+            *_triggers_inmutable("resultados_analistas", "resultados de analistas"),
+        ],
+    ),
 ]
 
 

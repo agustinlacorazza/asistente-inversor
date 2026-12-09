@@ -289,6 +289,7 @@ class GestorTrabajos:
         *,
         proveedor: str | None = None,
         reutilizar_analistas: bool = False,
+        forzar: bool = False,
     ) -> dict[str, str]:
         """Lanza un trabajo `analisis_ia` independiente sobre una corrida ya existente."""
         with self._cerrojo:
@@ -305,6 +306,7 @@ class GestorTrabajos:
                     "corrida_id": corrida_id,
                     "proveedor": proveedor,
                     "reutilizar_analistas": reutilizar_analistas,
+                    "forzar": forzar,
                 }
                 repo.crear_trabajo(aid, "analisis_ia", "ia", opts, corrida_id=corrida_id)
                 self._registrar_vivo(aid, "analisis_ia", "ia")

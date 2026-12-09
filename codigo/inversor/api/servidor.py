@@ -88,6 +88,8 @@ def _ejecutor_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
         corrida,
         trabajo_id=ctx.trabajo_id,
         proveedor=opts.get("proveedor"),
+        reutilizar_analistas=bool(opts.get("reutilizar_analistas")),
+        forzar=bool(opts.get("forzar")),
         log=ctx.log,
         avisar=avisar,
         cancelado=ctx.cancelado,

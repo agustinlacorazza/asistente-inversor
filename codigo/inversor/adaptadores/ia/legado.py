@@ -131,12 +131,20 @@ class PasarelaLegada:
         urls_raw: dict[str, str] = {}
 
         t0 = time.monotonic()
+        herr_original = pedido.herramienta or pedido.tarea.value
+        mapa_redactar = {
+            "redactar_resumen",
+            "redactar_region",
+            "redactar_vigilar",
+            "redactar_costos",
+        }
+        herr_legada = "redactar" if herr_original in mapa_redactar else herr_original
         try:
             if hasattr(self._cliente, "conversar"):
                 entrega = self._cliente.conversar(
                     sistema,
                     mensaje,
-                    pedido.herramienta or pedido.tarea.value,
+                    herr_legada,
                     pedido.esquema or {},
                     _ESFUERZOS.get(pedido.esfuerzo, "medium"),
                     pedido.buscar,
@@ -148,7 +156,7 @@ class PasarelaLegada:
                 entrega = self._ejecutar_claude_mock(
                     sistema,
                     mensaje,
-                    pedido.herramienta or pedido.tarea.value,
+                    herr_legada,
                     pedido.esquema or {},
                     pedido.buscar,
                     uso_raw,
@@ -158,6 +166,24 @@ class PasarelaLegada:
                 raise ErrorIA("Cliente simulado sin método compatible.", codigo="sin_destino")
         except Exception as e:
             raise ErrorIA(str(e), codigo="sin_destino") from e
+        if herr_original in mapa_redactar and isinstance(entrega, dict):
+            if herr_original == "redactar_resumen":
+                entrega = {"resumen": entrega.get("resumen", []), "por_que": entrega.get("por_que", [])}
+            elif herr_original == "redactar_region":
+                et = getattr(pedido.etiqueta, "value", pedido.etiqueta)
+                if et == "mundo":
+                    entrega = {"mes": entrega.get("mundo_mes", ""), "anio": entrega.get("mundo_anio", "")}
+                else:
+                    entrega = {"mes": entrega.get("argentina_mes", ""), "anio": entrega.get("argentina_anio", "")}
+            elif herr_original == "redactar_vigilar":
+                entrega = {"que_vigilar": entrega.get("que_vigilar", [])}
+            elif herr_original == "redactar_costos":
+                entrega = {
+                    "parrafos": list(
+                        entrega.get("por_que")
+                        or ["Los costos estimados de operación figuran en el informe por reglas."]
+                    )
+                }
         latencia_ms = max(0, int((time.monotonic() - t0) * 1000))
 
         uso = Uso(

@@ -1,7 +1,10 @@
-"""Capa de aplicación de IA (sin importar adaptadores). Los agentes leen y explican; el código calcula."""
+"""Capa de aplicación de IA (sin importar adaptadores). Los agentes leen y explican; el código calcula (`14`)."""
+
+from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -9,10 +12,11 @@ from inversor.aplicacion.modelos_ia import Mensaje, PedidoLLM, SeccionIA, TipoTa
 from inversor.dominio.costos import resumen_costos_para_ia
 from inversor.dominio.mercado.situacion import cambio_texto, valor_texto
 from inversor.nucleo.formato import num, pct
+from inversor.nucleo.huella import huella_json
 
 MARCA = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
 CIFRA_SUELTA = re.compile(r"\d+[.,]\d+|\d+\s?%|(?:US)?\$\s?\d")
-PROVEEDORES = ("claude", "openai", "gemini")
+PROVEEDORES = ("claude", "openai", "gemini", "openrouter", "local")
 
 
 class ErrorIA(Exception):
@@ -43,8 +47,67 @@ HERRAMIENTAS = {
         por_que=LISTA,
         que_vigilar=LISTA,
     ),
+    "redactar_resumen": _objeto(resumen=LISTA, por_que=LISTA),
+    "redactar_region": _objeto(mes=TEXTO, anio=TEXTO),
+    "redactar_vigilar": _objeto(que_vigilar=LISTA),
+    "redactar_costos": _objeto(parrafos=LISTA),
     "verificar": _objeto(correcto={"type": "boolean"}, problemas=LISTA),
     "explicar": _objeto(parrafos=LISTA),
+}
+
+PLAZOS_TAREA_S = {
+    "analista_argentina": 180.0,
+    "analista_mundo": 180.0,
+    "analista_acciones": 180.0,
+    "analista_renta_fija": 180.0,
+    "estratega": 120.0,
+    "estratega_revision": 120.0,
+    "riesgo": 120.0,
+    "planes": 90.0,
+    "redactor": 90.0,
+    "redactor_resumen": 90.0,
+    "redactor_argentina": 90.0,
+    "redactor_mundo": 90.0,
+    "redactor_que_vigilar": 90.0,
+    "redactor_costos": 90.0,
+    "redactor_correccion": 90.0,
+    "verificador": 60.0,
+}
+
+ESPERADOS_TAREA_S = {
+    "analista_argentina": 60.0,
+    "analista_mundo": 60.0,
+    "analista_acciones": 60.0,
+    "analista_renta_fija": 60.0,
+    "estratega": 40.0,
+    "estratega_revision": 40.0,
+    "riesgo": 40.0,
+    "planes": 30.0,
+    "redactor": 30.0,
+    "redactor_resumen": 30.0,
+    "redactor_argentina": 30.0,
+    "redactor_mundo": 30.0,
+    "redactor_que_vigilar": 30.0,
+    "redactor_costos": 30.0,
+    "verificador": 15.0,
+}
+
+MAX_TOKENS_SALIDA_TAREA = {
+    "analista_argentina": 3000,
+    "analista_mundo": 3000,
+    "analista_acciones": 3000,
+    "analista_renta_fija": 3000,
+    "estratega": 2500,
+    "estratega_revision": 2500,
+    "riesgo": 2000,
+    "planes": 2000,
+    "redactor": 4000,
+    "redactor_resumen": 1800,
+    "redactor_argentina": 1800,
+    "redactor_mundo": 1800,
+    "redactor_que_vigilar": 1500,
+    "redactor_costos": 1500,
+    "verificador": 1000,
 }
 
 COMUN = """Trabajas dentro de un sistema que ayuda a una persona en Argentina que ahorra e invierte una vez
@@ -73,17 +136,24 @@ ANALISTAS = {
 
 
 def ajustes_ia(ia, proveedor=None):
-    """Modelo y precios del proveedor elegido. En el perfil, los de Claude están sueltos dentro de `ia`."""
+    """Modelo y precios del proveedor elegido."""
     nombre = proveedor or ia.get("proveedor") or "claude"
     if nombre not in PROVEEDORES:
-        raise ErrorIA(f"Proveedor de IA desconocido: {nombre}. Usa claude, openai o gemini.")
-    propios = ia if nombre == "claude" else ia[nombre]
+        raise ErrorIA(f"Proveedor de IA desconocido: {nombre}. Usa {', '.join(PROVEEDORES)}.")
+    if nombre in ia and isinstance(ia[nombre], dict):
+        propios = ia[nombre]
+    elif "proveedores" in ia and isinstance(ia["proveedores"].get(nombre), dict):
+        p_cfg = ia["proveedores"][nombre]
+        propios = {"modelo": p_cfg.get("modelo_principal") or nombre, "precios": {}}
+    else:
+        propios = ia if nombre == "claude" else {"modelo": nombre, "precios": {}}
     return {
         "proveedor": nombre,
-        "modelo": propios["modelo"],
-        "precios": propios["precios"],
-        "busquedas_por_analista": ia["busquedas_por_analista"],
-        "dominios": ia["dominios"],
+        "modelo": propios.get("modelo") or nombre,
+        "precios": propios.get("precios")
+        or {"entrada_usd_por_millon": 0, "salida_usd_por_millon": 0, "busqueda_usd_por_mil": 0},
+        "busquedas_por_analista": int(ia.get("busquedas_por_analista", 3)),
+        "dominios": list(ia.get("dominios") or ()),
     }
 
 
@@ -91,18 +161,18 @@ def marcas(datos):
     """{id: (valor formateado, descripción)} con todo lo que la IA puede citar."""
     salida = {}
     for region, prefijo in (("argentina", "ar"), ("mundo", "mundo")):
-        for f in datos["tablero"][region]:
+        for f in datos.get("tablero", {}).get(region, ()):
             base = f"{prefijo}.{f['clave']}"
             salida[f"{base}.valor"] = (valor_texto(f), f"{f['nombre']} al {f['fecha']}")
             salida[f"{base}.mes"] = (cambio_texto(f, "mes"), f"{f['nombre']}: cambio en 1 mes")
             salida[f"{base}.anio"] = (cambio_texto(f, "anio"), f"{f['nombre']}: cambio en 1 año")
-    for x in datos["renta_variable"] + datos["acciones_ar"]:
+    for x in list(datos.get("renta_variable", ())) + list(datos.get("acciones_ar", ())):
         for campo, nombre in (("r1m", "1 mes"), ("r12m", "12 meses"), ("desde_max", "distancia al máximo anual")):
             salida[f"accion.{x['ticker']}.{campo}"] = (pct(x[campo], signo=True), f"{x['nombre']}, {nombre}")
-    for b in datos["bonos"]:
+    for b in datos.get("bonos", ()):
         salida[f"bono.{b['ticker']}.tir"] = (pct(b["tir"]), f"TIR de {b['ticker']} (ley {b['ley']})")
         salida[f"bono.{b['ticker']}.duracion"] = (num(b["duracion"], 1), f"duración de {b['ticker']}")
-    for letra in datos["pesos"]["letras"]:
+    for letra in datos.get("pesos", {}).get("letras", ()):
         salida[f"letra.{letra['ticker']}.tem"] = (
             pct(letra["tem"], dec=2),
             f"tasa mensual de {letra['ticker']}, {letra['dias']} días",
@@ -111,7 +181,7 @@ def marcas(datos):
             f"${num(letra['equilibrio'])}",
             f"CCL de equilibrio de {letra['ticker']}",
         )
-    for f in datos["recomendacion"]["filas"]:
+    for f in datos.get("recomendacion", {}).get("filas", ()):
         salida[f"cartera.{f['ticker']}.peso"] = (f"{num(f['peso'], 1)}%", f"peso sugerido de {f['ticker']}")
     for k, (val, desc, privado) in resumen_costos_para_ia(datos.get("costos_ia")).items():
         salida[k] = (val, desc, privado)
@@ -121,7 +191,7 @@ def marcas(datos):
 def completar(texto, disponibles):
     """Reemplaza marcas y elimina las frases con marcas desconocidas o cifras sueltas."""
     buenas, malas = [], []
-    for frase in re.split(r"(?<=[.!?])\s+", texto.strip()):
+    for frase in re.split(r"(?<=[.!?])\s+", str(texto or "").strip()):
         if not frase:
             continue
         ids = MARCA.findall(frase)
@@ -155,10 +225,16 @@ _TAREA_POR_ROL = {
     "estratega_revision": TipoTarea.ESTRATEGA,
     "riesgo": TipoTarea.REVISOR_RIESGO,
     "redactor": TipoTarea.REDACTOR,
+    "redactor_resumen": TipoTarea.REDACTOR,
+    "redactor_argentina": TipoTarea.REDACTOR,
+    "redactor_mundo": TipoTarea.REDACTOR,
+    "redactor_que_vigilar": TipoTarea.REDACTOR,
+    "redactor_costos": TipoTarea.REDACTOR,
+    "redactor_correccion": TipoTarea.REDACTOR,
     "verificador": TipoTarea.VERIFICADOR,
     "planes": TipoTarea.EXPLICAR_PLANES,
 }
-_ESFUERZO_A_PASARELA = {"low": "bajo", "medium": "medio", "high": "alto"}
+_ESFUERZO_A_PASARELA = {"low": "bajo", "medium": "medio", "alto": "alto", "high": "alto"}
 _SECCION_POR_ROL = {
     "analista_argentina": SeccionIA.ARGENTINA,
     "analista_renta_fija": SeccionIA.ARGENTINA,
@@ -168,21 +244,112 @@ _SECCION_POR_ROL = {
     "estratega_revision": SeccionIA.PROPUESTA,
     "riesgo": SeccionIA.PROPUESTA,
     "redactor": SeccionIA.RESUMEN,
+    "redactor_resumen": SeccionIA.RESUMEN,
+    "redactor_argentina": SeccionIA.ARGENTINA,
+    "redactor_mundo": SeccionIA.MUNDO,
+    "redactor_que_vigilar": SeccionIA.QUE_VIGILAR,
+    "redactor_costos": SeccionIA.COSTOS,
     "verificador": SeccionIA.RESUMEN,
     "planes": SeccionIA.PLANES,
 }
+
+
+def _bloque_datos(disponibles, *, compacto: bool = False):
+    lineas = []
+    for clave, info in disponibles.items():
+        es_priv = len(info) == 3 and info[2]
+        val_str = "[reservado]" if es_priv else str(info[0])
+        if compacto:
+            lineas.append(f"{{{{{clave}}}}}={val_str}")
+        else:
+            lineas.append(f"{{{{{clave}}}}} = {val_str}  ({info[1]})")
+    return "\n".join(lineas)
+
+
+def construir_foto_compacta(datos: dict, disponibles: dict, presupuesto_tokens: int = 8000) -> str:
+    """Construye contexto compacto sin series crudas acotado a `presupuesto_tokens` (`14` §5.1.4)."""
+    fecha = str(datos.get("fecha") or "")
+    encabezado = f"Fecha: {fecha}\n\nDatos disponibles:\n"
+    completo = encabezado + _bloque_datos(disponibles, compacto=False)
+    if (len(completo) // 4) <= presupuesto_tokens:
+        return completo
+    compacto = encabezado + _bloque_datos(disponibles, compacto=True)
+    if (len(compacto) // 4) <= presupuesto_tokens:
+        return compacto
+    max_chars = max(512, presupuesto_tokens * 4)
+    return compacto[:max_chars]
+
+
+def calcular_huellas_analisis(datos: dict, perfil: dict, proveedor_id: str, modelo: str) -> tuple[str, str, str]:
+    """Devuelve `(huella_foto, huella_config, huella_textos)` deterministas para reutilización (`14` §5.1.6)."""
+    foto_pura = {
+        "fecha": datos.get("fecha"),
+        "ccl": datos.get("ccl"),
+        "tablero": datos.get("tablero"),
+        "renta_variable": [
+            {k: x.get(k) for k in ("ticker", "r1m", "r12m", "desde_max")} for x in datos.get("renta_variable", ())
+        ],
+        "acciones_ar": [
+            {k: x.get(k) for k in ("ticker", "r1m", "r12m", "desde_max")} for x in datos.get("acciones_ar", ())
+        ],
+        "bonos": [{k: b.get(k) for k in ("ticker", "tir", "duracion", "ley")} for b in datos.get("bonos", ())],
+        "letras": [
+            {k: lt.get(k) for k in ("ticker", "tem", "equilibrio", "dias")}
+            for lt in datos.get("pesos", {}).get("letras", ())
+        ],
+        "recomendacion": [
+            {k: f.get(k) for k in ("ticker", "peso")} for f in datos.get("recomendacion", {}).get("filas", ())
+        ],
+        "planes": datos.get("planes"),
+        "costos_ia": datos.get("costos_ia"),
+    }
+    cfg_pura = {
+        "proveedor": proveedor_id,
+        "modelo": modelo,
+        "limites": perfil.get("limites"),
+        "dominios": (perfil.get("ia") or {}).get("dominios"),
+        "busquedas_por_analista": (perfil.get("ia") or {}).get("busquedas_por_analista"),
+    }
+    textos_puros = {
+        "comun": COMUN,
+        "analistas": ANALISTAS,
+        "herramientas": sorted(HERRAMIENTAS.keys()),
+    }
+    return (
+        huella_json(foto_pura),
+        huella_json(cfg_pura),
+        huella_json(textos_puros),
+    )
 
 
 class Sesion:
     def __init__(self, cliente, ajustes, repo=None, log=print):
         self.cliente, self.ajustes, self.repo, self.log = cliente, ajustes, repo, log
         self.urls, self.registro = {}, []
+        self._lock = threading.Lock()
 
-    def pedir(self, rol, sistema, mensaje, herramienta, esfuerzo="medium", buscar=False):
+    def pedir(
+        self,
+        rol,
+        sistema,
+        mensaje,
+        herramienta,
+        esfuerzo="medium",
+        buscar=False,
+        *,
+        plazo_s: float | None = None,
+        max_tokens_salida: int | None = None,
+        seccion: SeccionIA | None = None,
+    ):
         """Una conversación hasta que el modelo entrega con `herramienta` vía PasarelaIA o mock legado."""
         esquema = HERRAMIENTAS[herramienta]
         uso = {"entrada": 0, "salida": 0, "busquedas": 0}
         fuentes_rol: dict[str, str] = {}
+        plazo_efectivo = float(plazo_s if plazo_s is not None else PLAZOS_TAREA_S.get(rol, 120.0))
+        tokens_efectivo = int(
+            max_tokens_salida if max_tokens_salida is not None else MAX_TOKENS_SALIDA_TAREA.get(rol, 4000)
+        )
+        etiqueta = seccion or _SECCION_POR_ROL.get(rol)
         t0 = time.monotonic()
         try:
             if hasattr(self.cliente, "generar"):
@@ -199,9 +366,9 @@ class Sesion:
                     buscar=buscar,
                     dominios=list(self.ajustes.get("dominios") or ()),
                     max_busquedas=int(self.ajustes.get("busquedas_por_analista", 0)) if buscar else 0,
-                    max_tokens_salida=16000,
-                    plazo_s=120.0,
-                    etiqueta=_SECCION_POR_ROL.get(rol),
+                    max_tokens_salida=tokens_efectivo,
+                    plazo_s=plazo_efectivo,
+                    etiqueta=etiqueta,
                 )
                 resp = self.cliente.generar(pedido)
                 entrega = resp.datos
@@ -209,7 +376,6 @@ class Sesion:
                 uso["salida"] = resp.uso.salida
                 uso["busquedas"] = resp.uso.busquedas
                 fuentes_rol = dict(resp.fuentes)
-                self.urls.update(fuentes_rol)
                 duracion_ms = resp.latencia_ms
                 modelo = resp.modelo
                 proveedor = resp.proveedor
@@ -226,7 +392,6 @@ class Sesion:
                     uso,
                     fuentes_rol,
                 )
-                self.urls.update(fuentes_rol)
                 duracion_ms = max(0, int((time.monotonic() - t0) * 1000))
                 modelo = self.ajustes.get("modelo")
                 proveedor = self.ajustes.get("proveedor")
@@ -237,70 +402,77 @@ class Sesion:
                     + uso["busquedas"] * p["busqueda_usd_por_mil"] / 1000
                 )
             valida = _validar(entrega, esquema)
-            self.registro.append(
-                {
-                    "rol": rol,
-                    "respuesta": valida,
-                    "fuentes": fuentes_rol,
-                    "duracion_ms": duracion_ms,
-                    "modelo": modelo,
-                    "proveedor": proveedor,
-                    "costo_usd": costo_usd,
-                    **uso,
-                }
-            )
+            with self._lock:
+                self.urls.update(fuentes_rol)
+                self.registro.append(
+                    {
+                        "rol": rol,
+                        "respuesta": valida,
+                        "fuentes": fuentes_rol,
+                        "duracion_ms": duracion_ms,
+                        "modelo": modelo,
+                        "proveedor": proveedor,
+                        "costo_usd": costo_usd,
+                        **uso,
+                    }
+                )
             return valida
         except Exception:
             duracion_ms = max(0, int((time.monotonic() - t0) * 1000))
-            self.registro.append(
-                {
-                    "rol": rol,
-                    "respuesta": None,
-                    "fuentes": fuentes_rol,
-                    "duracion_ms": duracion_ms,
-                    "modelo": self.ajustes.get("modelo"),
-                    "proveedor": self.ajustes.get("proveedor"),
-                    "costo_usd": 0.0,
-                    **uso,
-                }
-            )
+            with self._lock:
+                self.urls.update(fuentes_rol)
+                self.registro.append(
+                    {
+                        "rol": rol,
+                        "respuesta": None,
+                        "fuentes": fuentes_rol,
+                        "duracion_ms": duracion_ms,
+                        "modelo": self.ajustes.get("modelo"),
+                        "proveedor": self.ajustes.get("proveedor"),
+                        "costo_usd": 0.0,
+                        **uso,
+                    }
+                )
             raise
 
     def costo(self):
-        p = self.ajustes["precios"]
-        return sum(
-            r["entrada"] * p["entrada_usd_por_millon"] / 1e6
-            + r["salida"] * p["salida_usd_por_millon"] / 1e6
-            + r["busquedas"] * p["busqueda_usd_por_mil"] / 1000
-            for r in self.registro
-        )
+        with self._lock:
+            return sum(float(r.get("costo_usd") or 0) for r in self.registro)
 
     def guardar(self, corrida):
         if self.repo is None:
             return
-        p = self.ajustes["precios"]
-        for r in self.registro:
+        with self._lock:
+            copia = list(self.registro)
+        for r in copia:
             self.repo.guardar_llamada_ia(
                 corrida,
                 r["rol"],
                 r["respuesta"],
                 r["entrada"],
                 r["salida"],
-                r["entrada"] * p["entrada_usd_por_millon"] / 1e6
-                + r["salida"] * p["salida_usd_por_millon"] / 1e6
-                + r["busquedas"] * p["busqueda_usd_por_mil"] / 1000,
+                float(r.get("costo_usd") or 0.0),
             )
 
 
-def _bloque_datos(disponibles):
-    lineas = []
-    for clave, info in disponibles.items():
-        if len(info) == 3 and info[2]:
-            # Marca privada (ej. nombre de broker): nunca se envía el valor real a la IA.
-            lineas.append(f"{{{{{clave}}}}} = [reservado]  ({info[1]})")
+def _limpiar_campo(valor, disponibles, clave_q, quitadas_por_clave):
+    bueno, malas = completar(valor, disponibles)
+    if malas:
+        quitadas_por_clave[clave_q] = quitadas_por_clave.get(clave_q, 0) + len(malas)
+    return bueno
+
+
+def limpiar_objeto_seccion(datos_sec: dict, disponibles: dict) -> tuple[dict, int]:
+    """Aplica la regla de cifras/marcas a todos los textos o listas de una sección."""
+    quitadas: dict[str, int] = {}
+    salida: dict = {}
+    for k, v in datos_sec.items():
+        if isinstance(v, list):
+            limpios = [_limpiar_campo(x, disponibles, k, quitadas) for x in v]
+            salida[k] = [x for x in limpios if x]
         else:
-            lineas.append(f"{{{{{clave}}}}} = {info[0]}  ({info[1]})")
-    return "\n".join(lineas)
+            salida[k] = _limpiar_campo(v, disponibles, k, quitadas)
+    return salida, sum(quitadas.values())
 
 
 def correr(
@@ -313,14 +485,14 @@ def correr(
     proveedor=None,
     sin_seguimiento=lambda u: u,
 ):
-    """`construir(ajustes)` -> (filas, recortes). Devuelve el bloque 'ia' del informe y los ajustes aplicados."""
+    """Flujo completo directo (compatibilidad CLI/directa)."""
     if adaptador is None:
         raise ErrorIA("Falta un adaptador de IA configurado.")
     prov_id = proveedor or getattr(adaptador, "proveedor_id", None) or getattr(adaptador, "id", None)
     parametros = ajustes_ia(perfil["ia"], prov_id)
     sesion = Sesion(adaptador, parametros, repo, log)
     disponibles = marcas(datos)
-    contexto = f"Fecha: {datos['fecha']}\n\nDatos disponibles:\n{_bloque_datos(disponibles)}"
+    contexto = construir_foto_compacta(datos, disponibles)
     avisos = []
     nombre_visible = getattr(adaptador, "nombre", prov_id or "IA")
 
@@ -522,5 +694,6 @@ def explicar_planes(planes, sesion, log=print):
         "cada uno y qué los distingue del plan de largo plazo.",
         material,
         "explicar",
+        seccion=SeccionIA.PLANES,
     )
     return [p for p in (completar(x, disponibles)[0] for x in respuesta["parrafos"]) if p]

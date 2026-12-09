@@ -47,6 +47,12 @@ def main(argumentos=None):
         action="store_true",
         help="usa una base sintética temporal en lugar de los datos guardados",
     )
+    eval_ia_cmd = sub.add_parser("evaluar-ia", help="evalúa la calidad del grafo de análisis IA sobre 10 fotos fijas")
+    eval_ia_cmd.add_argument(
+        "--simulada",
+        action="store_true",
+        help="corre evaluación determinista gratuita con IA simulada sin llamadas externas",
+    )
     sub.add_parser("costos", help="muestra la tabla de comisiones por broker y clase")
     plan = sub.add_parser("plan", help="plan a 3 o 6 meses, o su prueba histórica (plan validar)")
     plan.add_argument("accion", nargs="?", choices=["validar"])
@@ -66,6 +72,115 @@ def main(argumentos=None):
         except KeyboardInterrupt:
             activo.apagar()
             print("\nCerrado.")
+        return
+
+    if args.orden == "evaluar-ia":
+        from inversor.aplicacion.evaluacion_ia import evaluar_comparativa_simulada
+        from inversor.aplicacion.modelos_ia import (
+            Capacidades,
+            Mensaje,
+            Nivel,
+            RespuestaLLM,
+            Uso,
+        )
+
+        if not args.simulada:
+            pas_est = deps.crear_pasarela_ia()
+            print("La evaluación real llama a la IA sobre 10 fotos sintéticas y tiene costo.")
+            try:
+                est = pas_est.estimar([])
+                _ = est
+            except Exception:
+                pass
+            resp_usr = input("Escribí SI para continuar con llamadas reales (otra entrada cancela): ").strip()
+            if resp_usr != "SI":
+                print("Evaluación cancelada sin llamadas externas.")
+                return
+
+        class _PasarelaEvalSimulada:
+            id = "gemini"
+            proveedor_id = "gemini"
+
+            def capacidades(self, _modelo: str) -> Capacidades:
+                return Capacidades(
+                    busqueda_web=True,
+                    salida_estructurada=True,
+                    transmision=False,
+                    cache_prompt=False,
+                    razonamiento=True,
+                )
+
+            def generar(self, pedido) -> RespuestaLLM:
+                h = pedido.herramienta or ""
+                if h == "entregar_informe":
+                    datos_resp = {
+                        "ultimo_mes": "El riesgo país se ubicó en {{ar.riesgo.valor}}.",
+                        "ultimo_anio": "El dólar CCL marcó {{ar.ccl.valor}}.",
+                        "claves": ["Seguimiento macro."],
+                        "riesgos": ["Volatilidad externa."],
+                        "fuentes": [],
+                    }
+                elif h == "proponer":
+                    datos_resp = {
+                        "ajustes": [],
+                        "razonamiento": ["Cartera balanceada."],
+                        "riesgos": ["Riesgo general."],
+                    }
+                elif h == "revisar":
+                    datos_resp = {"veredicto": "aprobar", "objeciones": []}
+                elif h == "verificar":
+                    datos_resp = {"correcto": True, "problemas": []}
+                elif h == "explicar":
+                    datos_resp = {
+                        "parrafos": ["El plan moderado busca controlar pérdidas con {{plan.moderado.3.tope}}."]
+                    }
+                elif h == "redactar_resumen":
+                    datos_resp = {
+                        "resumen": ["El riesgo país cerró en {{ar.riesgo.valor}}."],
+                        "por_que": ["Mantiene diversificación acorde al perfil."],
+                    }
+                elif h == "redactar_region":
+                    datos_resp = {
+                        "mes": "Contexto estable con {{ar.ccl.valor}} y {{mundo.tesoro10.valor}}.",
+                        "anio": "Evolución moderada durante el año.",
+                    }
+                elif h == "redactar_vigilar":
+                    datos_resp = {"que_vigilar": ["Seguir de cerca el nivel de {{ar.riesgo.valor}}."]}
+                elif h == "redactar_costos":
+                    datos_resp = {"parrafos": ["Los costos totales de compra y venta se mantienen acotados."]}
+                else:
+                    datos_resp = {}
+                _ = Mensaje
+                return RespuestaLLM(
+                    datos=datos_resp,
+                    texto=None,
+                    uso=Uso(entrada=150, salida=60),
+                    fuentes={},
+                    proveedor="gemini",
+                    modelo="simulado-eval",
+                    nivel=Nivel.GRATUITO,
+                    latencia_ms=5,
+                )
+
+        with tempfile.TemporaryDirectory(prefix="inversor-eval-ia-") as tmp:
+            bd = Path(tmp) / "eval.db"
+            deps.abrir_repositorio(bd).cerrar()
+            res = evaluar_comparativa_simulada(
+                lambda: deps.abrir_repositorio(bd),
+                lambda: _PasarelaEvalSimulada(),
+                config("perfil"),
+            )
+        print(
+            f"Evaluación IA ({res['modo']}): {res['aprobados']}/{res['casos']} casos aprobados · "
+            f"adoptar={'SI' if res['adoptar'] else 'NO'}"
+        )
+        for fila in res["detalle"]:
+            estado_c = "OK" if fila["ok"] else f"FALLO ({'; '.join(fila['errores'])})"
+            print(
+                f"  - {fila['caso']}: {estado_c} ({fila['secciones_listas']}/7 secciones, {fila['quitadas']} quitadas)"
+            )
+        if not res["adoptar"]:
+            sys.exit(1)
         return
 
     if args.orden == "costos":

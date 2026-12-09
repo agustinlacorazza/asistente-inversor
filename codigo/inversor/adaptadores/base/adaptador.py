@@ -239,6 +239,20 @@ class RepositorioSQLite:
     def leer_analisis(self, corrida_id, version=None):
         return analisis_repo.leer_analisis(self.conexion, corrida_id, version=version)
 
+    def buscar_analisis_por_huella(self, corrida_id: int, huella_foto: str, huella_config: str, huella_textos: str):
+        return analisis_repo.buscar_analisis_por_huella(
+            self.conexion, corrida_id, huella_foto, huella_config, huella_textos
+        )
+
+    def guardar_resultado_analista(self, analisis_id: int, tarea: str, contenido: dict, fuentes):
+        analisis_repo.guardar_resultado_analista(self.conexion, analisis_id, tarea, contenido, fuentes)
+
+    def leer_resultados_analistas(self, analisis_id: int):
+        return analisis_repo.leer_resultados_analistas(self.conexion, analisis_id)
+
+    def ultimo_analisis_con_analistas(self, corrida_id: int):
+        return analisis_repo.ultimo_analisis_con_analistas(self.conexion, corrida_id)
+
     def listar_analisis(self, corrida_id):
         return analisis_repo.listar_analisis(self.conexion, corrida_id)
 

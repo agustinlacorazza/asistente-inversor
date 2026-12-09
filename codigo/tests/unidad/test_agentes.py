@@ -149,7 +149,7 @@ class FlujoCompleto(unittest.TestCase):
         self.assertEqual(
             set(secciones), {"planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta"}
         )
-        self.assertEqual(secciones["costos"]["estado"], "no_disponible")
+        self.assertEqual(secciones["costos"]["estado"], "lista")
         self.assertEqual(list(secciones["argentina"]["fuentes"].keys()), [URL_REAL])  # la inventada no pasa
         self.assertEqual(secciones["propuesta"]["contenido"]["objeciones"], ["Mucha concentración."])
         self.assertNotIn("{{", json.dumps(analisis["secciones"]))

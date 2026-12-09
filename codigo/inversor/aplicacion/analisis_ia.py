@@ -1,12 +1,16 @@
-"""Caso de uso de análisis con IA desacoplado en 7 secciones fijas y variante (`14` §2-§3, `16` D-06, D-18..D-20)."""
+"""Caso de uso de análisis con IA paralelo por secciones, caché por huella y variante (`14`, `16`)."""
 
 from __future__ import annotations
 
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from decimal import Decimal
 from typing import Any, Callable
 
 from inversor.aplicacion import ia as agentes
 from inversor.aplicacion import mercado
+from inversor.aplicacion.modelos_ia import SeccionIA
 from inversor.config.carga import config
 from inversor.dominio.cartera.asignacion import compras, construir
 from inversor.dominio.costos import aplicar_costos_a_compras
@@ -14,6 +18,7 @@ from inversor.dominio.informe.textos import clases
 from inversor.dominio.proyecciones.simulacion import RIESGO, simular
 from inversor.dominio.reglas.backtest import aprobadas
 from inversor.nucleo.fechas import a_fecha
+from inversor.nucleo.formato import num
 
 _RESUMEN_PROYECCION_VACIA = None
 
@@ -133,6 +138,118 @@ def _fuentes_de(titulos: dict[str, str], urls: list[str]) -> dict[str, str]:
     return {u: titulos.get(u, "") for u in urls}
 
 
+def _registrar_y_notificar(
+    repo: Any,
+    analisis_id: int,
+    sec: str,
+    estado_s: str,
+    *,
+    contenido: dict | None = None,
+    fuentes: dict[str, str] | None = None,
+    proveedor: str | None = None,
+    modelo: str | None = None,
+    motivo: str | None = None,
+    duracion_ms: int | None = None,
+    tokens_entrada: int | None = None,
+    tokens_salida: int | None = None,
+    costo_usd: str | None = None,
+    quitadas: int = 0,
+    notificar_fn: Callable[[str, str], None] | None = None,
+) -> None:
+    repo.registrar_seccion_ia(
+        analisis_id,
+        sec,
+        estado_s,
+        contenido=contenido,
+        fuentes=fuentes,
+        proveedor=proveedor,
+        modelo=modelo,
+        motivo=motivo,
+        duracion_ms=duracion_ms,
+        tokens_entrada=tokens_entrada,
+        tokens_salida=tokens_salida,
+        costo_usd=costo_usd,
+        quitadas=quitadas,
+    )
+    if notificar_fn is not None:
+        notificar_fn(sec, estado_s)
+
+
+def _redactar_y_verificar_seccion(
+    sesion: agentes.Sesion,
+    seccion_id: str,
+    material: str,
+    disponibles: dict,
+    *,
+    verificar_con_ia: bool = True,
+) -> tuple[dict, int, dict[str, Any]]:
+    """Redacta y verifica una sección de forma independiente (`14` §3.2)."""
+    t0 = time.monotonic()
+    planes_spec = {
+        "resumen": (
+            "redactor_resumen",
+            "redactar_resumen",
+            SeccionIA.RESUMEN,
+            "Eres el redactor de Resumen: escribe 3 a 5 frases del mes y los puntos clave de la cartera.",
+        ),
+        "argentina": (
+            "redactor_argentina",
+            "redactar_region",
+            SeccionIA.ARGENTINA,
+            "Eres el redactor de Argentina: describe en dos párrafos (último mes y último año) el contexto local.",
+        ),
+        "mundo": (
+            "redactor_mundo",
+            "redactar_region",
+            SeccionIA.MUNDO,
+            "Eres el redactor internacional: describe en dos párrafos (último mes y último año) el contexto global.",
+        ),
+        "que_vigilar": (
+            "redactor_que_vigilar",
+            "redactar_vigilar",
+            SeccionIA.QUE_VIGILAR,
+            "Eres el redactor de Riesgos y Qué vigilar: lista los eventos o variables concretas a monitorear.",
+        ),
+        "costos": (
+            "redactor_costos",
+            "redactar_costos",
+            SeccionIA.COSTOS,
+            "Eres el redactor de Costos: explica el impacto de comisiones y costos estimados usando "
+            "solo las marcas provistas (nunca nombres reales de brokers ni montos en pesos).",
+        ),
+    }
+    rol, herr, seccion_enum, sist = planes_spec[seccion_id]
+    datos_crudos = sesion.pedir(rol, sist, material, herr, seccion=seccion_enum)
+
+    if verificar_con_ia:
+        try:
+            ctrl = sesion.pedir(
+                "verificador",
+                "Eres el verificador de esta sección. Compara con los datos e informes; "
+                "señala afirmaciones sin respaldo o promesas.",
+                f"{material}\n\nSección '{seccion_id}': {json.dumps(datos_crudos, ensure_ascii=False)}",
+                "verificar",
+                "high",
+                seccion=seccion_enum,
+            )
+            if not ctrl.get("correcto", True):
+                datos_crudos = sesion.pedir(
+                    rol,
+                    sist,
+                    f"{material}\n\nTu entrega previa: {json.dumps(datos_crudos, ensure_ascii=False)}\n"
+                    f"Corrige estas observaciones: {json.dumps(ctrl.get('problemas', []), ensure_ascii=False)}",
+                    herr,
+                    seccion=seccion_enum,
+                )
+        except Exception:
+            # Un fallo del verificador no anula la validación determinista por marcas (`06` §4).
+            pass
+
+    limpio, q_count = agentes.limpiar_objeto_seccion(datos_crudos, disponibles)
+    dur_ms = max(1, int((time.monotonic() - t0) * 1000))
+    return limpio, q_count, {"rol": rol, "duracion_ms": dur_ms}
+
+
 def ejecutar(
     repo: Any,
     corrida_id: int,
@@ -142,22 +259,84 @@ def ejecutar(
     *,
     trabajo_id: str | None = None,
     proveedor: str | None = None,
+    reutilizar_analistas: bool = False,
+    forzar: bool = False,
     log: Callable[[str], Any] = print,
     avisar: Callable[..., Any] | None = None,
     cancelado: Callable[[], bool] | None = None,
     sin_seguimiento: Callable[[str], str] = lambda u: u,
 ) -> dict[str, Any]:
-    """Ejecuta el análisis con IA sobre una corrida ya guardada y registra sus 7 secciones fijas y variante."""
+    """Ejecuta el grafo de análisis IA paralelo sobre una corrida guardada y registra sus 7 secciones fijas."""
     prov_id = proveedor or getattr(pasarela, "proveedor_id", None) or getattr(pasarela, "id", None)
     parametros = agentes.ajustes_ia(perfil["ia"], prov_id)
     prov_nombre_id = parametros["proveedor"]
     modelo = parametros["modelo"]
+
+    h_foto, h_cfg, h_txt = agentes.calcular_huellas_analisis(datos, perfil, prov_nombre_id, modelo)
+
+    # 1. Reutilización por huella cuando no cambia ni foto ni configuración ni textos (14 §5.1.6)
+    if not forzar and not reutilizar_analistas and hasattr(repo, "buscar_analisis_por_huella"):
+        previo = repo.buscar_analisis_por_huella(corrida_id, h_foto, h_cfg, h_txt)
+        if previo is not None:
+            an_reu = repo.crear_analisis(
+                corrida_id,
+                trabajo_id=trabajo_id,
+                proveedor=previo.get("proveedor") or prov_nombre_id,
+                modelo=previo.get("modelo") or modelo,
+                reutilizado_de=previo["id"],
+                huella_foto=h_foto,
+                huella_config=h_cfg,
+                huella_textos=h_txt,
+            )
+            aid_r = an_reu["id"]
+            ver_r = an_reu["version"]
+            if previo.get("variante") is not None:
+                repo.guardar_variante_analisis(aid_r, previo["variante"])
+            for sec_prev in previo.get("secciones", ()):
+                estado_s = sec_prev["estado"]
+                repo.registrar_seccion_ia(
+                    aid_r,
+                    sec_prev["seccion"],
+                    estado_s,
+                    contenido=sec_prev.get("contenido"),
+                    fuentes=sec_prev.get("fuentes"),
+                    proveedor=sec_prev.get("proveedor"),
+                    modelo=sec_prev.get("modelo"),
+                    respaldo_de=sec_prev.get("respaldo_de"),
+                    motivo=sec_prev.get("motivo"),
+                    duracion_ms=0,
+                    tokens_entrada=0,
+                    tokens_salida=0,
+                    costo_usd="0",
+                    quitadas=int(sec_prev.get("quitadas") or 0),
+                )
+                if avisar is not None:
+                    avisar(
+                        tipo="seccion_lista",
+                        paso=f"seccion:{sec_prev['seccion']}",
+                        datos={"seccion": sec_prev["seccion"], "version": ver_r, "estado": estado_s},
+                    )
+            repo.cerrar_analisis(aid_r, "reutilizado", "0")
+            log("IA: análisis reutilizado al instante (sin cambios en datos ni configuración).")
+            return repo.leer_analisis(corrida_id, ver_r)
+
+    # 2. Preparación de analistas previos si pidió reutilizar_analistas ("Regenerar solo la redacción")
+    analistas_de_id: int | None = None
+    cache_analistas: dict[str, dict] = {}
+    if reutilizar_analistas and hasattr(repo, "ultimo_analisis_con_analistas"):
+        hallado = repo.ultimo_analisis_con_analistas(corrida_id)
+        if hallado is not None:
+            analistas_de_id, _, cache_analistas = hallado
 
     analisis = repo.crear_analisis(
         corrida_id,
         trabajo_id=trabajo_id,
         proveedor=prov_nombre_id,
         modelo=modelo,
+        huella_foto=h_foto,
+        huella_config=h_cfg,
+        huella_textos=h_txt,
+        analistas_de=analistas_de_id,
     )
     analisis_id = analisis["id"]
     version = analisis["version"]
@@ -170,6 +349,10 @@ def ejecutar(
                 datos={"seccion": sec, "version": version, "estado": estado_sec},
             )
 
+    if cancelado and cancelado():
+        repo.cerrar_analisis(analisis_id, "cancelado", "0")
+        return repo.leer_analisis(corrida_id, version)
+
     tendencias = None
     if "tendencia" in aprobadas(datos.get("backtests", {})):
         tendencias = {x["ticker"]: x["tendencia"] for x in datos.get("renta_variable", ())}
@@ -178,192 +361,362 @@ def ejecutar(
         return construir(perfil, datos.get("bonos", ()), datos.get("pesos", {}).get("letras", ()), tendencias, ajustes)
 
     base_filas, _ = armar([])
-    motivo_fallo: str | None = None
-    resultado_ia: dict[str, Any] | None = None
-    planes_parrafos: list[str] = []
+    sesion = agentes.Sesion(pasarela, parametros, repo=repo, log=log)
+    disponibles = agentes.marcas(datos)
+    foto_compacta = agentes.construir_foto_compacta(datos, disponibles)
+    titulos: dict[str, str] = {}
 
-    if cancelado and cancelado():
-        repo.registrar_seccion_ia(analisis_id, "costos", "no_disponible", motivo="Cancelado antes de iniciar.")
-        repo.cerrar_analisis(analisis_id, "cancelado", "0")
-        return repo.leer_analisis(corrida_id, version)
+    if hasattr(pasarela, "generar"):
+        # Emitimos señal temprana en <= 2s para cumplir presupuesto de respuesta inmediata (14 §5.5)
+        if avisar is not None:
+            avisar(
+                tipo="detalle",
+                paso="ia:inicio",
+                datos={"texto": f"Iniciando grafo con {prov_nombre_id}", "avance": 0.05},
+            )
 
-    try:
-        resultado_ia = agentes.correr(
-            datos,
-            perfil,
-            armar,
-            repo=repo,
-            adaptador=pasarela,
-            log=log,
-            proveedor=prov_nombre_id,
-            sin_seguimiento=sin_seguimiento,
+    # 3. Etapa t=0: `explicar_planes` + los 4 analistas faltantes en paralelo (14 §3.2)
+    informes: dict[str, dict] = {}
+    fuentes_por_a: dict[str, list[str]] = {}
+    errores_analistas: list[str] = []
+    planes_resuelto = False
+
+    def _correr_analista(rol_a: str) -> tuple[dict | None, str | None]:
+        try:
+            resp = sesion.pedir(rol_a, agentes.ANALISTAS[rol_a], foto_compacta, "entregar_informe", buscar=True)
+            return resp, None
+        except Exception as exc:
+            return None, str(exc)
+
+    def _correr_planes() -> tuple[list[str], str | None]:
+        try:
+            parr = agentes.explicar_planes(datos["planes"], sesion, log)
+            return parr, None
+        except Exception as exc:
+            return [], str(exc)
+
+    for rol_a, info_a in cache_analistas.items():
+        if rol_a in agentes.ANALISTAS:
+            informes[rol_a] = info_a["contenido"]
+            f_val = info_a.get("fuentes") or ()
+            if isinstance(f_val, dict):
+                titulos.update(f_val)
+                fuentes_por_a[rol_a] = list(f_val.keys())
+            else:
+                fuentes_por_a[rol_a] = list(f_val)
+
+    analistas_faltantes = [r for r in agentes.ANALISTAS if r not in informes]
+
+    with ThreadPoolExecutor(max_workers=5) as grupo:
+        fut_a_nombre: dict[Any, str] = {}
+        if datos.get("planes"):
+            fut_a_nombre[grupo.submit(_correr_planes)] = "__planes__"
+        else:
+            _registrar_y_notificar(
+                repo,
+                analisis_id,
+                "planes",
+                "no_disponible",
+                motivo="No hay planes generados para explicar.",
+                notificar_fn=notificar_seccion,
+            )
+            planes_resuelto = True
+
+        for rol_a in analistas_faltantes:
+            fut_a_nombre[grupo.submit(_correr_analista, rol_a)] = rol_a
+
+        for fut in as_completed(fut_a_nombre):
+            clave = fut_a_nombre[fut]
+            if clave == "__planes__":
+                parr, err_p = fut.result()
+                ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, ("planes",))
+                if err_p is None and parr:
+                    _registrar_y_notificar(
+                        repo,
+                        analisis_id,
+                        "planes",
+                        "lista",
+                        contenido={"parrafos": parr},
+                        proveedor=p_s or prov_nombre_id,
+                        modelo=m_s or modelo,
+                        duracion_ms=dur,
+                        tokens_entrada=ent,
+                        tokens_salida=sal,
+                        costo_usd=str(costo_s),
+                        notificar_fn=notificar_seccion,
+                    )
+                else:
+                    _registrar_y_notificar(
+                        repo,
+                        analisis_id,
+                        "planes",
+                        "fallida",
+                        contenido={"parrafos": []},
+                        proveedor=p_s or prov_nombre_id,
+                        modelo=m_s or modelo,
+                        motivo=err_p or "La IA no entregó explicación de los planes.",
+                        duracion_ms=dur,
+                        tokens_entrada=ent,
+                        tokens_salida=sal,
+                        costo_usd=str(costo_s),
+                        notificar_fn=notificar_seccion,
+                    )
+                planes_resuelto = True
+            else:
+                res_a, err_a = fut.result()
+                if res_a is not None:
+                    informes[clave] = res_a
+                    titulos.update(sesion.urls)
+                    f_list = list(
+                        dict.fromkeys(u for u in map(sin_seguimiento, res_a.get("fuentes", ())) if u in sesion.urls)
+                    )
+                    fuentes_por_a[clave] = f_list
+                    if hasattr(repo, "guardar_resultado_analista"):
+                        repo.guardar_resultado_analista(
+                            analisis_id,
+                            clave,
+                            res_a,
+                            _fuentes_de(titulos, f_list),
+                        )
+                elif err_a:
+                    errores_analistas.append(f"{clave}: {err_a}")
+
+    if not planes_resuelto:
+        _registrar_y_notificar(
+            repo,
+            analisis_id,
+            "planes",
+            "no_disponible",
+            motivo="No hay planes generados para explicar.",
+            notificar_fn=notificar_seccion,
         )
-        if datos.get("planes") and resultado_ia.get("texto"):
-            try:
-                planes_parrafos = agentes.explicar_planes(datos["planes"], resultado_ia["sesion"], log)
-            except Exception as e:
-                resultado_ia["avisos"].append(f"La IA no pudo explicar los planes: {e}")
-    except Exception as e:
-        motivo_fallo = str(e)
 
-    if resultado_ia is None or not resultado_ia.get("texto"):
-        motivo = motivo_fallo or "; ".join((resultado_ia or {}).get("avisos") or ("Sin respuesta de los analistas.",))
-        for sec in ("planes", "resumen", "argentina", "mundo", "que_vigilar", "propuesta"):
-            repo.registrar_seccion_ia(
+    if not informes:
+        motivo_tot = "; ".join(errores_analistas or ("Ningún analista respondió.",))[:250]
+        for sec in ("resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta"):
+            _registrar_y_notificar(
+                repo,
                 analisis_id,
                 sec,
                 "fallida",
                 proveedor=prov_nombre_id,
                 modelo=modelo,
-                motivo=motivo[:250],
+                motivo=motivo_tot,
+                notificar_fn=notificar_seccion,
             )
-            notificar_seccion(sec, "fallida")
-        repo.registrar_seccion_ia(
-            analisis_id,
-            "costos",
-            "no_disponible",
-            motivo="La sección de costos con IA se habilita en E8b.",
-        )
-        notificar_seccion("costos", "no_disponible")
-        costo_txt = str(Decimal(str((resultado_ia or {}).get("costo") or 0)))
-        repo.cerrar_analisis(analisis_id, "fallido", costo_txt)
+        sesion.guardar(corrida_id)
+        estado_prev = "parcial" if repo.leer_analisis(corrida_id, version)["secciones_listas"] > 0 else "fallido"
+        repo.cerrar_analisis(analisis_id, estado_prev, str(Decimal(str(sesion.costo()))))
         return repo.leer_analisis(corrida_id, version)
 
-    sesion = resultado_ia["sesion"]
-    registro = sesion.registro
-    titulos = resultado_ia.get("titulos", {})
-    fuentes_por_a = resultado_ia.get("fuentes_por_analista", {})
-    texto = resultado_ia["texto"]
-    quitadas = resultado_ia.get("quitadas", {})
+    if cancelado and cancelado():
+        sesion.guardar(corrida_id)
+        repo.cerrar_analisis(analisis_id, "cancelado", str(Decimal(str(sesion.costo()))))
+        return repo.leer_analisis(corrida_id, version)
 
-    var_filas, var_recortes = armar(resultado_ia["ajustes"])
-    variante = _armar_variante(
-        repo,
-        datos,
-        perfil,
-        base_filas,
-        var_filas,
-        var_recortes,
-        resultado_ia["ajustes"],
-    )
-    repo.guardar_variante_analisis(analisis_id, variante)
+    # 4. Estratega -> Código acota y arma variante -> Revisor -> Guarda `propuesta` apenas cierra
+    ajustes_finales: list[dict] = []
+    razonamiento_p: list[str] = []
+    riesgos_p: list[str] = []
+    veredicto_p: str | None = None
+    objeciones_p: list[str] = []
+    recortes_p: list[str] = []
+    propuesta_ok = False
+    motivo_propuesta: str | None = None
+    filas_cartera = base_filas
+    propuesta_cruda: dict[str, Any] = {"ajustes": [], "razonamiento": [], "riesgos": []}
 
-    def _guardar_sec(
-        sec: str,
-        estado_s: str,
-        contenido: dict | None,
-        roles_uso: tuple[str, ...],
-        urls: list[str] | None = None,
-        q: int = 0,
-        motivo: str | None = None,
-    ) -> None:
-        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(registro, roles_uso)
-        repo.registrar_seccion_ia(
+    try:
+        limites_json = json.dumps(perfil["limites"], ensure_ascii=False)
+        pedido_est = (
+            f"{foto_compacta}\n\nInformes de los analistas:\n{json.dumps(informes, ensure_ascii=False)}\n\n"
+            f"Cartera por reglas: {json.dumps([(f['ticker'], f['clase'], round(f['peso'], 1)) for f in base_filas])}\n"
+            f"Límites que el código aplica siempre: {limites_json}"
+        )
+        sistema_est = (
+            "Eres el estratega. Propón como máximo tres ajustes, en puntos porcentuales, sobre un "
+            "instrumento (su ticker) o una clase (mercado_amplio, tecnologia_ia, energia, refugio, "
+            "bonos_usd, pesos). Sin una razón clara apoyada en los datos o los informes, no ajustes "
+            "nada: una lista vacía es una respuesta correcta."
+        )
+        propuesta_cruda = sesion.pedir("estratega", sistema_est, pedido_est, "proponer", "high")
+        filas_cartera, recortes_cand = armar(propuesta_cruda["ajustes"])
+
+        revision = sesion.pedir(
+            "riesgo",
+            "Eres el revisor de riesgo: busca el escenario en que esta propuesta sale mal, la "
+            "concentración escondida y los argumentos débiles. Observa solo si hay algo concreto.",
+            f"{pedido_est}\n\nPropuesta: {json.dumps(propuesta_cruda, ensure_ascii=False)}\n"
+            f"Cartera resultante: {json.dumps([(f['ticker'], round(f['peso'], 1)) for f in filas_cartera])}\n"
+            f"Recortes del código: {json.dumps(recortes_cand, ensure_ascii=False)}",
+            "revisar",
+            "high",
+        )
+        veredicto_p = revision["veredicto"]
+        if veredicto_p == "observar":
+            objeciones_p = list(revision.get("objeciones") or ())
+            propuesta_cruda = sesion.pedir(
+                "estratega_revision",
+                sistema_est,
+                f"{pedido_est}\n\nTu propuesta anterior: {json.dumps(propuesta_cruda, ensure_ascii=False)}\n"
+                f"Objeciones del revisor: {json.dumps(objeciones_p, ensure_ascii=False)}\n"
+                "Corrige o mantén, explicando por qué.",
+                "proponer",
+                "high",
+            )
+            filas_cartera, recortes_cand = armar(propuesta_cruda["ajustes"])
+
+        recortes_p = list(recortes_cand)
+        ajustes_finales = list(propuesta_cruda.get("ajustes") or ())
+        q_prop = 0
+        for aj in ajustes_finales:
+            limp, mal = agentes.completar(aj.get("motivo", ""), disponibles)
+            aj["motivo"] = limp or "Ajuste propuesto por la IA"
+            q_prop += len(mal)
+        razonamiento_p, q_r = agentes.limpiar_objeto_seccion(
+            {"r": list(propuesta_cruda.get("razonamiento") or ())}, disponibles
+        )
+        riesgos_p, q_rp = agentes.limpiar_objeto_seccion({"r": list(propuesta_cruda.get("riesgos") or ())}, disponibles)
+        obj_limp, q_o = agentes.limpiar_objeto_seccion({"r": objeciones_p}, disponibles)
+        q_prop += q_r + q_rp + q_o
+
+        variante = _armar_variante(repo, datos, perfil, base_filas, filas_cartera, recortes_p, ajustes_finales)
+        repo.guardar_variante_analisis(analisis_id, variante)
+        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, ("estratega", "riesgo", "estratega_revision"))
+        _registrar_y_notificar(
+            repo,
             analisis_id,
-            sec,
-            estado_s,
-            contenido=contenido,
-            fuentes=_fuentes_de(titulos, urls or []),
+            "propuesta",
+            "lista",
+            contenido={
+                "ajustes": variante["ajustes"],
+                "razonamiento": razonamiento_p["r"],
+                "riesgos": riesgos_p["r"],
+                "veredicto": veredicto_p,
+                "objeciones": obj_limp["r"],
+                "recortes": recortes_p,
+            },
             proveedor=p_s or prov_nombre_id,
             modelo=m_s or modelo,
             duracion_ms=dur,
             tokens_entrada=ent,
             tokens_salida=sal,
             costo_usd=str(costo_s),
-            quitadas=q,
-            motivo=motivo,
+            quitadas=q_prop,
+            notificar_fn=notificar_seccion,
         )
-        notificar_seccion(sec, estado_s)
-
-    # 1. planes
-    if datos.get("planes") and planes_parrafos:
-        _guardar_sec("planes", "lista", {"parrafos": planes_parrafos}, ("planes",))
-    else:
-        _guardar_sec(
-            "planes",
-            "no_disponible" if not datos.get("planes") else "fallida",
-            None if not datos.get("planes") else {"parrafos": []},
-            ("planes",),
-            motivo=None if datos.get("planes") else "No hay planes generados para explicar.",
+        propuesta_ok = True
+    except Exception as exc:
+        motivo_propuesta = str(exc)[:250]
+        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, ("estratega", "riesgo", "estratega_revision"))
+        _registrar_y_notificar(
+            repo,
+            analisis_id,
+            "propuesta",
+            "fallida",
+            proveedor=p_s or prov_nombre_id,
+            modelo=m_s or modelo,
+            motivo=motivo_propuesta,
+            duracion_ms=dur,
+            tokens_entrada=ent,
+            tokens_salida=sal,
+            costo_usd=str(costo_s),
+            notificar_fn=notificar_seccion,
         )
+        filas_cartera = base_filas
 
-    # 2. resumen
-    _guardar_sec(
-        "resumen",
-        "lista",
-        {"resumen": texto.get("resumen", []), "por_que": texto.get("por_que", [])},
-        ("redactor", "redactor_correccion", "verificador"),
-        q=int(quitadas.get("resumen", 0)) + int(quitadas.get("por_que", 0)),
-    )
+    if not propuesta_ok:
+        variante_base = _armar_variante(repo, datos, perfil, base_filas, base_filas, [], [])
+        repo.guardar_variante_analisis(analisis_id, variante_base)
 
-    # 3. argentina
-    fuentes_ar = list(
-        dict.fromkeys([*fuentes_por_a.get("analista_argentina", ()), *fuentes_por_a.get("analista_renta_fija", ())])
+    # 5. Redacción y verificación en paralelo de las 5 secciones restantes
+    disponibles.update(
+        {f"cartera.{f['ticker']}.peso": (f"{num(f['peso'], 1)}%", f"peso de {f['ticker']}") for f in filas_cartera}
     )
-    _guardar_sec(
-        "argentina",
-        "lista",
-        {"mes": texto.get("argentina_mes", ""), "anio": texto.get("argentina_anio", "")},
-        ("analista_argentina", "analista_renta_fija"),
-        urls=fuentes_ar,
-        q=int(quitadas.get("argentina_mes", 0)) + int(quitadas.get("argentina_anio", 0)),
+    material_base = (
+        f"{foto_compacta}\n\n"
+        f"Informes: {json.dumps(informes, ensure_ascii=False)}\n\n"
+        f"Propuesta final: {json.dumps(propuesta_cruda, ensure_ascii=False)}\n"
+        "Cartera final: "
+        f"{json.dumps([(f['ticker'], round(f['peso'], 1), f['motivo']) for f in filas_cartera], ensure_ascii=False)}"
     )
 
-    # 4. mundo
-    fuentes_mundo = list(
-        dict.fromkeys([*fuentes_por_a.get("analista_mundo", ()), *fuentes_por_a.get("analista_acciones", ())])
-    )
-    _guardar_sec(
-        "mundo",
-        "lista",
-        {"mes": texto.get("mundo_mes", ""), "anio": texto.get("mundo_anio", "")},
-        ("analista_mundo", "analista_acciones"),
-        urls=fuentes_mundo,
-        q=int(quitadas.get("mundo_mes", 0)) + int(quitadas.get("mundo_anio", 0)),
-    )
+    urls_por_seccion = {
+        "resumen": [],
+        "argentina": list(
+            dict.fromkeys([*fuentes_por_a.get("analista_argentina", ()), *fuentes_por_a.get("analista_renta_fija", ())])
+        ),
+        "mundo": list(
+            dict.fromkeys([*fuentes_por_a.get("analista_mundo", ()), *fuentes_por_a.get("analista_acciones", ())])
+        ),
+        "que_vigilar": [],
+        "costos": [],
+    }
 
-    # 5. que_vigilar
-    _guardar_sec(
-        "que_vigilar",
-        "lista",
-        {"que_vigilar": texto.get("que_vigilar", [])},
-        ("redactor",),
-        q=int(quitadas.get("que_vigilar", 0)),
-    )
-
-    # 6. costos (no disponible en E6; pasa a ser generada en E8b)
-    repo.registrar_seccion_ia(
-        analisis_id,
-        "costos",
-        "no_disponible",
-        motivo="La sección de costos con IA se habilita en E8b.",
-    )
-    notificar_seccion("costos", "no_disponible")
-
-    # 7. propuesta
-    _guardar_sec(
-        "propuesta",
-        "lista",
-        {
-            "ajustes": variante["ajustes"],
-            "razonamiento": resultado_ia.get("razonamiento", []),
-            "riesgos": resultado_ia.get("riesgos_propuesta", []),
-            "veredicto": resultado_ia.get("veredicto"),
-            "objeciones": resultado_ia.get("objeciones", []),
-            "recortes": resultado_ia.get("recortes", []),
-        },
-        ("estratega", "riesgo", "estratega_revision"),
-        q=int(quitadas.get("ajustes", 0))
-        + int(quitadas.get("razonamiento", 0))
-        + int(quitadas.get("riesgos_propuesta", 0))
-        + int(quitadas.get("objeciones", 0)),
-    )
+    secciones_redactor = ("resumen", "argentina", "mundo", "que_vigilar", "costos")
+    with ThreadPoolExecutor(max_workers=5) as grupo_red:
+        futuros_red = {
+            grupo_red.submit(
+                _redactar_y_verificar_seccion,
+                sesion,
+                sec,
+                material_base,
+                disponibles,
+                verificar_con_ia=True,
+            ): sec
+            for sec in secciones_redactor
+        }
+        for fut in as_completed(futuros_red):
+            sec = futuros_red[fut]
+            rol_esperado = f"redactor_{sec}"
+            try:
+                cont, q_cnt, meta = fut.result()
+                ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, (rol_esperado,))
+                _registrar_y_notificar(
+                    repo,
+                    analisis_id,
+                    sec,
+                    "lista",
+                    contenido=cont,
+                    fuentes=_fuentes_de(titulos, urls_por_seccion[sec]),
+                    proveedor=p_s or prov_nombre_id,
+                    modelo=m_s or modelo,
+                    duracion_ms=meta.get("duracion_ms") or dur,
+                    tokens_entrada=ent,
+                    tokens_salida=sal,
+                    costo_usd=str(costo_s),
+                    quitadas=q_cnt,
+                    notificar_fn=notificar_seccion,
+                )
+            except Exception as exc:
+                ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, (rol_esperado,))
+                _registrar_y_notificar(
+                    repo,
+                    analisis_id,
+                    sec,
+                    "fallida",
+                    fuentes=_fuentes_de(titulos, urls_por_seccion[sec]),
+                    proveedor=p_s or prov_nombre_id,
+                    modelo=m_s or modelo,
+                    motivo=str(exc)[:250],
+                    duracion_ms=dur,
+                    tokens_entrada=ent,
+                    tokens_salida=sal,
+                    costo_usd=str(costo_s),
+                    notificar_fn=notificar_seccion,
+                )
 
     sesion.guardar(corrida_id)
     visibles = repo.leer_analisis(corrida_id, version)["secciones"]
     fallidas = [s for s in visibles if s["estado"] == "fallida"]
-    estado_final = "completo" if not fallidas else "parcial"
-    costo_total = str(Decimal(str(resultado_ia["costo"])))
+    listas = [s for s in visibles if s["estado"] == "lista"]
+    if not fallidas:
+        estado_final = "completo"
+    elif listas:
+        estado_final = "parcial"
+    else:
+        estado_final = "fallido"
+    costo_total = str(Decimal(str(sesion.costo())))
     repo.cerrar_analisis(analisis_id, estado_final, costo_total)
     return repo.leer_analisis(corrida_id, version)
 
@@ -399,43 +752,33 @@ def reintentar_seccion(
             modelo=parametros["modelo"],
             costo_usd=str(Decimal(str(sesion.costo()))),
         )
-    else:
+    elif seccion in ("resumen", "argentina", "mundo", "que_vigilar", "costos"):
         disponibles = agentes.marcas(datos)
-        contexto = f"Fecha: {datos['fecha']}\n\nDatos disponibles:\n{agentes._bloque_datos(disponibles)}"
-        texto = sesion.pedir(
-            "redactor",
-            "Eres el redactor. Escribe el informe del mes: resumen, Argentina, mundo, por qué y qué vigilar.",
-            contexto,
-            "redactar",
+        cache_a = repo.leer_resultados_analistas(analisis_id) if hasattr(repo, "leer_resultados_analistas") else {}
+        foto = agentes.construir_foto_compacta(datos, disponibles)
+        material = (
+            f"{foto}\n\nInformes: {json.dumps({k: v['contenido'] for k, v in cache_a.items()}, ensure_ascii=False)}"
         )
-        contenido_por_sec = {
-            "resumen": {
-                "resumen": [agentes.completar(x, disponibles)[0] for x in texto.get("resumen", [])],
-                "por_que": [agentes.completar(x, disponibles)[0] for x in texto.get("por_que", [])],
-            },
-            "argentina": {
-                "mes": agentes.completar(texto.get("argentina_mes", ""), disponibles)[0],
-                "anio": agentes.completar(texto.get("argentina_anio", ""), disponibles)[0],
-            },
-            "mundo": {
-                "mes": agentes.completar(texto.get("mundo_mes", ""), disponibles)[0],
-                "anio": agentes.completar(texto.get("mundo_anio", ""), disponibles)[0],
-            },
-            "que_vigilar": {
-                "que_vigilar": [agentes.completar(x, disponibles)[0] for x in texto.get("que_vigilar", [])],
-            },
-        }
-        if seccion not in contenido_por_sec:
-            raise ValueError(f"La sección '{seccion}' requiere regenerar todo el análisis.")
+        cont, q_cnt, meta = _redactar_y_verificar_seccion(
+            sesion,
+            seccion,
+            material,
+            disponibles,
+            verificar_con_ia=True,
+        )
         repo.registrar_seccion_ia(
             analisis_id,
             seccion,
             "lista",
-            contenido=contenido_por_sec[seccion],
+            contenido=cont,
             proveedor=prov_id,
             modelo=parametros["modelo"],
+            duracion_ms=meta.get("duracion_ms"),
             costo_usd=str(Decimal(str(sesion.costo()))),
+            quitadas=q_cnt,
         )
+    else:
+        raise ValueError(f"La sección '{seccion}' requiere regenerar todo el análisis.")
 
     if avisar is not None:
         avisar(
