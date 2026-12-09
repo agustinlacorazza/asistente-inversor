@@ -1,6 +1,6 @@
-# Informe final · Inversor 3 (`3.0.0`)
+# Informe final · Inversor 3 (`3.0.1`)
 
-**Estado:** Terminado y publicado en `D:\trading\publicaciones\Inversor-estable-Setup.exe` (`3.0.0`).  
+**Estado:** Terminado, corregido con parche `3.0.1` y publicado en `D:\trading\publicaciones\Inversor-estable-Setup.exe`.  
 **Orden ejecutado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (**E13 excluida**).
 
 ---
@@ -34,9 +34,10 @@
    - Valuación con procedencia (señalando instrumentos fuera del universo sin análisis), gráfico divergente en `pp`, **Aporte inteligente** con interruptor **Rebalancear también vendiendo** (apagado por defecto) y resultados históricos a 1, 3, 6 y 12 meses.
    - Verificado con Hypothesis (`500` ejemplos) que el aporte nunca aumenta el desvío de clases sobreponderadas, y verificado en prueba de seguridad que tenencias/montos nunca salen hacia la IA ni a registros.
 
-6. **Documentación y publicación `3.0.0` (`E14`)**
-   - Manual de uso en [`instrucciones/07_manual_de_uso.md`](../07_manual_de_uso.md), documento técnico en [`instrucciones/14_como_quedo_v3.md`](../14_como_quedo_v3.md), `NOVEDADES.md`, `README.md` y `ESTADO.md` actualizados a `3.0.0`.
-   - Publicado con `scripts\publicar.ps1` en `D:\trading\publicaciones\Inversor-estable-Setup.exe` (`93,26 MB`) e instalado una vez en silencio en `%LOCALAPPDATA%\Inversor\current\Inversor.exe` (`ExitCode = 0`), sin completar la bienvenida ni tocar datos reales.
+6. **Documentación y publicación `3.0.0` + parche `3.0.1` (`E14`)**
+   - Manual de uso en [`instrucciones/07_manual_de_uso.md`](../07_manual_de_uso.md), documento técnico en [`instrucciones/14_como_quedo_v3.md`](../14_como_quedo_v3.md), `NOVEDADES.md`, `README.md` y `ESTADO.md` actualizados a `3.0.1`.
+   - Publicado con `scripts\publicar.ps1` (incluyendo paquete delta `3.0.0 → 3.0.1`) e instalado en `%LOCALAPPDATA%\Inversor\current\Inversor.exe` (`ExitCode = 0`), sin completar la bienvenida ni tocar datos reales.
+   - El parche `3.0.1` corrigió la pantalla negra al iniciar una corrida/análisis con IA (causa raíz: `TarjetaProgreso` usaba `<Link>` fuera de `RouterProvider` al lanzarse un trabajo) y sumó seguimiento encadenado a la IA, reconexión ante trabajos en curso y `LimiteErrores`.
 
 ---
 
