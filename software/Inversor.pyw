@@ -10,6 +10,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 LOCK = RAIZ / "uv.lock"
 VENV = RAIZ / ".venv"
+PYTHON = VENV / "Scripts" / "python.exe"
 PYTHONW = VENV / "Scripts" / "pythonw.exe"
 MARCA_HASH = VENV / ".uv_lock_hash"
 SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -47,15 +48,37 @@ def asegurar_entorno() -> None:
     MARCA_HASH.write_text(huella, encoding="utf-8")
 
 
+def _en_venv_actual() -> bool:
+    actual = Path(sys.executable).resolve()
+    return actual in {PYTHON.resolve(), PYTHONW.resolve()}
+
+
 def main() -> int:
     try:
         asegurar_entorno()
+        if _en_venv_actual():
+            codigo_dir = str(RAIZ / "codigo")
+            if codigo_dir not in sys.path:
+                sys.path.insert(0, codigo_dir)
+            from inversor.escritorio import principal
+
+            principal.main(sys.argv[1:])
+            return 0
+
         if not PYTHONW.is_file():
             raise FileNotFoundError(f"No existe {PYTHONW}")
         entorno = os.environ.copy()
         entorno.setdefault("PYTHONPATH", str(RAIZ / "codigo"))
+        args = sys.argv[1:]
+        if any(a in {"-h", "--help", "--instalar", "--quitar"} for a in args):
+            res = subprocess.run(
+                [str(PYTHON if PYTHON.is_file() else PYTHONW), "-m", "inversor.escritorio.principal", *args],
+                cwd=str(RAIZ),
+                env=entorno,
+            )
+            return int(res.returncode)
         subprocess.Popen(
-            [str(PYTHONW), "-m", "inversor.escritorio.principal", *sys.argv[1:]],
+            [str(PYTHONW), "-m", "inversor.escritorio.principal", *args],
             cwd=str(RAIZ),
             env=entorno,
             creationflags=SIN_VENTANA,
