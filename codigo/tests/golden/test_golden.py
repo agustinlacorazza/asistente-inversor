@@ -76,10 +76,23 @@ class ClienteIASimulado:
         return entregas[herramienta]
 
 
+def _normalizar_analisis_ia(analisis: dict | None) -> dict | None:
+    if not analisis:
+        return None
+    copia = json.loads(json.dumps(analisis, ensure_ascii=False))
+    for clave in ("creado", "terminado", "trabajo_id"):
+        copia.pop(clave, None)
+    for sec in copia.get("secciones") or ():
+        sec.pop("duracion_ms", None)
+    return copia
+
+
 def _normalizar_corrida(datos: dict) -> dict:
     copia = json.loads(json.dumps(datos, ensure_ascii=False))
     copia.pop("generado", None)
     copia.pop("archivos", None)
+    if "analisis_ia" in copia:
+        copia["analisis_ia"] = _normalizar_analisis_ia(copia["analisis_ia"])
     return copia
 
 
@@ -295,10 +308,23 @@ def test_07_api_actual(request, entorno_golden):
         srv = servidor.servir(puerto=0, abrir_navegador=False)
         try:
             puerto = srv.server_address[1]
+            con = http.client.HTTPConnection("127.0.0.1", puerto, timeout=15)
+            con.request(
+                "POST",
+                "/api/v1/sesion",
+                json.dumps({"k": srv.secreto_arranque}).encode("utf-8"),
+                {"Host": f"127.0.0.1:{puerto}", "Content-Type": "application/json", "X-Inversor": "1"},
+            )
+            r_ses = con.getresponse()
+            r_ses.read()
+            assert r_ses.status == 204
+            cookie = (r_ses.getheader("Set-Cookie") or "").split(";", 1)[0]
+            con.close()
+
             respuestas = {}
             for nombre, ruta in (("estado", "/api/estado"), ("paquete", "/api/plan/paquete")):
                 con = http.client.HTTPConnection("127.0.0.1", puerto, timeout=15)
-                con.request("GET", ruta)
+                con.request("GET", ruta, headers={"Host": f"127.0.0.1:{puerto}", "Cookie": cookie})
                 r = con.getresponse()
                 cuerpo = json.loads(r.read().decode("utf-8"))
                 con.close()

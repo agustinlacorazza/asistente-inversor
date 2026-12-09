@@ -40,6 +40,20 @@ class Sistema(unittest.TestCase):
         base.close()
         cls.http = servidor.servir(puerto=0, abrir_navegador=False)
         cls.puerto = cls.http.server_address[1]
+        con = http.client.HTTPConnection("127.0.0.1", cls.puerto, timeout=10)
+        try:
+            con.request(
+                "POST",
+                "/api/v1/sesion",
+                json.dumps({"k": cls.http.secreto_arranque}).encode("utf-8"),
+                {"Host": f"127.0.0.1:{cls.puerto}", "Content-Type": "application/json", "X-Inversor": "1"},
+            )
+            r = con.getresponse()
+            r.read()
+            assert r.status == 204
+            cls.cookie = (r.getheader("Set-Cookie") or "").split(";", 1)[0]
+        finally:
+            con.close()
 
     @classmethod
     def tearDownClass(cls):
@@ -48,35 +62,45 @@ class Sistema(unittest.TestCase):
             p.stop()
         cls.carpeta.cleanup()
 
-    def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None, con_encabezados=False):
+    def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None, con_encabezados=False, usar_cookie=True):
         conexion = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=30)
-        if metodo == "POST":
-            cabeceras = {"Content-Type": "application/json", "X-Inversor": self.http.token, **(cabeceras or {})}
-        conexion.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None, cabeceras or {})
+        hdrs = {"Host": f"127.0.0.1:{self.puerto}"}
+        if usar_cookie:
+            hdrs["Cookie"] = self.cookie
+        if metodo != "GET":
+            hdrs["Content-Type"] = "application/json"
+            hdrs["X-Inversor"] = "1"
+        if cabeceras:
+            hdrs.update(cabeceras)
+        conexion.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None, hdrs)
         r = conexion.getresponse()
         datos = r.read()
         conexion.close()
         return (r.status, datos, r.headers) if con_encabezados else (r.status, datos)
 
     def test_salud_y_token_de_sesion(self):
-        codigo, datos = self.pedir("GET", "/api/salud")
+        codigo, datos = self.pedir("GET", "/api/salud", usar_cookie=False)
         self.assertEqual((codigo, json.loads(datos)["app"]), (200, "inversor"))
+        # S-01 / D-37: sin cookie /api/sesion responde 401; con cookie no entrega token
+        self.assertEqual(self.pedir("GET", "/api/sesion", usar_cookie=False)[0], 401)
         codigo, datos, encabezados = self.pedir("GET", "/api/sesion", con_encabezados=True)
-        self.assertEqual((codigo, json.loads(datos)["token"]), (200, self.http.token))
-        self.assertGreaterEqual(len(self.http.token), 40)
-        self.assertIsNone(encabezados.get("Access-Control-Allow-Origin"))  # otra página no puede leerlo
+        self.assertEqual(codigo, 200)
+        self.assertNotIn("token", json.loads(datos))
+        self.assertIsNone(encabezados.get("Access-Control-Allow-Origin"))
         self.assertEqual(self.pedir("GET", "/api/sesion", cabeceras={"Host": "otro.example"})[0], 403)
 
     def test_sin_el_token_ningun_post_pasa(self):
         for ruta in ("/api/actualizar", "/api/simular", "/api/aprobar", "/api/loquesea"):
             for token in ("", "otro", "ñ"):
-                with mock.patch.object(servidor, "iniciar_corrida") as iniciar:
+                with mock.patch.object(self.http.gestor, "lanzar") as lanzar:
                     codigo = self.pedir("POST", ruta, {}, {"X-Inversor": token})[0]
                 self.assertEqual(codigo, 403, (ruta, token))
-                iniciar.assert_not_called()
-        with mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar:
+                lanzar.assert_not_called()
+        with mock.patch.object(
+            self.http.gestor, "lanzar", return_value={"trabajo_id": "t1", "analisis_trabajo_id": None}
+        ) as lanzar:
             self.assertEqual(self.pedir("POST", "/api/actualizar", {})[0], 202)
-        iniciar.assert_called_once()
+        lanzar.assert_called_once()
 
     def test_eleccion_de_la_ia(self):
         with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "sk-secreta-de-prueba"}):
@@ -86,18 +110,20 @@ class Sistema(unittest.TestCase):
         opciones = {o["id"]: o for o in json.loads(datos)["opciones"]}
         self.assertEqual(sorted(opciones), ["claude", "gemini", "openai"])
         self.assertTrue(opciones["openai"]["listo"])
-        with mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar:
+        with mock.patch.object(
+            self.http.gestor, "lanzar", return_value={"trabajo_id": "t2", "analisis_trabajo_id": "t3"}
+        ) as lanzar:
             self.assertEqual(self.pedir("POST", "/api/actualizar", {"ia": True, "proveedor": "gemini"})[0], 202)
-            iniciar.assert_called_once_with(True, True, proveedor="gemini")
+            lanzar.assert_called_once_with("informe_mensual", {"descargar": True, "ia": "gemini"})
             for malo in ("otro", ["openai"], 3):
                 self.assertEqual(self.pedir("POST", "/api/actualizar", {"ia": True, "proveedor": malo})[0], 400)
-            iniciar.assert_called_once()
+            lanzar.assert_called_once()
 
     def test_politica_de_contenido(self):
         for ruta in ("/", "/api/estado"):
             encabezados = self.pedir("GET", ruta, con_encabezados=True)[2]
             politica = encabezados["Content-Security-Policy"]
-            self.assertIn("default-src 'self'", politica)
+            self.assertIn("default-src 'none'", politica)
             self.assertIn("script-src 'self'", politica)
             self.assertNotIn("script-src 'self' 'unsafe-inline'", politica)
             self.assertEqual(encabezados["Cross-Origin-Resource-Policy"], "same-origin")
@@ -132,8 +158,10 @@ class Sistema(unittest.TestCase):
         self.assertEqual(self.pedir("POST", "/api/adios", {"ventana": "a1"}, {"X-Inversor": "no"})[0], 403)
 
     def test_los_errores_van_al_registro_aunque_no_haya_consola(self):
+        from inversor.api.rutas import legado as rutas_legado
+
         with (
-            mock.patch.object(servidor, "simular", side_effect=RuntimeError("falla de prueba")),
+            mock.patch.object(rutas_legado, "simular_proyeccion", side_effect=RuntimeError("falla de prueba")),
             mock.patch.object(sys, "stderr", None),
             self.assertLogs("inversor", "ERROR") as registro,
         ):

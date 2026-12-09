@@ -58,8 +58,11 @@ class ConCarpetaPropia(unittest.TestCase):
         parche.start()
         self.addCleanup(parche.stop)
 
-    def anotar_instancia(self, puerto):
-        (self.datos / "instancia.json").write_text(json.dumps({"puerto": puerto, "pid": 1}), encoding="utf-8")
+    def anotar_instancia(self, puerto, token_control=None):
+        datos = {"puerto": puerto, "pid": 1}
+        if token_control is not None:
+            datos["token_control"] = token_control
+        (self.datos / "instancia.json").write_text(json.dumps(datos), encoding="utf-8")
 
 
 def servidor_falso(prueba, respuesta):
@@ -133,7 +136,8 @@ class Abrir(ConCarpetaPropia):
         with mock.patch.object(servidor, "iniciar_corrida") as iniciar:
             escritorio.abrir(ventana=ventana, vigia=vigia, puerto=0, intervalo=0.01)
         puerto = visto["instancia"]["puerto"]
-        self.assertEqual(visto["url"], f"http://127.0.0.1:{puerto}")
+        self.assertTrue(visto["url"].startswith(f"http://127.0.0.1:{puerto}/#k="))
+        self.assertTrue(visto["instancia"].get("token_control"))
         self.assertEqual(len(vigia.revisiones), 3)
         iniciar.assert_not_called()
         self.assertFalse((self.datos / "instancia.json").exists())
@@ -150,16 +154,16 @@ class Abrir(ConCarpetaPropia):
         abierto = servidor.servir(puerto=0, abrir_navegador=False)
         self.addCleanup(abierto.apagar)
         abierto.vigia.limite = 0
-        self.anotar_instancia(abierto.server_address[1])
+        self.anotar_instancia(abierto.server_address[1], token_control=abierto.token_control)
         urls = []
         with (
-            mock.patch.object(servidor, "iniciar_corrida", return_value=True) as iniciar,
+            mock.patch.object(abierto.gestor, "lanzar") as lanzar,
             mock.patch.object(servidor, "servir") as servir,
         ):
             escritorio.abrir(generar=True, ventana=urls.append, puerto=0)
-        self.assertEqual(urls, [abierto.direccion])
+        self.assertTrue(urls[0].startswith(f"{abierto.direccion}/#k="))
         servir.assert_not_called()
-        iniciar.assert_called_once_with(False, True)
+        lanzar.assert_called_once_with("informe_mensual", {"descargar": True, "ia": None})
         self.assertGreater(abierto.vigia.limite, 0)  # le avisó que viene una ventana
 
     def test_si_otro_arranque_no_responde_avisa_en_vez_de_duplicar(self):

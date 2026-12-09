@@ -146,6 +146,7 @@ class Servidor:
             puerto=puerto,
             gestor=self.gestor,
             apagar_cb=self.apagar,
+            ocupado_cb=lambda: bool(PROGRESO.get("corriendo")),
         )
         self._estado = self.app.state.inversor
         self._config = uvicorn.Config(

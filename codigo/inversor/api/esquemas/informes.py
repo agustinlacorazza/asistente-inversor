@@ -33,8 +33,8 @@ class FilaCarteraAPI(Modelo):
 
 class CompraAPI(Modelo):
     ticker: str
-    cantidad: float | int
-    precio: DecimalTexto
+    cantidad: float | int | None = None
+    precio: DecimalTexto | None = None
     monto: DecimalTexto
     nota: str = ""
     costo_estimado: dict[str, Any] | None = None
@@ -46,7 +46,7 @@ class RecomendacionAPI(Modelo):
     aporte: DecimalTexto
     compras: list[CompraAPI]
     sin_asignar: DecimalTexto
-    cambios: list[dict[str, Any]]
+    cambios: list[str | dict[str, Any]]
     recortes: list[str]
     explicacion: list[str]
     riesgos: list[str]
@@ -216,11 +216,12 @@ def convertir_fila_cartera(f: dict[str, Any]) -> FilaCarteraAPI:
 
 def convertir_compra(c: dict[str, Any]) -> CompraAPI:
     extra = {k: v for k, v in c.items() if k not in ("ticker", "cantidad", "precio", "monto", "nota")}
+    precio = c.get("precio")
     return CompraAPI(
         ticker=str(c["ticker"]),
-        cantidad=c["cantidad"],
-        precio=Decimal(str(c["precio"])),
-        monto=Decimal(str(c["monto"])),
+        cantidad=c.get("cantidad"),
+        precio=Decimal(str(precio)) if precio is not None else None,
+        monto=Decimal(str(c.get("monto") or 0)),
         nota=str(c.get("nota") or ""),
         costo_estimado=extra if extra else None,
     )

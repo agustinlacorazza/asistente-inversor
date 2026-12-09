@@ -175,7 +175,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .boton:disabled { opacity: .45; cursor: default; }
 .botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
-.progreso { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; gap: 14px; align-items: center; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); max-width: min(380px, 92vw); }
+.progreso { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; gap: 14px; align-items: flex-start; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); max-width: min(410px, 92vw); }
+.progreso-cuerpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.progreso-cab, .progreso-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.progreso-cuerpo p { margin: 0; font-size: 12.5px; }
+.actividad-lista { list-style: none; padding: 0; margin: 12px 0; max-height: 55vh; overflow: auto; display: grid; gap: 6px; font-size: 12.5px; }
+.actividad-lista li { padding: 6px 8px; border-radius: 8px; background: var(--superficie-2); }
 .girador { width: 22px; height: 22px; border: 3px solid var(--acento-suave); border-top-color: var(--acento); border-radius: 50%; animation: girar .9s linear infinite; flex: none; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .girador { animation: none; } }

@@ -625,6 +625,9 @@
               },
               {
                 "type": "integer"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Cantidad"
@@ -651,8 +654,15 @@
             "type": "string"
           },
           "precio": {
-            "title": "Precio",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio"
           },
           "ticker": {
             "title": "Ticker",
@@ -661,8 +671,6 @@
         },
         "required": [
           "ticker",
-          "cantidad",
-          "precio",
           "monto"
         ],
         "title": "CompraAPI",
@@ -2331,6 +2339,18 @@
         "title": "PedidoGuardarPlan",
         "type": "object"
       },
+      "PedidoMostrarApp": {
+        "additionalProperties": false,
+        "properties": {
+          "generar": {
+            "default": false,
+            "title": "Generar",
+            "type": "boolean"
+          }
+        },
+        "title": "PedidoMostrarApp",
+        "type": "object"
+      },
       "PedidoSesion": {
         "additionalProperties": false,
         "properties": {
@@ -2598,8 +2618,15 @@
           },
           "cambios": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              ]
             },
             "title": "Cambios",
             "type": "array"
@@ -3987,6 +4014,15 @@
     "/api/v1/app/mostrar": {
       "post": {
         "operationId": "mostrar_app_api_v1_app_mostrar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoMostrarApp"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -4001,6 +4037,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Mostrar App",

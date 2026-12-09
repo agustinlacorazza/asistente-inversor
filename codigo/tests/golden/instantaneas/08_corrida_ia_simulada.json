@@ -181,9 +181,322 @@
       "ytd": 0.5613222367487376
     }
   ],
+  "analisis_ia": {
+    "corrida_id": 1,
+    "costo_usd": "0.11839999999999999",
+    "estado": "completo",
+    "id": 1,
+    "modelo": "claude-opus-5-5",
+    "proveedor": "claude",
+    "reutilizado_de": null,
+    "secciones": [
+      {
+        "contenido": {
+          "parrafos": [
+            "El plan moderado acota las caídas extremas con liquidez y letras.",
+            "El plan alto tolera mayor exposición a renta variable."
+          ]
+        },
+        "costo_usd": "0.0098",
+        "estado": "lista",
+        "fuentes": {},
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "planes",
+        "tokens_entrada": 1200,
+        "tokens_salida": 250
+      },
+      {
+        "contenido": {
+          "por_que": [
+            "Mantiene diversificación global y cobertura cambiaria."
+          ],
+          "resumen": [
+            "El riesgo país sigue en 142 puntos y el S&P 500 en US$831,02."
+          ]
+        },
+        "costo_usd": "0.0196",
+        "estado": "lista",
+        "fuentes": {},
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "resumen",
+        "tokens_entrada": 2400,
+        "tokens_salida": 500
+      },
+      {
+        "contenido": {
+          "anio": "Año con tasas reales positivas.",
+          "mes": "Mes estable con CCL en $1.110."
+        },
+        "costo_usd": "0.0396",
+        "estado": "lista",
+        "fuentes": {
+          "https://www.bcra.gob.ar/publicaciones": "BCRA"
+        },
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "argentina",
+        "tokens_entrada": 2400,
+        "tokens_salida": 500
+      },
+      {
+        "contenido": {
+          "anio": "Crecimiento moderado en Estados Unidos.",
+          "mes": "Mercados externos sin sobresaltos."
+        },
+        "costo_usd": "0.0396",
+        "estado": "lista",
+        "fuentes": {
+          "https://www.bcra.gob.ar/publicaciones": "BCRA"
+        },
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "mundo",
+        "tokens_entrada": 2400,
+        "tokens_salida": 500
+      },
+      {
+        "contenido": {
+          "que_vigilar": [
+            "Evolución de reservas y brecha."
+          ]
+        },
+        "costo_usd": "0.0098",
+        "estado": "lista",
+        "fuentes": {},
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "que_vigilar",
+        "tokens_entrada": 1200,
+        "tokens_salida": 250
+      },
+      {
+        "contenido": null,
+        "costo_usd": null,
+        "estado": "no_disponible",
+        "fuentes": {},
+        "intento": 1,
+        "modelo": null,
+        "motivo": "La sección de costos con IA se habilita en E8b.",
+        "proveedor": null,
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "costos",
+        "tokens_entrada": null,
+        "tokens_salida": null
+      },
+      {
+        "contenido": {
+          "ajustes": [
+            {
+              "delta_pp_aplicado": 2.0,
+              "delta_pp_pedido": 2.0,
+              "motivo": "Mejor spread por duración.",
+              "objetivo": "bonos_usd"
+            }
+          ],
+          "objeciones": [],
+          "razonamiento": [
+            "Spread atractivo en bonos cortos."
+          ],
+          "recortes": [
+            "Letra reducida de 10.0% a 3.0%: la deuda del Tesoro argentino no puede superar 35%."
+          ],
+          "riesgos": [
+            "Riesgo soberano."
+          ],
+          "veredicto": "aprobar"
+        },
+        "costo_usd": "0.0196",
+        "estado": "lista",
+        "fuentes": {},
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": null,
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "propuesta",
+        "tokens_entrada": 2400,
+        "tokens_salida": 500
+      }
+    ],
+    "secciones_listas": 6,
+    "secciones_total": 7,
+    "variante": {
+      "ajustes": [
+        {
+          "delta_pp_aplicado": 2.0,
+          "delta_pp_pedido": 2.0,
+          "motivo": "Mejor spread por duración.",
+          "objetivo": "bonos_usd"
+        }
+      ],
+      "compras": [
+        {
+          "cantidad": 1,
+          "monto": 92241.67,
+          "nota": "",
+          "precio": 92241.67,
+          "ticker": "SPY"
+        },
+        {
+          "cantidad": 3,
+          "monto": 86102.37,
+          "nota": "",
+          "precio": 28700.79,
+          "ticker": "VEA"
+        },
+        {
+          "cantidad": 0,
+          "monto": 0.0,
+          "nota": "No alcanza para 1 unidad: acumúlalo para el mes que viene.",
+          "precio": 275088.36,
+          "ticker": "QQQ"
+        },
+        {
+          "cantidad": 0,
+          "monto": 0.0,
+          "nota": "No alcanza para 1 unidad: acumúlalo para el mes que viene.",
+          "precio": 249685.14,
+          "ticker": "XLE"
+        },
+        {
+          "cantidad": 0,
+          "monto": 0.0,
+          "nota": "No alcanza para 1 unidad: acumúlalo para el mes que viene.",
+          "precio": 146669.54,
+          "ticker": "GLD"
+        },
+        {
+          "cantidad": 139,
+          "monto": 80013.22330000001,
+          "nota": "",
+          "precio": 575.6347000000001,
+          "ticker": "GD29"
+        },
+        {
+          "cantidad": 138,
+          "monto": 80157.52080000001,
+          "nota": "",
+          "precio": 580.8516000000001,
+          "ticker": "AL30"
+        },
+        {
+          "cantidad": 17096,
+          "monto": 15000.286840000002,
+          "nota": "",
+          "precio": 0.8774150000000001,
+          "ticker": "S0150"
+        },
+        {
+          "cantidad": null,
+          "monto": 146484.92905999997,
+          "nota": "",
+          "precio": null,
+          "ticker": "LIQUIDEZ"
+        }
+      ],
+      "filas": [
+        {
+          "clase": "mercado_amplio",
+          "estrategico": 20,
+          "motivo": "Peso del perfil",
+          "peso": 20,
+          "ticker": "SPY"
+        },
+        {
+          "clase": "mercado_amplio",
+          "estrategico": 15,
+          "motivo": "Peso del perfil",
+          "peso": 15,
+          "ticker": "VEA"
+        },
+        {
+          "clase": "tecnologia_ia",
+          "estrategico": 10,
+          "motivo": "Peso del perfil",
+          "peso": 10,
+          "ticker": "QQQ"
+        },
+        {
+          "clase": "energia",
+          "estrategico": 5,
+          "motivo": "Peso del perfil",
+          "peso": 5,
+          "ticker": "XLE"
+        },
+        {
+          "clase": "refugio",
+          "estrategico": 5,
+          "motivo": "Peso del perfil",
+          "peso": 5,
+          "ticker": "GLD"
+        },
+        {
+          "clase": "bonos_usd",
+          "estrategico": 15.0,
+          "motivo": "TIR 13,6%, duración 1,1, ley Nueva York",
+          "peso": 16.0,
+          "ticker": "GD29"
+        },
+        {
+          "clase": "bonos_usd",
+          "estrategico": 15.0,
+          "motivo": "TIR 14,2%, duración 1,4, ley argentina",
+          "peso": 16.0,
+          "ticker": "AL30"
+        },
+        {
+          "clase": "pesos",
+          "estrategico": 10,
+          "motivo": "TEM 2,65%, vence 07/05/2027",
+          "peso": 3.0,
+          "ticker": "S0150"
+        },
+        {
+          "clase": "pesos",
+          "estrategico": 5,
+          "motivo": "Caución o fondo money market: reserva y excedente de los límites",
+          "peso": 10.0,
+          "ticker": "LIQUIDEZ"
+        }
+      ],
+      "proyeccion": {
+        "p10": 84075.84,
+        "p50": 109154.1,
+        "p90": 142222.73,
+        "prob_meta": null
+      },
+      "recortes": [
+        "Letra reducida de 10.0% a 3.0%: la deuda del Tesoro argentino no puede superar 35%."
+      ]
+    },
+    "version": 1
+  },
   "avisos": [
-    "Algunos cronogramas de bonos no están verificados contra el prospecto.",
-    "No se pudo usar la IA: 'ClienteIASimulado' object has no attribute 'nombre'"
+    "Algunos cronogramas de bonos no están verificados contra el prospecto."
   ],
   "backtests": {
     "desde": "2012-10-31",
@@ -3237,7 +3550,7 @@
   "ccl": 1109.978162,
   "corrida": 1,
   "criticos": [],
-  "estado": "parcial",
+  "estado": "ok",
   "estres": [
     {
       "bonos": -0.3,

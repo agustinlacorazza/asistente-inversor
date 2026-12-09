@@ -30,6 +30,7 @@ class EstadoApp:
         modo: Literal["desarrollo", "instalado"] = "desarrollo",
         apagar_cb: Callable[[], None] | None = None,
         ping_sse_s: float = 15.0,
+        ocupado_cb: Callable[[], bool] | None = None,
     ) -> None:
         self.puerto = int(puerto)
         self.sesion = GestorSesion(self.puerto)
@@ -39,6 +40,7 @@ class EstadoApp:
         self.modo = modo
         self.apagar_cb = apagar_cb
         self.ping_sse_s = ping_sse_s
+        self.ocupado_cb = ocupado_cb
         self._sse_cerrojo = threading.Lock()
         self._sse_activas = 0
 
@@ -63,6 +65,7 @@ def crear_app(
     modo: Literal["desarrollo", "instalado"] = "desarrollo",
     apagar_cb: Callable[[], None] | None = None,
     ping_sse_s: float = 15.0,
+    ocupado_cb: Callable[[], bool] | None = None,
     abrir_repo: Callable[[], Any] | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI con OpenAPI estricto, rutas v1, compatibilidad y seguridad."""
@@ -80,6 +83,7 @@ def crear_app(
         modo=modo,
         apagar_cb=apagar_cb,
         ping_sse_s=ping_sse_s,
+        ocupado_cb=ocupado_cb,
     )
 
     app = FastAPI(

@@ -136,15 +136,30 @@ def _archivo_instancia():
     return rutas.DATOS / "instancia.json"
 
 
-def _pedir(puerto, metodo, ruta, cuerpo=None, token=None, espera=1.0):
+def _pedir(puerto, metodo, ruta, cuerpo=None, token=None, espera=1.0, token_control=None):
     conexion = http.client.HTTPConnection("127.0.0.1", puerto, timeout=espera)
     try:
-        cabeceras = {} if cuerpo is None else {"Content-Type": "application/json", "X-Inversor": token}
+        cabeceras = {"Host": f"127.0.0.1:{puerto}"}
+        if cuerpo is not None or metodo != "GET":
+            cabeceras["Content-Type"] = "application/json"
+            cabeceras["X-Inversor"] = "1"
+        if token:
+            cabeceras["X-Inversor"] = token
+        if token_control:
+            cabeceras["X-Inversor-Control"] = token_control
         conexion.request(metodo, ruta, None if cuerpo is None else json.dumps(cuerpo), cabeceras)
         respuesta = conexion.getresponse()
         return respuesta.status, json.loads(respuesta.read() or b"{}")
     finally:
         conexion.close()
+
+
+def _leer_instancia():
+    try:
+        datos = json.loads(_archivo_instancia().read_text(encoding="utf-8"))
+        return int(datos["puerto"]), datos.get("token_control")
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, None
 
 
 def salud(puerto):
@@ -188,11 +203,14 @@ def _desactualizado(puerto):
     return datos is not None and datos.get("huella") != huella_codigo()
 
 
-def _pedir_cierre(puerto):
+def _pedir_cierre(puerto, token_control=None):
     """ "cerrando", "ocupado", "no_sabe" (versión sin esa función) o None si no respondió."""
+    if not token_control:
+        token_control = _leer_instancia()[1]
+    if not token_control:
+        return "no_sabe"
     try:
-        token = _pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
-        codigo = _pedir(puerto, "POST", "/api/cerrar", {}, token, 5)[0]
+        codigo, _ = _pedir(puerto, "POST", "/api/v1/app/cierre", {}, espera=5, token_control=token_control)
     except (ValueError, KeyError, TypeError):
         return "no_sabe"
     except (OSError, http.client.HTTPException):
@@ -200,12 +218,23 @@ def _pedir_cierre(puerto):
     return {200: "cerrando", 409: "ocupado"}.get(codigo, "no_sabe")
 
 
-def _avisar_instancia(puerto, generar):
+def _avisar_instancia(puerto, generar, token_control=None):
     """Le avisa al programa abierto que viene una ventana y, si corresponde, que genere el informe."""
-    token = _pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
-    _pedir(puerto, "POST", "/api/abrir", {}, token, 5)
-    if generar:
-        _pedir(puerto, "POST", "/api/actualizar", {"ia": False, "actualizar": True}, token, 5)
+    if not token_control:
+        token_control = _leer_instancia()[1]
+    if not token_control:
+        return f"http://127.0.0.1:{puerto}"
+    codigo, resp = _pedir(
+        puerto,
+        "POST",
+        "/api/v1/app/mostrar",
+        {"generar": bool(generar)},
+        espera=5,
+        token_control=token_control,
+    )
+    if codigo == 200 and isinstance(resp, dict) and resp.get("url"):
+        return str(resp["url"])
+    return f"http://127.0.0.1:{puerto}"
 
 
 def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20, aviso=None):
@@ -219,17 +248,18 @@ def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, p
     while True:
         activo = instancia_activa(puerto)
         if activo:
-            cierre = _pedir_cierre(activo) if _desactualizado(activo) else "al_dia"
+            _, token_ctrl = _leer_instancia()
+            cierre = _pedir_cierre(activo, token_ctrl) if _desactualizado(activo) else "al_dia"
             if cierre == "cerrando":
                 log.info("Se reemplaza el Inversor anterior del puerto %s.", activo)
                 destino = activo
             elif cierre is not None:
                 try:
-                    _avisar_instancia(activo, generar)
+                    url_ventana = _avisar_instancia(activo, generar, token_ctrl)
                 except (OSError, ValueError, KeyError, http.client.HTTPException):
                     log.warning("El programa abierto no respondió; se vuelve a intentar.")
                 else:
-                    ventana(f"http://127.0.0.1:{activo}")
+                    ventana(url_ventana)
                     if cierre in AVISOS:
                         aviso(AVISOS[cierre])
                     return
@@ -251,15 +281,23 @@ def _atender(generar, ventana, vigia, puerto, intervalo):
         activo.vigia = vigia
     try:
         _archivo_instancia().write_text(
-            json.dumps({"puerto": activo.server_address[1], "pid": os.getpid(), "iniciado": deps.ahora_iso()}),
+            json.dumps(
+                {
+                    "puerto": activo.server_address[1],
+                    "pid": os.getpid(),
+                    "iniciado": deps.ahora_iso(),
+                    "token_control": activo.token_control,
+                }
+            ),
             encoding="utf-8",
         )
         log.info("Abierto en %s", activo.direccion)
         if generar:
             servidor.iniciar_corrida(False, True)
-        proceso = ventana(activo.direccion)
+        proceso = ventana(activo.url_arranque)
         while activo.hilo.is_alive() and not activo.vigia.hay_que_apagar(
-            ocupado=servidor.PROGRESO["corriendo"], navegador_vivo=proceso is not None and proceso.poll() is None
+            ocupado=bool(servidor.PROGRESO["corriendo"] or activo.gestor.estado_progreso_legado()["corriendo"]),
+            navegador_vivo=proceso is not None and proceso.poll() is None,
         ):
             time.sleep(intervalo)
     finally:

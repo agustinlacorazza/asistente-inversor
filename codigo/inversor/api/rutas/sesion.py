@@ -5,14 +5,20 @@ from __future__ import annotations
 import logging
 import threading
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Body, Request, Response
 
 from inversor import __version__
+from inversor.api.esquemas.comunes import Modelo
 from inversor.api.esquemas.sistema import PedidoSesion, ReporteCSP, SaludAPI
 from inversor.api.rutas._comun import obtener_estado
+from inversor.aplicacion.trabajos import CarrilOcupado
 
 log = logging.getLogger("inversor")
 router = APIRouter(tags=["sesion"])
+
+
+class PedidoMostrarApp(Modelo):
+    generar: bool = False
 
 
 @router.get("/api/v1/salud", response_model=SaludAPI)
@@ -43,9 +49,14 @@ def registrar_csp(reporte: ReporteCSP) -> Response:
 
 
 @router.post("/api/v1/app/mostrar")
-def mostrar_app(request: Request) -> dict[str, str]:
+def mostrar_app(request: Request, pedido: PedidoMostrarApp = Body(default_factory=PedidoMostrarApp)) -> dict[str, str]:
     est = obtener_estado(request)
     est.vigia.esperar_ventana()
+    if pedido.generar:
+        try:
+            est.gestor.lanzar("informe_mensual", {"descargar": True, "ia": None})
+        except CarrilOcupado:
+            pass
     secreto = est.sesion.nuevo_secreto_arranque()
     return {"url": f"http://127.0.0.1:{est.puerto}/#k={secreto}"}
 
@@ -54,7 +65,7 @@ def mostrar_app(request: Request) -> dict[str, str]:
 def cerrar_app(request: Request, response: Response) -> dict[str, bool]:
     est = obtener_estado(request)
     progreso = est.gestor.estado_progreso_legado()
-    if progreso["corriendo"]:
+    if progreso["corriendo"] or (est.ocupado_cb is not None and est.ocupado_cb()):
         response.status_code = 409
         return {"cerrando": False}
     if est.apagar_cb is not None:

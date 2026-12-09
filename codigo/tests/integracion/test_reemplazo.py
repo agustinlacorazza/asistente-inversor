@@ -35,9 +35,14 @@ def abierto(prueba, huella=None):
     return activo
 
 
-def cerrar(activo, token=None):
+def cerrar(activo, token_control=None):
     return escritorio._pedir(
-        activo.server_address[1], "POST", "/api/cerrar", {}, activo.token if token is None else token, 5
+        activo.server_address[1],
+        "POST",
+        "/api/v1/app/cierre",
+        {},
+        espera=5,
+        token_control=activo.token_control if token_control is None else token_control,
     )
 
 
@@ -51,8 +56,6 @@ class Servidor(ConCarpetaPropia):
         activo = abierto(self)
         puerto = activo.server_address[1]
         self.assertEqual(escritorio.salud(puerto)["huella"], huella_codigo())
-        latido = escritorio._pedir(puerto, "POST", "/api/latido", {"ventana": "a"}, activo.token, 5)[1]
-        self.assertEqual(latido, {"huella": huella_codigo()})
 
     def test_se_cierra_cuando_se_lo_piden_con_el_token(self):
         activo = abierto(self)
@@ -76,35 +79,36 @@ class Reemplazo(ConCarpetaPropia):
 
     def test_cierra_el_viejo_y_abre_el_nuevo_en_el_mismo_puerto(self):
         viejo = abierto(self, huella="vieja")
-        self.anotar_instancia(viejo.server_address[1])
+        self.anotar_instancia(viejo.server_address[1], token_control=viejo.token_control)
         urls, avisos = self.abrir()
         self.assertFalse(viejo.hilo.is_alive())
-        self.assertEqual(urls, [viejo.direccion])  # las ventanas que quedaron abiertas siguen sirviendo
+        self.assertTrue(urls[0].startswith(f"{viejo.direccion}/#k="))
         self.assertEqual(avisos, [])
 
     def test_con_la_misma_version_no_cierra_nada(self):
         igual = abierto(self)
-        self.anotar_instancia(igual.server_address[1])
+        self.anotar_instancia(igual.server_address[1], token_control=igual.token_control)
         with mock.patch.object(servidor, "servir") as servir:
             urls, avisos = self.abrir()
         servir.assert_not_called()
         self.assertTrue(igual.hilo.is_alive())
-        self.assertEqual((urls, avisos), ([igual.direccion], []))
+        self.assertTrue(urls[0].startswith(f"{igual.direccion}/#k="))
+        self.assertEqual(avisos, [])
 
     def test_si_el_viejo_esta_generando_lo_deja_y_avisa(self):
         viejo = abierto(self, huella="vieja")
-        self.anotar_instancia(viejo.server_address[1])
+        self.anotar_instancia(viejo.server_address[1], token_control=viejo.token_control)
         with mock.patch.dict(servidor.PROGRESO, {"corriendo": True}), mock.patch.object(servidor, "servir") as servir:
             urls, avisos = self.abrir()
         servir.assert_not_called()
         self.assertTrue(viejo.hilo.is_alive())
-        self.assertEqual(urls, [viejo.direccion])
+        self.assertTrue(urls[0].startswith(f"{viejo.direccion}/#k="))
         self.assertIn("generando", avisos[0])
 
     def test_si_el_viejo_no_sabe_cerrarse_avisa(self):
-        puerto = servidor_falso(self, b'{"app": "inversor", "token": "x"}')  # sin huella ni /api/cerrar
+        puerto = servidor_falso(self, b'{"app": "inversor", "token": "x"}')  # sin huella ni /api/v1/app/cierre
         self.anotar_instancia(puerto)
-        with mock.patch.object(servidor, "servir") as servir, mock.patch.object(escritorio, "_avisar_instancia"):
+        with mock.patch.object(servidor, "servir") as servir:
             urls, avisos = self.abrir()
         servir.assert_not_called()
         self.assertEqual(urls, [f"http://127.0.0.1:{puerto}"])
@@ -130,8 +134,11 @@ class Reemplazo(ConCarpetaPropia):
             time.sleep(0.02)
         anotada = json.loads((self.datos / "instancia.json").read_text(encoding="utf-8"))
         puerto = anotada["puerto"]
-        token = escritorio._pedir(puerto, "GET", "/api/sesion", espera=5)[1]["token"]
-        self.assertEqual(escritorio._pedir(puerto, "POST", "/api/cerrar", {}, token, 5)[0], 200)
+        token_control = anotada["token_control"]
+        self.assertEqual(
+            escritorio._pedir(puerto, "POST", "/api/v1/app/cierre", {}, espera=5, token_control=token_control)[0],
+            200,
+        )
         self.assertTrue(esperar_fin(hilo))
         self.assertFalse((self.datos / "instancia.json").exists())
 

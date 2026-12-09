@@ -478,13 +478,10 @@
   }
 
   /* ---------- servidor ---------- */
-  let token = null;      // lo entrega el programa en cada arranque y va en todos los envíos
-  async function enviar(ruta, cuerpo, reintentar = true) {
-    if (!token) token = (await (await fetch("/api/sesion")).json()).token;
-    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", "X-Inversor": token }, body: JSON.stringify(cuerpo) });
-    if (r.status === 403 && reintentar) { token = null; return enviar(ruta, cuerpo, false); } // el programa se reinició
+  async function enviar(ruta, cuerpo) {
+    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", "X-Inversor": "1" }, body: JSON.stringify(cuerpo) });
     const datos = await r.json().catch(() => ({}));
-    if (!r.ok && r.status !== 409) throw new Error(datos.error || `Error ${r.status}`);
+    if (!r.ok && r.status !== 409) throw new Error(datos.detail || datos.error || `Error ${r.status}`);
     return datos;
   }
   // El programa de escritorio se apaga cuando no queda ninguna ventana: avisar que esta sigue y cuándo se va.
@@ -494,12 +491,10 @@
     if (huella && r.huella && r.huella !== huella) location.reload(); // el programa se actualizó y reinició
     huella = huella || r.huella;
   }).catch(() => {});
-  setInterval(latir, 10000);
   window.addEventListener("pageshow", latir);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); });
   window.addEventListener("pagehide", () => {
-    // `keepalive` deja salir el pedido aunque la página se esté cerrando (sendBeacon no admite el token).
-    if (token) fetch("/api/adios", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Inversor": token }, body: JSON.stringify({ ventana: VENTANA }) });
+    fetch("/api/adios", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Inversor": "1" }, body: JSON.stringify({ ventana: VENTANA }) });
   });
   async function cargar() {
     try {
@@ -514,6 +509,53 @@
     }
   }
   let siguiendo = false;
+  let trabajoActivoId = null;
+  let ultimoMovimientoMs = Date.now();
+  let relojMovimiento = null;
+  let fuenteSSE = null;
+  function actualizarTextoMovimiento() {
+    const el = $("#progreso-latido");
+    if (!el) return;
+    const seg = Math.max(0, Math.floor((Date.now() - ultimoMovimientoMs) / 1000));
+    el.textContent = `Último movimiento: hace ${seg} s`;
+  }
+  function agregarLineaActividad(ev) {
+    const lista = $("#actividad-lista");
+    if (!lista) return;
+    const texto = ev.datos?.texto || ev.datos?.resumen || (ev.datos?.estado ? `${ev.paso} (${ev.datos.estado})` : ev.paso);
+    const li = document.createElement("li");
+    li.innerHTML = `<b>${esc(ev.tipo || "")}</b> · ${esc(texto || "")}`;
+    lista.appendChild(li);
+    lista.scrollTop = lista.scrollHeight;
+  }
+  function abrirActividad() {
+    const dlg = $("#dialogo-actividad");
+    const lista = $("#actividad-lista");
+    if (!dlg || !lista) return;
+    lista.innerHTML = "";
+    if (fuenteSSE) { fuenteSSE.close(); fuenteSSE = null; }
+    if (trabajoActivoId) {
+      $("#actividad-estado").textContent = "Conectado en vivo…";
+      const sse = new EventSource(`/api/v1/trabajos/${encodeURIComponent(trabajoActivoId)}/eventos`);
+      fuenteSSE = sse;
+      for (const tipo of ["paso", "detalle", "aviso", "seccion_lista", "latido", "ia_avance", "fin"]) {
+        sse.addEventListener(tipo, e => {
+          ultimoMovimientoMs = Date.now();
+          actualizarTextoMovimiento();
+          try { agregarLineaActividad(JSON.parse(e.data)); } catch (err) { /* ignorar */ }
+          if (tipo === "fin") {
+            $("#actividad-estado").textContent = "Trabajo finalizado.";
+            sse.close();
+            if (fuenteSSE === sse) fuenteSSE = null;
+          }
+        });
+      }
+      sse.onerror = () => { $("#actividad-estado").textContent = "Flujo en espera o finalizado."; };
+    } else {
+      $("#actividad-estado").textContent = "Sin trabajo activo.";
+    }
+    dlg.showModal();
+  }
   async function seguir(titulo = "Generando el informe…", fallo = "No se pudo generar el informe") {
     if (siguiendo) return;
     siguiendo = true;
@@ -521,12 +563,24 @@
     caja.hidden = false;
     $("#progreso b").textContent = titulo;
     $("#actualizar").disabled = true;
+    ultimoMovimientoMs = Date.now();
+    actualizarTextoMovimiento();
+    if (!relojMovimiento) relojMovimiento = setInterval(actualizarTextoMovimiento, 1000);
     for (;;) {
       let p;
       try { p = await (await fetch("/api/progreso")).json(); } catch (e) { p = { corriendo: false, error: "Se perdió la conexión con el programa.", mensajes: [] }; }
-      $("#progreso-texto").textContent = p.mensajes.at(-1) || "Empezando…";
+      if (p.trabajo_id) trabajoActivoId = p.trabajo_id;
+      const pasoTxt = p.pasos_total ? `${p.pasos_hechos || 0} de ${p.pasos_total}` : "";
+      $("#progreso-paso").textContent = pasoTxt;
+      $("#progreso-texto").textContent = p.mensajes?.at(-1) || "Empezando…";
+      if (p.ultimo_movimiento) {
+        const ms = Date.parse(p.ultimo_movimiento);
+        if (!Number.isNaN(ms)) ultimoMovimientoMs = Math.max(ultimoMovimientoMs, ms);
+      }
+      actualizarTextoMovimiento();
       if (!p.corriendo) {
         caja.hidden = true;
+        if (relojMovimiento) { clearInterval(relojMovimiento); relojMovimiento = null; }
         await cargar();
         if (p.error) $("#contenido").insertAdjacentHTML("afterbegin", `<div class="alerta critica" role="alert">${esc(fallo)}: ${esc(p.error)}</div>`);
         break;
@@ -791,6 +845,11 @@
     else if (t.id === "primero") generar(false, true);
     else if (t.id === "sim-reset") { vista.sim = null; dibujar(); }
     else if (t.id === "aprobar") { await enviar("/api/aprobar", { corrida: D.corrida }); await cargar(); }
+    else if (t.id === "ver-actividad") { abrirActividad(); }
+    else if (t.id === "cerrar-actividad") {
+      if (fuenteSSE) { fuenteSSE.close(); fuenteSSE = null; }
+      $("#dialogo-actividad")?.close();
+    }
     else if (t.id === "tema") {
       const raiz = document.documentElement;
       const oscuro = raiz.dataset.theme ? raiz.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -853,7 +912,19 @@
     espera = setTimeout(dibujar, 200);
   });
 
-  cargar().then(async () => {
+  (async () => {
+    const matchK = /^#k=([^&]+)/.exec(location.hash);
+    if (matchK) {
+      const k = decodeURIComponent(matchK[1]);
+      await fetch("/api/v1/sesion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Inversor": "1" },
+        body: JSON.stringify({ k }),
+      }).catch(() => {});
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    setInterval(latir, 10000);
+    await cargar();
     try { if ((await (await fetch("/api/progreso")).json()).corriendo) seguir(); } catch (e) { /* ya se avisó */ }
-  });
+  })();
 })();

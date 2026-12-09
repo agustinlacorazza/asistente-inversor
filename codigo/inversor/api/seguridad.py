@@ -227,6 +227,18 @@ class MiddlewareSeguridad:
                     ErrorAPI("origen_invalido", 403, "Falta cabecera de control", "Falta la cabecera X-Inversor: 1.")
                 )
                 return
+            if metodo in ("POST", "PUT", "PATCH") and datos_cuerpo:
+                ct = cabeceras.get("content-type", "").split(";", 1)[0].strip().lower()
+                if ct != "application/json":
+                    await responder_error(
+                        ErrorAPI(
+                            "origen_invalido",
+                            403,
+                            "Tipo de contenido no permitido",
+                            "Los pedidos con cuerpo deben usar application/json.",
+                        )
+                    )
+                    return
 
         # 4. Control entre instancias y sesión por cookie (T3, T4, S-01..S-03, S-16)
         if ruta in _RUTAS_CONTROL:

@@ -145,6 +145,9 @@ def configurar_registro(carpeta_datos: Path, nombre_logger: str = "inversor", ni
 
     logger = logging.getLogger(nombre_logger)
     logger.setLevel(nivel)
-    if not any(isinstance(h, RotatingFileHandler) and Path(h.baseFilename) == archivo.resolve() for h in logger.handlers):
+    ya_existe = any(
+        isinstance(h, RotatingFileHandler) and Path(h.baseFilename) == archivo.resolve() for h in logger.handlers
+    )
+    if not ya_existe:
         logger.addHandler(manejador)
     return archivo

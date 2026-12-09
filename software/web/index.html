@@ -66,11 +66,26 @@
 
   <div id="progreso" class="progreso" hidden>
     <div class="girador" aria-hidden="true"></div>
-    <div>
-      <b>Generando el informe…</b>
+    <div class="progreso-cuerpo">
+      <div class="progreso-cab">
+        <b>Generando el informe…</b>
+        <small id="progreso-paso" class="suave"></small>
+      </div>
       <p id="progreso-texto" class="suave" aria-live="polite"></p>
+      <div class="progreso-pie">
+        <small id="progreso-latido" class="suave">Último movimiento: hace 0 s</small>
+        <button class="boton chico fantasma" id="ver-actividad" type="button">Ver actividad</button>
+      </div>
     </div>
   </div>
+  <dialog id="dialogo-actividad">
+    <h2>Actividad del trabajo</h2>
+    <p id="actividad-estado" class="suave"></p>
+    <ul id="actividad-lista" class="actividad-lista" role="log"></ul>
+    <div class="botones">
+      <button class="boton" id="cerrar-actividad" type="button">Cerrar</button>
+    </div>
+  </dialog>
   <div id="globo" class="globo" role="tooltip" hidden></div>
 
   <script src="graficos.js"></script>
