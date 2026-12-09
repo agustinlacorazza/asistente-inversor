@@ -1,7 +1,6 @@
 """Caso de uso de la corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> IA."""
 
 from inversor import __version__
-from inversor.aplicacion import ia as agentes
 from inversor.aplicacion import mercado
 from inversor.aplicacion import planes as gestion_planes
 from inversor.config.carga import config
@@ -24,6 +23,10 @@ from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import ahora_ba
 from inversor.nucleo.fechas import hoy as hoy_actual
+
+
+class TrabajoCancelado(Exception):
+    """Indica que el trabajo fue cancelado entre pasos."""
 
 
 def _armar_costos_ia(aporte, brokers_cfg, cat_com, planes_info):
@@ -103,7 +106,19 @@ def mensual(
     sin_seguimiento=lambda u: u,
     guardar_informe=None,
     ahora_fn=None,
+    avisar=None,
+    cancelado=None,
 ):
+    del ia, cliente, proveedor, crear_ia, sin_seguimiento  # La IA corre desacoplada en `analisis_ia.ejecutar`.
+
+    def _chequear_cancelacion():
+        if cancelado and cancelado():
+            raise TrabajoCancelado("Cancelado por la persona.")
+
+    def _paso(nombre, estado_p, **extra):
+        if avisar is not None:
+            avisar(tipo="paso", paso=nombre, estado=estado_p, **extra)
+
     perfil = cargar_perfil()
     archivo_perfil = "perfil_usuario.json" if (rutas.DATOS / "perfil_usuario.json").is_file() else "perfil.json"
     errores = validar_perfil(perfil, archivo=archivo_perfil)
@@ -113,11 +128,17 @@ def mensual(
     bonos_datos = config("bonos")
     hoy = hoy_actual()
     sin_copia = None
+    _chequear_cancelacion()
+    _paso("respaldo", "empieza")
     if guardar:
         try:
             repo.respaldo()
         except Exception as e:
             sin_copia = f"No se pudo hacer la copia de seguridad de la base: {e}"
+    _paso("respaldo", "termina" if guardar else "omitido")
+
+    _chequear_cancelacion()
+    _paso("descarga", "empieza")
     if actualizar:
         if actualizar_fuentes is None:
             raise RuntimeError("Falta el adaptador de fuentes para actualizar.")
@@ -126,13 +147,19 @@ def mensual(
         repo.commit()
     else:
         fuentes = repo.leer_foto("fuentes")[0] or []
+    _paso("descarga", "termina" if actualizar else "omitido")
 
+    _chequear_cancelacion()
+    _paso("calidad", "empieza")
     log("Revisando la calidad de los datos…")
     criticos, avisos = chequeos_datos(repo, universo, hoy) if chequeos_datos else ([], [])
     if sin_copia:
         avisos.append(sin_copia)
     avisos += [f"Fuente con problemas: {f['fuente']}. {f['detalle']}" for f in fuentes if not f["ok"]]
+    _paso("calidad", "termina")
 
+    _chequear_cancelacion()
+    _paso("metricas", "empieza")
     log("Calculando métricas…")
     renta_variable = mercado.renta_variable(repo)
     bonos, sin_analizar = mercado.bonos(repo, hoy=hoy)
@@ -143,8 +170,13 @@ def mensual(
             "fin de semana o mercado sin abrir). Se usan los precios del último cierre.",
         )
     pesos = mercado.pesos(repo, hoy=hoy)
+    _paso("metricas", "termina")
+
+    _chequear_cancelacion()
+    _paso("reglas", "empieza")
     log("Probando las reglas contra la historia…")
     pruebas = mercado.backtest_correr(repo, perfil)
+    _paso("reglas", "termina")
 
     tendencias = None
     if "tendencia" in aprobadas(pruebas):
@@ -180,35 +212,14 @@ def mensual(
     }
     datos["situacion"] = situacion(datos["tablero"])
 
+    _chequear_cancelacion()
+    _paso("cartera", "empieza")
     filas, recortes = ([], []) if criticos else armar([])
     datos["recomendacion"] = {"filas": filas}
+    _paso("cartera", "termina")
 
-    resultado_ia = None
-    if ia and filas:
-        try:
-            nombre_prov = agentes.ajustes_ia(perfil["ia"], proveedor or getattr(cliente, "id", None))["proveedor"]
-            adaptador = (
-                cliente
-                if cliente is not None and hasattr(cliente, "conversar")
-                else (crear_ia(nombre_prov, cliente) if crear_ia else None)
-            )
-            resultado_ia = agentes.correr(
-                datos,
-                perfil,
-                armar,
-                repo=repo,
-                adaptador=adaptador,
-                log=log,
-                proveedor=proveedor,
-                sin_seguimiento=sin_seguimiento,
-            )
-            filas, recortes = armar(resultado_ia["ajustes"])
-        except Exception as e:
-            avisos.append(f"No se pudo usar la IA: {e}")
-        if resultado_ia:
-            avisos.extend(resultado_ia["avisos"])
-            datos["ia"] = {k: v for k, v in resultado_ia.items() if k != "sesion"}
-
+    _chequear_cancelacion()
+    _paso("proyeccion", "empieza")
     log("Proyectando escenarios…")
     mes = datos["fecha"][:7]
     aporte = repo.aporte_del_mes(mes) or perfil["aporte_mensual_ars"]
@@ -247,6 +258,8 @@ def mensual(
         "explicacion": explicacion(filas, perfil, pruebas, bonos, pesos["letras"]) if filas else [],
         "riesgos": riesgos(filas, proyeccion, lista_estres) if filas else [],
     }
+    _paso("proyeccion", "termina")
+
     revisar = []
     if guardar:
         try:
@@ -254,6 +267,9 @@ def mensual(
             revisar = gestion_planes.avisos_planes(repo, hoy=hoy)
         except Exception as e:
             avisos.append(f"No se pudo hacer el seguimiento de los planes guardados: {e}")
+
+    _chequear_cancelacion()
+    _paso("planes", "empieza")
     log("Armando los planes a 3 y 6 meses…")
     datos["planes"] = resultado_planes = None
     try:
@@ -263,27 +279,18 @@ def mensual(
         datos["planes"] = {**gestion_planes.para_informe(resultado_planes), "revisar": revisar}
     except Exception as e:
         avisos.append(f"No se pudieron armar los planes a 3 y 6 meses: {e}")
-    if resultado_ia and datos["planes"]:
-        try:
-            datos["planes"]["explicacion"] = agentes.explicar_planes(datos["planes"], resultado_ia["sesion"], log)
-            datos["ia"]["costo"] = resultado_ia["sesion"].costo()
-        except Exception as e:
-            avisos.append(f"La IA no pudo explicar los planes: {e}")
+    _paso("planes", "termina")
 
     datos["flujos"] = flujos_futuros(bonos, bonos_datos, hoy=hoy)
     datos["resumen"] = resumen(datos)
-    datos["estado"] = (
-        "sin_recomendacion"
-        if criticos
-        else ("parcial" if any(not f["ok"] for f in fuentes) or (ia and not (datos["ia"] or {}).get("texto")) else "ok")
-    )
+    datos["estado"] = "sin_recomendacion" if criticos else ("parcial" if any(not f["ok"] for f in fuentes) else "ok")
+    _chequear_cancelacion()
+    _paso("guardado", "empieza")
     if guardar:
         log("Guardando el informe…")
         corrida = repo.guardar_corrida(
             datos, _para_guardar(filas, renta_variable, bonos, pesos["letras"], datos["ccl"])
         )
-        if resultado_ia:
-            resultado_ia["sesion"].guardar(corrida)
         if resultado_planes:
             try:
                 gestion_planes.persistir(repo, corrida, resultado_planes)
@@ -291,4 +298,5 @@ def mensual(
                 avisos.append(f"No se pudieron guardar los planes: {e}")
         if guardar_informe is not None:
             datos["archivos"] = guardar_informe(datos)
+    _paso("guardado", "termina" if guardar else "omitido")
     return datos

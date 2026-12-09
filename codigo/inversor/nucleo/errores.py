@@ -22,6 +22,17 @@ class ErrorConfiguracion(ErrorInversor, ValueError):
 class ErrorIA(ErrorInversor):
     """Falla o límite excedido al consultar un proveedor de IA."""
 
+    def __init__(
+        self,
+        mensaje: str = "",
+        *,
+        codigo: str = "sin_destino",
+        intentos: list[object] | tuple[object, ...] = (),
+    ) -> None:
+        super().__init__(mensaje)
+        self.codigo = codigo
+        self.intentos = list(intentos)
+
 
 class ErrorSecretos(ErrorInversor):
     """Falla al leer o guardar secretos en la bóveda del sistema."""

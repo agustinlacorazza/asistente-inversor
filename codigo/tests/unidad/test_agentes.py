@@ -112,6 +112,15 @@ class ClienteFalso:
                     )
                 ]
             )
+        if herramienta == "explicar":
+            return mensaje(
+                [
+                    entrega(
+                        herramienta,
+                        {"parrafos": ["El plan moderado controla el riesgo a corto plazo."]},
+                    )
+                ]
+            )
         return mensaje([entrega(herramienta, {"correcto": True, "problemas": []})])
 
 
@@ -130,19 +139,28 @@ class FlujoCompleto(unittest.TestCase):
         repo = RepositorioSQLite(base_de_prueba.crear())
         cliente = ClienteFalso()
         datos = deps.correr_mensual(
-            repo, ia=True, actualizar_datos=False, log=lambda _: None, cliente=cliente, guardar=False
+            repo, ia=True, actualizar_datos=False, log=lambda _: None, cliente=cliente, guardar=True
         )
-        ia = datos["ia"]
-        self.assertTrue(ia["texto"], ia["avisos"])
-        self.assertEqual(ia["fuentes"], [URL_REAL])  # la dirección inventada no pasa
-        self.assertEqual(ia["objeciones"], ["Mucha concentración."])
-        self.assertNotIn("{{", json.dumps(ia["texto"]))
-        self.assertNotIn("45,3%", json.dumps(ia["texto"], ensure_ascii=False))
-        self.assertGreater(ia["costo"], 0)
+        # La corrida principal queda por reglas y sin bloque ia embebido (16 D-06, D-20)
+        self.assertIsNone(datos["ia"])
+        analisis = datos["analisis_ia"]
+        self.assertEqual(analisis["estado"], "completo")
+        secciones = {s["seccion"]: s for s in analisis["secciones"]}
+        self.assertEqual(
+            set(secciones), {"planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta"}
+        )
+        self.assertEqual(secciones["costos"]["estado"], "no_disponible")
+        self.assertEqual(list(secciones["argentina"]["fuentes"].keys()), [URL_REAL])  # la inventada no pasa
+        self.assertEqual(secciones["propuesta"]["contenido"]["objeciones"], ["Mucha concentración."])
+        self.assertNotIn("{{", json.dumps(analisis["secciones"]))
+        self.assertNotIn("45,3%", json.dumps(analisis["secciones"], ensure_ascii=False))
+        self.assertGreater(float(analisis["costo_usd"]), 0)
+        # La variante aplica ajustes acotados por banda sin modificar la cartera de la corrida
         banda = cargar_config("perfil")["limites"]["banda_instrumento_pp"]
-        qqq = next(f for f in datos["recomendacion"]["filas"] if f["ticker"] == "QQQ")
+        var_filas = analisis["variante"]["filas"]
+        qqq = next(f for f in var_filas if f["ticker"] == "QQQ")
         self.assertLessEqual(qqq["peso"], qqq["estrategico"] + banda + 1e-9)
-        self.assertAlmostEqual(sum(f["peso"] for f in datos["recomendacion"]["filas"]), 100)
+        self.assertAlmostEqual(sum(f["peso"] for f in var_filas), 100)
         for pedido in cliente.pedidos:
             self.assertNotIn("temperature", pedido)
             self.assertNotIn("tool_choice", pedido)
@@ -157,12 +175,44 @@ class FlujoCompleto(unittest.TestCase):
             actualizar_datos=False,
             log=lambda _: None,
             cliente=Roto(),
-            guardar=False,
+            guardar=True,
         )
-        self.assertEqual(datos["estado"], "parcial")
+        self.assertEqual(datos["estado"], "ok")
         self.assertTrue(datos["recomendacion"]["filas"])
-        self.assertTrue(any("analista" in a.lower() for a in datos["avisos"]))
+        self.assertEqual(datos["analisis_ia"]["estado"], "fallido")
         self.assertEqual(cartera.LIQUIDEZ, datos["recomendacion"]["filas"][-1]["ticker"])
+
+    def test_reintentar_seccion_parcial_crea_intento_nuevo_y_completa(self):
+        from inversor.aplicacion import analisis_ia as usecase_ia
+
+        class ClienteConPlanFallido(ClienteFalso):
+            def __init__(self):
+                super().__init__()
+                self.fallar_explicar = True
+
+            def responder(self, kw):
+                if kw["tools"][-1]["name"] == "explicar" and self.fallar_explicar:
+                    return mensaje([entrega("explicar", {"mal": []})])
+                return super().responder(kw)
+
+        repo = RepositorioSQLite(base_de_prueba.crear())
+        cliente = ClienteConPlanFallido()
+        datos = deps.correr_mensual(
+            repo, ia=True, actualizar_datos=False, log=lambda _: None, cliente=cliente, guardar=True
+        )
+        analisis = datos["analisis_ia"]
+        self.assertEqual(analisis["estado"], "parcial")
+        sec_planes = next(s for s in analisis["secciones"] if s["seccion"] == "planes")
+        self.assertEqual((sec_planes["estado"], sec_planes["intento"]), ("fallida", 1))
+
+        cliente.fallar_explicar = False
+        pasarela = deps.crear_pasarela_ia(cliente=cliente)
+        actualizado = usecase_ia.reintentar_seccion(
+            repo, datos["corrida"], analisis["version"], "planes", datos, cargar_config("perfil"), pasarela
+        )
+        self.assertEqual(actualizado["estado"], "completo")
+        sec_planes2 = next(s for s in actualizado["secciones"] if s["seccion"] == "planes")
+        self.assertEqual((sec_planes2["estado"], sec_planes2["intento"]), ("lista", 2))
 
 
 if __name__ == "__main__":

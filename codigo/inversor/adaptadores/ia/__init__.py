@@ -1,5 +1,6 @@
 """Adaptadores por proveedor de IA."""
 
+from inversor.adaptadores.ia.legado import PasarelaLegada
 from inversor.adaptadores.ia.proveedores import (
     CLASES,
     URL_PRUEBA,
@@ -23,6 +24,7 @@ __all__ = [
     "ErrorIA",
     "Gemini",
     "OpenAI",
+    "PasarelaLegada",
     "ajustes",
     "clave_activa",
     "crear",

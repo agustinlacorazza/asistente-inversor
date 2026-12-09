@@ -131,7 +131,9 @@ def main(argumentos=None):
                     print(f"   {f['ticker']:<10} {f['peso']:5.1f}%  {f['motivo']}")
                 for aviso in datos["criticos"] + datos["avisos"]:
                     print(" !", aviso)
-                if datos.get("ia"):
+                if datos.get("analisis_ia") and datos["analisis_ia"].get("costo_usd"):
+                    print(f"Costo estimado de la IA: US${float(datos['analisis_ia']['costo_usd']):.2f}")
+                elif datos.get("ia"):
                     print(f"Costo estimado de la IA: US${datos['ia']['costo']:.2f}")
                 print(f"Archivos en software/informes/{datos['archivos']}.html")
             elif args.orden == "plan":

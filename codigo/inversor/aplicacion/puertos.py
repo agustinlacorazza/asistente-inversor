@@ -1,7 +1,20 @@
 """Puertos (Protocol) que implementan los adaptadores externos."""
 
-from datetime import date
-from typing import Any, Callable, Iterable, Protocol
+from datetime import date, datetime
+from typing import Any, Callable, Iterable, Iterator, Protocol
+
+from inversor.aplicacion.modelos_ia import (
+    Capacidades,
+    ErrorLLM,
+    EstadoProveedor,
+    Estimacion,
+    Fragmento,
+    LimitesInformados,
+    ModeloDisponible,
+    PedidoLLM,
+    RespuestaLLM,
+    ResultadoPrueba,
+)
 
 
 class Repositorio(Protocol):
@@ -44,7 +57,7 @@ class Repositorio(Protocol):
 
 
 class ClienteIA(Protocol):
-    """Puerto de conversación estructurada con un proveedor de IA."""
+    """Puerto legado de conversación estructurada con un proveedor de IA."""
 
     id: str
     nombre: str
@@ -63,4 +76,33 @@ class ClienteIA(Protocol):
     ) -> dict: ...
 
 
+class ProveedorLLM(Protocol):
+    """Puerto de un proveedor concreto de LLM (`15` §3)."""
+
+    id: str
+
+    def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM: ...
+    def transmitir(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> Iterator[Fragmento | RespuestaLLM]: ...
+    def probar_conexion(self) -> ResultadoPrueba: ...
+    def listar_modelos(self) -> list[ModeloDisponible]: ...
+    def capacidades(self, modelo: str) -> Capacidades: ...
+    def clasificar_error(self, error: Exception) -> ErrorLLM: ...
+    def limites_informados(self, respuesta_cruda: Any) -> LimitesInformados | None: ...
+
+
+class PasarelaIA(Protocol):
+    """Puerto único de acceso a IA desde la capa de aplicación (`15` §3, `16` D-21)."""
+
+    def generar(self, pedido: PedidoLLM) -> RespuestaLLM: ...
+    def transmitir(self, pedido: PedidoLLM) -> Iterator[Fragmento | RespuestaLLM]: ...
+    def estado(self) -> list[EstadoProveedor]: ...
+    def estimar(self, pedidos: list[PedidoLLM]) -> Estimacion: ...
+    def probar(self, proveedor: str, generar: bool = False) -> ResultadoPrueba: ...
+
+
+class Reloj(Protocol):
+    def ahora(self) -> datetime: ...
+
+
 LogFn = Callable[[str], Any]
+AvisadorFn = Callable[..., Any]

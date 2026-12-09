@@ -3,6 +3,7 @@
 from inversor.adaptadores.archivos import guardar_archivos
 from inversor.adaptadores.base import RepositorioSQLite, ahora
 from inversor.adaptadores.fuentes import actualizar, chequeos
+from inversor.adaptadores.ia import PasarelaLegada
 from inversor.adaptadores.ia import proveedores as ia_proveedores
 from inversor.adaptadores.ia.proveedores import (
     CLASES as CLASES_IA,
@@ -19,8 +20,9 @@ from inversor.adaptadores.secretos.boveda import (
     ClaveIncorrecta,
     ErrorSecretos,
 )
-from inversor.aplicacion import corrida_mensual
+from inversor.aplicacion import analisis_ia, corrida_mensual
 from inversor.config.carga import config
+from inversor.config.carga import perfil as cargar_perfil
 from inversor.nucleo.fechas import hoy as hoy_actual
 
 
@@ -47,17 +49,65 @@ def corrida_mensual_adaptadores():
     }
 
 
-def correr_mensual(repo, ia=False, actualizar_datos=True, log=print, cliente=None, guardar=True, proveedor=None):
-    return corrida_mensual.mensual(
+def crear_pasarela_ia(proveedor=None, cliente=None):
+    return PasarelaLegada(cargar_perfil()["ia"], proveedor=proveedor, cliente=cliente)
+
+
+def correr_analisis_ia(
+    repo, corrida_id, datos, *, trabajo_id=None, proveedor=None, cliente=None, log=print, avisar=None, cancelado=None
+):
+    pasarela = crear_pasarela_ia(proveedor=proveedor, cliente=cliente)
+    return analisis_ia.ejecutar(
         repo,
-        ia=ia,
+        corrida_id,
+        datos,
+        cargar_perfil(),
+        pasarela,
+        trabajo_id=trabajo_id,
+        proveedor=proveedor,
+        log=log,
+        avisar=avisar,
+        cancelado=cancelado,
+        sin_seguimiento=sin_seguimiento,
+    )
+
+
+def correr_mensual(
+    repo,
+    ia=False,
+    actualizar_datos=True,
+    log=print,
+    cliente=None,
+    guardar=True,
+    proveedor=None,
+    *,
+    avisar=None,
+    cancelado=None,
+):
+    datos = corrida_mensual.mensual(
+        repo,
+        ia=False,
         actualizar=actualizar_datos,
         log=log,
-        cliente=cliente,
+        cliente=None,
         guardar=guardar,
-        proveedor=proveedor,
+        proveedor=None,
+        avisar=avisar,
+        cancelado=cancelado,
         **corrida_mensual_adaptadores(),
     )
+    if ia and guardar and datos.get("corrida") and datos.get("recomendacion", {}).get("filas"):
+        datos["analisis_ia"] = correr_analisis_ia(
+            repo,
+            datos["corrida"],
+            datos,
+            proveedor=proveedor,
+            cliente=cliente,
+            log=log,
+            avisar=avisar,
+            cancelado=cancelado,
+        )
+    return datos
 
 
 def actualizar_fuentes_ahora(repo, log=print, completo=False):
@@ -97,8 +147,10 @@ __all__ = [
     "actualizar_fuentes_ahora",
     "ahora_iso",
     "boveda_ia",
+    "correr_analisis_ia",
     "correr_mensual",
     "corrida_mensual_adaptadores",
+    "crear_pasarela_ia",
     "estado_ia",
     "probar_ia",
     "proveedor_valido",

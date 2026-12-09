@@ -2,8 +2,10 @@
 
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
+from inversor.aplicacion.modelos_ia import Mensaje, PedidoLLM, SeccionIA, TipoTarea
 from inversor.dominio.costos import resumen_costos_para_ia
 from inversor.dominio.mercado.situacion import cambio_texto, valor_texto
 from inversor.nucleo.formato import num, pct
@@ -144,24 +146,124 @@ def _validar(entrada, esquema):
     return entrada
 
 
+_TAREA_POR_ROL = {
+    "analista_argentina": TipoTarea.ANALISTA_ARGENTINA,
+    "analista_mundo": TipoTarea.ANALISTA_MUNDO,
+    "analista_acciones": TipoTarea.ANALISTA_ACCIONES,
+    "analista_renta_fija": TipoTarea.ANALISTA_RENTA_FIJA,
+    "estratega": TipoTarea.ESTRATEGA,
+    "estratega_revision": TipoTarea.ESTRATEGA,
+    "riesgo": TipoTarea.REVISOR_RIESGO,
+    "redactor": TipoTarea.REDACTOR,
+    "verificador": TipoTarea.VERIFICADOR,
+    "planes": TipoTarea.EXPLICAR_PLANES,
+}
+_ESFUERZO_A_PASARELA = {"low": "bajo", "medium": "medio", "high": "alto"}
+_SECCION_POR_ROL = {
+    "analista_argentina": SeccionIA.ARGENTINA,
+    "analista_renta_fija": SeccionIA.ARGENTINA,
+    "analista_mundo": SeccionIA.MUNDO,
+    "analista_acciones": SeccionIA.MUNDO,
+    "estratega": SeccionIA.PROPUESTA,
+    "estratega_revision": SeccionIA.PROPUESTA,
+    "riesgo": SeccionIA.PROPUESTA,
+    "redactor": SeccionIA.RESUMEN,
+    "verificador": SeccionIA.RESUMEN,
+    "planes": SeccionIA.PLANES,
+}
+
+
 class Sesion:
     def __init__(self, cliente, ajustes, repo=None, log=print):
         self.cliente, self.ajustes, self.repo, self.log = cliente, ajustes, repo, log
         self.urls, self.registro = {}, []
 
     def pedir(self, rol, sistema, mensaje, herramienta, esfuerzo="medium", buscar=False):
-        """Una conversación hasta que el modelo entrega con `herramienta`."""
+        """Una conversación hasta que el modelo entrega con `herramienta` vía PasarelaIA o mock legado."""
         esquema = HERRAMIENTAS[herramienta]
         uso = {"entrada": 0, "salida": 0, "busquedas": 0}
+        fuentes_rol: dict[str, str] = {}
+        t0 = time.monotonic()
         try:
-            entrega = self.cliente.conversar(
-                f"{COMUN}\n\n{sistema}", mensaje, herramienta, esquema, esfuerzo, buscar, self.ajustes, uso, self.urls
-            )
+            if hasattr(self.cliente, "generar"):
+                pedido = PedidoLLM(
+                    tarea=_TAREA_POR_ROL.get(rol, TipoTarea.REDACTOR),
+                    mensajes=[
+                        Mensaje(rol="sistema", texto=f"{COMUN}\n\n{sistema}"),
+                        Mensaje(rol="usuario", texto=mensaje),
+                    ],
+                    prefijo_comun=1,
+                    esquema=esquema,
+                    herramienta=herramienta,
+                    esfuerzo=_ESFUERZO_A_PASARELA.get(esfuerzo, "medio"),
+                    buscar=buscar,
+                    dominios=list(self.ajustes.get("dominios") or ()),
+                    max_busquedas=int(self.ajustes.get("busquedas_por_analista", 0)) if buscar else 0,
+                    max_tokens_salida=16000,
+                    plazo_s=120.0,
+                    etiqueta=_SECCION_POR_ROL.get(rol),
+                )
+                resp = self.cliente.generar(pedido)
+                entrega = resp.datos
+                uso["entrada"] = resp.uso.entrada
+                uso["salida"] = resp.uso.salida
+                uso["busquedas"] = resp.uso.busquedas
+                fuentes_rol = dict(resp.fuentes)
+                self.urls.update(fuentes_rol)
+                duracion_ms = resp.latencia_ms
+                modelo = resp.modelo
+                proveedor = resp.proveedor
+                costo_usd = float(resp.costo_usd)
+            else:
+                entrega = self.cliente.conversar(
+                    f"{COMUN}\n\n{sistema}",
+                    mensaje,
+                    herramienta,
+                    esquema,
+                    esfuerzo,
+                    buscar,
+                    self.ajustes,
+                    uso,
+                    fuentes_rol,
+                )
+                self.urls.update(fuentes_rol)
+                duracion_ms = max(0, int((time.monotonic() - t0) * 1000))
+                modelo = self.ajustes.get("modelo")
+                proveedor = self.ajustes.get("proveedor")
+                p = self.ajustes["precios"]
+                costo_usd = (
+                    uso["entrada"] * p["entrada_usd_por_millon"] / 1e6
+                    + uso["salida"] * p["salida_usd_por_millon"] / 1e6
+                    + uso["busquedas"] * p["busqueda_usd_por_mil"] / 1000
+                )
             valida = _validar(entrega, esquema)
-            self.registro.append({"rol": rol, "respuesta": valida, **uso})
+            self.registro.append(
+                {
+                    "rol": rol,
+                    "respuesta": valida,
+                    "fuentes": fuentes_rol,
+                    "duracion_ms": duracion_ms,
+                    "modelo": modelo,
+                    "proveedor": proveedor,
+                    "costo_usd": costo_usd,
+                    **uso,
+                }
+            )
             return valida
         except Exception:
-            self.registro.append({"rol": rol, "respuesta": None, **uso})
+            duracion_ms = max(0, int((time.monotonic() - t0) * 1000))
+            self.registro.append(
+                {
+                    "rol": rol,
+                    "respuesta": None,
+                    "fuentes": fuentes_rol,
+                    "duracion_ms": duracion_ms,
+                    "modelo": self.ajustes.get("modelo"),
+                    "proveedor": self.ajustes.get("proveedor"),
+                    "costo_usd": 0.0,
+                    **uso,
+                }
+            )
             raise
 
     def costo(self):
@@ -214,13 +316,15 @@ def correr(
     """`construir(ajustes)` -> (filas, recortes). Devuelve el bloque 'ia' del informe y los ajustes aplicados."""
     if adaptador is None:
         raise ErrorIA("Falta un adaptador de IA configurado.")
-    parametros = ajustes_ia(perfil["ia"], proveedor or getattr(adaptador, "id", None))
+    prov_id = proveedor or getattr(adaptador, "proveedor_id", None) or getattr(adaptador, "id", None)
+    parametros = ajustes_ia(perfil["ia"], prov_id)
     sesion = Sesion(adaptador, parametros, repo, log)
     disponibles = marcas(datos)
     contexto = f"Fecha: {datos['fecha']}\n\nDatos disponibles:\n{_bloque_datos(disponibles)}"
     avisos = []
+    nombre_visible = getattr(adaptador, "nombre", prov_id or "IA")
 
-    log(f"IA ({adaptador.nombre}): los cuatro analistas están buscando y leyendo…")
+    log(f"IA ({nombre_visible}): los cuatro analistas están buscando y leyendo…")
 
     def analizar(rol):
         try:
@@ -236,18 +340,32 @@ def correr(
         "avisos": avisos,
         "texto": None,
         "ajustes": [],
+        "razonamiento": [],
+        "riesgos_propuesta": [],
+        "veredicto": None,
+        "recortes": [],
         "objeciones": [],
         "fuentes": [],
+        "fuentes_por_analista": {},
         "costo": 0.0,
         "titulos": {},
-        "proveedor": adaptador.nombre,
+        "proveedor": nombre_visible,
+        "proveedor_id": parametros["proveedor"],
         "modelo": parametros["modelo"],
+        "quitadas": {},
         "sesion": sesion,
     }
     if not informes:
         avisos.append("Ningún analista respondió: se usa solo el análisis por reglas.")
         resultado["costo"] = sesion.costo()
         return resultado
+
+    fuentes_por_analista = {}
+    for rol_a, inf_a in informes.items():
+        fuentes_por_analista[rol_a] = list(
+            dict.fromkeys(u for u in map(sin_seguimiento, inf_a.get("fuentes", ())) if u in sesion.urls)
+        )
+    resultado["fuentes_por_analista"] = fuentes_por_analista
 
     try:
         log("IA: el estratega propone ajustes dentro de las bandas…")
@@ -278,6 +396,7 @@ def correr(
             "revisar",
             "high",
         )
+        resultado["veredicto"] = revision["veredicto"]
         if revision["veredicto"] == "observar":
             resultado["objeciones"] = revision["objeciones"]
             propuesta = sesion.pedir(
@@ -290,7 +409,10 @@ def correr(
                 "high",
             )
         resultado["ajustes"] = propuesta["ajustes"]
+        resultado["razonamiento"] = list(propuesta.get("razonamiento") or ())
+        resultado["riesgos_propuesta"] = list(propuesta.get("riesgos") or ())
         filas, recortes = construir(propuesta["ajustes"])
+        resultado["recortes"] = list(recortes)
 
         log("IA: redactando y verificando el informe…")
         disponibles.update(
@@ -325,22 +447,29 @@ def correr(
                 "redactar",
             )
 
-        quitadas = []
+        quitadas: list[str] = []
+        quitadas_por_clave: dict[str, int] = {}
 
-        def limpio(t):
+        def limpio(t, clave):
             bueno, malas = completar(t, disponibles)
             quitadas.extend(malas)
+            quitadas_por_clave[clave] = quitadas_por_clave.get(clave, 0) + len(malas)
             return bueno
 
         resultado["texto"] = {
-            k: ([limpio(x) for x in v] if isinstance(v, list) else limpio(v)) for k, v in texto.items()
+            k: ([limpio(x, k) for x in v] if isinstance(v, list) else limpio(v, k)) for k, v in texto.items()
         }
         resultado["texto"] = {
             k: ([x for x in v if x] if isinstance(v, list) else v) for k, v in resultado["texto"].items()
         }
         for a in resultado["ajustes"]:
-            a["motivo"] = completar(a["motivo"], disponibles)[0] or "Ajuste propuesto por la IA"
-        resultado["objeciones"] = [completar(o, disponibles)[0] for o in resultado["objeciones"]]
+            a["motivo"] = limpio(a["motivo"], "ajustes") or "Ajuste propuesto por la IA"
+        resultado["razonamiento"] = [r for r in (limpio(x, "razonamiento") for x in resultado["razonamiento"]) if r]
+        resultado["riesgos_propuesta"] = [
+            r for r in (limpio(x, "riesgos_propuesta") for x in resultado["riesgos_propuesta"]) if r
+        ]
+        resultado["objeciones"] = [limpio(o, "objeciones") for o in resultado["objeciones"]]
+        resultado["quitadas"] = quitadas_por_clave
         if quitadas:
             avisos.append(f"Se quitaron {len(quitadas)} frases de la IA con cifras sin respaldo.")
     except Exception as e:
