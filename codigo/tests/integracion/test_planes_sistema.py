@@ -80,6 +80,20 @@ class ConServidor(unittest.TestCase):
         base.close()
         cls.http = servidor.servir(puerto=0, abrir_navegador=False)
         cls.puerto = cls.http.server_address[1]
+        con = http.client.HTTPConnection("127.0.0.1", cls.puerto, timeout=15)
+        try:
+            con.request(
+                "POST",
+                "/api/v1/sesion",
+                json.dumps({"k": cls.http.secreto_arranque}).encode("utf-8"),
+                {"Host": f"127.0.0.1:{cls.puerto}", "Content-Type": "application/json", "X-Inversor": "1"},
+            )
+            r = con.getresponse()
+            r.read()
+            assert r.status == 204
+            cls.cookie = (r.getheader("Set-Cookie") or "").split(";", 1)[0]
+        finally:
+            con.close()
 
     @classmethod
     def tearDownClass(cls):
@@ -90,11 +104,11 @@ class ConServidor(unittest.TestCase):
 
     def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None, con_token=True):
         conexion = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=60)
-        cabeceras = dict(cabeceras or {})
+        cabeceras = {"Host": f"127.0.0.1:{self.puerto}", "Cookie": self.cookie, **(cabeceras or {})}
         if metodo == "POST":
             cabeceras["Content-Type"] = "application/json"
             if con_token:
-                cabeceras["X-Inversor"] = self.http.token
+                cabeceras["X-Inversor"] = "1"
         conexion.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None, cabeceras)
         r = conexion.getresponse()
         datos = r.read()
@@ -297,9 +311,10 @@ class SinRed(unittest.TestCase):
             actualizar_datos=False,
             log=lambda _: None,
             cliente=cliente,
-            guardar=False,
+            guardar=True,
         )
-        explicacion = " ".join(datos["planes"]["explicacion"])
+        sec_planes = next(s for s in datos["analisis_ia"]["secciones"] if s["seccion"] == "planes")
+        explicacion = " ".join(sec_planes["contenido"]["parrafos"])
         self.assertIn("El plan alto arriesga", explicacion)
         self.assertNotIn("40%", explicacion)
         pedido = next(p for p in cliente.pedidos if p["tools"][-1]["name"] == "explicar")

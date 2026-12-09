@@ -233,7 +233,10 @@ def generar_planes_legado(request: Request, response: Response) -> dict[str, Any
 
 
 @router.post("/api/planes/guardar")
-def guardar_plan_legado(response: Response, pedido: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def guardar_plan_legado(response: Response, pedido: Any = Body(...)) -> dict[str, Any]:
+    if not isinstance(pedido, dict):
+        response.status_code = 400
+        return {"ok": False, "error": "El pedido tiene que ser un objeto."}
     repo = deps.abrir_repositorio()
     try:
         return gestion_planes.guardar_ajuste(repo, pedido)
@@ -248,7 +251,10 @@ def guardar_plan_legado(response: Response, pedido: dict[str, Any] = Body(...)) 
 
 
 @router.post("/api/aporte")
-def aporte_legado(response: Response, pedido: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def aporte_legado(response: Response, pedido: Any = Body(...)) -> dict[str, Any]:
+    if not isinstance(pedido, dict):
+        response.status_code = 400
+        return {"ok": False, "error": "El pedido tiene que ser un objeto."}
     mes, monto = pedido.get("mes"), pedido.get("monto")
     if not isinstance(mes, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", mes):
         response.status_code = 400
@@ -265,7 +271,10 @@ def aporte_legado(response: Response, pedido: dict[str, Any] = Body(...)) -> dic
 
 
 @router.post("/api/simular")
-def simular_legado(response: Response, pedido: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def simular_legado(response: Response, pedido: Any = Body(...)) -> dict[str, Any]:
+    if not isinstance(pedido, dict):
+        response.status_code = 400
+        return {"ok": False, "error": "El pedido tiene que ser un objeto."}
     repo = deps.abrir_repositorio()
     try:
         perfil = cargar_perfil()

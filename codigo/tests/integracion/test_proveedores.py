@@ -308,7 +308,7 @@ class InformeCompleto(unittest.TestCase):
             actualizar_datos=False,
             log=lambda _: None,
             cliente=cliente,
-            guardar=False,
+            guardar=True,
         )
 
     def test_el_informe_sale_con_openai_y_con_gemini(self):
@@ -317,14 +317,17 @@ class InformeCompleto(unittest.TestCase):
             (proveedores.Gemini(CLAVE, GeminiFalso()), "Gemini"),
         ):
             datos = self._correr(cliente)
-            ia = datos["ia"]
-            self.assertTrue(ia["texto"], ia["avisos"])
-            self.assertEqual(ia["proveedor"], nombre)
-            self.assertEqual(ia["modelo"], cargar_perfil()["ia"][cliente.id]["modelo"])
-            self.assertEqual(ia["fuentes"], [URL_REAL])
-            self.assertEqual(ia["titulos"], {URL_REAL: "bcra.gob.ar"} if nombre == "Gemini" else {})
-            self.assertGreater(ia["costo"], 0)
-            self.assertTrue(datos["planes"]["explicacion"])
+            self.assertIsNone(datos["ia"])
+            analisis = datos["analisis_ia"]
+            self.assertEqual(analisis["estado"], "completo")
+            self.assertEqual(analisis["proveedor"], cliente.id)
+            self.assertEqual(analisis["modelo"], cargar_perfil()["ia"][cliente.id]["modelo"])
+            secciones = {s["seccion"]: s for s in analisis["secciones"]}
+            self.assertEqual(list(secciones["argentina"]["fuentes"].keys()), [URL_REAL])
+            if nombre == "Gemini":
+                self.assertEqual(secciones["argentina"]["fuentes"][URL_REAL], "bcra.gob.ar")
+            self.assertGreater(float(analisis["costo_usd"]), 0)
+            self.assertTrue(secciones["planes"]["contenido"]["parrafos"])
             self.assertNotIn(CLAVE, json.dumps(datos, ensure_ascii=False, default=str))
 
     def test_sin_clave_queda_la_recomendacion_por_reglas(self):
@@ -335,11 +338,12 @@ class InformeCompleto(unittest.TestCase):
                 proveedor="gemini",
                 actualizar_datos=False,
                 log=lambda _: None,
-                guardar=False,
+                guardar=True,
             )
         self.assertTrue(datos["recomendacion"]["filas"])
-        self.assertEqual(datos["estado"], "parcial")
-        self.assertTrue(any("GEMINI_API_KEY" in a for a in datos["avisos"]))
+        self.assertEqual(datos["estado"], "ok")
+        self.assertEqual(datos["analisis_ia"]["estado"], "fallido")
+        self.assertTrue(any("GEMINI_API_KEY" in (s.get("motivo") or "") for s in datos["analisis_ia"]["secciones"]))
 
 
 class PruebaConexionYBoveda(unittest.TestCase):
