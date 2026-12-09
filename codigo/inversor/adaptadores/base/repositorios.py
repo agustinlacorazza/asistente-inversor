@@ -356,3 +356,66 @@ def leer_feriados(base, anio=None):
         prefijo = f"{int(anio):04d}-%"
         filas = base.execute("SELECT fecha FROM feriados WHERE fecha LIKE ?", (prefijo,)).fetchall()
     return frozenset(a_fecha(f[0]) for f in filas)
+
+
+def registrar_prueba_regla(base, fila):
+    with base:
+        base.execute(
+            "INSERT INTO pruebas_reglas (momento, corrida_id, regla, parametros_json, huella_regla, "
+            "ventanas_ganadas_pct, cond_ventanas, p_valor, p_valor_holm, cond_confianza, caida_regla_pct, "
+            "caida_referencia_pct, cond_riesgo, exceso_primera_mitad, exceso_segunda_mitad, cond_estabilidad, "
+            "aprueba, semilla, version_motor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                fila.get("momento") or ahora(),
+                fila.get("corrida_id"),
+                fila["regla"],
+                fila["parametros_json"],
+                fila["huella_regla"],
+                fila.get("ventanas_ganadas_pct"),
+                int(bool(fila["cond_ventanas"])),
+                fila.get("p_valor"),
+                fila.get("p_valor_holm"),
+                int(bool(fila["cond_confianza"])),
+                fila.get("caida_regla_pct"),
+                fila.get("caida_referencia_pct"),
+                int(bool(fila["cond_riesgo"])),
+                fila.get("exceso_primera_mitad"),
+                fila.get("exceso_segunda_mitad"),
+                int(bool(fila["cond_estabilidad"])),
+                int(bool(fila["aprueba"])),
+                int(fila.get("semilla", 7)),
+                str(fila.get("version_motor", "3.0")),
+            ),
+        )
+
+
+def huellas_reglas_probadas(base):
+    filas = base.execute("SELECT DISTINCT huella_regla FROM pruebas_reglas").fetchall()
+    return {f[0] for f in filas}
+
+
+def listar_pruebas_reglas(base, limite=200):
+    cols = (
+        "id",
+        "momento",
+        "corrida_id",
+        "regla",
+        "parametros_json",
+        "huella_regla",
+        "ventanas_ganadas_pct",
+        "cond_ventanas",
+        "p_valor",
+        "p_valor_holm",
+        "cond_confianza",
+        "caida_regla_pct",
+        "caida_referencia_pct",
+        "cond_riesgo",
+        "exceso_primera_mitad",
+        "exceso_segunda_mitad",
+        "cond_estabilidad",
+        "aprueba",
+        "semilla",
+        "version_motor",
+    )
+    filas = base.execute(f"SELECT {', '.join(cols)} FROM pruebas_reglas ORDER BY id DESC LIMIT ?", (limite,)).fetchall()
+    return [dict(zip(cols, f)) for f in filas]

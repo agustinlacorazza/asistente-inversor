@@ -110,6 +110,10 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Migración 4 (`respuestas_fuente`, `salud_fuentes`, `feriados` `STRICT` + migración automática de `cache/*.json` sin borrar carpeta) y modelos Pydantic en las 6 fuentes (`bcra`, `argentinadatos`, `dolarapi`, `data912`, `byma`, `yahoo`) más descarga de feriados, eventos `N de M` y flag `--completo` en `actualizar`.
   - Rezagos de publicación (`dominio/mercado/rezagos.py` + `publicacion` en `universo.json`) y controles completos `evaluar_calidad` / `Hallazgo` (`04` §7).
   - Verificación completa en verde: `47` pruebas de contratos (`7` casos × `6` fuentes + caché/HTTP/migración 4), `8/8` golden con **0 diferencias**, `302` pruebas en `verificar.ps1`, `pip-audit` (`0` hallazgos) y `7/7` JS.
+- **E5 · Motor numérico, calibración y criterio de reglas: hecha** y unida a `main`.
+  - `numpy>=2.1` y `scipy>=1.14` en runtime: TIR con `scipy.optimize.brentq` (`0` diferencias en `05_renta_fija`), medidas de riesgo y simulación vectorizadas (`PCG64`, bootstrap estacionario Politis-Romano) cumpliendo presupuestos (`<= 300 ms` simulación, `<= 50 ms p95` `calcular()`) y equivalencia estadística (`<= 2%` en `p10`/`p50`/`p90`).
+  - Compras en `Decimal` + `cantidad_lotes` (`ROUND_DOWN`), rezagos de publicación en `backtest`, criterio estadístico de 4 condiciones + ajuste de Holm + tabla `pruebas_reglas` (migración 5), calibración fuera de muestra (`calibracion.py` + `inversor calibrar --base-sintetica`) y 11 propiedades Hypothesis verificadas a 500 ejemplos (`--hypothesis-profile=completo`).
+  - Golden master actualizado únicamente en las secciones autorizadas (`instrucciones/planes/diferencias_golden_e5.md`), con `86/86` paridad JS intacta, `317` pruebas en `verificar.ps1` (`0` fallos, `1` skip documentado en `referencias_broker.json`), `pip-audit` (`0` hallazgos) y `7/7` JS.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

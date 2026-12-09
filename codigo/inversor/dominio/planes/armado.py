@@ -2,6 +2,8 @@
 
 import math
 
+import numpy as np
+
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, construir
 from inversor.dominio.planes import planificador as pl
 from inversor.dominio.planes.calculo import (
@@ -17,7 +19,9 @@ from inversor.dominio.planes.calculo import (
 from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO
 from inversor.dominio.reglas.backtest import SECTORES, momentum_sectores
 from inversor.dominio.renta_variable.metricas import metricas_serie
+from inversor.dominio.riesgo.bootstrap import remuestrear_estacionario
 from inversor.dominio.riesgo.escenarios import CLASES
+from inversor.dominio.riesgo.medidas import rendimientos
 from inversor.nucleo.formato import num, pct
 
 
@@ -353,10 +357,25 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
                 r.update(seguimiento_de(paquete, meses, r["posiciones"], r["metricas"]))
                 for p in r["posiciones"]:
                     p["motivo"] = f"{p['motivo']}. {paquete['expectativas'][clave][p['ticker']]['texto']}"
+            rango_cal = None
+            esc = paquete["escenarios"].get(clave)
+            if r["metricas"] and esc and int(esc.get("historicos") or 0) >= 12:
+                w_plan = [r["clases"].get(c, 0) / 100 for c in CLASES]
+                r_hist = np.asarray(rendimientos(esc["R"][: esc["historicos"]], w_plan), dtype=np.float64)
+                muestra = remuestrear_estacionario(
+                    r_hist, n_meses=1, n_caminos=1200, bloque_medio=6.0, semilla=7, incertidumbre_parametros=True
+                )[:, 0]
+                despl = muestra + (float(r["metricas"]["esperado"]) - float(np.mean(r_hist)))
+                rango_cal = {
+                    "p10": float(np.percentile(despl, 10)),
+                    "p90": float(np.percentile(despl, 90)),
+                    "metodo": "bootstrap_estacionario_incertidumbre",
+                }
             planes.append(
                 {
                     "perfil": nombre,
                     **r,
+                    "rango_calibrado": rango_cal,
                     "fecha": paquete["fecha"],
                     "version_motor": pl.VERSION_MOTOR,
                     "r_pesos": {

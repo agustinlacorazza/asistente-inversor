@@ -130,3 +130,12 @@ class RepositorioSQLite:
 
     def leer_feriados(self, anio=None):
         return repositorios.leer_feriados(self.conexion, anio=anio)
+
+    def registrar_prueba_regla(self, fila):
+        repositorios.registrar_prueba_regla(self.conexion, fila)
+
+    def huellas_reglas_probadas(self):
+        return repositorios.huellas_reglas_probadas(self.conexion)
+
+    def listar_pruebas_reglas(self, limite=200):
+        return repositorios.listar_pruebas_reglas(self.conexion, limite=limite)

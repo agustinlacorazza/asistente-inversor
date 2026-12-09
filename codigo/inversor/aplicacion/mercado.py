@@ -10,6 +10,7 @@ from inversor.dominio.mercado.tablero import (
     tablero_desde_series,
 )
 from inversor.dominio.pesos.calculos import fondos_desde_datos, pesos_desde_datos
+from inversor.dominio.proyecciones.calibracion import calibrar_rangos
 from inversor.dominio.proyecciones.simulacion import (
     retornos_mensuales_desde_series,
     supuestos_actuales_desde_datos,
@@ -94,13 +95,49 @@ def series_graficos(repo, hoy=None):
     return series_graficos_desde_datos(series, hoy)
 
 
-def backtest_correr(repo, perfil=None):
+def backtest_correr(repo, perfil=None, corrida_id=None):
     perfil = perfil or cargar_perfil()
     base = pesos_base(perfil)
     series = {t: repo.leer_serie(f"px:{t}") for t in set(base) | set(SECTORES) | {"SPY"}}
     series = {t: s for t, s in series.items() if s}
     efectivo = repo.leer_serie("px:^IRX")
-    return correr_desde_datos(series, efectivo, perfil)
+    reglas_pub = config("universo").get("publicacion")
+    feriados = repo.leer_feriados() if hasattr(repo, "leer_feriados") else frozenset()
+    huellas_previas = repo.huellas_reglas_probadas() if hasattr(repo, "huellas_reglas_probadas") else set()
+    res = correr_desde_datos(
+        series,
+        efectivo,
+        perfil,
+        reglas_publicacion=reglas_pub,
+        feriados=feriados,
+        huellas_previas=huellas_previas,
+    )
+    if hasattr(repo, "registrar_prueba_regla"):
+        for reg in res.get("pruebas_registro", []):
+            repo.registrar_prueba_regla({**reg, "corrida_id": corrida_id})
+    return res
+
+
+def calibrar_desde_repo(repo, perfil=None, cfg=None, hoy=None):
+    """Ejecuta el procedimiento de calibración fuera de muestra (05 §7.3) sobre los datos del repo."""
+    perfil = perfil or cargar_perfil()
+    cfg = cfg or config("planes")
+    hoy = hoy or hoy_actual()
+    historia = retornos_mensuales(repo, perfil)
+    total_w = sum(perfil["asignacion"].values()) or 1.0
+    serie_perfil = [
+        sum(perfil["asignacion"].get(c, 0.0) / total_w * fila.get(c, 0.0) for c in fila if c != "mes")
+        for fila in historia
+    ]
+    resultados = []
+    for h in cfg["horizontes"]:
+        r = calibrar_rangos(serie_perfil, horizonte=int(h), semilla=7)
+        resultados.append({"perfil": "perfil_base", **r})
+    return {
+        "fecha": hoy.isoformat(),
+        "meses_historia": len(serie_perfil),
+        "resultados": resultados,
+    }
 
 
 def retornos_mensuales(repo, perfil):

@@ -1,10 +1,14 @@
-"""Simulación Monte Carlo en bloques y escenarios de estrés."""
+"""Simulación Monte Carlo vectorizada con bootstrap estacionario (NumPy + PCG64) y estrés."""
 
-import random
+from __future__ import annotations
+
 from datetime import timedelta
+
+import numpy as np
 
 from inversor.dominio.pesos.calculos import banda_en
 from inversor.dominio.reglas.backtest import fines_de_mes
+from inversor.dominio.riesgo.bootstrap import bootstrap_estacionario_indices
 
 RIESGO = ("mercado_amplio", "tecnologia_ia", "energia", "refugio")
 
@@ -38,86 +42,140 @@ def percentil(ordenados, q):
     return ordenados[abajo] + (ordenados[arriba] - ordenados[abajo]) * (i - abajo)
 
 
-def simular(historia, supuestos, pesos, aporte, inicial=0.0, anios=5, meta=None, caminos=3000, semilla=7):
-    """Simulación en dólares por bloques de 12 meses reales."""
-    total = sum(max(0, v) for v in pesos.values())
+def simular(
+    historia,
+    supuestos,
+    pesos,
+    aporte,
+    inicial=0.0,
+    anios=5,
+    meta=None,
+    caminos=3000,
+    semilla=7,
+    *,
+    bloque_medio=6.0,
+    incertidumbre_parametros=False,
+):
+    """Simulación en dólares vectorizada con bootstrap estacionario (Politis y Romano)."""
+    total = sum(max(0.0, float(v)) for v in pesos.values())
     if total <= 0:
         raise ValueError("La asignación está vacía.")
-    w = {k: max(0, v) / total for k, v in pesos.items()}
+    w = {k: max(0.0, float(v)) / total for k, v in pesos.items()}
     if not historia and any(w.get(c) for c in RIESGO):
         raise ValueError("No hay historia de precios para simular.")
+
     meses = int(anios * 12)
-    azar = random.Random(semilla)
-    bono_mensual = (1 + supuestos["tir_bonos"]) ** (1 / 12) - 1
-    prob_mensual = 1 - (1 - supuestos["prob_default"]) ** (1 / 12)
+    rng = np.random.Generator(np.random.PCG64(semilla + 31))
+    bono_mensual = (1.0 + float(supuestos["tir_bonos"])) ** (1.0 / 12.0) - 1.0
+    prob_mensual = 1.0 - (1.0 - float(supuestos["prob_default"])) ** (1.0 / 12.0)
     nombres = list(supuestos["escenarios_pesos"])
-    chances = [supuestos["escenarios_pesos"][n] for n in nombres]
-    real = supuestos["tem_real"]
-    techo = (1 + supuestos["tem"]) / (1 + supuestos["deval_techo"]) - 1
+    chances = np.array([float(supuestos["escenarios_pesos"][n]) for n in nombres], dtype=np.float64)
+    chances = chances / float(np.sum(chances))
+    real = float(supuestos["tem_real"])
+    techo = (1.0 + float(supuestos["tem"])) / (1.0 + float(supuestos["deval_techo"])) - 1.0
+    salto_rp = (1.0 + real) / (1.0 + float(supuestos["salto"])) - 1.0
 
-    valores = [[] for _ in range(meses + 1)]
-    peores = []
-    for _ in range(caminos):
-        valor, indice = inicial, [1.0]
-        valores[0].append(valor)
-        cayo = False
-        bloque = escenario = salto_en = None
-        for m in range(meses):
-            if m % 12 == 0:
-                bloque = azar.randrange(len(historia)) if historia else 0
-                escenario = azar.choices(nombres, chances)[0]
-                salto_en = azar.randrange(12)
-            r = 0.0
-            if historia:
-                fila = historia[(bloque + m % 12) % len(historia)]
-                for c in RIESGO:
-                    r += w.get(c, 0) * fila.get(c, 0.0)
-            rb = bono_mensual
-            if not cayo and azar.random() < prob_mensual:
-                rb, cayo = supuestos["recupero"] - 1, True
-            r += w.get("bonos_usd", 0) * rb
-            if escenario == "va_al_techo_de_banda":
-                rp = techo
-            else:
-                rp = real
-                if escenario == "salto_cambiario" and m % 12 == salto_en:
-                    rp = (1 + real) / (1 + supuestos["salto"]) - 1
-            r += w.get("pesos", 0) * rp
-            valor = (valor + aporte) * (1 + r)
-            indice.append(indice[-1] * (1 + r))
-            valores[m + 1].append(valor)
-        if meses >= 12:
-            peores.append(min(indice[i + 12] / indice[i] - 1 for i in range(len(indice) - 12)))
-
-    for v in valores:
-        v.sort()
-    aportado = [inicial + aporte * m for m in range(meses + 1)]
-    final = valores[-1]
-    tabla = []
-    for a in (1, 3, 5, 10):
-        if a * 12 <= meses:
-            v = valores[a * 12]
-            tabla.append(
-                {
-                    "anios": a,
-                    "aportado": aportado[a * 12],
-                    "p10": percentil(v, 0.1),
-                    "p50": percentil(v, 0.5),
-                    "p90": percentil(v, 0.9),
-                }
+    r_total = np.zeros((caminos, meses), dtype=np.float64)
+    if historia:
+        matriz_riesgo = np.array(
+            [[float(fila.get(c, 0.0)) for c in RIESGO] for fila in historia],
+            dtype=np.float64,
+        )
+        w_riesgo = np.array([w.get(c, 0.0) for c in RIESGO], dtype=np.float64)
+        serie_riesgo = matriz_riesgo @ w_riesgo
+        idx = bootstrap_estacionario_indices(
+            len(serie_riesgo),
+            meses,
+            caminos,
+            bloque_medio=float(bloque_medio),
+            semilla=semilla,
+        )
+        r_riesgo = serie_riesgo[idx]
+        if incertidumbre_parametros and len(serie_riesgo) >= 2:
+            idx_m = bootstrap_estacionario_indices(
+                len(serie_riesgo),
+                len(serie_riesgo),
+                caminos,
+                bloque_medio=float(bloque_medio),
+                semilla=semilla + 1009,
             )
-    peores.sort()
+            medias = np.mean(serie_riesgo[idx_m], axis=1, keepdims=True)
+            r_riesgo = r_riesgo + (medias - float(np.mean(serie_riesgo)))
+        r_total += r_riesgo
+
+    w_bonos = w.get("bonos_usd", 0.0)
+    if w_bonos:
+        if prob_mensual > 0:
+            u_def = rng.random((caminos, meses))
+            hits = u_def < prob_mensual
+            primer_default = hits & (np.cumsum(hits, axis=1) == 1)
+            rb = np.where(primer_default, float(supuestos["recupero"]) - 1.0, bono_mensual)
+        else:
+            rb = np.full((caminos, meses), bono_mensual, dtype=np.float64)
+        r_total += w_bonos * rb
+
+    w_pesos = w.get("pesos", 0.0)
+    if w_pesos:
+        n_anios = max(1, (meses + 11) // 12)
+        esc = rng.choice(len(nombres), size=(caminos, n_anios), p=chances)
+        salto_en = rng.integers(0, 12, size=(caminos, n_anios))
+        esc_m = np.repeat(esc, 12, axis=1)[:, :meses]
+        salto_m = np.repeat(salto_en, 12, axis=1)[:, :meses]
+        mes_mod = (np.arange(meses) % 12)[None, :]
+        idx_techo = nombres.index("va_al_techo_de_banda") if "va_al_techo_de_banda" in nombres else -1
+        idx_salto = nombres.index("salto_cambiario") if "salto_cambiario" in nombres else -1
+        rp = np.full((caminos, meses), real, dtype=np.float64)
+        if idx_techo >= 0:
+            rp = np.where(esc_m == idx_techo, techo, rp)
+        if idx_salto >= 0:
+            rp = np.where((esc_m == idx_salto) & (mes_mod == salto_m), salto_rp, rp)
+        r_total += w_pesos * rp
+
+    valores = np.empty((caminos, meses + 1), dtype=np.float64)
+    valores[:, 0] = float(inicial)
+    aporte_f = float(aporte)
+    for m in range(meses):
+        valores[:, m + 1] = (valores[:, m] + aporte_f) * (1.0 + r_total[:, m])
+
+    cuantiles = np.percentile(valores, [10, 25, 50, 75, 90], axis=0)
+    p10, p25, p50, p75, p90 = [q.tolist() for q in cuantiles]
+    aportado = [float(inicial) + aporte_f * m for m in range(meses + 1)]
+    final = valores[:, -1]
+
+    tabla = [
+        {
+            "anios": a,
+            "aportado": aportado[a * 12],
+            "p10": float(p10[a * 12]),
+            "p50": float(p50[a * 12]),
+            "p90": float(p90[a * 12]),
+        }
+        for a in (1, 3, 5, 10)
+        if a * 12 <= meses
+    ]
+
+    peor_anio = None
+    if meses >= 12:
+        log_idx = np.concatenate(
+            [np.zeros((caminos, 1), dtype=np.float64), np.cumsum(np.log1p(np.maximum(r_total, -0.999999)), axis=1)],
+            axis=1,
+        )
+        roll12 = np.expm1(log_idx[:, 12:] - log_idx[:, :-12])
+        peor_anio = float(np.percentile(np.min(roll12, axis=1), 5))
+
     return {
         "meses": list(range(meses + 1)),
         "aportado": aportado,
-        "p10": [percentil(v, 0.1) for v in valores],
-        "p50": [percentil(v, 0.5) for v in valores],
-        "p90": [percentil(v, 0.9) for v in valores],
+        "p10": p10,
+        "p25": p25,
+        "p50": p50,
+        "p75": p75,
+        "p90": p90,
         "tabla": tabla,
-        "prob_perdida": sum(v < aportado[-1] for v in final) / len(final),
-        "prob_meta": sum(v >= meta for v in final) / len(final) if meta else None,
-        "peor_anio": percentil(peores, 0.05) if peores else None,
-        "historia_desde": historia[0]["mes"] if historia else None,
+        "prob_perdida": float(np.mean(final < aportado[-1])),
+        "prob_meta": float(np.mean(final >= float(meta))) if meta else None,
+        "peor_anio": peor_anio,
+        "historia_desde": historia[0].get("mes") if historia else None,
     }
 
 

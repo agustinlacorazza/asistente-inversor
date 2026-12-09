@@ -68,6 +68,18 @@ MIGRACIONES = [
             "CREATE TABLE feriados (fecha TEXT PRIMARY KEY, motivo TEXT, fuente TEXT NOT NULL) STRICT",
         ],
     ),
+    (
+        5,
+        [
+            """CREATE TABLE pruebas_reglas (id INTEGER PRIMARY KEY, momento TEXT NOT NULL, corrida_id INTEGER,
+            regla TEXT NOT NULL, parametros_json TEXT NOT NULL, huella_regla TEXT NOT NULL,
+            ventanas_ganadas_pct REAL, cond_ventanas INTEGER NOT NULL, p_valor REAL, p_valor_holm REAL,
+            cond_confianza INTEGER NOT NULL, caida_regla_pct REAL, caida_referencia_pct REAL,
+            cond_riesgo INTEGER NOT NULL, exceso_primera_mitad REAL, exceso_segunda_mitad REAL,
+            cond_estabilidad INTEGER NOT NULL, aprueba INTEGER NOT NULL, semilla INTEGER NOT NULL,
+            version_motor TEXT NOT NULL) STRICT""",
+        ],
+    ),
 ]
 
 

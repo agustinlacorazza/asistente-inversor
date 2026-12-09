@@ -5,11 +5,15 @@ python -m inversor plan validar"""
 import argparse
 import json
 import sys
+import tempfile
+from pathlib import Path
 
 from inversor.api import dependencias as deps
 from inversor.api import servidor
 from inversor.aplicacion import mercado
 from inversor.aplicacion import planes as gestion_planes
+from inversor.config.carga import config
+from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorConfiguracion
 
 
@@ -37,6 +41,12 @@ def main(argumentos=None):
         "--completo", action="store_true", help="fuerza relectura completa ignorando caché incremental"
     )
     sub.add_parser("backtest", help="muestra la prueba histórica de las reglas")
+    calibrar_cmd = sub.add_parser("calibrar", help="calibra rangos 10-90 fuera de muestra (05 §7.3)")
+    calibrar_cmd.add_argument(
+        "--base-sintetica",
+        action="store_true",
+        help="usa una base sintética temporal en lugar de los datos guardados",
+    )
     plan = sub.add_parser("plan", help="plan a 3 o 6 meses, o su prueba histórica (plan validar)")
     plan.add_argument("accion", nargs="?", choices=["validar"])
     plan.add_argument("--riesgo", choices=["moderado", "alto"], default="moderado")
@@ -55,6 +65,30 @@ def main(argumentos=None):
         except KeyboardInterrupt:
             activo.apagar()
             print("\nCerrado.")
+        return
+
+    if args.orden == "calibrar" and args.base_sintetica:
+        codigo_dir = str(rutas.RAIZ / "codigo")
+        if codigo_dir not in sys.path:
+            sys.path.insert(0, codigo_dir)
+        from tests.datos_sinteticos.generar import crear_base_sintetica
+
+        with tempfile.TemporaryDirectory(prefix="inversor-cal-") as tmp:
+            ruta_tmp = Path(tmp) / "sintetica.db"
+            base = crear_base_sintetica(ruta_tmp)
+            base.close()
+            repo = deps.abrir_repositorio(ruta_tmp)
+            try:
+                cal = mercado.calibrar_desde_repo(repo, perfil=config("perfil"), cfg=config("planes"))
+                print(f"Calibración sobre base sintética ({cal['meses_historia']} meses al {cal['fecha']}):")
+                for r in cal["resultados"]:
+                    print(
+                        f"  Horizonte {r['horizonte']}m · bloque {r['bloque_elegido']}m · "
+                        f"dentro {r['cobertura_dentro'] * 100:.1f}% · fuera {r['cobertura_fuera'] * 100:.1f}% · "
+                        f"{r['estado']} — {r['frase']}"
+                    )
+            finally:
+                repo.cerrar()
         return
 
     repo = deps.abrir_repositorio()
@@ -108,6 +142,15 @@ def main(argumentos=None):
                     print(
                         f"  {e['nombre']:<24} {e['cagr'] * 100:6.1f}% anual  "
                         f"peor caída {e['caida'] * 100:6.1f}%  {e['estado']}"
+                    )
+            elif args.orden == "calibrar":
+                cal = mercado.calibrar_desde_repo(repo)
+                print(f"Calibración fuera de muestra ({cal['meses_historia']} meses al {cal['fecha']}):")
+                for r in cal["resultados"]:
+                    print(
+                        f"  Horizonte {r['horizonte']}m · bloque {r['bloque_elegido']}m · "
+                        f"dentro {r['cobertura_dentro'] * 100:.1f}% · fuera {r['cobertura_fuera'] * 100:.1f}% · "
+                        f"{r['estado']} — {r['frase']}"
                     )
         except ErrorConfiguracion as err:
             print(f"Error de configuración: {err}", file=sys.stderr)

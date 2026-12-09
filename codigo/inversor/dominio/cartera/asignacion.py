@@ -1,7 +1,8 @@
 """Cartera del mes: asignación del perfil, ajustes dentro de bandas y límites que nunca se violan."""
 
-import math
+from decimal import Decimal
 
+from inversor.nucleo.dinero import cantidad_lotes
 from inversor.nucleo.fechas import a_fecha
 from inversor.nucleo.formato import num, pct
 
@@ -174,33 +175,61 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
     return filas, recortes
 
 
-def compras(filas, aporte, precios):
-    """`precios`: {ticker: precio en pesos por unidad}. Devuelve (compras, sin_asignar)."""
-    objetivo = {f["ticker"]: aporte * f["peso"] / 100 for f in filas}
-    cantidad = {t: math.floor(m / precios[t] + 1e-9) for t, m in objetivo.items() if t != LIQUIDEZ and precios.get(t)}
-    resto = sum(objetivo[t] - q * precios[t] for t, q in cantidad.items())
+def compras(filas, aporte, precios, lotes=None):
+    """`precios`: {ticker: precio en pesos por unidad}. Calcula en Decimal con lotes enteros (ROUND_DOWN)."""
+    aporte_dec = Decimal(str(aporte))
+    lotes_mapa = lotes or {}
+    cien = Decimal("100")
+    objetivo = {f["ticker"]: aporte_dec * Decimal(str(f["peso"])) / cien for f in filas}
+
+    precios_dec: dict[str, Decimal] = {}
+    lote_de: dict[str, int] = {}
+    cantidad: dict[str, int] = {}
+    for f in filas:
+        t = f["ticker"]
+        if t == LIQUIDEZ:
+            continue
+        raw_px = precios.get(t)
+        if raw_px is None or raw_px <= 0:
+            continue
+        px = Decimal(str(raw_px))
+        lote = max(1, int(lotes_mapa.get(t, 1)))
+        precios_dec[t] = px
+        lote_de[t] = lote
+        cantidad[t] = cantidad_lotes(objetivo[t], px, lote=lote)
+
+    invertido = sum((Decimal(q) * precios_dec[t] for t, q in cantidad.items()), Decimal("0"))
+    resto = sum((objetivo[t] for t in cantidad), Decimal("0")) - invertido
+
     while True:
-        faltan = {t: objetivo[t] - q * precios[t] for t, q in cantidad.items()}
-        posibles = [t for t, falta in faltan.items() if precios[t] <= resto and falta >= precios[t] / 2]
+        faltan = {t: objetivo[t] - Decimal(q) * precios_dec[t] for t, q in cantidad.items()}
+        posibles = [
+            t
+            for t, falta in faltan.items()
+            if precios_dec[t] * Decimal(lote_de[t]) <= resto
+            and falta >= (precios_dec[t] * Decimal(lote_de[t])) / Decimal("2")
+        ]
         if not posibles:
             break
         elegido = max(posibles, key=faltan.get)
-        cantidad[elegido] += 1
-        resto -= precios[elegido]
+        cantidad[elegido] += lote_de[elegido]
+        resto -= precios_dec[elegido] * Decimal(lote_de[elegido])
 
     salida = []
     for f in filas:
         t = f["ticker"]
         if t == LIQUIDEZ:
-            salida.append({"ticker": t, "cantidad": None, "precio": None, "monto": objetivo[t] + resto, "nota": ""})
-            resto = 0.0
+            monto_liq = objetivo[t] + resto
+            salida.append({"ticker": t, "cantidad": None, "precio": None, "monto": float(monto_liq), "nota": ""})
+            resto = Decimal("0")
         elif t in cantidad:
+            monto_item = Decimal(cantidad[t]) * precios_dec[t]
             salida.append(
                 {
                     "ticker": t,
                     "cantidad": cantidad[t],
-                    "precio": precios[t],
-                    "monto": cantidad[t] * precios[t],
+                    "precio": float(precios_dec[t]),
+                    "monto": float(monto_item),
                     "nota": "" if cantidad[t] else "No alcanza para 1 unidad: acumúlalo para el mes que viene.",
                 }
             )
@@ -215,4 +244,5 @@ def compras(filas, aporte, precios):
                     "nota": "Sin precio local: revísalo en tu broker.",
                 }
             )
-    return salida, max(0.0, resto)
+    sin_asignar = float(max(Decimal("0"), resto))
+    return salida, sin_asignar

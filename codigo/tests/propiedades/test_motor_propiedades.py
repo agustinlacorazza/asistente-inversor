@@ -12,13 +12,11 @@ from hypothesis import strategies as st
 from inversor.config.carga import config
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, compras, construir
 from inversor.dominio.mercado.rezagos import disponible_en
-from inversor.dominio.planes import planificador as pl
 from inversor.dominio.planes.armado import generar
 from inversor.dominio.planes.calculo import calcular
 from inversor.dominio.planes.mercado import Dia
 from inversor.dominio.renta_fija.rendimiento import analizar, precio_desde_tir
-from inversor.dominio.riesgo.escenarios import CLASES
-from inversor.dominio.riesgo.medidas import cvar, metricas, rendimientos
+from inversor.dominio.riesgo.medidas import cvar, metricas
 from inversor.nucleo.fechas import sumar_meses
 from inversor.nucleo.huella import huella_json
 
@@ -46,7 +44,9 @@ def test_propiedad_1_y_2_cartera_respeta_limites_y_pesos_suman_100(ajustes, dur:
         {"ticker": "AL30", "ley": "local", "duracion": min(dur, 4.0), "tir": 0.14, "spread": 0.10, "volumen": 1000},
         {"ticker": "GD30", "ley": "ny", "duracion": min(dur, 4.5), "tir": 0.13, "spread": 0.09, "volumen": 1000},
     ]
-    letras = [{"ticker": "S30J6", "dias": 90, "tem": 0.03, "volumen": 2_000_000_000, "real": 0.005, "vence": "2027-03-30"}]
+    letras = [
+        {"ticker": "S30J6", "dias": 90, "tem": 0.03, "volumen": 2_000_000_000, "real": 0.005, "vence": "2027-03-30"}
+    ]
     filas, _ = construir(perfil, bonos, letras, ajustes=ajustes)
 
     total = sum(f["peso"] for f in filas)
@@ -56,7 +56,9 @@ def test_propiedad_1_y_2_cartera_respeta_limites_y_pesos_suman_100(ajustes, dur:
     liq = sum(f["peso"] for f in filas if f["ticker"] == LIQUIDEZ)
     assert liq >= lim["min_liquidez"] - 1e-9
 
-    deuda_ar = sum(f["peso"] for f in filas if f["clase"] == "bonos_usd" or (f["clase"] == "pesos" and f["ticker"] != LIQUIDEZ))
+    deuda_ar = sum(
+        f["peso"] for f in filas if f["clase"] == "bonos_usd" or (f["clase"] == "pesos" and f["ticker"] != LIQUIDEZ)
+    )
     assert deuda_ar <= lim["max_deuda_tesoro_ar"] + 1e-9
 
     for tema in ("tecnologia_ia", "energia"):
@@ -84,7 +86,9 @@ def test_propiedad_3_compras_decimal_lotes_nunca_excede_aporte(aporte, p1, p2, l
     lista, sin_asignar = compras(filas, float(aporte), precios, lotes={"SPY": 1, "AL30": lote})
 
     invertido = sum(Decimal(str(c["monto"])) for c in lista if c["ticker"] != LIQUIDEZ)
+    total_con_liq = sum(Decimal(str(c["monto"])) for c in lista) + Decimal(str(sin_asignar))
     assert invertido <= aporte + Decimal("0.01")
+    assert abs(total_con_liq - aporte) <= Decimal("0.05")
     assert sin_asignar >= 0
     for c in lista:
         if c["ticker"] == "SIN_PX":
@@ -97,7 +101,9 @@ def test_propiedad_3_compras_decimal_lotes_nunca_excede_aporte(aporte, p1, p2, l
 
 
 @given(
-    retornos=st.lists(st.floats(min_value=-0.8, max_value=0.8, allow_nan=False, allow_infinity=False), min_size=25, max_size=60),
+    retornos=st.lists(
+        st.floats(min_value=-0.8, max_value=0.8, allow_nan=False, allow_infinity=False), min_size=25, max_size=60
+    ),
     nivel=st.sampled_from([0.90, 0.95]),
 )
 def test_propiedad_4_riesgo_cvar_mayor_igual_var_y_perdida_esperada(retornos, nivel):
@@ -115,9 +121,10 @@ def test_propiedad_4_riesgo_cvar_mayor_igual_var_y_perdida_esperada(retornos, ni
 @pytest.fixture(scope="module")
 def _paquete_planes_propiedad():
     import tempfile
+    from pathlib import Path
 
     with tempfile.TemporaryDirectory() as tmp:
-        base = base_de_prueba.crear(f"{tmp}/prop.db")
+        base = base_de_prueba.crear(Path(tmp) / "prop.db")
         try:
             perfil = config("perfil")
             cfg = config("planes")
@@ -156,7 +163,7 @@ def test_propiedades_5_y_6_planes_respetan_cvar_y_monotonicidad(_paquete_planes_
             tope_max = paquete["topes"][nombre][str(h)]["maximo"]
             if tope_max is None:
                 continue
-            topes = sorted({round(tope_max * f, 4) for f in (0.6, 0.8, 1.0) if tope_max * f > 0})
+            topes = sorted({min(tope_max, round(tope_max * f, 4)) for f in (0.6, 0.8, 1.0) if tope_max * f > 0})
             prev_esp = None
             for t in topes:
                 res = calcular(paquete, nombre, h, 1_000_000, tope=t)

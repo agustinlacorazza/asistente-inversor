@@ -1,61 +1,80 @@
-"""Riesgo de un reparto sobre escenarios con probabilidad (VaR y CVaR)."""
+"""Riesgo de un reparto sobre escenarios con probabilidad (VaR y CVaR vectorizados con NumPy)."""
+
+from __future__ import annotations
+
+import numpy as np
 
 NIVEL = 0.95
 
 
 def rendimientos(R, w):
     """r_s = Σ_k w_k · R[s][k]."""
-    activas = [(k, x) for k, x in enumerate(w) if x]
-    return [sum(x * fila[k] for k, x in activas) for fila in R]
+    matriz = np.asarray(R, dtype=np.float64)
+    pesos = np.asarray(w, dtype=np.float64)
+    cols = np.flatnonzero(pesos != 0.0)
+    if len(cols) == 0:
+        return [0.0] * len(matriz)
+    acum = matriz[:, int(cols[0])] * pesos[int(cols[0])]
+    for col in cols[1:]:
+        acum = acum + matriz[:, int(col)] * pesos[int(col)]
+    return acum.tolist()
 
 
-def _cola(orden, p, cola):
-    """[(escenario, probabilidad que aporta)] de los peores hasta completar `cola`."""
-    resto, salida = cola, []
-    for i in orden:
-        toma = min(p[i], resto)
-        salida.append((i, toma))
-        resto -= toma
-        if resto <= 1e-12:
-            break
-    return salida
-
-
-def _orden(r):
-    return sorted(range(len(r)), key=r.__getitem__)
+def _pesos_cola(r_arr: np.ndarray, p_arr: np.ndarray, orden: np.ndarray, cola: float) -> tuple[np.ndarray, int]:
+    """Devuelve pesos de probabilidad tomados en los peores escenarios hasta `cola` y el índice del último."""
+    p_ord = p_arr[orden]
+    acum = np.cumsum(p_ord)
+    prev = np.concatenate(([0.0], acum[:-1]))
+    tomas = np.clip(cola - prev, 0.0, p_ord)
+    activos = np.flatnonzero(tomas > 1e-15)
+    ultimo_idx = int(orden[int(activos[-1])]) if len(activos) else int(orden[0])
+    return tomas, ultimo_idx
 
 
 def cvar(r, p, nivel=NIVEL):
-    cola = 1 - nivel
-    return -sum(r[i] * toma for i, toma in _cola(_orden(r), p, cola)) / cola
+    r_arr = np.asarray(r, dtype=np.float64)
+    p_arr = np.asarray(p, dtype=np.float64)
+    orden = np.argsort(r_arr, kind="mergesort")
+    cola = 1.0 - float(nivel)
+    tomas, _ = _pesos_cola(r_arr, p_arr, orden, cola)
+    return float(-np.sum(r_arr[orden] * tomas) / cola)
 
 
-def _percentil(orden, r, p, q):
-    acumulado = 0.0
-    for i in orden:
-        acumulado += p[i]
-        if acumulado >= q - 1e-12:
-            return r[i]
-    return r[orden[-1]]
+def _percentil_discreto(r_ord: np.ndarray, acum: np.ndarray, q: float) -> float:
+    pos = int(np.searchsorted(acum, q - 1e-12, side="left"))
+    pos = min(pos, len(r_ord) - 1)
+    return float(r_ord[pos])
 
 
 def metricas(r, p, nivel=NIVEL):
-    orden, cola = _orden(r), 1 - nivel
-    peores = _cola(orden, p, cola)
+    r_arr = np.asarray(r, dtype=np.float64)
+    p_arr = np.asarray(p, dtype=np.float64)
+    orden = np.argsort(r_arr, kind="mergesort")
+    r_ord = r_arr[orden]
+    p_ord = p_arr[orden]
+    acum = np.cumsum(p_ord)
+    cola = 1.0 - float(nivel)
+    tomas, ultimo_idx = _pesos_cola(r_arr, p_arr, orden, cola)
     return {
-        "esperado": sum(a * b for a, b in zip(r, p)),
-        "var": -r[peores[-1][0]],
-        "cvar": -sum(r[i] * toma for i, toma in peores) / cola,
-        "p10": _percentil(orden, r, p, 0.10),
-        "p50": _percentil(orden, r, p, 0.50),
-        "p90": _percentil(orden, r, p, 0.90),
-        "prob_perdida": sum(b for a, b in zip(r, p) if a < 0),
-        "peor": orden[0],
+        "esperado": float(np.sum(r_arr * p_arr)),
+        "var": float(-r_arr[ultimo_idx]),
+        "cvar": float(-np.sum(r_ord * tomas) / cola),
+        "p10": _percentil_discreto(r_ord, acum, 0.10),
+        "p50": _percentil_discreto(r_ord, acum, 0.50),
+        "p90": _percentil_discreto(r_ord, acum, 0.90),
+        "prob_perdida": float(np.sum(p_arr[r_arr < 0])),
+        "peor": int(orden[0]),
     }
 
 
 def contribuciones(R, p, w, nivel=NIVEL):
     """Cuánto aporta cada columna al CVaR. Suman el CVaR."""
-    r, cola = rendimientos(R, w), 1 - nivel
-    peores = _cola(_orden(r), p, cola)
-    return [-x * sum(R[i][k] * toma for i, toma in peores) / cola for k, x in enumerate(w)]
+    matriz = np.asarray(R, dtype=np.float64)
+    pesos = np.asarray(w, dtype=np.float64)
+    p_arr = np.asarray(p, dtype=np.float64)
+    r_arr = matriz @ pesos
+    orden = np.argsort(r_arr, kind="mergesort")
+    cola = 1.0 - float(nivel)
+    tomas, _ = _pesos_cola(r_arr, p_arr, orden, cola)
+    esperado_cola = np.sum(matriz[orden] * tomas[:, None], axis=0) / cola
+    return (-pesos * esperado_cola).tolist()

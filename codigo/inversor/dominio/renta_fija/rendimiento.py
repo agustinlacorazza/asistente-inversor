@@ -1,6 +1,8 @@
-"""Métricas de rendimiento de bonos: TIR, duración, convexidad, paridad y spread."""
+"""Métricas de rendimiento de bonos: TIR con brentq, duración, convexidad, paridad y spread."""
 
 from datetime import date
+
+from scipy.optimize import brentq
 
 from inversor.nucleo.fechas import sumar_meses
 
@@ -18,17 +20,28 @@ def hpr(ticker, precio, tir_salida, liq, meses, datos):
     return (cobrado + precio_desde_tir(ticker, tir_salida, fin, datos)) / precio - 1
 
 
+def _tir_desde_pagos(pagos, precio):
+    def f(y):
+        return sum(m / (1 + y) ** t for t, m in pagos) - precio
+
+    fa, fb = f(-0.5), f(5.0)
+    if fa * fb <= 0:
+        return float(brentq(f, -0.5, 5.0, xtol=1e-12, rtol=1e-12))
+
+    # Fallback defensivo si ambos extremos tienen el mismo signo
+    bajo, alto = -0.5, 5.0
+    for _ in range(100):
+        medio = (bajo + alto) / 2
+        bajo, alto = (medio, alto) if f(medio) > 0 else (bajo, medio)
+    return (bajo + alto) / 2
+
+
 def analizar(ticker, precio, liq, datos):
     """TIR efectiva anual y semestral, duración modificada, convexidad, paridad e intereses corridos."""
     pagos = pagos_futuros(ticker, liq, datos)
     if not pagos or precio <= 0:
         raise ValueError(f"{ticker}: sin pagos futuros o precio inválido")
-    bajo, alto = -0.5, 5.0
-    for _ in range(100):
-        medio = (bajo + alto) / 2
-        valor = sum(m / (1 + medio) ** t for t, m in pagos)
-        bajo, alto = (medio, alto) if valor > precio else (bajo, medio)
-    tir = (bajo + alto) / 2
+    tir = _tir_desde_pagos(pagos, precio)
     presentes = [(t, m / (1 + tir) ** t) for t, m in pagos]
     duracion = sum(t * v for t, v in presentes) / precio / (1 + tir)
     convexidad = sum(t * (t + 1) * v for t, v in presentes) / precio / (1 + tir) ** 2

@@ -14,6 +14,7 @@ from .respaldos import copiar
 def abrir(ruta=None):
     ruta = ruta or rutas.DATOS / "inversor.db"
     if ruta != ":memory:":
+        ruta = Path(ruta)
         ruta.parent.mkdir(parents=True, exist_ok=True)
     base = sqlite3.connect(ruta, timeout=30)
     base.execute("PRAGMA foreign_keys=ON")

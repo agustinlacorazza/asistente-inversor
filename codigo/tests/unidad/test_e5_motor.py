@@ -65,8 +65,8 @@ def _simular_referencia_v2(historia, supuestos, pesos, aporte, inicial=0.0, anio
 def test_equivalencia_estadistica_simulacion_menor_2_pct():
     rng = np.random.default_rng(123)
     historia = [
-        {c: float(rng.normal(0.007, 0.035)) for c in RIESGO}
-        for _ in range(180)
+        {"mes": f"{2010 + i // 12:04d}-{i % 12 + 1:02d}", **{c: float(rng.normal(0.007, 0.035)) for c in RIESGO}}
+        for i in range(180)
     ]
     perfil = config("perfil")
     supuestos = {
