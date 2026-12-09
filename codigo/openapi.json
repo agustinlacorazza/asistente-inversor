@@ -243,6 +243,73 @@
         "title": "AjusteAPI",
         "type": "object"
       },
+      "AltaTenenciaPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "default": "otro",
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker",
+            "type": "string"
+          },
+          "cantidad": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000000.0,
+            "title": "Cantidad",
+            "type": "number"
+          },
+          "fecha": {
+            "maxLength": 10,
+            "minLength": 8,
+            "title": "Fecha",
+            "type": "string"
+          },
+          "moneda": {
+            "default": "ARS",
+            "enum": [
+              "ARS",
+              "USD"
+            ],
+            "title": "Moneda",
+            "type": "string"
+          },
+          "precio_promedio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Promedio"
+          },
+          "ticker": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fecha",
+          "ticker",
+          "cantidad"
+        ],
+        "title": "AltaTenenciaPedido",
+        "type": "object"
+      },
       "AnalisisAPI": {
         "additionalProperties": false,
         "properties": {
@@ -1018,6 +1085,90 @@
         "title": "CompraAPI",
         "type": "object"
       },
+      "CompraSugeridaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "clase": {
+            "title": "Clase",
+            "type": "string"
+          },
+          "compra_ars": {
+            "title": "Compra Ars",
+            "type": "string"
+          },
+          "compra_usd": {
+            "title": "Compra Usd",
+            "type": "string"
+          },
+          "costo_venta_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Venta Ars"
+          },
+          "desvio_pp": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Desvio Pp",
+            "type": "number"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "peso_actual_pct": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Peso Actual Pct",
+            "type": "number"
+          },
+          "peso_final_pct": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Peso Final Pct",
+            "type": "number"
+          },
+          "peso_objetivo_pct": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Peso Objetivo Pct",
+            "type": "number"
+          },
+          "valor_actual_usd": {
+            "title": "Valor Actual Usd",
+            "type": "string"
+          },
+          "venta_ars": {
+            "title": "Venta Ars",
+            "type": "string"
+          },
+          "venta_usd": {
+            "title": "Venta Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clase",
+          "nombre",
+          "valor_actual_usd",
+          "peso_actual_pct",
+          "peso_objetivo_pct",
+          "desvio_pp",
+          "compra_usd",
+          "compra_ars",
+          "venta_usd",
+          "venta_ars",
+          "costo_venta_ars",
+          "peso_final_pct"
+        ],
+        "title": "CompraSugeridaAPI",
+        "type": "object"
+      },
       "ConfigIAEntrada": {
         "additionalProperties": false,
         "description": "Cuerpo de `PUT /api/v1/ia` para actualizar preferencias globales de pasarela.",
@@ -1088,6 +1239,91 @@
           "confirmacion"
         ],
         "title": "ConfirmacionBorrado",
+        "type": "object"
+      },
+      "ConfirmarCsvPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_defecto": {
+            "default": "otro",
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker Defecto",
+            "type": "string"
+          },
+          "contenido_csv": {
+            "maxLength": 950000,
+            "minLength": 1,
+            "title": "Contenido Csv",
+            "type": "string"
+          },
+          "guardar_mapeo_nombre": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardar Mapeo Nombre"
+          },
+          "mapeo": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Mapeo",
+            "type": "object"
+          }
+        },
+        "required": [
+          "contenido_csv",
+          "mapeo"
+        ],
+        "title": "ConfirmarCsvPedido",
+        "type": "object"
+      },
+      "ConfirmarCsvResp": {
+        "additionalProperties": false,
+        "properties": {
+          "archivo_huella": {
+            "title": "Archivo Huella",
+            "type": "string"
+          },
+          "filas_importadas": {
+            "title": "Filas Importadas",
+            "type": "integer"
+          },
+          "importacion_id": {
+            "title": "Importacion Id",
+            "type": "integer"
+          },
+          "mapeo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapeo Id"
+          }
+        },
+        "required": [
+          "importacion_id",
+          "archivo_huella",
+          "filas_importadas"
+        ],
+        "title": "ConfirmarCsvResp",
         "type": "object"
       },
       "DatosAviso": {
@@ -1540,6 +1776,56 @@
         "title": "Destino",
         "type": "object"
       },
+      "DesvioClaseAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "clase": {
+            "title": "Clase",
+            "type": "string"
+          },
+          "desvio_pp": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Desvio Pp",
+            "type": "number"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "peso_actual_pct": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Peso Actual Pct",
+            "type": "number"
+          },
+          "peso_objetivo_pct": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Peso Objetivo Pct",
+            "type": "number"
+          },
+          "valor_ars": {
+            "title": "Valor Ars",
+            "type": "string"
+          },
+          "valor_usd": {
+            "title": "Valor Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clase",
+          "nombre",
+          "valor_ars",
+          "valor_usd",
+          "peso_actual_pct",
+          "peso_objetivo_pct",
+          "desvio_pp"
+        ],
+        "title": "DesvioClaseAPI",
+        "type": "object"
+      },
       "DiagnosticoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -1705,6 +1991,79 @@
         ],
         "title": "EstadoAnalisis",
         "type": "string"
+      },
+      "EstadoCarteraAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aporte_ars": {
+            "title": "Aporte Ars",
+            "type": "string"
+          },
+          "ccl_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ccl Ars"
+          },
+          "desvios": {
+            "items": {
+              "$ref": "#/components/schemas/DesvioClaseAPI"
+            },
+            "title": "Desvios",
+            "type": "array"
+          },
+          "permitir_ventas": {
+            "title": "Permitir Ventas",
+            "type": "boolean"
+          },
+          "rebalanceo": {
+            "items": {
+              "$ref": "#/components/schemas/CompraSugeridaAPI"
+            },
+            "title": "Rebalanceo",
+            "type": "array"
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoCorridaAPI"
+            },
+            "title": "Resultados",
+            "type": "array"
+          },
+          "tenencias": {
+            "items": {
+              "$ref": "#/components/schemas/PosicionValuadaAPI"
+            },
+            "title": "Tenencias",
+            "type": "array"
+          },
+          "total_ars": {
+            "title": "Total Ars",
+            "type": "string"
+          },
+          "total_usd": {
+            "title": "Total Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ccl_ars",
+          "total_ars",
+          "total_usd",
+          "aporte_ars",
+          "permitir_ventas",
+          "tenencias",
+          "desvios",
+          "rebalanceo",
+          "resultados"
+        ],
+        "title": "EstadoCarteraAPI",
+        "type": "object"
       },
       "EstadoIAAPI": {
         "additionalProperties": false,
@@ -2049,6 +2408,60 @@
           "motivo"
         ],
         "title": "FilaCarteraAPI",
+        "type": "object"
+      },
+      "FilaCsvValidadaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "title": "Broker",
+            "type": "string"
+          },
+          "cantidad": {
+            "title": "Cantidad",
+            "type": "number"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "fila_origen": {
+            "title": "Fila Origen",
+            "type": "integer"
+          },
+          "moneda": {
+            "enum": [
+              "ARS",
+              "USD"
+            ],
+            "title": "Moneda",
+            "type": "string"
+          },
+          "precio_promedio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Promedio"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fila_origen",
+          "fecha",
+          "broker",
+          "ticker",
+          "cantidad",
+          "moneda"
+        ],
+        "title": "FilaCsvValidadaAPI",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2626,6 +3039,84 @@
         "title": "ListaInformesAPI",
         "type": "object"
       },
+      "ListaMapeosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MapeoImportacionAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListaMapeosAPI",
+        "type": "object"
+      },
+      "ListaResultadosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoCorridaAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListaResultadosAPI",
+        "type": "object"
+      },
+      "MapeoImportacionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker"
+          },
+          "columnas": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Columnas",
+            "type": "object"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "broker",
+          "columnas",
+          "creado"
+        ],
+        "title": "MapeoImportacionAPI",
+        "type": "object"
+      },
       "MigracionBoveda": {
         "additionalProperties": false,
         "description": "Cuerpo de `POST /api/v1/ia/boveda-vieja/migracion`.",
@@ -3138,6 +3629,32 @@
         "title": "PedidoMostrarApp",
         "type": "object"
       },
+      "PedidoRebalanceo": {
+        "additionalProperties": false,
+        "properties": {
+          "aporte_ars": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aporte Ars"
+          },
+          "permitir_ventas": {
+            "default": false,
+            "title": "Permitir Ventas",
+            "type": "boolean"
+          }
+        },
+        "title": "PedidoRebalanceo",
+        "type": "object"
+      },
       "PedidoSesion": {
         "additionalProperties": false,
         "properties": {
@@ -3265,6 +3782,117 @@
         "title": "PedidoTrabajo",
         "type": "object"
       },
+      "PosicionValuadaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "title": "Broker",
+            "type": "string"
+          },
+          "cantidad": {
+            "title": "Cantidad",
+            "type": "string"
+          },
+          "clase": {
+            "title": "Clase",
+            "type": "string"
+          },
+          "en_universo": {
+            "title": "En Universo",
+            "type": "boolean"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "moneda": {
+            "enum": [
+              "ARS",
+              "USD"
+            ],
+            "title": "Moneda",
+            "type": "string"
+          },
+          "motivo_sd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sd"
+          },
+          "precio_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Ars"
+          },
+          "procedencia": {
+            "$ref": "#/components/schemas/ProcedenciaAPI"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "valor_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Ars"
+          },
+          "valor_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Usd"
+          }
+        },
+        "required": [
+          "id",
+          "fecha",
+          "broker",
+          "ticker",
+          "clase",
+          "en_universo",
+          "cantidad",
+          "moneda",
+          "precio_ars",
+          "valor_ars",
+          "valor_usd",
+          "procedencia"
+        ],
+        "title": "PosicionValuadaAPI",
+        "type": "object"
+      },
       "PreferenciaPedido": {
         "additionalProperties": false,
         "properties": {
@@ -3339,6 +3967,112 @@
           "preguntas"
         ],
         "title": "PreguntasBoveda",
+        "type": "object"
+      },
+      "PrevisualizarCsvPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_defecto": {
+            "default": "otro",
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker Defecto",
+            "type": "string"
+          },
+          "contenido_csv": {
+            "maxLength": 950000,
+            "minLength": 1,
+            "title": "Contenido Csv",
+            "type": "string"
+          },
+          "mapeo": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapeo"
+          }
+        },
+        "required": [
+          "contenido_csv"
+        ],
+        "title": "PrevisualizarCsvPedido",
+        "type": "object"
+      },
+      "PrevisualizarCsvResp": {
+        "additionalProperties": false,
+        "properties": {
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Advertencias",
+            "type": "array"
+          },
+          "archivo_huella": {
+            "title": "Archivo Huella",
+            "type": "string"
+          },
+          "cabeceras": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cabeceras",
+            "type": "array"
+          },
+          "delimitador": {
+            "title": "Delimitador",
+            "type": "string"
+          },
+          "filas_muestra": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Filas Muestra",
+            "type": "array"
+          },
+          "filas_validas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaCsvValidadaAPI"
+            },
+            "title": "Filas Validas",
+            "type": "array"
+          },
+          "mapeo_sugerido": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Mapeo Sugerido",
+            "type": "object"
+          }
+        },
+        "required": [
+          "archivo_huella",
+          "delimitador",
+          "cabeceras",
+          "mapeo_sugerido",
+          "filas_muestra",
+          "filas_validas",
+          "advertencias"
+        ],
+        "title": "PrevisualizarCsvResp",
         "type": "object"
       },
       "ProcedenciaAPI": {
@@ -3654,6 +4388,78 @@
           "desgloses"
         ],
         "title": "RespuestaCosto",
+        "type": "object"
+      },
+      "ResultadoCorridaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "horizontes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ResultadoHorizonteAPI"
+            },
+            "title": "Horizontes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "corrida_id",
+          "fecha",
+          "horizontes"
+        ],
+        "title": "ResultadoCorridaAPI",
+        "type": "object"
+      },
+      "ResultadoHorizonteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "diferencia_pp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diferencia Pp"
+          },
+          "fija_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fija Pct"
+          },
+          "recomendado_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recomendado Pct"
+          }
+        },
+        "required": [
+          "recomendado_pct",
+          "fija_pct",
+          "diferencia_pp"
+        ],
+        "title": "ResultadoHorizonteAPI",
         "type": "object"
       },
       "ResultadoMigracionBoveda": {
@@ -5226,6 +6032,268 @@
         "summary": "Listar Brokers",
         "tags": [
           "costos"
+        ]
+      }
+    },
+    "/api/v1/cartera": {
+      "get": {
+        "operationId": "obtener_cartera_api_v1_cartera_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCarteraAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Cartera",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/importar/confirmar": {
+      "post": {
+        "operationId": "confirmar_csv_api_v1_cartera_importar_confirmar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmarCsvPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmarCsvResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmar Csv",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/importar/previsualizar": {
+      "post": {
+        "operationId": "previsualizar_csv_api_v1_cartera_importar_previsualizar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrevisualizarCsvPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrevisualizarCsvResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previsualizar Csv",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/mapeos": {
+      "get": {
+        "operationId": "listar_mapeos_api_v1_cartera_mapeos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaMapeosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Mapeos",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/rebalanceo": {
+      "post": {
+        "operationId": "recalcular_rebalanceo_api_v1_cartera_rebalanceo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoRebalanceo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCarteraAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recalcular Rebalanceo",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/resultados": {
+      "get": {
+        "operationId": "listar_resultados_api_v1_cartera_resultados_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaResultadosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Resultados",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/tenencias": {
+      "post": {
+        "operationId": "agregar_tenencia_api_v1_cartera_tenencias_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AltaTenenciaPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosicionValuadaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Agregar Tenencia",
+        "tags": [
+          "cartera"
+        ]
+      }
+    },
+    "/api/v1/cartera/tenencias/{tenencia_id}": {
+      "delete": {
+        "operationId": "eliminar_tenencia_api_v1_cartera_tenencias__tenencia_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenencia_id",
+            "required": true,
+            "schema": {
+              "title": "Tenencia Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Eliminar Tenencia",
+        "tags": [
+          "cartera"
         ]
       }
     },

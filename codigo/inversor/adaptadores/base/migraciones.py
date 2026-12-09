@@ -249,6 +249,20 @@ MIGRACIONES = [
             *_triggers_inmutable("resultados_analistas", "resultados de analistas"),
         ],
     ),
+    (
+        10,
+        [
+            "ALTER TABLE tenencias ADD COLUMN importacion_id INTEGER",
+            "ALTER TABLE tenencias ADD COLUMN fila_origen INTEGER",
+            "ALTER TABLE tenencias ADD COLUMN precio_promedio TEXT",
+            """CREATE TABLE IF NOT EXISTS importaciones_tenencias (
+            id INTEGER PRIMARY KEY, momento TEXT NOT NULL, archivo_huella TEXT NOT NULL,
+            filas INTEGER NOT NULL, mapeo_id INTEGER, estado TEXT NOT NULL) STRICT""",
+            """CREATE TABLE IF NOT EXISTS mapeos_importacion (
+            id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, broker TEXT,
+            columnas_json TEXT NOT NULL, creado TEXT NOT NULL) STRICT""",
+        ],
+    ),
 ]
 
 

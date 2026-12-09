@@ -255,3 +255,49 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     srv.cerrar();
   }
 });
+
+test("recorrido 12: cartera real y tenencias con CSV sintético", async ({ page }) => {
+  test.setTimeout(90_000);
+  const srv = await iniciarServidor("sembrado");
+  try {
+    const erroresCsp: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && msg.text().toLowerCase().includes("security policy")) {
+        erroresCsp.push(msg.text());
+      }
+    });
+
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await page.goto(`${srv.info.urlBase}/cartera`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Tenencias" })).toBeVisible();
+
+    const csvSintetico = [
+      "Fecha;Especie;Cantidad;Moneda;PrecioPromedio;Titular",
+      "2026-12-08;SPY;10;ARS;30000;Titular Oculto",
+      "2026-12-08;FUERA99;4;ARS;1000;Titular Oculto",
+    ].join("\n");
+
+    const tmpDir = path.resolve(DIR_E2E, "../test-results");
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const csvPath = path.join(tmpDir, "cartera-sintetica-e12.csv");
+    fs.writeFileSync(csvPath, csvSintetico, "utf-8");
+
+    await page.locator('input[type="file"]').setInputFiles(csvPath);
+    await page.getByRole("button", { name: "Analizar columnas" }).click();
+    await expect(page.getByRole("button", { name: /Revisar filas/ })).toBeVisible();
+    await page.getByRole("button", { name: /Revisar filas/ }).click();
+    await expect(page.getByRole("button", { name: /Confirmar importación/ })).toBeVisible();
+    await page.getByRole("button", { name: /Confirmar importación/ }).click();
+
+    await expect(page.getByText(/Importamos 2 tenencias/)).toBeVisible();
+    await expect(page.getByText("Fuera de universo")).toBeVisible();
+
+    const axeCartera = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(axeCartera.violations).toEqual([]);
+    expect(erroresCsp).toEqual([]);
+  } finally {
+    srv.cerrar();
+  }
+});

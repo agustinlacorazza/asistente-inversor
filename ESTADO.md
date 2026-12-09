@@ -152,6 +152,12 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Íconos SVG/PNG/ICO ampliados (`scripts/iconos.py`, `herramientas/iconos.py` retirado): `.ico` con 10 tamaños `(16..256)`, `inversor-glifo.svg`, `inversor-maskable-512.png`, `empaquetado/instalador.png` (`600×360`) e `instrucciones/planes/iconos-revision.png`.
   - Hoja `@media print` en `base.css`, CSP con `require-trusted-types-for 'script'; trusted-types default` con política estricta cerrada y `interfaz/e2e/visual.spec.ts` (`20` capturas en `1280×820` y `1024×680`, claro y oscuro, deterministas con `maxDiffPixelRatio: 0.01`).
   - Verificación completa `scripts\verificar.ps1` en verde (`391` pytest, `22/22` Vitest, `4/4` Playwright `a11y` + `e2e` + `visual`, `npm audit 0`, `pip-audit 0`, `validar_paleta.py`).
+- **E12 · Cartera real: hecha** y unida a `main`.
+  - Migración 10 (`tenencias` ampliada, `importaciones_tenencias` con huella SHA-256 únicamente, `mapeos_importacion` `STRICT`), `cartera_repo.py`, dominio puro (`valuar_tenencias`, `rebalancear_con_flujo` con y sin ventas, `calcular_resultados_recomendaciones` a 1/3/6/12 meses).
+  - `aplicacion/cartera.py` con autodetección `,`/`;` y descarte estricto de columnas personales (`titular`, `cuenta`, `cuit`, `dni`, etc.), endpoints `/api/v1/cartera*`, OpenAPI y tipos TS actualizados.
+  - Pantalla `/cartera` (`Cartera.tsx`, `AsistenteImportarCsv.tsx` en 3 pasos, `GraficoDesvioDivergente.tsx` con "Ver como tabla", interruptor "Rebalancear también vendiendo" apagado por defecto).
+  - Verificación integral `scripts\verificar.ps1` (`397` pytest, `5/5` Playwright incluido recorrido 12 `"tenencias"`, `22/22` Vitest), `test_aporte.py --hypothesis-profile=completo` (`2/2`), `test_privacidad_tenencias.py` y `test_golden.py` (`8/8` intacto).
+- **E13 · Órdenes a PPI: excluida del alcance de Inversor 3** por decisión explícita del modo autónomo (no implementada).
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

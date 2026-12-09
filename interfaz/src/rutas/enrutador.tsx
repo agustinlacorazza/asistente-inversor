@@ -4,7 +4,6 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { Esqueleto, EstadoVacio } from "../ui";
 import { MarcoAplicacion } from "./__raiz";
-import { EnConstruccion } from "./EnConstruccion";
 
 const EsteMesLazy = lazy(() => import("../pantallas/EsteMes"));
 const InformeMesLazy = lazy(() => import("../pantallas/InformeMes"));
@@ -19,6 +18,7 @@ const PlanesLazy = lazy(() => import("../pantallas/Planes"));
 const ProyeccionesLazy = lazy(() => import("../pantallas/Proyecciones"));
 const EstrategiasLazy = lazy(() => import("../pantallas/Estrategias"));
 const HistorialLazy = lazy(() => import("../pantallas/Historial"));
+const CarteraLazy = lazy(() => import("../pantallas/Cartera"));
 const SistemaLazy = lazy(() => import("../pantallas/sistema/Sistema"));
 const BienvenidaLazy = lazy(() => import("../pantallas/Bienvenida"));
 const MuestrarioLazy = lazy(() => import("./Muestrario"));
@@ -229,7 +229,11 @@ const rutasPantalla = [
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/cartera",
-    component: () => <EnConstruccion nombre="Tenencias (E12)" />,
+    component: () => (
+      <ConSuspense>
+        <CarteraLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,

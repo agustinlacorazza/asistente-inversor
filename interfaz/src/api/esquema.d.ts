@@ -192,6 +192,142 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/cartera": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Cartera */
+    get: operations["obtener_cartera_api_v1_cartera_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/importar/confirmar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirmar Csv */
+    post: operations["confirmar_csv_api_v1_cartera_importar_confirmar_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/importar/previsualizar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Previsualizar Csv */
+    post: operations["previsualizar_csv_api_v1_cartera_importar_previsualizar_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/mapeos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Mapeos */
+    get: operations["listar_mapeos_api_v1_cartera_mapeos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/rebalanceo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Recalcular Rebalanceo */
+    post: operations["recalcular_rebalanceo_api_v1_cartera_rebalanceo_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/resultados": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Resultados */
+    get: operations["listar_resultados_api_v1_cartera_resultados_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/tenencias": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Agregar Tenencia */
+    post: operations["agregar_tenencia_api_v1_cartera_tenencias_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cartera/tenencias/{tenencia_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Eliminar Tenencia */
+    delete: operations["eliminar_tenencia_api_v1_cartera_tenencias__tenencia_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/comisiones": {
     parameters: {
       query?: never;
@@ -1165,6 +1301,29 @@ export interface components {
       /** Objetivo */
       objetivo: string;
     };
+    /** AltaTenenciaPedido */
+    AltaTenenciaPedido: {
+      /**
+       * Broker
+       * @default otro
+       * @enum {string}
+       */
+      broker: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      /** Cantidad */
+      cantidad: number;
+      /** Fecha */
+      fecha: string;
+      /**
+       * Moneda
+       * @default ARS
+       * @enum {string}
+       */
+      moneda: "ARS" | "USD";
+      /** Precio Promedio */
+      precio_promedio?: number | string | null;
+      /** Ticker */
+      ticker: string;
+    };
     /** AnalisisAPI */
     AnalisisAPI: {
       /** Costo Usd */
@@ -1446,6 +1605,33 @@ export interface components {
       /** Ticker */
       ticker: string;
     };
+    /** CompraSugeridaAPI */
+    CompraSugeridaAPI: {
+      /** Clase */
+      clase: string;
+      /** Compra Ars */
+      compra_ars: string;
+      /** Compra Usd */
+      compra_usd: string;
+      /** Costo Venta Ars */
+      costo_venta_ars: string | null;
+      /** Desvio Pp */
+      desvio_pp: number;
+      /** Nombre */
+      nombre: string;
+      /** Peso Actual Pct */
+      peso_actual_pct: number;
+      /** Peso Final Pct */
+      peso_final_pct: number;
+      /** Peso Objetivo Pct */
+      peso_objetivo_pct: number;
+      /** Valor Actual Usd */
+      valor_actual_usd: string;
+      /** Venta Ars */
+      venta_ars: string;
+      /** Venta Usd */
+      venta_usd: string;
+    };
     /**
      * ConfigIAEntrada
      * @description Cuerpo de `PUT /api/v1/ia` para actualizar preferencias globales de pasarela.
@@ -1468,6 +1654,34 @@ export interface components {
        * @constant
        */
       confirmacion: "BORRAR";
+    };
+    /** ConfirmarCsvPedido */
+    ConfirmarCsvPedido: {
+      /**
+       * Broker Defecto
+       * @default otro
+       * @enum {string}
+       */
+      broker_defecto: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      /** Contenido Csv */
+      contenido_csv: string;
+      /** Guardar Mapeo Nombre */
+      guardar_mapeo_nombre?: string | null;
+      /** Mapeo */
+      mapeo: {
+        [key: string]: string;
+      };
+    };
+    /** ConfirmarCsvResp */
+    ConfirmarCsvResp: {
+      /** Archivo Huella */
+      archivo_huella: string;
+      /** Filas Importadas */
+      filas_importadas: number;
+      /** Importacion Id */
+      importacion_id: number;
+      /** Mapeo Id */
+      mapeo_id?: number | null;
     };
     /** DatosAviso */
     DatosAviso: {
@@ -1619,6 +1833,23 @@ export interface components {
        */
       proveedor: "gemini" | "claude" | "openai" | "openrouter" | "local";
     };
+    /** DesvioClaseAPI */
+    DesvioClaseAPI: {
+      /** Clase */
+      clase: string;
+      /** Desvio Pp */
+      desvio_pp: number;
+      /** Nombre */
+      nombre: string;
+      /** Peso Actual Pct */
+      peso_actual_pct: number;
+      /** Peso Objetivo Pct */
+      peso_objetivo_pct: number;
+      /** Valor Ars */
+      valor_ars: string;
+      /** Valor Usd */
+      valor_usd: string;
+    };
     /** DiagnosticoAPI */
     DiagnosticoAPI: {
       /** Cadena Auditoria Ok */
@@ -1683,6 +1914,27 @@ export interface components {
      * @enum {string}
      */
     EstadoAnalisis: "en_curso" | "completo" | "parcial" | "fallido" | "cancelado" | "reutilizado";
+    /** EstadoCarteraAPI */
+    EstadoCarteraAPI: {
+      /** Aporte Ars */
+      aporte_ars: string;
+      /** Ccl Ars */
+      ccl_ars: string | null;
+      /** Desvios */
+      desvios: components["schemas"]["DesvioClaseAPI"][];
+      /** Permitir Ventas */
+      permitir_ventas: boolean;
+      /** Rebalanceo */
+      rebalanceo: components["schemas"]["CompraSugeridaAPI"][];
+      /** Resultados */
+      resultados: components["schemas"]["ResultadoCorridaAPI"][];
+      /** Tenencias */
+      tenencias: components["schemas"]["PosicionValuadaAPI"][];
+      /** Total Ars */
+      total_ars: string;
+      /** Total Usd */
+      total_usd: string;
+    };
     /**
      * EstadoIAAPI
      * @description Respuesta de `GET /api/v1/ia` y `PUT /api/v1/ia` (`16` §2.7).
@@ -1804,6 +2056,26 @@ export interface components {
       motivo: string;
       /** Peso */
       peso: number;
+      /** Ticker */
+      ticker: string;
+    };
+    /** FilaCsvValidadaAPI */
+    FilaCsvValidadaAPI: {
+      /** Broker */
+      broker: string;
+      /** Cantidad */
+      cantidad: number;
+      /** Fecha */
+      fecha: string;
+      /** Fila Origen */
+      fila_origen: number;
+      /**
+       * Moneda
+       * @enum {string}
+       */
+      moneda: "ARS" | "USD";
+      /** Precio Promedio */
+      precio_promedio?: string | null;
       /** Ticker */
       ticker: string;
     };
@@ -2026,6 +2298,31 @@ export interface components {
       /** Siguiente Antes De */
       siguiente_antes_de?: number | null;
     };
+    /** ListaMapeosAPI */
+    ListaMapeosAPI: {
+      /** Items */
+      items: components["schemas"]["MapeoImportacionAPI"][];
+    };
+    /** ListaResultadosAPI */
+    ListaResultadosAPI: {
+      /** Items */
+      items: components["schemas"]["ResultadoCorridaAPI"][];
+    };
+    /** MapeoImportacionAPI */
+    MapeoImportacionAPI: {
+      /** Broker */
+      broker: string | null;
+      /** Columnas */
+      columnas: {
+        [key: string]: string;
+      };
+      /** Creado */
+      creado: string;
+      /** Id */
+      id: number;
+      /** Nombre */
+      nombre: string;
+    };
     /**
      * MigracionBoveda
      * @description Cuerpo de `POST /api/v1/ia/boveda-vieja/migracion`.
@@ -2197,6 +2494,16 @@ export interface components {
        */
       generar: boolean;
     };
+    /** PedidoRebalanceo */
+    PedidoRebalanceo: {
+      /** Aporte Ars */
+      aporte_ars?: number | string | null;
+      /**
+       * Permitir Ventas
+       * @default false
+       */
+      permitir_ventas: boolean;
+    };
     /** PedidoSesion */
     PedidoSesion: {
       /**
@@ -2246,6 +2553,37 @@ export interface components {
        */
       tipo: "informe_mensual" | "planes" | "actualizar_datos";
     };
+    /** PosicionValuadaAPI */
+    PosicionValuadaAPI: {
+      /** Broker */
+      broker: string;
+      /** Cantidad */
+      cantidad: string;
+      /** Clase */
+      clase: string;
+      /** En Universo */
+      en_universo: boolean;
+      /** Fecha */
+      fecha: string;
+      /** Id */
+      id: number | null;
+      /**
+       * Moneda
+       * @enum {string}
+       */
+      moneda: "ARS" | "USD";
+      /** Motivo Sd */
+      motivo_sd?: string | null;
+      /** Precio Ars */
+      precio_ars: string | null;
+      procedencia: components["schemas"]["ProcedenciaAPI"];
+      /** Ticker */
+      ticker: string;
+      /** Valor Ars */
+      valor_ars: string | null;
+      /** Valor Usd */
+      valor_usd: string | null;
+    };
     /** PreferenciaPedido */
     PreferenciaPedido: {
       /** Valor */
@@ -2274,6 +2612,42 @@ export interface components {
     PreguntasBoveda: {
       /** Preguntas */
       preguntas: [string, string];
+    };
+    /** PrevisualizarCsvPedido */
+    PrevisualizarCsvPedido: {
+      /**
+       * Broker Defecto
+       * @default otro
+       * @enum {string}
+       */
+      broker_defecto: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      /** Contenido Csv */
+      contenido_csv: string;
+      /** Mapeo */
+      mapeo?: {
+        [key: string]: string;
+      } | null;
+    };
+    /** PrevisualizarCsvResp */
+    PrevisualizarCsvResp: {
+      /** Advertencias */
+      advertencias: string[];
+      /** Archivo Huella */
+      archivo_huella: string;
+      /** Cabeceras */
+      cabeceras: string[];
+      /** Delimitador */
+      delimitador: string;
+      /** Filas Muestra */
+      filas_muestra: {
+        [key: string]: string;
+      }[];
+      /** Filas Validas */
+      filas_validas: components["schemas"]["FilaCsvValidadaAPI"][];
+      /** Mapeo Sugerido */
+      mapeo_sugerido: {
+        [key: string]: string;
+      };
     };
     /** ProcedenciaAPI */
     ProcedenciaAPI: {
@@ -2368,6 +2742,26 @@ export interface components {
       desgloses: components["schemas"]["DesgloseCostoAPI"][];
       /** Mas Barato */
       mas_barato?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro") | null;
+    };
+    /** ResultadoCorridaAPI */
+    ResultadoCorridaAPI: {
+      /** Corrida Id */
+      corrida_id: number;
+      /** Fecha */
+      fecha: string;
+      /** Horizontes */
+      horizontes: {
+        [key: string]: components["schemas"]["ResultadoHorizonteAPI"];
+      };
+    };
+    /** ResultadoHorizonteAPI */
+    ResultadoHorizonteAPI: {
+      /** Diferencia Pp */
+      diferencia_pp: number | null;
+      /** Fija Pct */
+      fija_pct: number | null;
+      /** Recomendado Pct */
+      recomendado_pct: number | null;
     };
     /**
      * ResultadoMigracionBoveda
@@ -3075,6 +3469,227 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ListaBrokersAPI"];
+        };
+      };
+    };
+  };
+  obtener_cartera_api_v1_cartera_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstadoCarteraAPI"];
+        };
+      };
+    };
+  };
+  confirmar_csv_api_v1_cartera_importar_confirmar_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmarCsvPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConfirmarCsvResp"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  previsualizar_csv_api_v1_cartera_importar_previsualizar_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PrevisualizarCsvPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrevisualizarCsvResp"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_mapeos_api_v1_cartera_mapeos_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListaMapeosAPI"];
+        };
+      };
+    };
+  };
+  recalcular_rebalanceo_api_v1_cartera_rebalanceo_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoRebalanceo"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstadoCarteraAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_resultados_api_v1_cartera_resultados_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListaResultadosAPI"];
+        };
+      };
+    };
+  };
+  agregar_tenencia_api_v1_cartera_tenencias_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AltaTenenciaPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PosicionValuadaAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  eliminar_tenencia_api_v1_cartera_tenencias__tenencia_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenencia_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

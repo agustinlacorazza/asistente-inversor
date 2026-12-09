@@ -158,7 +158,11 @@ class MiddlewareSeguridad:
 
         # 2. Límite de tamaño de cuerpo (T17)
         if metodo in ("POST", "PUT", "PATCH"):
-            tope = LIMITE_IMPORTACION_BYTES if ruta == "/api/v1/cartera/importacion" else LIMITE_CUERPO_BYTES
+            tope = (
+                LIMITE_IMPORTACION_BYTES
+                if ruta == "/api/v1/cartera/importacion" or ruta.startswith("/api/v1/cartera/importar/")
+                else LIMITE_CUERPO_BYTES
+            )
             cl_raw = cabeceras.get("content-length")
             if cl_raw is not None:
                 try:

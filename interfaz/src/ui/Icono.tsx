@@ -31,6 +31,7 @@ import {
   OctagonAlert,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Receipt,
   RefreshCw,
   Route,
@@ -41,7 +42,9 @@ import {
   Sparkles,
   SunMoon,
   Table2,
+  Trash2,
   TriangleAlert,
+  Upload,
   X,
   type LucideProps,
 } from "lucide-react";
@@ -80,6 +83,7 @@ const ICONOS = {
   OctagonAlert,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Receipt,
   RefreshCw,
   Route,
@@ -90,7 +94,9 @@ const ICONOS = {
   Sparkles,
   SunMoon,
   Table2,
+  Trash2,
   TriangleAlert,
+  Upload,
   X,
 } satisfies Record<string, ComponentType<LucideProps>>;
 

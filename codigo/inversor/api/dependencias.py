@@ -10,7 +10,7 @@ from inversor.adaptadores.actualizaciones.velopack_adaptador import (
     limpiar_claves_windows,
 )
 from inversor.adaptadores.archivos import guardar_archivos
-from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, comisiones_repo, respaldos
+from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, cartera_repo, comisiones_repo, respaldos
 from inversor.adaptadores.fuentes import actualizar, chequeos
 from inversor.adaptadores.ia import (
     ErrorIA,
@@ -32,6 +32,7 @@ from inversor.adaptadores.secretos.boveda import (
     ErrorSecretos,
 )
 from inversor.aplicacion import analisis_ia, corrida_mensual
+from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import config, guardar_ia_usuario, ia_config, migrar_perfil_ia_si_aplica
@@ -379,6 +380,125 @@ def aplicar_actualizacion_prueba(origen: str, canal: str = "prueba") -> dict[str
         "info": info,
         "adaptador": adaptador,
     }
+
+
+def obtener_cartera_estado(repo, *, aporte_ars=None, permitir_ventas: bool = False) -> dict:
+    """Arma el estado valuado, rebalanceo y resultados 1/3/6/12m de la cartera real."""
+    perfil = cargar_perfil()
+    universo = config("universo")
+    tenencias = cartera_repo.listar_tenencias(repo.conexion)
+    precios = cartera_repo.ultimos_precios_por_ticker(repo.conexion)
+    ccl = None
+    for clave_ccl in ("CCL", "USD_CCL", "DOLAR_CCL"):
+        if clave_ccl in precios:
+            ccl = precios[clave_ccl][0]
+            break
+    if ccl is None:
+        ultima = repo.ultima_corrida()
+        if ultima and isinstance(ultima.get("ccl"), (int, float)) and ultima["ccl"] > 0:
+            ccl = float(ultima["ccl"])
+    corridas = cartera_repo.corridas_con_recomendacion(repo.conexion)
+    tickers_series = set(
+        tk.upper()
+        for tickers in (perfil.get("vehiculos") or {}).values()
+        if isinstance(tickers, dict)
+        for tk in tickers
+    )
+    series = {tk: cartera_repo.serie_precios_ordenada(repo.conexion, tk) for tk in sorted(tickers_series)}
+    return app_cartera.armar_estado_cartera(
+        tenencias=tenencias,
+        precios_crudos=precios,
+        corridas_crudo=corridas,
+        series_por_ticker=series,
+        perfil=perfil,
+        universo=universo,
+        ccl_ars=ccl,
+        aporte_ars=aporte_ars,
+        permitir_ventas=permitir_ventas,
+        fecha_referencia=hoy_actual(),
+    )
+
+
+def agregar_tenencia_real(
+    repo, *, fecha: str, broker: str, ticker: str, cantidad: float, moneda: str, precio_promedio=None
+):
+    creada = cartera_repo.agregar_tenencia(
+        repo.conexion,
+        fecha=fecha,
+        broker=broker,
+        ticker=ticker,
+        tipo="manual",
+        cantidad=cantidad,
+        moneda=moneda,
+        origen="manual",
+        precio_promedio=precio_promedio,
+    )
+    auditoria.registrar(repo.conexion, "cartera.tenencia_agregada", None, {"origen": "manual"})
+    return creada
+
+
+def eliminar_tenencia_real(repo, tenencia_id: int) -> bool:
+    ok = cartera_repo.eliminar_tenencia(repo.conexion, tenencia_id)
+    if ok:
+        auditoria.registrar(repo.conexion, "cartera.tenencia_eliminada", str(tenencia_id), {})
+    return ok
+
+
+def confirmar_importacion_tenencias(
+    repo,
+    *,
+    archivo_huella: str,
+    filas: list[dict],
+    mapeo: dict[str, str],
+    broker_defecto: str,
+    guardar_mapeo_nombre: str | None = None,
+) -> dict:
+    mapeo_id = None
+    if guardar_mapeo_nombre and guardar_mapeo_nombre.strip():
+        guardado = cartera_repo.guardar_mapeo(
+            repo.conexion,
+            nombre=guardar_mapeo_nombre.strip(),
+            broker=broker_defecto,
+            columnas=mapeo,
+        )
+        mapeo_id = int(guardado["id"])
+    imp_id = cartera_repo.registrar_importacion(
+        repo.conexion,
+        archivo_huella=archivo_huella,
+        filas=len(filas),
+        mapeo_id=mapeo_id,
+        estado="confirmada",
+    )
+    for f in filas:
+        cartera_repo.agregar_tenencia(
+            repo.conexion,
+            fecha=f["fecha"],
+            broker=f["broker"],
+            ticker=f["ticker"],
+            tipo="csv",
+            cantidad=f["cantidad"],
+            moneda=f["moneda"],
+            origen="csv",
+            precio_promedio=f.get("precio_promedio"),
+            importacion_id=imp_id,
+            fila_origen=f["fila_origen"],
+        )
+    auditoria.registrar(
+        repo.conexion,
+        "cartera.importacion_confirmada",
+        str(imp_id),
+        {"filas": len(filas), "archivo_huella": archivo_huella},
+    )
+    return {
+        "importacion_id": imp_id,
+        "archivo_huella": archivo_huella,
+        "filas_importadas": len(filas),
+        "mapeo_id": mapeo_id,
+    }
+
+
+def listar_mapeos_importacion(repo) -> list[dict]:
+    return cartera_repo.listar_mapeos(repo.conexion)
 
 
 __all__ = [

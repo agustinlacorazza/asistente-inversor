@@ -139,7 +139,7 @@ def test_migracion_9_sobre_v8_y_resultados_analistas_inmutables(tmp_path: Path):
 
     repo = RepositorioSQLite.abrir(bd)
     try:
-        assert repo.version_esquema() == 9
+        assert repo.version_esquema() == MIGRACIONES[-1][0]
         cols = {f[1] for f in repo.conexion.execute("PRAGMA table_info(analisis_ia)")}
         assert {"huella_foto", "huella_config", "huella_textos", "analistas_de"}.issubset(cols)
 

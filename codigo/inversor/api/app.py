@@ -14,6 +14,7 @@ from inversor.api.rutas import (
 )
 from inversor.api.rutas import (
     analisis,
+    cartera,
     costos,
     estaticos,
     ia,
@@ -136,6 +137,7 @@ def crear_app(
         trabajos,
         analisis,
         planes,
+        cartera,
         costos,
         mercado,
         ia,
