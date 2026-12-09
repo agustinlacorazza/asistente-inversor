@@ -83,10 +83,19 @@ try {
     Write-Host "Autoprueba OK ($($datosAuto.version), $($datosAuto.duracion_s)s)"
 
     $mpCmd = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
-    if (-not (Test-Path $mpCmd)) { throw "No se encontró MpCmdRun.exe en $mpCmd" }
-    & $mpCmd -Scan -ScanType 3 -File $distCarpeta -DisableRemediation
-    if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender reportó código $LASTEXITCODE en $distCarpeta" }
-    Write-Host "Defender limpio (código 0): $distCarpeta"
+    $winDefend = Get-Service WinDefend -ErrorAction SilentlyContinue
+    if ($winDefend -and $winDefend.Status -eq "Running") {
+        if (-not (Test-Path $mpCmd)) { throw "No se encontró MpCmdRun.exe en $mpCmd" }
+        & $mpCmd -Scan -ScanType 3 -File $distCarpeta -DisableRemediation
+        if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender reportó código $LASTEXITCODE en $distCarpeta" }
+        Write-Host "Defender limpio (código 0): $distCarpeta"
+    } else {
+        $avs = (Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntivirusProduct -ErrorAction SilentlyContinue |
+            Where-Object { $_.displayName -ne "Windows Defender" } |
+            Select-Object -ExpandProperty displayName) -join ", "
+        if (-not $avs) { $avs = "antivirus de terceros / servicio WinDefend detenido" }
+        Write-Warning "WinDefend está detenido ($avs activo). Se omite MpCmdRun.exe; verificá $distCarpeta con tu antivirus antes de distribuir."
+    }
 } finally {
     Remove-Item Env:INVERSOR_PACK_NAME -ErrorAction SilentlyContinue
     Remove-Item Env:INVERSOR_VERSION -ErrorAction SilentlyContinue
