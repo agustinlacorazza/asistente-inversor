@@ -1,35 +1,38 @@
-"""Adaptadores por proveedor de IA."""
+"""Adaptadores de proveedores IA y pasarela unificada (`15`)."""
 
 from inversor.adaptadores.ia.legado import PasarelaLegada
+from inversor.adaptadores.ia.pasarela import PasarelaUnificada, agregar_telemetria_periodo
 from inversor.adaptadores.ia.proveedores import (
-    CLASES,
-    URL_PRUEBA,
-    Claude,
-    ErrorIA,
-    Gemini,
-    OpenAI,
-    ajustes,
-    clave_activa,
-    crear,
-    enviar_https,
-    estado,
-    probar,
+    AdaptadorClaude,
+    AdaptadorGemini,
+    AdaptadorLocal,
+    AdaptadorOpenAI,
+    AdaptadorOpenRouter,
+    ErrorProveedorSimulado,
+    ProveedorSimulado,
+    construir_pasarela,
+    crear_adaptador_proveedor,
+    crear_proveedores_disponibles,
+    sdk_instalado,
     sin_seguimiento,
 )
+from inversor.nucleo.errores import ErrorIA
 
 __all__ = [
-    "CLASES",
-    "URL_PRUEBA",
-    "Claude",
+    "AdaptadorClaude",
+    "AdaptadorGemini",
+    "AdaptadorLocal",
+    "AdaptadorOpenAI",
+    "AdaptadorOpenRouter",
     "ErrorIA",
-    "Gemini",
-    "OpenAI",
+    "ErrorProveedorSimulado",
     "PasarelaLegada",
-    "ajustes",
-    "clave_activa",
-    "crear",
-    "enviar_https",
-    "estado",
-    "probar",
+    "PasarelaUnificada",
+    "ProveedorSimulado",
+    "agregar_telemetria_periodo",
+    "construir_pasarela",
+    "crear_adaptador_proveedor",
+    "crear_proveedores_disponibles",
+    "sdk_instalado",
     "sin_seguimiento",
 ]

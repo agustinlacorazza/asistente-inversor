@@ -140,7 +140,8 @@ def recomendaciones_por_mes(base, antes_de=None):
 
 def guardar_llamada_ia(base, corrida, rol, respuesta, entrada, salida, costo):
     base.execute(
-        "INSERT INTO llamadas_ia VALUES (?,?,?,?,?,?)",
+        "INSERT INTO llamadas_ia (corrida_id, rol, respuesta, tokens_entrada, tokens_salida, costo_usd) "
+        "VALUES (?,?,?,?,?,?)",
         (corrida, rol, json.dumps(respuesta, ensure_ascii=False), entrada, salida, costo),
     )
     base.commit()

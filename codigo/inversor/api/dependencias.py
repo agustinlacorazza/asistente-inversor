@@ -12,13 +12,13 @@ from inversor.adaptadores.actualizaciones.velopack_adaptador import (
 from inversor.adaptadores.archivos import guardar_archivos
 from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, comisiones_repo, respaldos
 from inversor.adaptadores.fuentes import actualizar, chequeos
-from inversor.adaptadores.ia import PasarelaLegada
-from inversor.adaptadores.ia import proveedores as ia_proveedores
-from inversor.adaptadores.ia.proveedores import (
-    CLASES as CLASES_IA,
-)
-from inversor.adaptadores.ia.proveedores import (
+from inversor.adaptadores.ia import (
     ErrorIA,
+    PasarelaLegada,
+    agregar_telemetria_periodo,
+    construir_pasarela,
+    crear_adaptador_proveedor,
+    sdk_instalado,
     sin_seguimiento,
 )
 from inversor.adaptadores.secretos import boveda as secretos_boveda
@@ -32,7 +32,8 @@ from inversor.adaptadores.secretos.boveda import (
 )
 from inversor.aplicacion import analisis_ia, corrida_mensual
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
-from inversor.config.carga import config
+from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
+from inversor.config.carga import config, guardar_ia_usuario, ia_config, migrar_perfil_ia_si_aplica
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.nucleo import rutas
 from inversor.nucleo.fechas import hoy as hoy_actual
@@ -50,19 +51,52 @@ def ahora_iso():
     return ahora()
 
 
+CLASES_IA = ("gemini", "claude", "openai", "openrouter", "local")
+
+
 def corrida_mensual_adaptadores():
     return {
         "actualizar_fuentes": actualizar,
         "chequeos_datos": chequeos,
-        "crear_ia": ia_proveedores.crear,
         "sin_seguimiento": sin_seguimiento,
         "guardar_informe": guardar_archivos,
         "ahora_fn": ahora,
     }
 
 
-def crear_pasarela_ia(proveedor=None, cliente=None):
-    return PasarelaLegada(cargar_perfil()["ia"], proveedor=proveedor, cliente=cliente)
+def cargar_ia_config():
+    migrar_perfil_ia_si_aplica()
+    return ia_config()
+
+
+def guardar_ia_config(datos: dict):
+    return guardar_ia_usuario(datos)
+
+
+def servicio_pin() -> ServicioPIN:
+    return ServicioPIN(almacen_credenciales(), abrir_repositorio)
+
+
+def migrador_boveda_vieja() -> MigradorBovedaVieja:
+    return MigradorBovedaVieja(boveda_ia(), almacen_credenciales(), abrir_repositorio)
+
+
+def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_fn=None, trabajo_id=None):
+    if cliente is not None and hasattr(cliente, "conversar"):
+        return PasarelaLegada(cargar_perfil()["ia"], proveedor=proveedor, cliente=cliente)
+    cfg = cargar_ia_config()
+    if proveedor and proveedor in cfg.proveedores:
+        cfg_copia = cfg.model_copy(deep=True)
+        cfg_copia.proveedores[proveedor].activo = True  # type: ignore[index]
+        cfg = cfg_copia
+    return construir_pasarela(
+        cfg,
+        almacen_credenciales(),
+        abrir_repositorio,
+        on_aviso=on_aviso,
+        cancelado_fn=cancelado_fn,
+        trabajo_id=trabajo_id,
+    )
 
 
 def correr_analisis_ia(
@@ -130,17 +164,56 @@ def proveedor_valido(nombre):
     return isinstance(nombre, str) and nombre in CLASES_IA
 
 
-def estado_ia(ia_cfg):
-    return ia_proveedores.estado(ia_cfg)
+def estado_ia(ia_cfg=None):
+    _ = ia_cfg
+    pas = crear_pasarela_ia()
+    estados = pas.estado()
+    opciones = [
+        {
+            "id": e.proveedor,
+            "listo": e.estado == "listo",
+            "modelo": e.modelo_principal,
+            "origen": (
+                "guardada"
+                if e.origen_clave == "almacen"
+                else ("sesion" if e.origen_clave == "sesion_ant" else e.origen_clave)
+            ),
+            "aviso": e.texto,
+            "estado": e.estado,
+        }
+        for e in estados
+    ]
+    bov = migrador_boveda_vieja().estado_boveda()
+    return {
+        "proveedor": next((o["id"] for o in opciones if o["listo"]), "claude"),
+        "opciones": opciones,
+        "boveda": {"existe": bov["existe"], "desbloqueada": False},
+    }
 
 
-def probar_ia(proveedor, clave, ia_cfg):
+def probar_ia(proveedor, clave, ia_cfg=None):
+    _ = ia_cfg
+    cfg = cargar_ia_config()
     if not clave:
-        activa = ia_proveedores.clave_activa(proveedor)
+        activa, origen = almacen_credenciales().resolver_clave_ia(proveedor)
         if not activa:
             raise ValueError("Ingresa tu clave de API.")
-        return ia_proveedores.probar(proveedor, activa, ia_cfg)
-    return ia_proveedores.probar(proveedor, clave, ia_cfg)
+        clave_usar, origen_usar = activa, origen
+    else:
+        clave_usar, origen_usar = clave, "almacen"
+    adaptador = crear_adaptador_proveedor(proveedor, clave=clave_usar, origen=origen_usar, config=cfg)
+    if adaptador is None:
+        raise ErrorIA(f"Falta el paquete de {proveedor}.", codigo="proveedor_no_instalado")
+    try:
+        res = adaptador.probar_conexion()
+        return {"ok": res.ok, "aviso": res.aviso or "", "modelos": res.modelos_texto, "estado": res.estado}
+    except Exception as exc:
+        err = adaptador.clasificar_error(exc)
+        raise ErrorIA(err.mensaje_publico, codigo=str(err.tipo.value)) from exc
+
+
+def agregar_telemetria_ia(periodo: str = "24h", proveedor: str | None = None):
+    return agregar_telemetria_periodo(abrir_repositorio, periodo=periodo, proveedor=proveedor)
 
 
 def boveda_ia():
@@ -304,6 +377,7 @@ __all__ = [
     "migrar_comisiones_si_aplica",
     "probar_ia",
     "proveedor_valido",
+    "sdk_instalado",
     "verificar_base",
     "verificar_cadena_auditoria",
 ]
