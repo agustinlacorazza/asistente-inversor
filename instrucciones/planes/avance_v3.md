@@ -39,4 +39,4 @@
 | E8b | `v3/e08b-ia-grafo` | `790c050` | `5/5` `ia_grafo` + `evaluar-ia --simulada` (`10/10`, `adoptar=SI`) + `392` pytest en `verificar.ps1` (`8/8` golden autorizado en `08`) + `OpenAPI OK` + `6/6` `lint-imports` | Hecha |
 | E9 | `v3/e09-interfaz-base` | `e5befec` | `18/18` Vitest + `build` `193.66 KB` gzip + `a11y` 0 violaciones WCAG 2.2 AA / CSP + `npm audit 0` + `392` pytest | Hecha |
 | E10 | `v3/e10-interfaz-pantallas` | `cd86939` | `22/22` Vitest + `build` `200.12 KB` gzip en `software/web/` + `3/3` Playwright (`a11y`+`e2e` 1–11 y 14–17) + `391` pytest (`8/8` golden) + sin `motor.js` ni `innerHTML` | Hecha |
-| E11 | `v3/e11-pulido-visual` | `en-curso` | `validar_paleta.py` (`11.78`/`10.15`) + `scripts/iconos.py` (`4/4` tests) + CSP Trusted Types + `4/4` Playwright (`visual` `20` capturas) + `391` pytest + `22/22` Vitest | Hecha |
+| E11 | `v3/e11-pulido-visual` | `b8615ca` | `validar_paleta.py` (`11.78`/`10.15`) + `scripts/iconos.py` (`4/4` tests) + CSP Trusted Types + `4/4` Playwright (`visual` `20` capturas) + `391` pytest + `22/22` Vitest | Hecha |
