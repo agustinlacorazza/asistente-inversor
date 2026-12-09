@@ -1,0 +1,14 @@
+# Plan E6 · API FastAPI, sesión y trabajos
+
+Ejecución autónoma de la etapa E6 según `instrucciones/13_estado_del_arte/12_etapas_y_prompts.md`, `03_backend.md` §8–§10, `09_seguridad.md` §4–§5, `13_brokers_y_comisiones.md` §9, `14_informe_ia_y_actividad.md` y `16_auditoria_y_contratos.md`.
+
+## Pasos
+
+1. **Dependencias y guardas estáticas (Paso 0):** `fastapi` y `uvicorn` (sin `[standard]` y sin `httpx`), regla `S608` de `ruff` y contrato `import-linter` para que `aplicacion/` nunca importe `adaptadores.ia` ni SDKs de IA.
+2. **Registro JSON con redacción (Paso 1):** `nucleo/registro.py` (`FiltroRedaccion`, `FormateadorJSON`, rotación `registro/inversor.log` 5×2 MB, redacción S-11/S-12/T8). Pruebas primero en `codigo/tests/seguridad/test_redaccion.py`.
+3. **Persistencia E6 (Paso 2):** Migraciones 6 (`STRICT`) y 7 (disparadores con D-07 y D-08), limpieza `S608` en `repositorios.py`, repositorios de `auditoria.py`, `preferencias.py`, `trabajos_repo.py`, `analisis_repo.py`, `comisiones_repo.py` y migración D-14. Pruebas primero en `test_historia_protegida.py`, `test_auditoria.py`, `test_migraciones_6_7_y_d14.py`.
+4. **Puerto `PasarelaIA` y desacople IA (Paso 3):** `aplicacion/modelos_ia.py`, `PasarelaIA` en `aplicacion/puertos.py`, `adaptadores/ia/legado.py` (`PasarelaLegada`), `aplicacion/analisis_ia.py` (7 secciones fijas y variante D-20), `corrida_mensual.py` desacoplado de IA pero compatible con CLI `--con-ia`.
+5. **Gestor de trabajos en dos carriles (Paso 4):** `aplicacion/trabajos.py` (`calculo` e `ia`, `latido` cada 2 s, vigilante, `interrumpido` al arrancar, `cancelado` si padre falla, poda a últimos 50 por tipo D-11). Pruebas en `test_trabajos.py` y `test_eventos_sin_datos.py`.
+6. **API FastAPI v1, seguridad y compatibilidad (Paso 5):** Esquemas Pydantic (`16` §2), `problem+json`, middlewares de Host (`127.0.0.1:<puerto>`), CSRF (`Origin`, `Sec-Fetch-Site`, `X-Inversor: 1`), cookie `inversor_sesion_<puerto>`, límite 100 KB / 5 SSE, cabeceras CSP/corp/coop/referrer, rutas `/api/v1/*`, rutas de compatibilidad `api/rutas/legado.py` (exigen cookie salvo `/api/salud`), `scripts/exportar_openapi.py` y `codigo/openapi.json`. Pruebas de seguridad T1–T8, T14, T17, T25, S-01–S-03, S-15, S-16 y `test_openapi_seguridad.py`.
+7. **Escritorio e interfaz actual + pruebas API y Golden (Paso 6):** `escritorio/principal.py` (`instancia.json` con `token_control`, arranque `#k=`), `software/web/app.js` (canje `#k=` + `history.replaceState` + tarjeta Actividad en vivo SSE escapada con `esc`), actualizar `test_golden.py` (08 autorizado, 01–07 sin cambios), `test_sistema.py`, `test_reemplazo.py`, `test_escritorio.py` y agregar `test_api_v1.py`.
+8. **Cierre (Paso 7):** Verificación completa (`16` §5 + `scripts/verificar.ps1`), informe de etapa, actualización de `ESTADO.md` y `avance_v3.md`, y `git merge --ff-only` a `main`.

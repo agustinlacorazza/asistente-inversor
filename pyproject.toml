@@ -5,11 +5,13 @@ description = "Análisis y recomendación mensual de inversiones, con panel loca
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+  "fastapi>=0.115,<1",
   "httpx2>=2.12,<3",
   "numpy>=2.1",
   "pydantic>=2.10",
   "scipy>=1.14",
   "tzdata>=2024.1",
+  "uvicorn>=0.32,<1",
 ]
 
 [project.scripts]
@@ -51,7 +53,7 @@ line-length = 120
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]
+select = ["E", "F", "W", "I", "S608"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -124,3 +126,14 @@ type = "forbidden"
 source_modules = ["inversor.escritorio"]
 forbidden_modules = ["inversor.dominio", "inversor.adaptadores"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Aplicacion no importa proveedores ni SDK de IA"
+type = "forbidden"
+source_modules = ["inversor.aplicacion"]
+forbidden_modules = [
+  "inversor.adaptadores.ia",
+  "anthropic",
+  "openai",
+  "google",
+]
