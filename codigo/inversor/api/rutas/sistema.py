@@ -1,18 +1,16 @@
-"""Rutas `/api/v1/perfil`, `/api/v1/ia`, `/api/v1/preferencias`, `/api/v1/sistema/*` y `/api/v1/auditoria`."""
+"""Rutas `/api/v1/perfil`, `/api/v1/preferencias`, `/api/v1/sistema/*` y `/api/v1/auditoria`."""
 
 from __future__ import annotations
 
 import json
-from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Query, Request
 
 from inversor import __version__
 from inversor.api import dependencias as deps
 from inversor.api.errores import ErrorAPI
-from inversor.api.esquemas.comunes import ProveedorId, a_momento
-from inversor.api.esquemas.ia import EstadoIAAPI, PedidoClaveIA, RespuestaGuardadoClaveIA
+from inversor.api.esquemas.comunes import a_momento
 from inversor.api.esquemas.sistema import (
     AuditoriaItemAPI,
     DiagnosticoAPI,
@@ -24,7 +22,6 @@ from inversor.api.esquemas.sistema import (
 )
 from inversor.api.rutas._comun import obtener_estado
 from inversor.aplicacion.actualizaciones import validar_origen_actualizacion
-from inversor.aplicacion.modelos_ia import ResultadoPrueba
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
 from inversor.nucleo.errores import ErrorConfiguracion
@@ -58,63 +55,6 @@ def guardar_perfil(pedido: dict[str, Any]) -> dict[str, Any]:
     finally:
         repo.cerrar()
     return cargar_perfil()
-
-
-@router.get("/api/v1/ia", response_model=EstadoIAAPI)
-def estado_ia() -> EstadoIAAPI:
-    pasarela = deps.crear_pasarela_ia()
-    return EstadoIAAPI(
-        proveedores=pasarela.estado(),
-        tope_mensual_usd=Decimal("0"),
-        gasto_mes_usd=Decimal("0"),
-        proveedor_preferido=cargar_perfil()["ia"].get("proveedor"),
-    )
-
-
-@router.put("/api/v1/ia/claves/{proveedor}", response_model=RespuestaGuardadoClaveIA)
-def guardar_clave_ia(proveedor: ProveedorId, pedido: PedidoClaveIA) -> RespuestaGuardadoClaveIA:
-    if not deps.proveedor_valido(proveedor):
-        raise ErrorAPI("validacion", 422, "Proveedor no soportado todavía", f"Proveedor '{proveedor}' sin adaptador.")
-    clave = pedido.clave.get_secret_value().strip()
-    if pedido.probar:
-        try:
-            deps.probar_ia(proveedor, clave, cargar_perfil()["ia"])
-        except deps.ErrorIA as exc:
-            raise ErrorAPI("clave_rechazada", 400, "Clave rechazada", str(exc)) from exc
-    boveda = deps.boveda_ia()
-    estado_b = boveda.estado()
-    if estado_b["disponible"]:
-        if estado_b["existe"] and not estado_b["desbloqueada"]:
-            raise ErrorAPI("estado_invalido", 409, "Bóveda bloqueada", "Desbloqueá la bóveda antes de guardar claves.")
-        if estado_b["existe"]:
-            boveda.guardar_clave(proveedor, clave)
-    return RespuestaGuardadoClaveIA(
-        ok=True,
-        prueba=ResultadoPrueba(proveedor=proveedor, ok=True, estado="listo", aviso="Clave verificada."),
-    )
-
-
-@router.post("/api/v1/ia/claves/{proveedor}/prueba", response_model=ResultadoPrueba)
-def probar_clave_ia(proveedor: ProveedorId) -> ResultadoPrueba:
-    if not deps.proveedor_valido(proveedor):
-        raise ErrorAPI("validacion", 422, "Proveedor no soportado todavía", f"Proveedor '{proveedor}' sin adaptador.")
-    pasarela = deps.crear_pasarela_ia(proveedor=proveedor)
-    res = pasarela.probar(proveedor)
-    if not res.ok:
-        raise ErrorAPI(
-            "clave_rechazada" if res.estado in ("clave_rechazada", "sin_clave") else "proveedor_no_disponible",
-            400,
-            "No se pudo validar la clave",
-            res.aviso or "La prueba falló.",
-        )
-    return res
-
-
-@router.delete("/api/v1/ia/claves/{proveedor}", status_code=204)
-def borrar_clave_ia(proveedor: ProveedorId) -> Response:
-    if deps.proveedor_valido(proveedor):
-        deps.boveda_ia().quitar_clave(proveedor)
-    return Response(status_code=204)
 
 
 @router.get("/api/v1/preferencias", response_model=PreferenciasAPI)

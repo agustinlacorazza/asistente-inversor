@@ -72,9 +72,57 @@ class PasarelaLegada:
     def modelo(self) -> str:
         return str(self._ajustes["modelo"])
 
+    def _ejecutar_claude_mock(
+        self,
+        sistema: str,
+        mensaje: str,
+        herramienta: str,
+        esquema: dict[str, Any],
+        buscar: bool,
+        uso_raw: dict[str, int],
+        urls_raw: dict[str, str],
+    ) -> Any:
+        mensajes: list[dict[str, Any]] = [{"role": "user", "content": mensaje}]
+        tools: list[dict[str, Any]] = []
+        if buscar:
+            tools.append(
+                {
+                    "type": "web_search_20250305",
+                    "name": "web_search",
+                    "max_uses": self._ajustes["busquedas_por_analista"] or 5,
+                }
+            )
+        tools.append({"name": herramienta, "input_schema": esquema})
+        api_msgs = getattr(getattr(self._cliente, "beta", None), "messages", None) or self._cliente.messages
+        for _ in range(6):
+            with api_msgs.stream(
+                model=self.modelo, max_tokens=4096, system=sistema, messages=mensajes, tools=tools
+            ) as flujo:
+                resp = flujo.get_final_message()
+            uso = getattr(resp, "usage", None)
+            if uso is not None:
+                uso_raw["entrada"] += int(getattr(uso, "input_tokens", 0) or 0)
+                uso_raw["salida"] += int(getattr(uso, "output_tokens", 0) or 0)
+                srv = getattr(uso, "server_tool_use", None)
+                if srv is not None:
+                    uso_raw["busquedas"] += int(getattr(srv, "web_search_requests", 0) or 0)
+            bloques = getattr(resp, "content", None) or ()
+            for b in bloques:
+                if getattr(b, "type", None) == "web_search_tool_result":
+                    for it in getattr(b, "content", None) or ():
+                        u = getattr(it, "url", None)
+                        if u:
+                            urls_raw[str(u)] = str(getattr(it, "title", "") or str(u))
+                if getattr(b, "type", None) == "tool_use" and getattr(b, "name", None) == herramienta:
+                    return getattr(b, "input", {})
+            if getattr(resp, "stop_reason", None) != "pause_turn":
+                raise ErrorIA("El modelo simulado no entregó el resultado esperado.", codigo="sin_destino")
+            mensajes.append({"role": "assistant", "content": bloques})
+        raise ErrorIA("Demasiadas pausas en cliente simulado.", codigo="sin_destino")
+
     def generar(self, pedido: PedidoLLM) -> RespuestaLLM:
-        if self._cliente is None or not hasattr(self._cliente, "conversar"):
-            raise ErrorIA("PasarelaLegada requiere un cliente con método .conversar().", codigo="sin_destino")
+        if self._cliente is None:
+            raise ErrorIA("PasarelaLegada requiere un cliente simulado.", codigo="sin_destino")
         sistemas = [m.texto for m in pedido.mensajes if m.rol == "sistema"]
         usuarios = [m.texto for m in pedido.mensajes if m.rol != "sistema"]
         sistema = "\n\n".join(sistemas)
@@ -84,17 +132,30 @@ class PasarelaLegada:
 
         t0 = time.monotonic()
         try:
-            entrega = self._cliente.conversar(
-                sistema,
-                mensaje,
-                pedido.herramienta or pedido.tarea.value,
-                pedido.esquema or {},
-                _ESFUERZOS.get(pedido.esfuerzo, "medium"),
-                pedido.buscar,
-                self._ajustes,
-                uso_raw,
-                urls_raw,
-            )
+            if hasattr(self._cliente, "conversar"):
+                entrega = self._cliente.conversar(
+                    sistema,
+                    mensaje,
+                    pedido.herramienta or pedido.tarea.value,
+                    pedido.esquema or {},
+                    _ESFUERZOS.get(pedido.esfuerzo, "medium"),
+                    pedido.buscar,
+                    self._ajustes,
+                    uso_raw,
+                    urls_raw,
+                )
+            elif hasattr(self._cliente, "beta") or hasattr(self._cliente, "messages"):
+                entrega = self._ejecutar_claude_mock(
+                    sistema,
+                    mensaje,
+                    pedido.herramienta or pedido.tarea.value,
+                    pedido.esquema or {},
+                    pedido.buscar,
+                    uso_raw,
+                    urls_raw,
+                )
+            else:
+                raise ErrorIA("Cliente simulado sin método compatible.", codigo="sin_destino")
         except Exception as e:
             raise ErrorIA(str(e), codigo="sin_destino") from e
         latencia_ms = max(0, int((time.monotonic() - t0) * 1000))

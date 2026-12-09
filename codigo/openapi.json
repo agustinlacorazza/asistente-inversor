@@ -103,6 +103,113 @@
         "title": "ActualizacionAPI",
         "type": "object"
       },
+      "AgregadoTelemetria": {
+        "additionalProperties": false,
+        "description": "Fila agregada de `GET /api/v1/ia/telemetria?periodo=24h|30d`.",
+        "properties": {
+          "costo_usd": {
+            "title": "Costo Usd",
+            "type": "string"
+          },
+          "cuota_limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuota Limite"
+          },
+          "cuota_usada": {
+            "default": 0,
+            "title": "Cuota Usada",
+            "type": "integer"
+          },
+          "errores_429": {
+            "default": 0,
+            "title": "Errores 429",
+            "type": "integer"
+          },
+          "errores_503_529": {
+            "default": 0,
+            "title": "Errores 503 529",
+            "type": "integer"
+          },
+          "exito": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Exito",
+            "type": "number"
+          },
+          "latencia_p50_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencia P50 Ms"
+          },
+          "latencia_p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencia P95 Ms"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "pedidos": {
+            "title": "Pedidos",
+            "type": "integer"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "respaldos": {
+            "default": 0,
+            "title": "Respaldos",
+            "type": "integer"
+          },
+          "tokens_entrada": {
+            "default": 0,
+            "title": "Tokens Entrada",
+            "type": "integer"
+          },
+          "tokens_salida": {
+            "default": 0,
+            "title": "Tokens Salida",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proveedor",
+          "modelo",
+          "pedidos",
+          "exito",
+          "costo_usd"
+        ],
+        "title": "AgregadoTelemetria",
+        "type": "object"
+      },
       "AjusteAPI": {
         "additionalProperties": false,
         "properties": {
@@ -525,6 +632,51 @@
         "title": "BrokerResumenAPI",
         "type": "object"
       },
+      "Capacidades": {
+        "additionalProperties": false,
+        "properties": {
+          "busqueda_web": {
+            "title": "Busqueda Web",
+            "type": "boolean"
+          },
+          "cache_prompt": {
+            "title": "Cache Prompt",
+            "type": "boolean"
+          },
+          "contexto_max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contexto Max Tokens"
+          },
+          "razonamiento": {
+            "title": "Razonamiento",
+            "type": "boolean"
+          },
+          "salida_estructurada": {
+            "title": "Salida Estructurada",
+            "type": "boolean"
+          },
+          "transmision": {
+            "title": "Transmision",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "busqueda_web",
+          "salida_estructurada",
+          "transmision",
+          "cache_prompt",
+          "razonamiento"
+        ],
+        "title": "Capacidades",
+        "type": "object"
+      },
       "Carril": {
         "enum": [
           "calculo",
@@ -581,6 +733,30 @@
           "procedencia"
         ],
         "title": "Cifra[float]",
+        "type": "object"
+      },
+      "ClaveEntrada": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `PUT /api/v1/ia/claves/{proveedor}`.",
+        "properties": {
+          "clave": {
+            "format": "password",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Clave",
+            "type": "string",
+            "writeOnly": true
+          },
+          "probar": {
+            "default": true,
+            "title": "Probar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clave"
+        ],
+        "title": "ClaveEntrada",
         "type": "object"
       },
       "ComisionPropiaPedido": {
@@ -840,6 +1016,78 @@
           "monto"
         ],
         "title": "CompraAPI",
+        "type": "object"
+      },
+      "ConfigIAEntrada": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `PUT /api/v1/ia` para actualizar preferencias globales de pasarela.",
+        "properties": {
+          "respaldo_general": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "gemini",
+                    "claude",
+                    "openai",
+                    "openrouter",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo General"
+          },
+          "respaldo_puede_gastar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo Puede Gastar"
+          },
+          "tope_mensual_usd": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tope Mensual Usd"
+          }
+        },
+        "title": "ConfigIAEntrada",
+        "type": "object"
+      },
+      "ConfirmacionBorrado": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `POST /api/v1/ia/boveda-vieja/borrado` y `/api/v1/seguridad/pin/olvido`.",
+        "properties": {
+          "confirmacion": {
+            "const": "BORRAR",
+            "title": "Confirmacion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmacion"
+        ],
+        "title": "ConfirmacionBorrado",
         "type": "object"
       },
       "DatosAviso": {
@@ -1107,6 +1355,40 @@
         "title": "DatosSeccionLista",
         "type": "object"
       },
+      "DefinirPinEntrada": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `PUT /api/v1/seguridad/pin`.",
+        "properties": {
+          "pin_actual": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 64,
+                "minLength": 6,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin Actual"
+          },
+          "pin_nuevo": {
+            "format": "password",
+            "maxLength": 64,
+            "minLength": 6,
+            "title": "Pin Nuevo",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "pin_nuevo"
+        ],
+        "title": "DefinirPinEntrada",
+        "type": "object"
+      },
       "DesgloseCostoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -1219,6 +1501,43 @@
           "incierto"
         ],
         "title": "DesgloseCostoAPI",
+        "type": "object"
+      },
+      "Destino": {
+        "additionalProperties": false,
+        "properties": {
+          "modelo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "principal",
+                  "economico"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "principal",
+            "title": "Modelo"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proveedor"
+        ],
+        "title": "Destino",
         "type": "object"
       },
       "DiagnosticoAPI": {
@@ -1389,28 +1708,20 @@
       },
       "EstadoIAAPI": {
         "additionalProperties": false,
+        "description": "Respuesta de `GET /api/v1/ia` y `PUT /api/v1/ia` (`16` §2.7).",
         "properties": {
+          "boveda_vieja": {
+            "enum": [
+              "no_hay",
+              "pendiente",
+              "migrada"
+            ],
+            "title": "Boveda Vieja",
+            "type": "string"
+          },
           "gasto_mes_usd": {
             "title": "Gasto Mes Usd",
             "type": "string"
-          },
-          "proveedor_preferido": {
-            "anyOf": [
-              {
-                "enum": [
-                  "gemini",
-                  "claude",
-                  "openai",
-                  "openrouter",
-                  "local"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Proveedor Preferido"
           },
           "proveedores": {
             "items": {
@@ -1419,6 +1730,34 @@
             "title": "Proveedores",
             "type": "array"
           },
+          "respaldo_general": {
+            "items": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "type": "string"
+            },
+            "title": "Respaldo General",
+            "type": "array"
+          },
+          "respaldo_puede_gastar": {
+            "title": "Respaldo Puede Gastar",
+            "type": "boolean"
+          },
+          "rutas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Ruta"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/TipoTarea"
+            },
+            "title": "Rutas",
+            "type": "object"
+          },
           "tope_mensual_usd": {
             "title": "Tope Mensual Usd",
             "type": "string"
@@ -1426,10 +1765,40 @@
         },
         "required": [
           "proveedores",
+          "rutas",
+          "respaldo_general",
+          "respaldo_puede_gastar",
           "tope_mensual_usd",
-          "gasto_mes_usd"
+          "gasto_mes_usd",
+          "boveda_vieja"
         ],
         "title": "EstadoIAAPI",
+        "type": "object"
+      },
+      "EstadoPinAPI": {
+        "additionalProperties": false,
+        "description": "Respuesta de `GET /api/v1/seguridad/pin` (`16` §2.9).",
+        "properties": {
+          "bloqueado_hasta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloqueado Hasta"
+          },
+          "configurado": {
+            "title": "Configurado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configurado"
+        ],
+        "title": "EstadoPinAPI",
         "type": "object"
       },
       "EstadoProveedor": {
@@ -2257,6 +2626,146 @@
         "title": "ListaInformesAPI",
         "type": "object"
       },
+      "MigracionBoveda": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `POST /api/v1/ia/boveda-vieja/migracion`.",
+        "properties": {
+          "pin": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 64,
+                "minLength": 4,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin"
+          },
+          "respuestas": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "format": "password",
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  {
+                    "format": "password",
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respuestas"
+          }
+        },
+        "title": "MigracionBoveda",
+        "type": "object"
+      },
+      "ModeloDisponible": {
+        "additionalProperties": false,
+        "properties": {
+          "capacidades": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Capacidades"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contexto_max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contexto Max Tokens"
+          },
+          "gratuito": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gratuito"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ModeloDisponible",
+        "type": "object"
+      },
+      "ModelosProveedorResp": {
+        "additionalProperties": false,
+        "description": "Respuesta de `GET /api/v1/ia/proveedores/{proveedor}/modelos`.",
+        "properties": {
+          "modelos": {
+            "items": {
+              "$ref": "#/components/schemas/ModeloDisponible"
+            },
+            "title": "Modelos",
+            "type": "array"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "verificado_en_vivo": {
+            "default": false,
+            "title": "Verificado En Vivo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "proveedor",
+          "modelos"
+        ],
+        "title": "ModelosProveedorResp",
+        "type": "object"
+      },
       "Nivel": {
         "enum": [
           "free_tier",
@@ -2473,29 +2982,6 @@
           "monto"
         ],
         "title": "PedidoCalculoPlan",
-        "type": "object"
-      },
-      "PedidoClaveIA": {
-        "additionalProperties": false,
-        "properties": {
-          "clave": {
-            "format": "password",
-            "maxLength": 1000,
-            "minLength": 8,
-            "title": "Clave",
-            "type": "string",
-            "writeOnly": true
-          },
-          "probar": {
-            "default": true,
-            "title": "Probar",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "clave"
-        ],
-        "title": "PedidoClaveIA",
         "type": "object"
       },
       "PedidoCosto": {
@@ -2825,6 +3311,31 @@
         "title": "PreferenciasAPI",
         "type": "object"
       },
+      "PreguntasBoveda": {
+        "additionalProperties": false,
+        "description": "Respuesta de `GET /api/v1/ia/boveda-vieja/preguntas`.",
+        "properties": {
+          "preguntas": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Preguntas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preguntas"
+        ],
+        "title": "PreguntasBoveda",
+        "type": "object"
+      },
       "ProcedenciaAPI": {
         "additionalProperties": false,
         "properties": {
@@ -2883,6 +3394,61 @@
           "metodo"
         ],
         "title": "ProcedenciaAPI",
+        "type": "object"
+      },
+      "ProveedorEntrada": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `PUT /api/v1/ia/proveedores/{proveedor}` (nunca incluye clave).",
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "modelo_economico": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Economico"
+          },
+          "modelo_principal": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Principal"
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/Nivel"
+          },
+          "url_base": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Base"
+          }
+        },
+        "required": [
+          "activo",
+          "nivel"
+        ],
+        "title": "ProveedorEntrada",
         "type": "object"
       },
       "PuntoSerieAPI": {
@@ -3085,28 +3651,34 @@
         "title": "RespuestaCosto",
         "type": "object"
       },
-      "RespuestaGuardadoClaveIA": {
+      "ResultadoMigracionBoveda": {
         "additionalProperties": false,
+        "description": "Respuesta de `POST /api/v1/ia/boveda-vieja/migracion`.",
         "properties": {
-          "ok": {
-            "title": "Ok",
+          "falta_confirmar_borrado": {
+            "title": "Falta Confirmar Borrado",
             "type": "boolean"
           },
-          "prueba": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ResultadoPrueba"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "migradas": {
+            "items": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "type": "string"
+            },
+            "title": "Migradas",
+            "type": "array"
           }
         },
         "required": [
-          "ok"
+          "migradas",
+          "falta_confirmar_borrado"
         ],
-        "title": "RespuestaGuardadoClaveIA",
+        "title": "ResultadoMigracionBoveda",
         "type": "object"
       },
       "ResultadoPlanesListaAPI": {
@@ -3273,6 +3845,88 @@
           "p90"
         ],
         "title": "ResumenProyeccionAPI",
+        "type": "object"
+      },
+      "Ruta": {
+        "additionalProperties": false,
+        "properties": {
+          "destinos": {
+            "items": {
+              "$ref": "#/components/schemas/Destino"
+            },
+            "minItems": 1,
+            "title": "Destinos",
+            "type": "array"
+          },
+          "requiere": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requiere",
+            "type": "array"
+          }
+        },
+        "required": [
+          "destinos"
+        ],
+        "title": "Ruta",
+        "type": "object"
+      },
+      "RutasIAEntrada": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `PUT /api/v1/ia/rutas`.",
+        "properties": {
+          "respaldo_general": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "gemini",
+                    "claude",
+                    "openai",
+                    "openrouter",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo General"
+          },
+          "respaldo_puede_gastar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo Puede Gastar"
+          },
+          "rutas": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Ruta"
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/TipoTarea"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rutas"
+          }
+        },
+        "title": "RutasIAEntrada",
         "type": "object"
       },
       "SaludAPI": {
@@ -4137,12 +4791,31 @@
         ],
         "title": "VarianteAPI",
         "type": "object"
+      },
+      "VerificarPinEntrada": {
+        "additionalProperties": false,
+        "description": "Cuerpo de `POST /api/v1/seguridad/pin/verificar`.",
+        "properties": {
+          "pin": {
+            "format": "password",
+            "maxLength": 64,
+            "minLength": 6,
+            "title": "Pin",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "title": "VerificarPinEntrada",
+        "type": "object"
       }
     }
   },
   "info": {
     "title": "Inversor API",
-    "version": "2.7.0"
+    "version": "2.8.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4815,7 +5488,142 @@
         },
         "summary": "Estado Ia",
         "tags": [
-          "sistema"
+          "ia"
+        ]
+      },
+      "put": {
+        "operationId": "actualizar_config_ia_api_v1_ia_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigIAEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoIAAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Actualizar Config Ia",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/boveda-vieja/borrado": {
+      "post": {
+        "operationId": "borrar_boveda_vieja_api_v1_ia_boveda_vieja_borrado_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacionBorrado"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Borrar Boveda Vieja",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/boveda-vieja/migracion": {
+      "post": {
+        "operationId": "migrar_boveda_vieja_api_v1_ia_boveda_vieja_migracion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigracionBoveda"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoMigracionBoveda"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Migrar Boveda Vieja",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/boveda-vieja/preguntas": {
+      "get": {
+        "operationId": "preguntas_boveda_vieja_api_v1_ia_boveda_vieja_preguntas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreguntasBoveda"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Preguntas Boveda Vieja",
+        "tags": [
+          "ia"
         ]
       }
     },
@@ -4857,7 +5665,7 @@
         },
         "summary": "Borrar Clave Ia",
         "tags": [
-          "sistema"
+          "ia"
         ]
       },
       "put": {
@@ -4884,7 +5692,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PedidoClaveIA"
+                "$ref": "#/components/schemas/ClaveEntrada"
               }
             }
           },
@@ -4895,7 +5703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RespuestaGuardadoClaveIA"
+                  "$ref": "#/components/schemas/ResultadoPrueba"
                 }
               }
             },
@@ -4914,13 +5722,13 @@
         },
         "summary": "Guardar Clave Ia",
         "tags": [
-          "sistema"
+          "ia"
         ]
       }
     },
     "/api/v1/ia/claves/{proveedor}/prueba": {
       "post": {
-        "operationId": "probar_clave_ia_api_v1_ia_claves__proveedor__prueba_post",
+        "operationId": "probar_conexion_ia_api_v1_ia_claves__proveedor__prueba_post",
         "parameters": [
           {
             "in": "path",
@@ -4961,9 +5769,281 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Probar Clave Ia",
+        "summary": "Probar Conexion Ia",
         "tags": [
-          "sistema"
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/proveedores/{proveedor}": {
+      "put": {
+        "operationId": "configurar_proveedor_api_v1_ia_proveedores__proveedor__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proveedor",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "title": "Proveedor",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProveedorEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoProveedor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Configurar Proveedor",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/proveedores/{proveedor}/modelos": {
+      "get": {
+        "operationId": "listar_modelos_proveedor_api_v1_ia_proveedores__proveedor__modelos_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proveedor",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "title": "Proveedor",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelosProveedorResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Modelos Proveedor",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/proveedores/{proveedor}/prueba-generacion": {
+      "post": {
+        "operationId": "probar_generacion_ia_api_v1_ia_proveedores__proveedor__prueba_generacion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proveedor",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "title": "Proveedor",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPrueba"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probar Generacion Ia",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/rutas": {
+      "put": {
+        "operationId": "actualizar_rutas_ia_api_v1_ia_rutas_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RutasIAEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoIAAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Actualizar Rutas Ia",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/telemetria": {
+      "get": {
+        "operationId": "telemetria_ia_api_v1_ia_telemetria_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "periodo",
+            "required": false,
+            "schema": {
+              "default": "24h",
+              "enum": [
+                "24h",
+                "30d"
+              ],
+              "title": "Periodo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "proveedor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "gemini",
+                    "claude",
+                    "openai",
+                    "openrouter",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Proveedor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgregadoTelemetria"
+                  },
+                  "title": "Response Telemetria Ia Api V1 Ia Telemetria Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Telemetria Ia",
+        "tags": [
+          "ia"
         ]
       }
     },
@@ -5997,6 +7077,127 @@
         "summary": "Salud",
         "tags": [
           "sesion"
+        ]
+      }
+    },
+    "/api/v1/seguridad/pin": {
+      "get": {
+        "operationId": "estado_pin_api_v1_seguridad_pin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoPinAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Estado Pin",
+        "tags": [
+          "ia"
+        ]
+      },
+      "put": {
+        "operationId": "definir_pin_api_v1_seguridad_pin_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirPinEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Pin",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/seguridad/pin/olvido": {
+      "post": {
+        "operationId": "olvido_pin_api_v1_seguridad_pin_olvido_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacionBorrado"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Olvido Pin",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/seguridad/pin/verificar": {
+      "post": {
+        "operationId": "verificar_pin_api_v1_seguridad_pin_verificar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificarPinEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verificar Pin",
+        "tags": [
+          "ia"
         ]
       }
     },

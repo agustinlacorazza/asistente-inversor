@@ -43,7 +43,7 @@ for paquete in ("webview", "velopack"):
 for paquete_datos in ("certifi", "tzdata"):
     datos += collect_data_files(paquete_datos)
 
-for paquete_sub in ("keyring.backends", "anthropic", "pydantic"):
+for paquete_sub in ("keyring.backends", "anthropic", "openai", "google.genai", "pydantic"):
     ocultos += collect_submodules(paquete_sub)
 
 a = Analysis(

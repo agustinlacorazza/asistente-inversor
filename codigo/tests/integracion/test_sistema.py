@@ -12,7 +12,6 @@ from unittest import mock
 
 from inversor.adaptadores.base import RepositorioSQLite, repositorios
 from inversor.adaptadores.fuentes import calidad
-from inversor.adaptadores.ia import proveedores
 from inversor.adaptadores.secretos import boveda as secretos
 from inversor.api import dependencias as deps
 from inversor.api import servidor
@@ -108,7 +107,7 @@ class Sistema(unittest.TestCase):
         self.assertEqual(codigo, 200)
         self.assertNotIn(b"sk-secreta", datos)
         opciones = {o["id"]: o for o in json.loads(datos)["opciones"]}
-        self.assertEqual(sorted(opciones), ["claude", "gemini", "openai"])
+        self.assertEqual(sorted(opciones), ["claude", "gemini", "local", "openai", "openrouter"])
         self.assertTrue(opciones["openai"]["listo"])
         with mock.patch.object(
             self.http.gestor, "lanzar", return_value={"trabajo_id": "t2", "analisis_trabajo_id": "t3"}
@@ -253,7 +252,7 @@ class Sistema(unittest.TestCase):
             boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
             with mock.patch.object(secretos, "BOVEDA_IA", boveda), mock.patch.dict("os.environ", {}, clear=True):
                 # 1. Validaciones de entrada antes de llamar a red
-                with mock.patch.object(proveedores, "probar") as probar_red:
+                with mock.patch.object(deps, "crear_adaptador_proveedor") as probar_red:
                     self.assertEqual(self.pedir("POST", "/api/ia/probar", {"proveedor": "openai"})[0], 400)
                     self.assertEqual(
                         self.pedir(
@@ -273,7 +272,7 @@ class Sistema(unittest.TestCase):
                 self.assertFalse(boveda.existe())
 
                 # 2. Fallo de conexión no guarda nada
-                with mock.patch.object(proveedores, "probar", side_effect=proveedores.ErrorIA("Clave rechazada")):
+                with mock.patch.object(deps, "probar_ia", side_effect=deps.ErrorIA("Clave rechazada")):
                     codigo, cuerpo = self.pedir(
                         "POST",
                         "/api/ia/probar",
@@ -290,7 +289,7 @@ class Sistema(unittest.TestCase):
                 self.assertFalse(boveda.existe())
 
                 # 3. Conexión válida crea la bóveda y no filtra secretos
-                with mock.patch.object(proveedores, "probar", return_value={"ok": True, "aviso": ""}):
+                with mock.patch.object(deps, "probar_ia", return_value={"ok": True, "aviso": ""}):
                     codigo, cuerpo = self.pedir(
                         "POST",
                         "/api/ia/probar",

@@ -976,6 +976,23 @@
         }
       } catch (e) { /* panel de actualización opcional */ }
     }
+    try {
+      const estIAv1 = await (await fetch("/api/v1/ia")).json();
+      if (cajaBien && Array.isArray(estIAv1.proveedores)) {
+        const cont = document.createElement("div");
+        cont.className = "banner-ia-v1";
+        const titulo = document.createElement("strong");
+        titulo.textContent = `Pasarela IA (${estIAv1.gasto_mes_usd || "0"} / ${estIAv1.tope_mensual_usd || "0"} USD): `;
+        cont.appendChild(titulo);
+        for (const p of estIAv1.proveedores) {
+          const badge = document.createElement("span");
+          badge.textContent = ` ${p.proveedor}:${p.estado} `;
+          cont.appendChild(badge);
+        }
+        cajaBien.appendChild(cont);
+        cajaBien.hidden = false;
+      }
+    } catch (e) { /* estado IA v1 opcional */ }
     if (cajaBien) {
       try {
         const imp = await (await fetch("/api/v1/importacion/origen")).json();

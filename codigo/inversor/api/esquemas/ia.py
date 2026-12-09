@@ -1,26 +1,157 @@
-"""Esquemas Pydantic de IA en la API (`16` §2.7)."""
+"""Esquemas Pydantic de IA y seguridad/PIN en la API (`16` §2.7 y §2.9)."""
 
 from __future__ import annotations
 
-from pydantic import Field, SecretStr
+from typing import Literal
 
-from inversor.aplicacion.modelos_ia import EstadoProveedor, ResultadoPrueba
+from pydantic import Field, SecretStr, model_validator
 
-from .comunes import DecimalTexto, Modelo, ProveedorId
+from inversor.aplicacion.modelos_ia import (
+    EstadoProveedor,
+    ModeloDisponible,
+    Nivel,
+    ResultadoPrueba,
+    TipoTarea,
+)
+from inversor.config.modelos_ia import Ruta
+
+from .comunes import DecimalTexto, Fraccion, Modelo, Momento, ProveedorId
 
 
 class EstadoIAAPI(Modelo):
+    """Respuesta de `GET /api/v1/ia` y `PUT /api/v1/ia` (`16` §2.7)."""
+
     proveedores: list[EstadoProveedor]
+    rutas: dict[TipoTarea, Ruta]
+    respaldo_general: list[ProveedorId]
+    respaldo_puede_gastar: bool
     tope_mensual_usd: DecimalTexto
     gasto_mes_usd: DecimalTexto
-    proveedor_preferido: ProveedorId | None = None
+    boveda_vieja: Literal["no_hay", "pendiente", "migrada"]
 
 
-class PedidoClaveIA(Modelo):
+class ConfigIAEntrada(Modelo):
+    """Cuerpo de `PUT /api/v1/ia` para actualizar preferencias globales de pasarela."""
+
+    respaldo_puede_gastar: bool | None = None
+    tope_mensual_usd: DecimalTexto | None = Field(default=None, ge=0, le=10000)
+    respaldo_general: list[ProveedorId] | None = None
+
+
+class ProveedorEntrada(Modelo):
+    """Cuerpo de `PUT /api/v1/ia/proveedores/{proveedor}` (nunca incluye clave)."""
+
+    activo: bool
+    nivel: Nivel
+    modelo_principal: str | None = Field(default=None, max_length=120)
+    modelo_economico: str | None = Field(default=None, max_length=120)
+    url_base: str | None = Field(default=None, max_length=300)
+
+
+class ClaveEntrada(Modelo):
+    """Cuerpo de `PUT /api/v1/ia/claves/{proveedor}`."""
+
     clave: SecretStr = Field(min_length=8, max_length=1000)
     probar: bool = True
 
+    @model_validator(mode="after")
+    def _sin_espacios(self) -> ClaveEntrada:
+        cruda = self.clave.get_secret_value()
+        if any(c.isspace() for c in cruda):
+            raise ValueError("La clave no puede tener espacios ni saltos de línea.")
+        return self
 
-class RespuestaGuardadoClaveIA(Modelo):
-    ok: bool
-    prueba: ResultadoPrueba | None = None
+
+class RutasIAEntrada(Modelo):
+    """Cuerpo de `PUT /api/v1/ia/rutas`."""
+
+    rutas: dict[TipoTarea, Ruta] | None = None
+    respaldo_general: list[ProveedorId] | None = None
+    respaldo_puede_gastar: bool | None = None
+
+
+class ModelosProveedorResp(Modelo):
+    """Respuesta de `GET /api/v1/ia/proveedores/{proveedor}/modelos`."""
+
+    proveedor: ProveedorId
+    modelos: list[ModeloDisponible]
+    verificado_en_vivo: bool = False
+
+
+class AgregadoTelemetria(Modelo):
+    """Fila agregada de `GET /api/v1/ia/telemetria?periodo=24h|30d`."""
+
+    proveedor: ProveedorId
+    modelo: str
+    pedidos: int
+    exito: Fraccion
+    latencia_p50_ms: int | None = None
+    latencia_p95_ms: int | None = None
+    errores_429: int = 0
+    errores_503_529: int = 0
+    respaldos: int = 0
+    tokens_entrada: int = 0
+    tokens_salida: int = 0
+    costo_usd: DecimalTexto
+    cuota_usada: int = 0
+    cuota_limite: int | None = None
+
+
+class PreguntasBoveda(Modelo):
+    """Respuesta de `GET /api/v1/ia/boveda-vieja/preguntas`."""
+
+    preguntas: tuple[str, str]
+
+
+class MigracionBoveda(Modelo):
+    """Cuerpo de `POST /api/v1/ia/boveda-vieja/migracion`."""
+
+    pin: SecretStr | None = Field(default=None, min_length=4, max_length=64)
+    respuestas: tuple[SecretStr, SecretStr] | None = None
+
+    @model_validator(mode="after")
+    def _exactamente_uno(self) -> MigracionBoveda:
+        tiene_pin = self.pin is not None
+        tiene_resp = self.respuestas is not None
+        if tiene_pin == tiene_resp:
+            raise ValueError("Indicá tu PIN anterior O tus dos respuestas, no ambos.")
+        return self
+
+
+class ResultadoMigracionBoveda(Modelo):
+    """Respuesta de `POST /api/v1/ia/boveda-vieja/migracion`."""
+
+    migradas: list[ProveedorId]
+    falta_confirmar_borrado: bool
+
+
+class ConfirmacionBorrado(Modelo):
+    """Cuerpo de `POST /api/v1/ia/boveda-vieja/borrado` y `/api/v1/seguridad/pin/olvido`."""
+
+    confirmacion: Literal["BORRAR"]
+
+
+class EstadoPinAPI(Modelo):
+    """Respuesta de `GET /api/v1/seguridad/pin` (`16` §2.9)."""
+
+    configurado: bool
+    bloqueado_hasta: Momento | None = None
+
+
+class DefinirPinEntrada(Modelo):
+    """Cuerpo de `PUT /api/v1/seguridad/pin`."""
+
+    pin_actual: SecretStr | None = Field(default=None, min_length=6, max_length=64)
+    pin_nuevo: SecretStr = Field(min_length=6, max_length=64)
+
+
+class VerificarPinEntrada(Modelo):
+    """Cuerpo de `POST /api/v1/seguridad/pin/verificar`."""
+
+    pin: SecretStr = Field(min_length=6, max_length=64)
+
+
+class RespuestaPruebaWrapper(Modelo):
+    """Alias exportable para tests o respuestas compuestas si aplica."""
+
+    resultado: ResultadoPrueba

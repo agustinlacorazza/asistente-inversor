@@ -21,6 +21,7 @@ from inversor.adaptadores.ia import (
     sdk_instalado,
     sin_seguimiento,
 )
+from inversor.adaptadores.ia.proveedores import validar_url_https_remota, validar_url_local
 from inversor.adaptadores.secretos import boveda as secretos_boveda
 from inversor.adaptadores.secretos.almacen_windows import AlmacenCredenciales, verificar_backend_windows
 from inversor.adaptadores.secretos.boveda import (
@@ -74,15 +75,15 @@ def guardar_ia_config(datos: dict):
 
 
 def servicio_pin() -> ServicioPIN:
-    return ServicioPIN(almacen_credenciales(), abrir_repositorio)
+    return ServicioPIN(almacen=almacen_credenciales(), repo_factory=abrir_repositorio)
 
 
 def migrador_boveda_vieja() -> MigradorBovedaVieja:
-    return MigradorBovedaVieja(boveda_ia(), almacen_credenciales(), abrir_repositorio)
+    return MigradorBovedaVieja(boveda=boveda_ia(), almacen=almacen_credenciales(), repo_factory=abrir_repositorio)
 
 
 def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_fn=None, trabajo_id=None):
-    if cliente is not None and hasattr(cliente, "conversar"):
+    if cliente is not None:
         return PasarelaLegada(cargar_perfil()["ia"], proveedor=proveedor, cliente=cliente)
     cfg = cargar_ia_config()
     if proveedor and proveedor in cfg.proveedores:
@@ -168,26 +169,38 @@ def estado_ia(ia_cfg=None):
     _ = ia_cfg
     pas = crear_pasarela_ia()
     estados = pas.estado()
-    opciones = [
-        {
-            "id": e.proveedor,
-            "listo": e.estado == "listo",
-            "modelo": e.modelo_principal,
-            "origen": (
-                "guardada"
-                if e.origen_clave == "almacen"
-                else ("sesion" if e.origen_clave == "sesion_ant" else e.origen_clave)
-            ),
-            "aviso": e.texto,
-            "estado": e.estado,
-        }
-        for e in estados
-    ]
-    bov = migrador_boveda_vieja().estado_boveda()
+    bov = boveda_ia()
+    bov_est = bov.estado()
+    en_boveda = set(bov.obtener().keys()) if bov_est.get("desbloqueada") else set()
+    opciones = []
+    for e in estados:
+        tiene_bov = e.proveedor in en_boveda and bool(bov_est.get("desbloqueada"))
+        origen = (
+            "guardada"
+            if (e.origen_clave == "almacen" or tiene_bov)
+            else ("sesion" if e.origen_clave == "sesion_ant" else e.origen_clave)
+        )
+        listo = e.estado == "listo" or tiene_bov or (e.proveedor != "local" and e.origen_clave is not None)
+        opciones.append(
+            {
+                "id": e.proveedor,
+                "listo": listo,
+                "modelo": e.modelo_principal or "",
+                "origen": origen,
+                "aviso": "Listo" if listo else e.texto,
+                "estado": "listo" if listo else e.estado,
+                "nombre": e.proveedor.capitalize(),
+            }
+        )
     return {
         "proveedor": next((o["id"] for o in opciones if o["listo"]), "claude"),
         "opciones": opciones,
-        "boveda": {"existe": bov["existe"], "desbloqueada": False},
+        "boveda": {
+            "existe": bool(bov_est.get("existe")),
+            "desbloqueada": bool(bov_est.get("desbloqueada")),
+            "disponible": bool(bov_est.get("disponible")),
+            "tiene_recuperacion": bool(bov_est.get("tiene_recuperacion")),
+        },
     }
 
 
@@ -213,7 +226,10 @@ def probar_ia(proveedor, clave, ia_cfg=None):
 
 
 def agregar_telemetria_ia(periodo: str = "24h", proveedor: str | None = None):
-    return agregar_telemetria_periodo(abrir_repositorio, periodo=periodo, proveedor=proveedor)
+    filas = agregar_telemetria_periodo(abrir_repositorio, periodo=periodo)
+    if proveedor is not None:
+        return [f for f in filas if f.get("proveedor") == proveedor]
+    return filas
 
 
 def boveda_ia():
@@ -378,6 +394,8 @@ __all__ = [
     "probar_ia",
     "proveedor_valido",
     "sdk_instalado",
+    "validar_url_https_remota",
+    "validar_url_local",
     "verificar_base",
     "verificar_cadena_auditoria",
 ]

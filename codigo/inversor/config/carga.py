@@ -127,7 +127,8 @@ def guardar_ia_usuario(datos: dict[str, Any]) -> Any:
 def migrar_perfil_ia_si_aplica() -> bool:
     """Migra `perfil_usuario.json → ia` a `ia_usuario.json` haciendo copia previa (`15` §4)."""
     import shutil
-    from datetime import datetime, timezone
+
+    from inversor.nucleo.fechas import ahora_utc
 
     destino = rutas.DATOS / "ia_usuario.json"
     origen = rutas.DATOS / "perfil_usuario.json"
@@ -143,7 +144,7 @@ def migrar_perfil_ia_si_aplica() -> bool:
 
     carpeta_copias = rutas.DATOS / "copias"
     carpeta_copias.mkdir(parents=True, exist_ok=True)
-    marca = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    marca = ahora_utc().strftime("%Y%m%d-%H%M%S")
     shutil.copy2(origen, carpeta_copias / f"perfil_usuario-antes-ia-{marca}.json")
 
     preferido = str(bloque_ia.get("proveedor") or "claude")
