@@ -8,12 +8,12 @@ from pathlib import Path
 
 from inversor.nucleo import rutas
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "herramientas"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 import iconos  # noqa: E402
 
 CARPETA = rutas.WEB / "iconos"
-TAMANOS_ICO = (16, 24, 32, 48, 64, 128, 256)
+TAMANOS_ICO = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
 
 
 def png_falso(lado):

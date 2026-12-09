@@ -18,6 +18,30 @@ const clienteConsultas = new QueryClient({
   },
 });
 
+const tt = (
+  window as unknown as {
+    trustedTypes?: {
+      defaultPolicy?: unknown;
+      createPolicy: (name: string, rules: { createHTML: (s: string) => string }) => unknown;
+    };
+  }
+).trustedTypes;
+if (tt && !tt.defaultPolicy) {
+  tt.createPolicy("default", {
+    createHTML(valor: string) {
+      if (
+        valor.startsWith("[data-radix-select-viewport]{") &&
+        !valor.includes("<") &&
+        !valor.includes(">") &&
+        !valor.includes("url(")
+      ) {
+        return valor;
+      }
+      throw new TypeError("Asignación HTML bloqueada por Trusted Types.");
+    },
+  });
+}
+
 async function iniciar() {
   try {
     await asegurarSesion();

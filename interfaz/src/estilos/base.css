@@ -83,3 +83,39 @@ body {
     rgba(185, 28, 28, 0.14) 6px
   );
 }
+
+@media print {
+  :root,
+  [data-tema="oscuro"] {
+    color-scheme: light !important;
+    --plano: #ffffff !important;
+    --superficie: #ffffff !important;
+    --elevado: #f6f8fa !important;
+    --hundido: #f1f4f8 !important;
+    --borde: #d1d5db !important;
+    --texto: #111827 !important;
+    --texto-2: #374151 !important;
+    --texto-3: #4b5563 !important;
+  }
+
+  aside,
+  header button,
+  .no-imprimir {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  section,
+  article,
+  .tarjeta-impresion {
+    break-inside: avoid;
+  }
+
+  .salto-impresion {
+    break-before: page;
+  }
+}

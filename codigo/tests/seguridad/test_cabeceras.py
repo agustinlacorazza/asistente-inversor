@@ -31,6 +31,8 @@ def test_cabeceras_seguridad_en_api_y_html(tmp_path: Path):
                 assert "unsafe-eval" not in csp
                 assert "frame-ancestors 'none'" in csp
                 assert "object-src 'none'" in csp
+                assert "require-trusted-types-for 'script'" in csp
+                assert "trusted-types default" in csp
                 assert hdrs["x-content-type-options"] == "nosniff"
                 assert hdrs["referrer-policy"] == "no-referrer"
                 assert hdrs["cross-origin-opener-policy"] == "same-origin"

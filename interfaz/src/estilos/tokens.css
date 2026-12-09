@@ -40,16 +40,16 @@
   --neutral-fondo: #f3f4f6;
   --neutral-borde: #d1d5db;
 
-  --s1: #1d6fd6;
-  --s2: #0f766e;
-  --s3: #7c3aed;
-  --s4: #c2410c;
-  --s5: #be123c;
-  --s6: #0369a1;
-  --s7: #4d7c0f;
-  --s8: #6b7280;
-  --gris1: #6b7280;
-  --gris2: #9ca3af;
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --s5: #ee7fac;
+  --s6: #008a17;
+  --s7: #6a4ce2;
+  --s8: #ec4647;
+  --gris1: #9aa0a8;
+  --gris2: #d5d8dd;
 
   --fuente-sans:
     "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
@@ -114,16 +114,16 @@
   --neutral-fondo: #1c2128;
   --neutral-borde: #303744;
 
-  --s1: #58a6ff;
-  --s2: #34d399;
-  --s3: #a78bfa;
-  --s4: #fb923c;
-  --s5: #f472b6;
-  --s6: #38bdf8;
-  --s7: #a3e635;
-  --s8: #9aa4b2;
-  --gris1: #9aa4b2;
-  --gris2: #687385;
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --s4: #d28e05;
+  --s5: #e24d8b;
+  --s6: #0aac23;
+  --s7: #9887ef;
+  --s8: #eb6263;
+  --gris1: #9aa0a8;
+  --gris2: #4a4e55;
 
   --sombra-1: 0 1px 2px rgba(0, 0, 0, 0.35);
   --sombra-2: 0 10px 28px rgba(0, 0, 0, 0.55);

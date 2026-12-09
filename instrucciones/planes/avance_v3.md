@@ -5,8 +5,8 @@
 - **Orden configurado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (`E13` excluida)
 
 ## Estado actual
-- **Etapa en curso:** `E11` · Terminación visual, íconos, accesibilidad y regresión visual
-- **Última etapa completada:** `E10` (`main` al día)
+- **Etapa en curso:** `E12` · Cartera real, importación CSV y rebalanceo por flujo
+- **Última etapa completada:** `E11` (`main` al día)
 - **Pendientes para la persona:**
   - (E0/E2) Probar manualmente doble clic en el ícono **Inversor** del escritorio y confirmar en "Actualizar informe" que Claude figura listo si tenés sesión `ant` o clave cargada.
   - (E3) Al abrir la app con tus archivos reales (`perfil_usuario.json` / `planes_usuario.json`), validar si tienen alguna clave mal escrita o sección nueva (`bonos`, `pesos`, `backtest`, `proyecciones`): ahora se reportan explícitamente con archivo y campo.
@@ -20,6 +20,7 @@
   - (E8b) Una vez configurada una clave real, probar generar un informe y mirar en Actividad el avance por sección contra los presupuestos de `14` §5.5; si querés medir una configuración más barata con llamadas reales, correr `uv run inversor evaluar-ia` confirmando con `SI`.
   - (E9) Revisión visual opcional de las capturas generadas en `instrucciones/planes/capturas_e9/` (`muestrario_claro.png`, `muestrario_oscuro.png`).
   - (E10) Usar la app completa con tus datos reales durante una corrida mensual para validar visualmente "Este mes", `Informe del mes`, `Actividad`, `Costos y brokers`, planes y perfil; capturas E10 en `instrucciones/planes/capturas_e10/`.
+  - (E11) Revisión manual con **Narrador** de Windows, zoom `200%` en WebView2 y modo de **Alto contraste** sobre `Este mes` y el progreso en vivo (`iconos-revision.png` y capturas de regresión visual ya validadas en Edge sin cabeza).
 
 ## Registro de etapas
 | Etapa | Rama | Commit final | Pruebas | Estado |
@@ -37,4 +38,5 @@
 | E8a | `v3/e08a-pasarela-ia` | `dd37b1d` | `61` pasarela+seguridad+API §5 + `387` pytest en `verificar.ps1` (`8/8` golden 0 diffs) + `16/16` `mypy` + `6/6` `lint-imports` + OpenAPI OK + `pip-audit` `0` + `7/7` JS | Hecha |
 | E8b | `v3/e08b-ia-grafo` | `790c050` | `5/5` `ia_grafo` + `evaluar-ia --simulada` (`10/10`, `adoptar=SI`) + `392` pytest en `verificar.ps1` (`8/8` golden autorizado en `08`) + `OpenAPI OK` + `6/6` `lint-imports` | Hecha |
 | E9 | `v3/e09-interfaz-base` | `e5befec` | `18/18` Vitest + `build` `193.66 KB` gzip + `a11y` 0 violaciones WCAG 2.2 AA / CSP + `npm audit 0` + `392` pytest | Hecha |
-| E10 | `v3/e10-interfaz-pantallas` | `en-curso` | `22/22` Vitest + `build` `200.12 KB` gzip en `software/web/` + `3/3` Playwright (`a11y`+`e2e` 1–11 y 14–17) + `391` pytest (`8/8` golden) + sin `motor.js` ni `innerHTML` | Hecha |
+| E10 | `v3/e10-interfaz-pantallas` | `cd86939` | `22/22` Vitest + `build` `200.12 KB` gzip en `software/web/` + `3/3` Playwright (`a11y`+`e2e` 1–11 y 14–17) + `391` pytest (`8/8` golden) + sin `motor.js` ni `innerHTML` | Hecha |
+| E11 | `v3/e11-pulido-visual` | `en-curso` | `validar_paleta.py` (`11.78`/`10.15`) + `scripts/iconos.py` (`4/4` tests) + CSP Trusted Types + `4/4` Playwright (`visual` `20` capturas) + `391` pytest + `22/22` Vitest | Hecha |

@@ -147,6 +147,11 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Todas las pantallas v3 (`EsteMes`, `InformeMes`, `Actividad`, `CostosBrokers`, `ArgentinaMundo`, `Acciones`, `Bonos`, `Pesos`, `Fondos`, `Planes`, `Proyecciones`, `Estrategias`, `Historial`, `Bienvenida` y `Sistema` en 6 pestañas) compilando a `software/web/` en `200,12 KB` gzip iniciales (`<= 250 KB`).
   - Retirados `software/web/motor.js`, archivos web anteriores, `INVERSOR_INTERFAZ` y `api/rutas/legado.py`; corregidos 2 HTTP 500 -> 422 en `api/rutas/planes.py`; migrados todos los tests a `/api/v1/*` (`8/8` golden con cambio autorizado en `07_api_actual.json`).
   - Verificación en verde: `scripts\verificar.ps1` (`391` pytest, `22/22` Vitest, `3/3` Playwright `a11y` + `e2e` cubriendo recorridos 1–11 y 14–17, `npm audit 0`), `0` ocurrencias de `innerHTML`/`dangerouslySetInnerHTML` y `Test-Path software/web/motor.js` == `False`.
+- **E11 · Terminación visual: hecha** y unida a `main`.
+  - Paleta `--s1..--s8`, `--gris1..2` alineada a `08` §2.3 y validada con `scripts/validar_paleta.py` en `verificar.ps1` (`claro: adj_sin=20.48, protan=11.78`, `oscuro: adj_sin=21.06, deutan=10.15`, con `"Ver como tabla"` verificado).
+  - Íconos SVG/PNG/ICO ampliados (`scripts/iconos.py`, `herramientas/iconos.py` retirado): `.ico` con 10 tamaños `(16..256)`, `inversor-glifo.svg`, `inversor-maskable-512.png`, `empaquetado/instalador.png` (`600×360`) e `instrucciones/planes/iconos-revision.png`.
+  - Hoja `@media print` en `base.css`, CSP con `require-trusted-types-for 'script'; trusted-types default` con política estricta cerrada y `interfaz/e2e/visual.spec.ts` (`20` capturas en `1280×820` y `1024×680`, claro y oscuro, deterministas con `maxDiffPixelRatio: 0.01`).
+  - Verificación completa `scripts\verificar.ps1` en verde (`391` pytest, `22/22` Vitest, `4/4` Playwright `a11y` + `e2e` + `visual`, `npm audit 0`, `pip-audit 0`, `validar_paleta.py`).
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 
