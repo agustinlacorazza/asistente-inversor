@@ -68,10 +68,16 @@ try {
 
     $autoJson = Join-Path $env:TEMP "autoprueba-$NombrePaquete.json"
     Remove-Item -Force -ErrorAction SilentlyContinue $autoJson
+    $datosPrevios = $env:INVERSOR_DATOS
+    Remove-Item Env:INVERSOR_DATOS -ErrorAction SilentlyContinue
     $env:INVERSOR_PACK_ID = $NombrePaquete
-    $procAuto = Start-Process -FilePath $exe -ArgumentList @("--autoprueba", $autoJson) -Wait -PassThru
-    $rcAuto = $procAuto.ExitCode
-    Remove-Item Env:INVERSOR_PACK_ID -ErrorAction SilentlyContinue
+    try {
+        $procAuto = Start-Process -FilePath $exe -ArgumentList @("--autoprueba", $autoJson) -Wait -PassThru
+        $rcAuto = $procAuto.ExitCode
+    } finally {
+        Remove-Item Env:INVERSOR_PACK_ID -ErrorAction SilentlyContinue
+        if ($datosPrevios) { $env:INVERSOR_DATOS = $datosPrevios }
+    }
     if ($rcAuto -ne 0) {
         $detalle = if (Test-Path $autoJson) { Get-Content $autoJson -Raw } else { "sin salida" }
         throw "--autoprueba falló (código $rcAuto): $detalle"

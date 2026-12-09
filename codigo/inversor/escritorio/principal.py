@@ -432,18 +432,25 @@ def ejecutar_autoprueba(ruta_salida: Path, *, rutas_app: rutas.Rutas | None = No
 
 def ejecutar_actualizar_prueba(origen: str, ruta_salida: Path, *, rutas_app: rutas.Rutas | None = None) -> int:
     """Aplica actualización desde canal local de prueba sin abrir ventana (`11` §10.2 paso 6)."""
-    rutas_efectivas = rutas_app or rutas.resolver_rutas("prueba")
-    rutas.sincronizar_modulo(rutas_efectivas)
-    deps.verificar_base()
-    resultado = deps.aplicar_actualizacion_prueba(origen, canal="prueba")
     ruta_salida = Path(ruta_salida)
     ruta_salida.parent.mkdir(parents=True, exist_ok=True)
-    ruta_salida.write_text(
-        json.dumps({"ok": True, "aplicando": resultado["aplicando"]}, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    resultado["adaptador"].aplicar_silencioso_sin_reiniciar(resultado["info"])
-    return 0
+    try:
+        rutas_efectivas = rutas_app or rutas.resolver_rutas("prueba")
+        rutas.sincronizar_modulo(rutas_efectivas)
+        deps.verificar_base()
+        resultado = deps.aplicar_actualizacion_prueba(origen, canal="prueba")
+        ruta_salida.write_text(
+            json.dumps({"ok": True, "aplicando": resultado["aplicando"]}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        resultado["adaptador"].aplicar_silencioso_sin_reiniciar(resultado["info"])
+        return 0
+    except Exception as exc:
+        ruta_salida.write_text(
+            json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return 1
 
 
 def main(argumentos: list[str] | None = None) -> None:

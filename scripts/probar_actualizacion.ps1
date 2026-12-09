@@ -76,13 +76,14 @@ from inversor.adaptadores.base import RepositorioSQLite
 r = RepositorioSQLite.abrir()
 r.guardar_preferencia('version_anterior', '$v1')
 r.conexion.execute("INSERT INTO corridas (fecha) VALUES ('2026-12-08')")
-r.conexion.execute("INSERT INTO planes (nombre, creado, reglas_json) VALUES ('Plan Prueba', '2026-12-08T10:00:00Z', '{}')")
+r.conexion.execute("INSERT INTO planes (corrida_id, fecha, perfil_riesgo, horizonte_meses, monto_ars, estado, json, creado) VALUES (1, '2026-12-08', 'moderado', 3, 100000.0, 'vigente', '{}', '2026-12-08T10:00:00Z')")
 r.commit()
 r.cerrar()
 "@ | & uv run python -
     if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la base sintética" }
 
     Write-Host "[5/8] Construyendo v2 ($v2) con migración de prueba y paquete de diferencias..."
+    Remove-Item Env:INVERSOR_DATOS -ErrorAction SilentlyContinue
     Set-Content -Path $initPy -Value ($initOrig -replace '__version__\s*=\s*"[^"]+"', "__version__ = `"$v2`"") -Encoding UTF8
     $extraMigr = @"
 
@@ -99,6 +100,7 @@ MIGRACIONES.append((900, ["CREATE TABLE IF NOT EXISTS _prueba_actualizacion_e7b 
     Write-Host "Delta generado: $($delta.Name) ($([math]::Round($delta.Length / 1MB, 2)) MB)"
 
     Write-Host "[6/8] Ejecutando actualización automática desde carpeta local..."
+    $env:INVERSOR_DATOS = $datos
     $salidaAct = Join-Path $tmp "actualizar.json"
     $procAct = Start-Process -FilePath $exeInst -ArgumentList @("--actualizar-prueba", $canal, $salidaAct) -Wait -PassThru
     if ($procAct.ExitCode -ne 0) { throw "--actualizar-prueba falló ($($procAct.ExitCode))" }
