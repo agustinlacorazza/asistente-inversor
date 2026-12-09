@@ -1,5 +1,11 @@
 # Novedades de Inversor
 
+## 3.0.6 · 09/12/2026
+
+- **Listado completo de modelos IA al abrir Configuración:**
+  - `IaTab` ahora consulta `GET /api/v1/ia/proveedores/{proveedor}/modelos` automáticamente al entrar a **Sistema → Configuración → IA**, mostrando en el selector todos los modelos del catálogo con precios (`gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`, `gemini-flash-latest`, `gemini-pro-latest`) además de los modelos devueltos en vivo.
+  - `listar_modelos_proveedor` combina los modelos vivos con los del catálogo (`ia.json`) y usa los del catálogo como respaldo si la consulta en vivo falla por red.
+
 ## 3.0.5 · 09/12/2026
 
 - **Gemini en nivel Pago y selección automática de modelo:**

@@ -19,6 +19,96 @@ import {
 
 type IdProv = ProveedorApi["proveedor"];
 
+function TarjetaProveedorConModelos({
+  prov,
+  modelosExtra,
+  onModelos,
+  alInvalidar,
+}: {
+  prov: ProveedorApi;
+  modelosExtra: string[];
+  onModelos: (proveedor: string, modelos: string[]) => void;
+  alInvalidar: (proveedor: string) => void;
+}) {
+  const nombre = nombreProveedor(prov.proveedor);
+  const modelosQuery = useQuery({
+    queryKey: ["ia", "modelos", prov.proveedor],
+    queryFn: async () =>
+      extraerDatos(
+        await api.GET("/api/v1/ia/proveedores/{proveedor}/modelos", {
+          params: { path: { proveedor: prov.proveedor as IdProv } },
+        }),
+      ),
+    enabled: prov.activo || Boolean(prov.origen_clave),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const modelosDisponibles = Array.from(
+    new Set([...(modelosQuery.data?.modelos.map((m) => m.id) ?? []), ...modelosExtra]),
+  );
+
+  return (
+    <EstadoProveedorIA
+      proveedor={prov}
+      modelosDisponibles={modelosDisponibles}
+      alGuardarConfig={async (cambios) => {
+        extraerDatos(
+          await api.PUT("/api/v1/ia/proveedores/{proveedor}", {
+            params: { path: { proveedor: prov.proveedor as IdProv } },
+            body: cambios,
+          }),
+        );
+        alInvalidar(prov.proveedor);
+      }}
+      alGuardarClave={async (clave) => {
+        const res = extraerDatos(
+          await api.PUT("/api/v1/ia/claves/{proveedor}", {
+            params: { path: { proveedor: prov.proveedor as IdProv } },
+            body: { clave, probar: true },
+          }),
+        );
+        if (res.modelos_texto?.length) {
+          onModelos(prov.proveedor, res.modelos_texto);
+        }
+        alInvalidar(prov.proveedor);
+        avisar.exito(res.aviso ?? `Clave de ${nombre} guardada.`);
+      }}
+      alProbarConexion={async () => {
+        const res = extraerDatos(
+          await api.POST("/api/v1/ia/claves/{proveedor}/prueba", {
+            params: { path: { proveedor: prov.proveedor as IdProv } },
+          }),
+        );
+        if (res.modelos_texto?.length) {
+          onModelos(prov.proveedor, res.modelos_texto);
+        }
+        if (res.ok) alInvalidar(prov.proveedor);
+        const texto = res.aviso ?? (res.ok ? "Conexión correcta." : `Estado: ${res.estado}`);
+        if (res.ok) avisar.exito(texto);
+        else avisar.error(texto);
+      }}
+      alProbarGeneracion={async () => {
+        const res = extraerDatos(
+          await api.POST("/api/v1/ia/proveedores/{proveedor}/prueba-generacion", {
+            params: { path: { proveedor: prov.proveedor as IdProv } },
+          }),
+        );
+        const texto = res.aviso ?? (res.ok ? "Generación verificada." : `Estado: ${res.estado}`);
+        if (res.ok) avisar.exito(texto);
+        else avisar.error(texto);
+      }}
+      alBorrarClave={async () => {
+        await api.DELETE("/api/v1/ia/claves/{proveedor}", {
+          params: { path: { proveedor: prov.proveedor as IdProv } },
+        });
+        alInvalidar(prov.proveedor);
+        avisar.info(`Clave de ${nombre} eliminada.`);
+      }}
+    />
+  );
+}
+
 export function IaTab() {
   const qc = useQueryClient();
   const iaQuery = useEstadoIA();
@@ -155,76 +245,18 @@ export function IaTab() {
         </Alerta>
       ) : null}
 
-      {estado.proveedores.map((prov) => {
-        const nombre = nombreProveedor(prov.proveedor);
-        return (
-          <EstadoProveedorIA
-            key={prov.proveedor}
-            proveedor={prov}
-            modelosDisponibles={modelosPorProv[prov.proveedor] ?? []}
-            alGuardarConfig={async (cambios) => {
-              extraerDatos(
-                await api.PUT("/api/v1/ia/proveedores/{proveedor}", {
-                  params: { path: { proveedor: prov.proveedor as IdProv } },
-                  body: cambios,
-                }),
-              );
-              inval();
-            }}
-            alGuardarClave={async (clave) => {
-              const res = extraerDatos(
-                await api.PUT("/api/v1/ia/claves/{proveedor}", {
-                  params: { path: { proveedor: prov.proveedor as IdProv } },
-                  body: { clave, probar: true },
-                }),
-              );
-              if (res.modelos_texto?.length) {
-                setModelosPorProv((prev) => ({
-                  ...prev,
-                  [prov.proveedor]: res.modelos_texto ?? [],
-                }));
-              }
-              inval();
-              avisar.exito(res.aviso ?? `Clave de ${nombre} guardada.`);
-            }}
-            alProbarConexion={async () => {
-              const res = extraerDatos(
-                await api.POST("/api/v1/ia/claves/{proveedor}/prueba", {
-                  params: { path: { proveedor: prov.proveedor as IdProv } },
-                }),
-              );
-              if (res.modelos_texto?.length) {
-                setModelosPorProv((prev) => ({
-                  ...prev,
-                  [prov.proveedor]: res.modelos_texto ?? [],
-                }));
-              }
-              if (res.ok) inval();
-              const texto = res.aviso ?? (res.ok ? "Conexión correcta." : `Estado: ${res.estado}`);
-              if (res.ok) avisar.exito(texto);
-              else avisar.error(texto);
-            }}
-            alProbarGeneracion={async () => {
-              const res = extraerDatos(
-                await api.POST("/api/v1/ia/proveedores/{proveedor}/prueba-generacion", {
-                  params: { path: { proveedor: prov.proveedor as IdProv } },
-                }),
-              );
-              const texto =
-                res.aviso ?? (res.ok ? "Generación verificada." : `Estado: ${res.estado}`);
-              if (res.ok) avisar.exito(texto);
-              else avisar.error(texto);
-            }}
-            alBorrarClave={async () => {
-              await api.DELETE("/api/v1/ia/claves/{proveedor}", {
-                params: { path: { proveedor: prov.proveedor as IdProv } },
-              });
-              inval();
-              avisar.info(`Clave de ${nombre} eliminada.`);
-            }}
-          />
-        );
-      })}
+      {estado.proveedores.map((prov) => (
+        <TarjetaProveedorConModelos
+          key={prov.proveedor}
+          prov={prov}
+          modelosExtra={modelosPorProv[prov.proveedor] ?? []}
+          onModelos={(pid, mods) => setModelosPorProv((prev) => ({ ...prev, [pid]: mods }))}
+          alInvalidar={(pid) => {
+            inval();
+            void qc.invalidateQueries({ queryKey: ["ia", "modelos", pid] });
+          }}
+        />
+      ))}
 
       <Tarjeta
         titulo="Rutas de respaldo por tarea"

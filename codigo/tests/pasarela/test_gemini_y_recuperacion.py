@@ -335,3 +335,30 @@ def test_gemini_paid_tier_usa_precios_citados_y_prioriza_flash_y_loguea_sin_cand
             pasarela_sin.generar(_pedido_analista(buscar=False))
     assert "Falta el precio del modelo" in str(exc_sin.value)
     assert any("IA sin candidatos" in rec.message and "Falta el precio" in rec.message for rec in caplog.records)
+
+
+def test_endpoint_modelos_gemini_devuelve_catalogo_sin_clave_y_combina_vivos(tmp_path: Path) -> None:
+    datos = tmp_path / "datos"
+    inf = tmp_path / "informes"
+    base_de_prueba.crear(datos / "inversor.db").close()
+
+    class _SinClaveAlmacen:
+        def resolver_clave_ia(self, prov: str):
+            return None, None
+
+    with (
+        mock.patch.object(rutas, "DATOS", datos),
+        mock.patch.object(rutas, "INFORMES", inf),
+        mock.patch.object(deps, "almacen_credenciales", return_value=_SinClaveAlmacen()),
+    ):
+        srv = servidor.servir(puerto=0, abrir_navegador=False)
+        puerto = srv.server_address[1]
+        try:
+            cookie = canjear_sesion(puerto, srv.secreto_arranque)
+            st, _, body = pedir_http(puerto, "GET", "/api/v1/ia/proveedores/gemini/modelos", cookie=cookie)
+            assert st == 200, body.decode("utf-8", errors="replace")
+            ids = [m["id"] for m in json.loads(body)["modelos"]]
+            assert "gemini-2.5-flash" in ids
+            assert "gemini-pro-latest" in ids
+        finally:
+            srv.apagar()

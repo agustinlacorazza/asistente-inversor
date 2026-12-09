@@ -238,11 +238,19 @@ def listar_modelos_proveedor(proveedor: ProveedorId) -> ModelosProveedorResp:
         raise ErrorAPI("proveedor_no_instalado", 422, "Paquete faltante", f"Falta el SDK de {proveedor}.")
     try:
         vivos = adaptador.listar_modelos()
-        return ModelosProveedorResp(proveedor=proveedor, modelos=vivos or modelos_cat, verificado_en_vivo=True)
+        vistos = {m["id"] if isinstance(m, dict) else m.id for m in vivos}
+        combinados = [*vivos, *[m for m in modelos_cat if m.id not in vistos]]
+        return ModelosProveedorResp(
+            proveedor=proveedor,
+            modelos=combinados or modelos_cat,
+            verificado_en_vivo=bool(vivos),
+        )
     except Exception as exc:
         err = adaptador.clasificar_error(exc)
         if err.tipo == TipoError.CLAVE:
             raise ErrorAPI("clave_rechazada", 400, "Clave rechazada", err.mensaje_publico) from exc
+        if modelos_cat:
+            return ModelosProveedorResp(proveedor=proveedor, modelos=modelos_cat, verificado_en_vivo=False)
         raise ErrorAPI("proveedor_no_disponible", 503, "No se pudo consultar modelos", err.mensaje_publico) from exc
 
 

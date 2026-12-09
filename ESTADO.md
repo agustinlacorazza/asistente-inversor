@@ -236,3 +236,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - `codigo/config/ia.json`: precios oficiales con fuente (`ai.google.dev/gemini-api/docs/pricing`, `2026-12-09`) para `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`, `gemini-flash-latest` y `gemini-pro-latest` en `paid_tier`.
 - `gemini.py`, `pasarela.py`, `dependencias.py` y `analisis_ia.py`: priorización de `gemini-2.5-*` y `modelos[:30]`, log y detalle de `motivos_descarte` cuando `candidatos` queda vacío, prioridad de ruta para el proveedor elegido y propagación del modelo real a `Sesion`.
 
+### Parche 3.0.6 (09/12/2026)
+
+- `IaTab.tsx`: carga automática de `GET /api/v1/ia/proveedores/{proveedor}/modelos` mediante `TarjetaProveedorConModelos` al abrir **Sistema → Configuración → IA**.
+- `api/rutas/ia.py`: `listar_modelos_proveedor` combina modelos en vivo + modelos de catálogo de `ia.json` y respalda con catálogo ante fallos temporales.
+
