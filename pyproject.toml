@@ -13,6 +13,7 @@ dependencies = [
   "scipy>=1.14",
   "tzdata>=2024.1",
   "uvicorn>=0.32,<1",
+  "velopack==1.2.161",
 ]
 
 [project.scripts]
@@ -34,6 +35,11 @@ dev = [
   "pip-audit>=2.7",
   "keyring>=25",
   "pyinstaller>=6.10",
+  "anthropic>=2",
+]
+empaquetado = [
+  "pyinstaller>=6.10",
+  "keyring>=25",
   "anthropic>=2",
 ]
 
@@ -136,4 +142,6 @@ forbidden_modules = [
   "anthropic",
   "openai",
   "google",
+  "velopack",
+  "pyinstaller",
 ]
