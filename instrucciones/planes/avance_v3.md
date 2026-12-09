@@ -5,8 +5,8 @@
 - **Orden configurado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (`E13` excluida)
 
 ## Estado actual
-- **Etapa en curso:** `E8b` · Análisis IA en paralelo, caché por huella y sección de costos
-- **Última etapa completada:** `E8a` (`main` al día)
+- **Etapa en curso:** `E9` · Base de la interfaz nueva (React 19 + TypeScript + Vite)
+- **Última etapa completada:** `E8b` (`main` al día)
 - **Pendientes para la persona:**
   - (E0/E2) Probar manualmente doble clic en el ícono **Inversor** del escritorio y confirmar en "Actualizar informe" que Claude figura listo si tenés sesión `ant` o clave cargada.
   - (E3) Al abrir la app con tus archivos reales (`perfil_usuario.json` / `planes_usuario.json`), validar si tienen alguna clave mal escrita o sección nueva (`bonos`, `pesos`, `backtest`, `proyecciones`): ahora se reportan explícitamente con archivo y campo.
@@ -17,6 +17,7 @@
   - (E7a) Revisión visual manual de `11` §10.1 (ícono en barra de tareas/Alt+Tab sin agrupar con Python/Edge, DWM tema oscuro, enlace externo en navegador, exportar CSV y "Abrir carpeta").
   - (E7b) Escanear `dist\Inversor` / el instalador final manualmente con **Bitdefender Antivirus** (`WinDefend` está detenido por su presencia). Al finalizar E14 (`3.0.0`), completar bienvenida/importación desde el instalador real y revisar `11` §10.1 ("Desde E7b").
   - (E8a) En la app real, cargar tus claves de IA en el Administrador de credenciales (o migrar `ia.bin` previa desde la interfaz) y verificar una prueba de conexión en vivo contra tu proveedor elegido y/o servidor Ollama local. Los precios/límites pagos sin fuente verificada en `codigo/config/ia.json` quedan en `null` hasta confirmar catálogo vigente.
+  - (E8b) Una vez configurada una clave real, probar generar un informe y mirar en Actividad el avance por sección contra los presupuestos de `14` §5.5; si querés medir una configuración más barata con llamadas reales, correr `uv run inversor evaluar-ia` confirmando con `SI`.
 
 ## Registro de etapas
 | Etapa | Rama | Commit final | Pruebas | Estado |
@@ -32,3 +33,4 @@
 | E7a | `v3/e07a-escritorio-ventana` | `f7de34f` | `31/31` escritorio (`arranque_ms <= 2500` real, mutex, reemplazo, modo seguro) + `363` pytest en `verificar.ps1` + OpenAPI OK + `7/7` JS | Hecha |
 | E7b | `v3/e07b-empaquetado-velopack` | `b21df5c` | `empaquetar.ps1` (`1.372 s`) + `probar_actualizacion.ps1` (`8/8` pasos, delta `0.57 MB`, esquema futuro) + `372` pytest en `verificar.ps1` + OpenAPI OK + `7/7` JS | Hecha |
 | E8a | `v3/e08a-pasarela-ia` | `dd37b1d` | `61` pasarela+seguridad+API §5 + `387` pytest en `verificar.ps1` (`8/8` golden 0 diffs) + `16/16` `mypy` + `6/6` `lint-imports` + OpenAPI OK + `pip-audit` `0` + `7/7` JS | Hecha |
+| E8b | `v3/e08b-ia-grafo` | `790c050` | `5/5` `ia_grafo` + `evaluar-ia --simulada` (`10/10`, `adoptar=SI`) + `392` pytest en `verificar.ps1` (`8/8` golden autorizado en `08`) + `OpenAPI OK` + `6/6` `lint-imports` | Hecha |
