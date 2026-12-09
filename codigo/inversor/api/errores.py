@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.registro import redactar_texto
 
 log = logging.getLogger("inversor")
@@ -129,6 +130,18 @@ def registrar_manejadores(app: Any) -> None:
                 "Datos inválidos",
                 "Revisá los campos señalados e intentá de nuevo.",
                 campos=campos,
+            )
+        )
+
+    @app.exception_handler(ErrorConfiguracion)
+    async def _manejar_config(_req: Request, exc: ErrorConfiguracion) -> JSONResponse:
+        log.warning("Configuración inválida: %s", redactar_texto(str(exc)))
+        return respuesta_problema(
+            ErrorAPI(
+                "validacion",
+                422,
+                "Configuración inválida",
+                redactar_texto(str(exc)),
             )
         )
 

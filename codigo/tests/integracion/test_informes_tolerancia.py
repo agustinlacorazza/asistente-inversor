@@ -96,3 +96,44 @@ def test_ultimo_informe_devuelve_404_si_solo_hay_corridas_vacias(tmp_path: Path)
         cookie = canjear_sesion(puerto, srv.secreto_arranque)
         estado, _, _ = pedir_http(puerto, "GET", "/api/v1/informes/ultimo", cookie=cookie)
         assert estado == 404
+
+
+def test_listar_informes_legado_planes_sin_huella_y_error_config_422(tmp_path: Path) -> None:
+    datos = tmp_path / "datos"
+    inf = tmp_path / "informes"
+    base = base_de_prueba.crear(datos / "inversor.db")
+    try:
+        cur = base.execute(
+            "INSERT INTO corridas (fecha, creado, estado, json, aprobada) VALUES (?, ?, ?, ?, ?)",
+            ("09/12/2026", "2026-12-09T10:00:00Z", "ok", json.dumps({"fecha": "09/12/2026"}), None),
+        )
+        cid = cur.lastrowid
+        base.execute(
+            "INSERT INTO paquetes_plan (corrida_id, huella, version_motor, json, creado) VALUES (?, ?, ?, ?, ?)",
+            (cid, "h1", "1.0", json.dumps({"estado": "ok", "planes": []}), "2026-12-09T10:00:00Z"),
+        )
+        base.commit()
+    finally:
+        base.close()
+
+    (datos / "perfil_usuario.json").write_text("{json invalido", encoding="utf-8")
+
+    with mock.patch.object(rutas, "DATOS", datos), mock.patch.object(rutas, "INFORMES", inf):
+        srv = servidor.servir(puerto=0, abrir_navegador=False)
+        puerto = srv.server_address[1]
+        try:
+            cookie = canjear_sesion(puerto, srv.secreto_arranque)
+
+            st_inf, _, body_inf = pedir_http(puerto, "GET", "/api/v1/informes", cookie=cookie)
+            assert st_inf == 200, body_inf.decode("utf-8", errors="replace")
+            assert json.loads(body_inf)["items"][0]["fecha"] == "2026-12-09"
+
+            st_paq, hdrs_paq, body_paq = pedir_http(puerto, "GET", "/api/v1/planes/paquete", cookie=cookie)
+            assert st_paq == 200, body_paq.decode("utf-8", errors="replace")
+            assert hdrs_paq.get("etag") == '"sin-huella"' or hdrs_paq.get("ETag") == '"sin-huella"'
+
+            st_perf, _, body_perf = pedir_http(puerto, "GET", "/api/v1/perfil", cookie=cookie)
+            assert st_perf == 422, body_perf.decode("utf-8", errors="replace")
+            assert json.loads(body_perf)["codigo"] == "validacion"
+        finally:
+            srv.apagar()

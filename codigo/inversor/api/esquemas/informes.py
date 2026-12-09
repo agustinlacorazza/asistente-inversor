@@ -262,6 +262,9 @@ def _a_fecha(valor: Any) -> date:
     return hoy()
 
 
+a_fecha_segura = _a_fecha
+
+
 def _lista_str(valor: Any) -> list[str]:
     if not isinstance(valor, (list, tuple)):
         return []

@@ -15,6 +15,8 @@ export function EstadoError({ error, alReintentar, acciones }: PropiedadesEstado
   const detalle =
     error instanceof Error ? error.message : "Ocurrió un problema al consultar el servidor local.";
 
+  const esInterno = error instanceof ErrorApi && error.codigo === "interno";
+
   return (
     <div
       role="alert"
@@ -25,6 +27,11 @@ export function EstadoError({ error, alReintentar, acciones }: PropiedadesEstado
         <div>
           <h2 className="m-0 text-sm font-semibold text-texto">{titulo}</h2>
           <p className="m-0 mt-1 text-xs text-texto-2">{detalle}</p>
+          {esInterno && !acciones ? (
+            <p className="m-0 mt-1 text-xs text-texto-3">
+              Podés abrir Sistema → Registros para ver el detalle técnico.
+            </p>
+          ) : null}
         </div>
       </div>
       {alReintentar || acciones ? (

@@ -84,11 +84,29 @@ async function iniciarServidor(modo: "vacio" | "sembrado"): Promise<{
   };
 }
 
-test("recorrido 1: primer uso / bienvenida en servidor vacío", async ({ page }) => {
+test("recorrido 1: primer uso / bienvenida y estados vacíos en servidor vacío", async ({
+  page,
+}) => {
   const srv = await iniciarServidor("vacio");
   try {
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
     await expect(page.getByText("Todavía no hay un informe")).toBeVisible();
+
+    for (const ruta of [
+      "/mes",
+      "/informe",
+      "/argentina",
+      "/acciones",
+      "/bonos",
+      "/pesos",
+      "/fondos",
+      "/planes",
+      "/estrategias",
+    ]) {
+      await page.goto(`${srv.info.urlBase}${ruta}`, { waitUntil: "networkidle" });
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      await expect(page.getByText("Error interno")).toHaveCount(0);
+    }
 
     await page.goto(`${srv.info.urlBase}/bienvenida`, { waitUntil: "networkidle" });
     await expect(page.getByText("Bienvenido a Inversor")).toBeVisible();

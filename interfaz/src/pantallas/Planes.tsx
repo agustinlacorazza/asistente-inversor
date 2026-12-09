@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, extraerDatos } from "../api/cliente";
 import { BarraAsignacion } from "../dominio";
 import { fechaCorta, pesos, porcentaje } from "../formato";
-import { normalizarClases, useListaPlanes } from "../funciones/informe";
+import { esNoEncontrado, normalizarClases, useListaPlanes } from "../funciones/informe";
 import {
   avisar,
   Boton,
@@ -31,7 +31,14 @@ export default function Planes() {
   const guardadosQuery = useListaPlanes();
   const paqueteQuery = useQuery({
     queryKey: ["planes", "paquete"],
-    queryFn: async () => extraerDatos(await api.GET("/api/v1/planes/paquete")),
+    queryFn: async () => {
+      try {
+        return extraerDatos(await api.GET("/api/v1/planes/paquete"));
+      } catch (err) {
+        if (esNoEncontrado(err)) return null;
+        throw err;
+      }
+    },
     retry: false,
   });
 

@@ -1,5 +1,11 @@
 # Novedades de Inversor
 
+## 3.0.3 · 09/12/2026
+
+- **Estados vacíos reales en lugar de `Error interno` en las pantallas:** cuando todavía no hay informes o paquetes de planes guardados (`404 no_encontrado` / `sin_informe`), `useUltimoInforme()`, **Resumen actual** y **Planes 3 y 6 meses** devuelven el estado vacío correspondiente en **Resumen actual**, **Informe completo**, **Argentina**, **Mundo**, **Acciones y CEDEARs**, **Bonos soberanos**, **Pesos y tasas**, **Fondos**, **Planes 3 y 6 meses**, **Proyecciones** y **Reglas y pruebas**, evitando alertas de error falsas.
+- **Blindaje del backend restante:** `ErrorConfiguracion` (por ejemplo un `perfil_usuario.json` o `ia_usuario.json` inválido) ahora responde `422` de validación y no `500`, `comisiones_repo.migrar_desde_perfil` tolera BOM/JSON malformado sin frenar el arranque, `listar_informes` y `analisis` normalizan fechas legadas con `a_fecha_segura`, y `obtener_paquete` tolera paquetes sin clave `huella`.
+- **Orientación directa ante errores `500`:** `EstadoError` indica abrir **Sistema → Registros** cuando se produce un error interno inesperado.
+
 ## 3.0.2 · 09/12/2026
 
 - **Tolerancia al cargar corridas incompletas o legadas:** `GET /api/v1/informes/ultimo` saltea filas vacías (`json='{}'`), completa columnas faltantes, normaliza fechas legadas y sanea valores `NaN`/`Inf` o listas nulas antes de serializar JSON, evitando errores `500 Error interno`. Si aun así falla la carga en **Resumen actual**, se muestran acciones directas para generar un nuevo informe o abrir los registros.

@@ -118,27 +118,29 @@ export default function EsteMes() {
     );
   }
 
+  const vistaSinInforme = (
+    <>
+      <EstadoVacio
+        icono="CalendarCheck"
+        titulo="Todavía no hay un informe"
+        descripcion="Generá el primero para ver tu recomendación actual, tus límites y el contexto."
+        accion={
+          <Boton variante="primario" icono="RefreshCw" onClick={() => setPanelAbierto(true)}>
+            Generar el primer informe
+          </Boton>
+        }
+      />
+      <PanelGenerarInforme abierto={panelAbierto} alCerrar={() => setPanelAbierto(false)} />
+    </>
+  );
+
   if (infQuery.isError) {
     const err = infQuery.error;
     if (
       err instanceof ErrorApi &&
       (err.codigo === "sin_informe" || err.codigo === "no_encontrado")
     ) {
-      return (
-        <>
-          <EstadoVacio
-            icono="CalendarCheck"
-            titulo="Todavía no hay un informe"
-            descripcion="Generá el primero para ver tu recomendación actual, tus límites y el contexto."
-            accion={
-              <Boton variante="primario" icono="RefreshCw" onClick={() => setPanelAbierto(true)}>
-                Generar el primer informe
-              </Boton>
-            }
-          />
-          <PanelGenerarInforme abierto={panelAbierto} alCerrar={() => setPanelAbierto(false)} />
-        </>
-      );
+      return vistaSinInforme;
     }
     return (
       <>
@@ -169,7 +171,7 @@ export default function EsteMes() {
     );
   }
 
-  if (!inf) return null;
+  if (!inf) return vistaSinInforme;
 
   const dispararRecalculo = (m: number | null, p: PlanTipo, h: Horizonte) => {
     const montoVal = m && m > 0 ? m : Number(inf.recomendacion.aporte || 100_000);

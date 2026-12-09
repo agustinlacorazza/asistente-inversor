@@ -88,7 +88,12 @@ def migrar_desde_perfil(base, ruta_perfil: Path) -> int:
     if ya_hay is not None:
         return 0
 
-    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return 0
+    if not isinstance(datos, dict):
+        return 0
     brokers = datos.get("brokers")
     if not isinstance(brokers, dict) or "comisiones_propias" not in brokers:
         return 0

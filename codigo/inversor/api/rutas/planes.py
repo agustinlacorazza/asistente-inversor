@@ -40,9 +40,10 @@ def obtener_paquete(
         repo.cerrar()
     if not registro:
         raise ErrorAPI(
-            "no_encontrado", 404, "Sin paquete de planes", "Todavía no hay planes: generá el informe del mes."
+            "no_encontrado", 404, "Sin paquete de planes", "Todavía no hay planes: generá un informe primero."
         )
-    etiqueta = f'"{registro["paquete"]["huella"]}"'
+    huella = registro["paquete"].get("huella") or "sin-huella"
+    etiqueta = f'"{huella}"'
     if if_none_match == etiqueta:
         return Response(status_code=304, headers={"ETag": etiqueta, "Cache-Control": "no-cache"})
     response.headers["ETag"] = etiqueta
@@ -69,7 +70,7 @@ def calcular_plan(pedido: PedidoCalculoPlan) -> dict[str, Any]:
         vigente = repo.leer_paquete()
         if not vigente or vigente["paquete"].get("estado") != "ok":
             raise ErrorAPI("sin_informe", 409, "Sin paquete de planes", "Primero generá los planes.")
-        if pedido.huella and vigente["paquete"]["huella"] != pedido.huella:
+        if pedido.huella and vigente["paquete"].get("huella") != pedido.huella:
             raise ErrorAPI("paquete_viejo", 409, "Paquete desactualizado", "Recargá los datos antes de calcular.")
         datos = _a_pedido_legado(pedido)
         resultado = gestion_planes.calcular(

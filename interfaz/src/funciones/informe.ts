@@ -1,10 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, extraerDatos } from "../api/cliente";
+import { ErrorApi } from "../api/errores";
 import type { components } from "../api/esquema";
 
 export type InformeApi = components["schemas"]["InformeAPI"];
 export type AnalisisApi = components["schemas"]["AnalisisAPI"];
 export type CompraApi = components["schemas"]["CompraAPI"];
+
+export function esNoEncontrado(error: unknown): boolean {
+  return (
+    error instanceof ErrorApi &&
+    (error.codigo === "no_encontrado" || error.codigo === "sin_informe" || error.status === 404)
+  );
+}
 
 export function normalizarClases(crudo: unknown): Array<{ clase: string; peso: number }> | null {
   if (!crudo) return null;
@@ -48,7 +56,14 @@ export function normalizarCompras(crudo: unknown): CompraApi[] | null {
 export function useUltimoInforme() {
   return useQuery({
     queryKey: ["informe", "ultimo"],
-    queryFn: async () => extraerDatos(await api.GET("/api/v1/informes/ultimo")),
+    queryFn: async () => {
+      try {
+        return extraerDatos(await api.GET("/api/v1/informes/ultimo"));
+      } catch (err) {
+        if (esNoEncontrado(err)) return null;
+        throw err;
+      }
+    },
     retry: false,
   });
 }

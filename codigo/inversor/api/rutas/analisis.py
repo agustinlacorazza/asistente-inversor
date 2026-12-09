@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from fastapi import APIRouter, Request
 
 from inversor.api import dependencias as deps
@@ -13,6 +11,7 @@ from inversor.api.esquemas.informes import (
     AnalisisResumenAPI,
     EleccionVariantePedido,
     EleccionVarianteResp,
+    a_fecha_segura,
     analisis_a_api,
     analisis_a_resumen,
 )
@@ -46,7 +45,7 @@ def obtener_analisis_version(corrida_id: int, version: int) -> AnalisisAPI:
         reg = repo.leer_analisis(corrida_id, version=version)
         if not reg:
             raise ErrorAPI("no_encontrado", 404, "Análisis inexistente", f"No existe la versión {version}.")
-        return analisis_a_api(reg, date.fromisoformat(str(corrida["fecha"])))
+        return analisis_a_api(reg, a_fecha_segura(corrida.get("fecha")))
     finally:
         repo.cerrar()
 
@@ -95,7 +94,7 @@ def reintentar_seccion_analisis(corrida_id: int, version: int, seccion: str) -> 
             )
         except ValueError as exc:
             raise ErrorAPI("estado_invalido", 409, "No se pudo reintentar", str(exc)) from exc
-        return analisis_a_api(actualizado, date.fromisoformat(str(corrida["fecha"])))
+        return analisis_a_api(actualizado, a_fecha_segura(corrida.get("fecha")))
     finally:
         repo.cerrar()
 

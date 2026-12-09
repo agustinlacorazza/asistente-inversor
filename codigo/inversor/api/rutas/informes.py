@@ -14,6 +14,7 @@ from inversor.api.esquemas.informes import (
     InformeAPI,
     InformeResumenAPI,
     ListaInformesAPI,
+    a_fecha_segura,
     analisis_a_resumen,
     corrida_a_informe_api,
 )
@@ -50,7 +51,7 @@ def listar_informes(
             items.append(
                 InformeResumenAPI(
                     id=cid,
-                    fecha=f["fecha"],
+                    fecha=a_fecha_segura(f["fecha"]),
                     estado=f["estado"],
                     aprobada=a_momento(f.get("aprobada")),
                     variante_elegida=variante,  # type: ignore[arg-type]

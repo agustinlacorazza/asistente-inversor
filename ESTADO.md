@@ -220,3 +220,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - Nuevo endpoint autenticado `GET /api/v1/sistema/registros` con buffer en memoria y lectura de `registro/inversor.log`, todo redactado (`ManejadorMemoria` / `leer_registros_recientes`), más la vista `Registros` en la app.
 - Textos de interfaz adaptados a flujo a demanda (**Resumen actual**, **Informe completo**, **Generar informe a demanda**).
 
+### Parche 3.0.3 (09/12/2026)
+
+- `useUltimoInforme()`, `EsteMes.tsx` y `Planes.tsx` convierten `404 no_encontrado` / `sin_informe` en `null` para mostrar `<EstadoVacio>` en todas las pantallas dependientes cuando aún no hay informes o planes (`recorrido 1` E2E ampliado a 9 rutas).
+- `errores.py` captura `ErrorConfiguracion` como HTTP `422 validacion` en lugar de `500`; `comisiones_repo.migrar_desde_perfil` tolera UTF-8 BOM y JSON inválido sin frenar el inicio; `listar_informes` y `rutas/analisis.py` usan `a_fecha_segura`; `rutas/planes.py` tolera paquetes sin `huella`.
+
