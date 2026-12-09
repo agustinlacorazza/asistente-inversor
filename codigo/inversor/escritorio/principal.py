@@ -1,38 +1,32 @@
-"""Aplicación de escritorio: ventana propia, instancia única y accesos directos (Windows)."""
+"""Aplicación de escritorio: ventana nativa WebView2, instancia única y modos de ejecución (`10` §8-§15)."""
+
+from __future__ import annotations
 
 import argparse
 import ctypes
-import http.client
 import io
-import json
 import logging
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import time
-import webbrowser
-from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import Any, Callable
 
+from inversor import __version__
 from inversor.api import dependencias as deps
 from inversor.api import servidor
+from inversor.escritorio import instancia, modo, modo_seguro, ventana
 from inversor.nucleo import rutas
 from inversor.nucleo.huella import huella_codigo
+from inversor.nucleo.registro import configurar_registro
 
 log = logging.getLogger("inversor")
 PUERTO = 8765
-VENTANA = "--window-size=1440,920"
-SIN_CUENTA = ("--disable-features=msImplicitSignin", "--disable-sync")
-NAVEGADORES = (
-    ("msedge.exe", ("Microsoft", "Edge", "Application")),
-    ("chrome.exe", ("Google", "Chrome", "Application")),
-)
 GUION = Path(__file__).with_name("acceso_directo.ps1")
 AVISOS = {
-    "ocupado": "Inversor está generando un informe con la versión anterior, así que se abre esa.\n\n"
-    "Cuando termine, cierra la ventana y vuelve a abrirlo.",
+    "ocupado": "Hay un informe generándose con la versión anterior. Inversor se va a actualizar cuando termine.",
     "no_sabe": "Quedó abierto Inversor en una versión anterior que no se puede cerrar sola.\n\n"
     "Cierra todas sus ventanas (y la consola, si lo abriste desde una), espera unos segundos y "
     "vuelve a abrirlo.",
@@ -43,265 +37,158 @@ ACCESOS = (
 )
 
 
-def _del_registro(nombre):
-    """Ruta registrada en Windows para un programa (clave App Paths), o None."""
-    try:
-        import winreg
-    except ImportError:
-        return None
-    clave = rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{nombre}"
-    for raiz in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
-        try:
-            return winreg.QueryValue(raiz, clave).strip('"')
-        except OSError:
-            pass
-    return None
+def huella_actual(modo_app: str) -> str:
+    """Huella comparable para decidir reemplazo en caliente (`huella_codigo` en desarrollo, `__version__` instalado)."""
+    return huella_codigo() if modo_app == "desarrollo" else __version__
 
 
-def buscar_navegador(entorno=os.environ, existe=os.path.isfile, registro=_del_registro):
-    """Edge primero, Chrome después. Devuelve la ruta del ejecutable o None."""
-    carpetas = [entorno[v] for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA") if entorno.get(v)]
-    for nombre, subcarpetas in NAVEGADORES:
-        for carpeta in carpetas:
-            ruta = str(Path(carpeta, *subcarpetas, nombre))
-            if existe(ruta):
-                return ruta
-        ruta = registro(nombre)
-        if ruta and existe(ruta):
-            return ruta
-    return None
-
-
-def abrir_ventana(url, navegador=None):
-    """Abre el panel en su propia ventana. Devuelve el proceso, o None si usó el navegador común."""
-    navegador = navegador or buscar_navegador()
-    if navegador:
-        try:
-            return subprocess.Popen(
-                [
-                    navegador,
-                    f"--app={url}",
-                    f"--user-data-dir={rutas.DATOS / 'ventana'}",
-                    VENTANA,
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    *SIN_CUENTA,
-                ]
-            )
-        except OSError:
-            log.exception("No se pudo lanzar %s", navegador)
-    webbrowser.open(url)
-    return None
-
-
-class Cerrojo:
-    """Solo un proceso a la vez levanta el servidor. El sistema lo libera aunque el proceso muera."""
-
-    def __init__(self, ruta):
-        self.ruta = Path(ruta)
-        self.archivo = None
-
-    def tomar(self):
-        self.ruta.parent.mkdir(parents=True, exist_ok=True)
-        archivo = open(self.ruta, "a+b")
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                archivo.seek(0)
-                msvcrt.locking(archivo.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(archivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            archivo.close()
-            return False
-        self.archivo = archivo
-        return True
-
-    def soltar(self):
-        if not self.archivo:
-            return
-        if os.name == "nt":
-            import msvcrt
-
-            self.archivo.seek(0)
-            msvcrt.locking(self.archivo.fileno(), msvcrt.LK_UNLCK, 1)
-        self.archivo.close()
-        self.archivo = None
-
-
-def _archivo_instancia():
-    return rutas.DATOS / "instancia.json"
-
-
-def _pedir(puerto, metodo, ruta, cuerpo=None, token=None, espera=1.0, token_control=None):
-    conexion = http.client.HTTPConnection("127.0.0.1", puerto, timeout=espera)
-    try:
-        cabeceras = {"Host": f"127.0.0.1:{puerto}"}
-        if cuerpo is not None or metodo != "GET":
-            cabeceras["Content-Type"] = "application/json"
-            cabeceras["X-Inversor"] = "1"
-        if token:
-            cabeceras["X-Inversor"] = token
-        if token_control:
-            cabeceras["X-Inversor-Control"] = token_control
-        conexion.request(metodo, ruta, None if cuerpo is None else json.dumps(cuerpo), cabeceras)
-        respuesta = conexion.getresponse()
-        return respuesta.status, json.loads(respuesta.read() or b"{}")
-    finally:
-        conexion.close()
-
-
-def _leer_instancia():
-    try:
-        datos = json.loads(_archivo_instancia().read_text(encoding="utf-8"))
-        return int(datos["puerto"]), datos.get("token_control")
-    except (OSError, ValueError, KeyError, TypeError):
-        return None, None
-
-
-def salud(puerto):
-    """Lo que cuenta de sí el Inversor de ese puerto, o None si ahí no hay uno."""
-    try:
-        codigo, datos = _pedir(puerto, "GET", "/api/salud")
-    except (OSError, ValueError, http.client.HTTPException):
-        return None
-    return datos if codigo == 200 and isinstance(datos, dict) and datos.get("app") == "inversor" else None
-
-
-def es_inversor(puerto):
-    return salud(puerto) is not None
-
-
-def _ocupado(puerto):
-    """Probar a escuchar es inmediato; conectar a un puerto cerrado en Windows tarda."""
-    with socket.socket() as prueba:
-        try:
-            prueba.bind(("127.0.0.1", puerto))
-        except OSError:
+def _esperar_cierre_anterior(puerto: int, timeout_s: float) -> bool:
+    limite = time.monotonic() + max(0.0, timeout_s)
+    while time.monotonic() < limite:
+        if instancia.salud(puerto) is None:
             return True
-    return False
+        time.sleep(0.05)
+    return instancia.salud(puerto) is None
 
 
-def instancia_activa(puerto_habitual):
-    """Puerto de un Inversor ya abierto, o None."""
-    try:
-        anotado = int(json.loads(_archivo_instancia().read_text(encoding="utf-8"))["puerto"])
-    except (OSError, ValueError, KeyError, TypeError):
-        anotado = None
-    if anotado and es_inversor(anotado):
-        return anotado
-    if puerto_habitual and _ocupado(puerto_habitual) and es_inversor(puerto_habitual):
-        return puerto_habitual
-    return None
+def _esperar_reemplazo_ocupado(puerto: int, token_control: str | None, plazo_ocupado: float) -> str:
+    limite = time.monotonic() + max(0.0, plazo_ocupado)
+    while time.monotonic() < limite:
+        restante = limite - time.monotonic()
+        time.sleep(min(0.25, max(0.01, restante)))
+        if instancia.salud(puerto) is None:
+            return "cerrando"
+        estado = instancia.pedir_cierre(puerto, token_control)
+        if estado == "cerrando":
+            return "cerrando"
+    return "ocupado"
 
 
-def _desactualizado(puerto):
-    datos = salud(puerto)
-    return datos is not None and datos.get("huella") != huella_codigo()
+def abrir(
+    generar: bool = False,
+    ejecutar_ui: Callable[[str], Any] | None = None,
+    puerto: int | None = None,
+    plazo: float = 20.0,
+    plazo_ocupado: float = 900.0,
+    aviso: Callable[[str], None] | None = None,
+    sin_ventana: bool = False,
+    esperar_cierre: bool = False,
+    modo_app: str | None = None,
+    rutas_app: rutas.Rutas | None = None,
+) -> None:
+    """Abre la aplicación respetando instancia única por carpeta `datos`."""
+    inicio_t0 = time.perf_counter()
+    modo_detectado = modo_app or modo.detectar()
+    rutas_resueltas = rutas_app or rutas.resolver_rutas(modo_detectado)
+    rutas_resueltas.local.mkdir(parents=True, exist_ok=True)
+    rutas_resueltas.datos.mkdir(parents=True, exist_ok=True)
+    rutas_resueltas.registro.mkdir(parents=True, exist_ok=True)
 
-
-def _pedir_cierre(puerto, token_control=None):
-    """ "cerrando", "ocupado", "no_sabe" (versión sin esa función) o None si no respondió."""
-    if not token_control:
-        token_control = _leer_instancia()[1]
-    if not token_control:
-        return "no_sabe"
-    try:
-        codigo, _ = _pedir(puerto, "POST", "/api/v1/app/cierre", {}, espera=5, token_control=token_control)
-    except (ValueError, KeyError, TypeError):
-        return "no_sabe"
-    except (OSError, http.client.HTTPException):
-        return None
-    return {200: "cerrando", 409: "ocupado"}.get(codigo, "no_sabe")
-
-
-def _avisar_instancia(puerto, generar, token_control=None):
-    """Le avisa al programa abierto que viene una ventana y, si corresponde, que genere el informe."""
-    if not token_control:
-        token_control = _leer_instancia()[1]
-    if not token_control:
-        return f"http://127.0.0.1:{puerto}"
-    codigo, resp = _pedir(
-        puerto,
-        "POST",
-        "/api/v1/app/mostrar",
-        {"generar": bool(generar)},
-        espera=5,
-        token_control=token_control,
-    )
-    if codigo == 200 and isinstance(resp, dict) and resp.get("url"):
-        return str(resp["url"])
-    return f"http://127.0.0.1:{puerto}"
-
-
-def abrir(generar=False, ventana=None, vigia=None, puerto=None, intervalo=1.0, plazo=20, aviso=None):
-    """Abre la aplicación. Vuelve cuando este proceso ya no tiene nada que atender."""
-    ventana = ventana or abrir_ventana
-    aviso = aviso or avisar
-    puerto = PUERTO if puerto is None else puerto
-    destino = puerto
-    cerrojo = Cerrojo(rutas.DATOS / "instancia.lock")
+    avisador = aviso or avisar
+    puerto_base = PUERTO if puerto is None else puerto
+    destino = puerto_base
+    huella_local = huella_actual(modo_detectado)
+    mutex = instancia.MutexInstancia(rutas_resueltas.huella_datos, carpeta_local=rutas_resueltas.local)
     limite = time.monotonic() + plazo
+
     while True:
-        activo = instancia_activa(puerto)
-        if activo:
-            _, token_ctrl = _leer_instancia()
-            cierre = _pedir_cierre(activo, token_ctrl) if _desactualizado(activo) else "al_dia"
+        activo = instancia.instancia_activa(rutas_resueltas.local, puerto_base)
+        if activo is not None:
+            puerto_activo, token_ctrl, huella_remota = activo
+            desactualizado = huella_remota != huella_local
+            cierre = instancia.pedir_cierre(puerto_activo, token_ctrl) if desactualizado else "al_dia"
+
+            if cierre == "ocupado":
+                avisador(AVISOS["ocupado"])
+                if plazo_ocupado > 0:
+                    cierre = _esperar_reemplazo_ocupado(puerto_activo, token_ctrl, plazo_ocupado)
+
             if cierre == "cerrando":
-                log.info("Se reemplaza el Inversor anterior del puerto %s.", activo)
-                destino = activo
+                log.info("Se reemplaza el Inversor anterior del puerto %s.", puerto_activo)
+                _esperar_cierre_anterior(puerto_activo, min(plazo, 10.0))
+                destino = puerto_activo
             elif cierre is not None:
                 try:
-                    url_ventana = _avisar_instancia(activo, generar, token_ctrl)
-                except (OSError, ValueError, KeyError, http.client.HTTPException):
+                    url_ventana = instancia.avisar_mostrar(puerto_activo, generar, token_ctrl)
+                except (OSError, ValueError, KeyError):
                     log.warning("El programa abierto no respondió; se vuelve a intentar.")
                 else:
-                    ventana(url_ventana)
-                    if cierre in AVISOS:
-                        aviso(AVISOS[cierre])
+                    if ejecutar_ui is not None:
+                        ejecutar_ui(url_ventana)
+                    if cierre in AVISOS and cierre != "ocupado":
+                        avisador(AVISOS[cierre])
                     return
-        elif cerrojo.tomar():
+        elif mutex.tomar():
             break
+
         if time.monotonic() > limite:
             raise RuntimeError("Inversor ya se está abriendo y no responde. Reinicia la computadora.")
         time.sleep(0.2)
-    try:
-        _atender(generar, ventana, vigia, destino, intervalo)
-    finally:
-        cerrojo.soltar()
 
-
-def _atender(generar, ventana, vigia, puerto, intervalo):
-    deps.verificar_base()
-    activo = servidor.servir(puerto, abrir_navegador=False)
-    if vigia:
-        activo.vigia = vigia
     try:
-        _archivo_instancia().write_text(
-            json.dumps(
-                {
-                    "puerto": activo.server_address[1],
-                    "pid": os.getpid(),
-                    "iniciado": deps.ahora_iso(),
-                    "token_control": activo.token_control,
-                }
-            ),
-            encoding="utf-8",
+        _atender(
+            generar=generar,
+            ejecutar_ui=ejecutar_ui,
+            puerto=destino,
+            sin_ventana=sin_ventana,
+            esperar_cierre=esperar_cierre,
+            modo_app=modo_detectado,
+            rutas_app=rutas_resueltas,
+            huella_local=huella_local,
+            inicio_t0=inicio_t0,
         )
-        log.info("Abierto en %s", activo.direccion)
+    finally:
+        mutex.soltar()
+
+
+def _atender(
+    *,
+    generar: bool,
+    ejecutar_ui: Callable[[str], Any] | None,
+    puerto: int,
+    sin_ventana: bool,
+    esperar_cierre: bool,
+    modo_app: str,
+    rutas_app: rutas.Rutas,
+    huella_local: str,
+    inicio_t0: float,
+) -> None:
+    configurar_registro(rutas_app.datos)
+    deps.verificar_base()
+    en_modo_seguro = modo_seguro.registrar_intento_arranque(rutas_app.local)
+    activo = servidor.servir(puerto, abrir_navegador=False, modo=modo_app)
+    activo.huella = huella_local
+    try:
+        instancia.escribir_instancia(
+            rutas_app.local,
+            puerto=activo.server_address[1],
+            token_control=activo.token_control,
+            huella_datos=rutas_app.huella_datos,
+            huella=huella_local,
+        )
+        log.info("Abierto en %s (modo=%s)", activo.direccion, modo_app)
         if generar:
             servidor.iniciar_corrida(False, True)
-        proceso = ventana(activo.url_arranque)
-        while activo.hilo.is_alive() and not activo.vigia.hay_que_apagar(
-            ocupado=bool(servidor.PROGRESO["corriendo"] or activo.gestor.estado_progreso_legado()["corriendo"]),
-            navegador_vivo=proceso is not None and proceso.poll() is None,
-        ):
-            time.sleep(intervalo)
+
+        if ejecutar_ui is not None:
+            ejecutar_ui(activo.url_arranque)
+            if esperar_cierre:
+                activo.esperar()
+        elif sin_ventana:
+            modo_seguro.marcar_ventana_mostrada(rutas_app.local)
+            arranque_ms = int((time.perf_counter() - inicio_t0) * 1000)
+            log.info("Inversor --sin-ventana listo arranque_ms=%d puerto=%d", arranque_ms, activo.server_address[1])
+            activo.esperar()
+        else:
+            ventana.ejecutar_ventana(
+                rutas_app=rutas_app,
+                servidor_activo=activo,
+                modo_seguro=en_modo_seguro,
+                inicio_t0=inicio_t0,
+                on_mostrada=lambda: modo_seguro.marcar_ventana_mostrada(rutas_app.local),
+            )
     finally:
-        _archivo_instancia().unlink(missing_ok=True)
+        instancia.archivo_instancia(rutas_app.local).unlink(missing_ok=True)
         activo.apagar()
         log.info("Cerrado.")
 
@@ -309,47 +196,51 @@ def _atender(generar, ventana, vigia, puerto, intervalo):
 class _AlRegistro(io.TextIOBase):
     """Sin consola no hay stdout ni stderr: lo que se imprima va al registro."""
 
-    def __init__(self, nivel):
+    def __init__(self, nivel: int) -> None:
         self.nivel = nivel
 
-    def writable(self):
+    def writable(self) -> bool:
         return True
 
-    def write(self, texto):
+    def write(self, texto: str) -> int:
         if texto.strip():
             log.log(self.nivel, texto.rstrip())
         return len(texto)
 
 
-def preparar_registro():
-    rutas.DATOS.mkdir(parents=True, exist_ok=True)
-    manejador = RotatingFileHandler(rutas.DATOS / "registro.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
-    manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
-    log.addHandler(manejador)
-    log.setLevel(logging.INFO)
+def preparar_registro(rutas_app: rutas.Rutas | None = None) -> Path:
+    rutas_resueltas = rutas_app or rutas.resolver_rutas(modo.detectar())
+    modo_seguro.habilitar_faulthandler(rutas_resueltas.registro)
+    archivo = configurar_registro(rutas_resueltas.datos)
     if sys.stdout is None:
         sys.stdout = _AlRegistro(logging.INFO)
     if sys.stderr is None:
         logging.raiseExceptions = False
         sys.stderr = _AlRegistro(logging.ERROR)
+    return archivo
 
 
-def _cuadro(mensaje, icono):
+def _cuadro(mensaje: str, icono: int) -> None:
     if os.name == "nt":
-        ctypes.windll.user32.MessageBoxW(None, mensaje, "Inversor", icono)
+        u32 = ctypes.WinDLL("user32", use_last_error=True)
+        u32.MessageBoxW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint]
+        u32.MessageBoxW.restype = ctypes.c_int
+        u32.MessageBoxW(None, mensaje, "Inversor", icono)
     else:
         print(mensaje, file=sys.stderr)
 
 
-def avisar_error(mensaje):
+def avisar_error(mensaje: str) -> None:
     _cuadro(mensaje, 0x10)
 
 
-def avisar(mensaje):
+def avisar(mensaje: str) -> None:
     _cuadro(mensaje, 0x40)
 
 
-def python_sin_consola(raiz, which=shutil.which, ejecutable=sys.executable):
+def python_sin_consola(
+    raiz: Path, which: Callable[[str], str | None] = shutil.which, ejecutable: str = sys.executable
+) -> str:
     """El pythonw del entorno del proyecto; si no, el lanzador de Windows; si no, el de quien instala."""
     propio = Path(raiz) / ".venv" / "Scripts" / "pythonw.exe"
     if propio.is_file():
@@ -357,8 +248,9 @@ def python_sin_consola(raiz, which=shutil.which, ejecutable=sys.executable):
     return which("pyw") or str(Path(ejecutable).with_name("pythonw.exe"))
 
 
-def accesos(quitar=False, carpeta=None):
+def accesos(quitar: bool = False, carpeta: Path | None = None) -> None:
     """Crea (o quita) los accesos del Escritorio y del menú Inicio. `carpeta`: otro destino."""
+    rutas_resueltas = rutas.resolver_rutas(modo.detectar())
     objetivo = python_sin_consola(rutas.RAIZ)
     destinos = [("-Carpeta", str(carpeta))] if carpeta else [("-Lugar", "Escritorio"), ("-Lugar", "Inicio")]
     for destino in destinos:
@@ -383,27 +275,33 @@ def accesos(quitar=False, carpeta=None):
                     "-Programa",
                     str(rutas.SOFTWARE / "Inversor.pyw"),
                     "-Icono",
-                    str(rutas.WEB / "iconos" / icono),
+                    str(rutas_resueltas.iconos / icono),
                 ]
                 if generar:
                     orden.append("-Generar")
             resultado = subprocess.run(
-                orden, capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                orden,
+                capture_output=True,
+                timeout=60,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if resultado.returncode != 0:
                 detalle = resultado.stderr.decode("utf-8", "replace").strip()
                 raise RuntimeError(f"No se pudo {'quitar' if quitar else 'crear'} «{nombre}»: {detalle}")
 
 
-def main(argumentos=None):
+def main(argumentos: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="Inversor", description="Aplicación de escritorio.")
     parser.add_argument("--generar", action="store_true", help="abre y genera el informe del mes")
+    parser.add_argument("--sin-ventana", action="store_true", help="levanta API sin ventana gráfica (pruebas)")
+    parser.add_argument("--puerto", type=int, default=None, help="puerto preferido (0 para uno libre)")
     grupo = parser.add_mutually_exclusive_group()
     grupo.add_argument("--instalar", action="store_true", help="crea los accesos directos")
     grupo.add_argument("--quitar", action="store_true", help="borra los accesos directos")
     args = parser.parse_args(argumentos)
+    rutas_resueltas = rutas.resolver_rutas(modo.detectar())
     try:
-        preparar_registro()
+        preparar_registro(rutas_resueltas)
         if args.instalar or args.quitar:
             accesos(quitar=args.quitar)
             print(
@@ -412,7 +310,7 @@ def main(argumentos=None):
                 else "Listo: «Inversor» y «Inversor · Generar informe» en el Escritorio y en el menú Inicio."
             )
         else:
-            abrir(generar=args.generar)
+            abrir(generar=args.generar, puerto=args.puerto, sin_ventana=args.sin_ventana, rutas_app=rutas_resueltas)
     except (Exception, SystemExit) as e:
         que = (
             "No se pudieron cambiar los accesos directos"
@@ -420,5 +318,9 @@ def main(argumentos=None):
             else "No se pudo abrir Inversor"
         )
         log.exception(que)
-        avisar_error(f"{que}: {str(e) or type(e).__name__}\n\nDetalle en {rutas.DATOS / 'registro.log'}")
+        avisar_error(f"{que}: {str(e) or type(e).__name__}\n\nDetalle en {rutas_resueltas.registro / 'inversor.log'}")
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

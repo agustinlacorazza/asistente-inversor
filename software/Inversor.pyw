@@ -1,27 +1,70 @@
-"""Abre Inversor en su propia ventana, sin consola. Con --generar, además genera el informe del mes."""
+"""Lanzador de desarrollo sin consola (`10` §13): sincroniza `.venv` solo si cambió `uv.lock`."""
+
+import ctypes
+import hashlib
+import os
+import subprocess
 import sys
 from pathlib import Path
 
+RAIZ = Path(__file__).resolve().parents[1]
+LOCK = RAIZ / "uv.lock"
+VENV = RAIZ / ".venv"
+PYTHONW = VENV / "Scripts" / "pythonw.exe"
+MARCA_HASH = VENV / ".uv_lock_hash"
+SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-def avisar(mensaje):
-    """Sin consola, un fallo tiene que verse en un cuadro de Windows."""
-    try:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(None, mensaje, "Inversor", 0x10)
-    except (ImportError, AttributeError, OSError):
+
+def avisar(mensaje: str) -> None:
+    if os.name == "nt":
+        u32 = ctypes.WinDLL("user32", use_last_error=True)
+        u32.MessageBoxW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint]
+        u32.MessageBoxW.restype = ctypes.c_int
+        u32.MessageBoxW(None, mensaje, "Inversor", 0x10)
+    else:
         print(mensaje, file=sys.stderr)
 
 
-if sys.version_info < (3, 10):
-    avisar("Se necesita Python 3.10 o más nuevo: https://www.python.org/downloads/")
-    sys.exit(1)
+def asegurar_entorno() -> None:
+    if not LOCK.is_file():
+        return
+    huella = hashlib.sha256(LOCK.read_bytes()).hexdigest()
+    actual = MARCA_HASH.read_text(encoding="utf-8").strip() if MARCA_HASH.is_file() else ""
+    if PYTHONW.is_file() and actual == huella:
+        return
+    res = subprocess.run(
+        ["uv", "sync", "--frozen"],
+        cwd=str(RAIZ),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=SIN_VENTANA,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(res.stderr.strip() or res.stdout.strip() or f"uv sync falló ({res.returncode})")
+    MARCA_HASH.parent.mkdir(parents=True, exist_ok=True)
+    MARCA_HASH.write_text(huella, encoding="utf-8")
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "codigo"))
 
-try:
-    from inversor.escritorio import principal as escritorio
-except Exception as error:  # instalación incompleta o archivos dañados
-    avisar(f"No se pudo abrir Inversor: {error}")
-    sys.exit(1)
+def main() -> int:
+    try:
+        asegurar_entorno()
+        if not PYTHONW.is_file():
+            raise FileNotFoundError(f"No existe {PYTHONW}")
+        entorno = os.environ.copy()
+        entorno.setdefault("PYTHONPATH", str(RAIZ / "codigo"))
+        subprocess.Popen(
+            [str(PYTHONW), "-m", "inversor.escritorio.principal", *sys.argv[1:]],
+            cwd=str(RAIZ),
+            env=entorno,
+            creationflags=SIN_VENTANA,
+        )
+        return 0
+    except Exception as exc:
+        avisar(f"No se pudo abrir Inversor: {exc}")
+        return 1
 
-escritorio.main(sys.argv[1:])
+
+if __name__ == "__main__":
+    raise SystemExit(main())
