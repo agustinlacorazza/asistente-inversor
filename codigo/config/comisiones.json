@@ -1,0 +1,176 @@
+{
+  "_nota": "Catálogo oficial de comisiones de mercado y brokers (13 §4). Ningún valor se inventa: null = s/d hasta confirmar contra cuadro tarifario oficial.",
+  "version_config": 1,
+  "mercado": {
+    "derechos": {
+      "acciones_ar": { "pct": null, "fuente": "byma_tarifas" },
+      "cedear": { "pct": null, "fuente": "byma_tarifas" },
+      "bonos": { "pct": null, "fuente": "byma_tarifas" },
+      "letras": { "pct": null, "fuente": "byma_tarifas" }
+    },
+    "iva_pct": { "valor": 21, "fuente": "ley_iva" },
+    "iva_sobre_derechos": { "valor": null, "fuente": "byma_tarifas" }
+  },
+  "brokers": {
+    "balanz": {
+      "nombre": "Balanz",
+      "sitio": "https://balanz.com",
+      "fuente": "balanz_tarifario",
+      "planes": {
+        "estandar": {
+          "acciones_ar": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "cedear": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "bonos": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "letras": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "fci": { "suscripcion_pct": null, "rescate_pct": null },
+          "caucion": { "comision_pct_anual": null, "minimo_ars": null },
+          "dolar_mep": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "custodia": { "pct_anual": null, "minimo_mensual_ars": null }
+        }
+      }
+    },
+    "cocos": {
+      "nombre": "Cocos Capital",
+      "sitio": "https://cocos.capital",
+      "fuente": "cocos_tarifario",
+      "planes": {
+        "estandar": {
+          "acciones_ar": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "cedear": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "bonos": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "letras": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "fci": { "suscripcion_pct": null, "rescate_pct": null },
+          "caucion": { "comision_pct_anual": null, "minimo_ars": null },
+          "dolar_mep": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "custodia": { "pct_anual": null, "minimo_mensual_ars": null }
+        }
+      }
+    },
+    "iol": {
+      "nombre": "InvertirOnline",
+      "sitio": "https://www.invertironline.com",
+      "fuente": "iol_tarifario",
+      "planes": {
+        "estandar": {
+          "acciones_ar": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "cedear": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "bonos": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "letras": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "fci": { "suscripcion_pct": null, "rescate_pct": null },
+          "caucion": { "comision_pct_anual": null, "minimo_ars": null },
+          "dolar_mep": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "custodia": { "pct_anual": null, "minimo_mensual_ars": null }
+        }
+      }
+    },
+    "bull": {
+      "nombre": "Bull Market Brokers",
+      "sitio": "https://www.bullmarketbrokers.com",
+      "fuente": "bull_tarifario",
+      "planes": {
+        "estandar": {
+          "acciones_ar": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "cedear": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "bonos": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "letras": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "fci": { "suscripcion_pct": null, "rescate_pct": null },
+          "caucion": { "comision_pct_anual": null, "minimo_ars": null },
+          "dolar_mep": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "custodia": { "pct_anual": null, "minimo_mensual_ars": null }
+        }
+      }
+    },
+    "ppi": {
+      "nombre": "Portfolio Personal Inversiones",
+      "sitio": "https://www.portfoliopersonal.com",
+      "fuente": "ppi_tarifario",
+      "planes": {
+        "estandar": {
+          "acciones_ar": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "cedear": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "bonos": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "letras": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "fci": { "suscripcion_pct": null, "rescate_pct": null },
+          "caucion": { "comision_pct_anual": null, "minimo_ars": null },
+          "dolar_mep": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "custodia": { "pct_anual": null, "minimo_mensual_ars": null }
+        }
+      }
+    },
+    "ieb": {
+      "nombre": "IEB (Invertir en Bolsa)",
+      "sitio": "https://www.ieb.com.ar",
+      "fuente": "ieb_tarifario",
+      "planes": {
+        "estandar": {
+          "acciones_ar": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "cedear": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "bonos": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "letras": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "fci": { "suscripcion_pct": null, "rescate_pct": null },
+          "caucion": { "comision_pct_anual": null, "minimo_ars": null },
+          "dolar_mep": { "comision_pct": null, "minimo_ars": null, "incluye_derechos": null, "incluye_iva": null },
+          "custodia": { "pct_anual": null, "minimo_mensual_ars": null }
+        }
+      }
+    }
+  },
+  "fuentes": {
+    "byma_tarifas": {
+      "titulo": "Derechos de Mercado BYMA",
+      "url": "https://www.byma.com.ar/productos/derechos-de-mercado/",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de confirmación manual por la persona."
+    },
+    "ley_iva": {
+      "titulo": "Ley de IVA 23.349 Art. 28 (alícuota general 21%)",
+      "url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/40000-44999/42701/texact.htm",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Alícuota general vigente en Argentina sobre comisiones de intermediación bursátil."
+    },
+    "balanz_tarifario": {
+      "titulo": "Tarifario Balanz Capital",
+      "url": "https://balanz.com/tarifario/",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de lectura/confirmación manual contra el tarifario vigente."
+    },
+    "cocos_tarifario": {
+      "titulo": "Comisiones Cocos Capital",
+      "url": "https://cocos.capital/",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de lectura/confirmación manual contra el tarifario vigente."
+    },
+    "iol_tarifario": {
+      "titulo": "Tarifas InvertirOnline",
+      "url": "https://www.invertironline.com/tarifas",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de lectura/confirmación manual contra el tarifario vigente."
+    },
+    "bull_tarifario": {
+      "titulo": "Aranceles Bull Market Brokers",
+      "url": "https://www.bullmarketbrokers.com/Aranceles",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de lectura/confirmación manual contra el tarifario vigente."
+    },
+    "ppi_tarifario": {
+      "titulo": "Comisiones Portfolio Personal Inversiones",
+      "url": "https://www.portfoliopersonal.com/Comisiones",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de lectura/confirmación manual contra el tarifario vigente."
+    },
+    "ieb_tarifario": {
+      "titulo": "Comisiones Invertir en Bolsa (IEB)",
+      "url": "https://www.ieb.com.ar/",
+      "consultado": "2026-12-08",
+      "vigente_desde": null,
+      "respaldo": "Pendiente de lectura/confirmación manual contra el tarifario vigente."
+    }
+  }
+}

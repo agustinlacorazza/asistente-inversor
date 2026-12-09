@@ -8,6 +8,7 @@ from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, compras, construir
+from inversor.dominio.costos import aplicar_costos_a_compras, broker_mas_barato, costo_operacion
 from inversor.dominio.informe.textos import (
     cambios,
     clases,
@@ -23,6 +24,39 @@ from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import ahora_ba
 from inversor.nucleo.fechas import hoy as hoy_actual
+
+
+def _armar_costos_ia(aporte, brokers_cfg, cat_com, planes_info):
+    elegidos = list(brokers_cfg.get("seleccionados") or ())
+    principal = brokers_cfg.get("principal") or (elegidos[0] if elegidos else None)
+    planes_map = dict(brokers_cfg.get("planes") or {})
+    propias = tuple(brokers_cfg.get("comisiones_propias") or ())
+    if not principal:
+        return None
+    nombre_p = ((cat_com.get("brokers") or {}).get(principal) or {}).get("nombre") or principal
+    monto_orden = float(aporte) / 5.0
+    d_p = costo_operacion(
+        monto_orden,
+        principal,
+        planes_map.get(principal, "estandar"),
+        "cedear",
+        "compra",
+        cat_com,
+        comisiones_propias=propias,
+    )
+    mejor_b, d_m = broker_mas_barato(
+        monto_orden, elegidos, planes_map, "cedear", "compra", cat_com, comisiones_propias=propias
+    )
+    ahorro_pp = None
+    nombre_m = None
+    if d_p.total_fraccion is not None and d_m is not None and d_m.total_fraccion is not None and mejor_b:
+        ahorro_pp = float((d_p.total_fraccion - d_m.total_fraccion) * 100)
+        nombre_m = ((cat_com.get("brokers") or {}).get(mejor_b) or {}).get("nombre") or mejor_b
+    return {
+        "broker_principal": nombre_p,
+        "broker_mas_barato_cedear": nombre_m,
+        "cedear": {"ahorro_mas_barato_pct": ahorro_pp},
+    }
 
 
 def _ahora_por_defecto():
@@ -195,6 +229,13 @@ def mensual(
     anteriores = repo.recomendaciones_por_mes(antes_de=mes)
     anterior = anteriores[max(anteriores)] if anteriores else None
     lista_compras, sin_asignar = compras(filas, aporte, _precios_compra(filas, renta_variable, bonos, pesos["letras"]))
+    brokers_cfg = perfil.get("brokers") or {}
+    if filas and brokers_cfg.get("seleccionados"):
+        cat_com = config("comisiones")
+        res_costos = aplicar_costos_a_compras(lista_compras, filas, brokers_cfg, cat_com)
+        lista_compras = res_costos["compras_actualizadas"]
+        avisos.extend(res_costos["avisos"])
+        datos["costos_ia"] = _armar_costos_ia(aporte, brokers_cfg, cat_com, datos.get("planes"))
     datos["recomendacion"] = {
         "filas": filas,
         "clases": clases(filas, perfil),

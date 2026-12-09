@@ -4,6 +4,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
+from inversor.dominio.costos import resumen_costos_para_ia
 from inversor.dominio.mercado.situacion import cambio_texto, valor_texto
 from inversor.nucleo.formato import num, pct
 
@@ -110,6 +111,8 @@ def marcas(datos):
         )
     for f in datos["recomendacion"]["filas"]:
         salida[f"cartera.{f['ticker']}.peso"] = (f"{num(f['peso'], 1)}%", f"peso sugerido de {f['ticker']}")
+    for k, (val, desc, privado) in resumen_costos_para_ia(datos.get("costos_ia")).items():
+        salida[k] = (val, desc, privado)
     return salida
 
 
@@ -188,7 +191,14 @@ class Sesion:
 
 
 def _bloque_datos(disponibles):
-    return "\n".join(f"{{{{{i}}}}} = {valor}  ({texto})" for i, (valor, texto) in disponibles.items())
+    lineas = []
+    for clave, info in disponibles.items():
+        if len(info) == 3 and info[2]:
+            # Marca privada (ej. nombre de broker): nunca se envía el valor real a la IA.
+            lineas.append(f"{{{{{clave}}}}} = [reservado]  ({info[1]})")
+        else:
+            lineas.append(f"{{{{{clave}}}}} = {info[0]}  ({info[1]})")
+    return "\n".join(lineas)
 
 
 def correr(

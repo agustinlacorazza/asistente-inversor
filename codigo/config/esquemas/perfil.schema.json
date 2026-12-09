@@ -110,6 +110,156 @@
       "title": "BonosConfigPerfil",
       "type": "object"
     },
+    "BrokersPerfil": {
+      "additionalProperties": false,
+      "description": "Brokers elegidos por la persona y preferencias de cálculo de costos.",
+      "properties": {
+        "seleccionados": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Seleccionados",
+          "type": "array"
+        },
+        "principal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Principal"
+        },
+        "planes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Planes",
+          "type": "object"
+        },
+        "otros": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Otros",
+          "type": "array"
+        },
+        "repartir_compras_por_costo": {
+          "default": false,
+          "title": "Repartir Compras Por Costo",
+          "type": "boolean"
+        },
+        "evitar_compras_chicas_caras": {
+          "default": true,
+          "title": "Evitar Compras Chicas Caras",
+          "type": "boolean"
+        },
+        "umbral_costo_alto_pct": {
+          "default": 1.0,
+          "maximum": 20.0,
+          "minimum": 0.0,
+          "title": "Umbral Costo Alto Pct",
+          "type": "number"
+        },
+        "comisiones_propias": {
+          "items": {
+            "$ref": "#/$defs/ComisionPropiaPerfil"
+          },
+          "title": "Comisiones Propias",
+          "type": "array"
+        }
+      },
+      "title": "BrokersPerfil",
+      "type": "object"
+    },
+    "ComisionPropiaPerfil": {
+      "additionalProperties": false,
+      "description": "Comisión propia cargada por la persona hasta que exista la tabla en migración 6.",
+      "properties": {
+        "broker": {
+          "minLength": 1,
+          "title": "Broker",
+          "type": "string"
+        },
+        "plan": {
+          "minLength": 1,
+          "title": "Plan",
+          "type": "string"
+        },
+        "clase": {
+          "enum": [
+            "acciones_ar",
+            "cedear",
+            "bonos",
+            "letras",
+            "fci",
+            "caucion",
+            "dolar_mep",
+            "custodia"
+          ],
+          "title": "Clase",
+          "type": "string"
+        },
+        "campo": {
+          "enum": [
+            "comision_pct",
+            "comision_pct_venta",
+            "minimo_ars",
+            "minimo_ars_venta",
+            "incluye_derechos",
+            "incluye_iva",
+            "suscripcion_pct",
+            "rescate_pct",
+            "comision_pct_anual",
+            "pct_anual",
+            "minimo_mensual_ars"
+          ],
+          "title": "Campo",
+          "type": "string"
+        },
+        "valor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valor"
+        },
+        "desde": {
+          "minLength": 8,
+          "title": "Desde",
+          "type": "string"
+        },
+        "nota": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Nota",
+          "type": "string"
+        }
+      },
+      "required": [
+        "broker",
+        "plan",
+        "clase",
+        "campo",
+        "desde"
+      ],
+      "title": "ComisionPropiaPerfil",
+      "type": "object"
+    },
     "EscenariosPesos": {
       "additionalProperties": false,
       "properties": {
@@ -522,6 +672,9 @@
     },
     "ia": {
       "$ref": "#/$defs/IAConfigPerfil"
+    },
+    "brokers": {
+      "$ref": "#/$defs/BrokersPerfil"
     }
   },
   "required": [

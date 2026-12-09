@@ -79,7 +79,13 @@ def test_coherencia_entre_archivos_bonos_y_vehiculos():
 
 def test_esquemas_json_exportados_estan_al_dia(tmp_path: Path):
     generados = carga.exportar_esquemas(tmp_path)
-    esperados = {"perfil.schema.json", "universo.schema.json", "bonos.schema.json", "planes.schema.json"}
+    esperados = {
+        "perfil.schema.json",
+        "universo.schema.json",
+        "bonos.schema.json",
+        "planes.schema.json",
+        "comisiones.schema.json",
+    }
     assert {p.name for p in generados} == esperados
     esquemas_repo = rutas.CONFIG / "esquemas"
     for p in generados:

@@ -63,6 +63,7 @@ def _dia(repo, perfil, cfg, hoy=None):
         leer_serie=lambda nombre: repo.leer_serie(nombre, hasta=hoy),
         ultimas_fotos=repo.ultimas_fotos,
         banda_serie=repo.leer_serie("bcra:banda_superior"),
+        catalogo_comisiones=config("comisiones"),
     )
 
 

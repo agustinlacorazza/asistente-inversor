@@ -47,6 +47,7 @@ def main(argumentos=None):
         action="store_true",
         help="usa una base sintética temporal en lugar de los datos guardados",
     )
+    sub.add_parser("costos", help="muestra la tabla de comisiones por broker y clase")
     plan = sub.add_parser("plan", help="plan a 3 o 6 meses, o su prueba histórica (plan validar)")
     plan.add_argument("accion", nargs="?", choices=["validar"])
     plan.add_argument("--riesgo", choices=["moderado", "alto"], default="moderado")
@@ -65,6 +66,23 @@ def main(argumentos=None):
         except KeyboardInterrupt:
             activo.apagar()
             print("\nCerrado.")
+        return
+
+    if args.orden == "costos":
+        from decimal import Decimal
+
+        from inversor.dominio.costos.calculo import costo_operacion
+
+        cat = config("comisiones")
+        clases = ("acciones_ar", "cedear", "bonos", "letras", "dolar_mep")
+        print("Costos operativos estimados por broker para una orden de ARS 100.000:")
+        for b_id, b_info in cat["brokers"].items():
+            plan_nombre = next(iter(b_info["planes"]))
+            fila = []
+            for c in clases:
+                d = costo_operacion(Decimal("100000"), b_id, plan_nombre, c, "compra", cat)
+                fila.append(f"{c}: s/d" if d.total_fraccion is None else f"{c}: {float(d.total_fraccion * 100):.2f}%")
+            print(f"  - {b_info['nombre']} ({b_id}, plan {plan_nombre}): " + " | ".join(fila))
         return
 
     if args.orden == "calibrar" and args.base_sintetica:

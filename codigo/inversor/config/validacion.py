@@ -11,6 +11,7 @@ from inversor.nucleo.formato import num
 
 from .carga import CLASES_PERFIL, COSTOS_PLAN, LIMITES_PLAN, PERFILES_PLAN, config
 from .modelos import (
+    CatalogoComisiones,
     ConfigPlanes,
     CronogramaBonos,
     Perfil,
@@ -229,6 +230,11 @@ def validar_todo() -> list[str]:
         CronogramaBonos.model_validate(bonos_raw)
     except ValidationError as exc:
         errores.extend(formatear_errores_pydantic(exc, archivo="bonos.json"))
+
+    try:
+        CatalogoComisiones.model_validate(config("comisiones"))
+    except ValidationError as exc:
+        errores.extend(formatear_errores_pydantic(exc, archivo="comisiones.json"))
 
     errores.extend(validar_perfil(perfil_raw, universo=universo_raw, archivo="perfil.json"))
     errores.extend(validar_planes(planes_raw, archivo="planes.json"))

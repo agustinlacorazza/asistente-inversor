@@ -6,7 +6,7 @@ import copy
 from decimal import Decimal
 
 from inversor.config import carga, modelos, validacion
-from inversor.dominio.costos.calculo import (
+from inversor.dominio.costos import (
     aplicar_costos_a_compras,
     costo_operacion,
     costo_proyeccion_mensual,
@@ -165,9 +165,33 @@ def test_compra_chica_cara_reparte_al_mas_barato_y_proyeccion_10_anios():
         "umbral_costo_alto_pct": 1.0,
     }
     compras = [
-        {"ticker": "SPY", "clase": "mercado_amplio", "peso": 30.0, "cantidad": 1, "precio": 90000.0, "monto": 90000.0, "nota": ""},
-        {"ticker": "VEA", "clase": "mercado_amplio", "peso": 20.0, "cantidad": 1, "precio": 8000.0, "monto": 8000.0, "nota": ""},
-        {"ticker": "LIQUIDEZ", "clase": "pesos", "peso": 50.0, "cantidad": None, "precio": None, "monto": 100000.0, "nota": ""},
+        {
+            "ticker": "SPY",
+            "clase": "mercado_amplio",
+            "peso": 30.0,
+            "cantidad": 1,
+            "precio": 90000.0,
+            "monto": 90000.0,
+            "nota": "",
+        },
+        {
+            "ticker": "VEA",
+            "clase": "mercado_amplio",
+            "peso": 20.0,
+            "cantidad": 1,
+            "precio": 8000.0,
+            "monto": 8000.0,
+            "nota": "",
+        },
+        {
+            "ticker": "LIQUIDEZ",
+            "clase": "pesos",
+            "peso": 50.0,
+            "cantidad": None,
+            "precio": None,
+            "monto": 100000.0,
+            "nota": "",
+        },
     ]
     res = aplicar_costos_a_compras(compras, [], perfil_brokers, cat)
     assert res["compras_actualizadas"]

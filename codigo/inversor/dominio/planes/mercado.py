@@ -1,8 +1,10 @@
 """Foto pura de mercado para los planes de un día (sin acceso directo a DB ni config)."""
 
 import statistics
+from decimal import Decimal
 
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, elegir_bonos
+from inversor.dominio.costos import costos_grupos_para_planes
 from inversor.dominio.pesos.calculos import banda_en
 from inversor.dominio.planes.escenarios_plan import (
     DIAS_POR_MES,
@@ -40,8 +42,10 @@ class Dia:
         leer_serie,
         ultimas_fotos,
         banda_serie=None,
+        catalogo_comisiones=None,
     ):
         self.perfil, self.cfg = perfil, cfg
+        self.catalogo_comisiones = catalogo_comisiones
         self.hoy = hoy
         self.universo = universo
         self.datos_bonos = datos_bonos
@@ -100,6 +104,18 @@ class Dia:
         return f"Faltan datos críticos: {', '.join(faltan)}." if faltan else ""
 
     def _costos(self):
+        brokers_cfg = self.perfil.get("brokers") or {}
+        if self.catalogo_comisiones is not None and brokers_cfg.get("seleccionados"):
+            monto_tipico = Decimal(str(self.perfil.get("aporte_mensual_ars") or 100000)) / Decimal("5")
+            salida, avisos = costos_grupos_para_planes(
+                self.catalogo_comisiones,
+                brokers_cfg,
+                monto_tipico,
+                respaldo_por_operacion_pct=float(self.perfil["backtest"]["costo_por_operacion_pct"]),
+            )
+            for aviso in avisos:
+                self.avisar(aviso)
+            return salida
         propio = self.cfg["costos_ida_y_vuelta_pct"]
         respaldo = 2 * self.perfil["backtest"]["costo_por_operacion_pct"]
         salida = {}

@@ -1,0 +1,587 @@
+{
+  "$defs": {
+    "ArancelCaucion": {
+      "additionalProperties": false,
+      "properties": {
+        "comision_pct_anual": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 20
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comision Pct Anual"
+        },
+        "minimo_ars": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimo Ars"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        }
+      },
+      "title": "ArancelCaucion",
+      "type": "object"
+    },
+    "ArancelCustodia": {
+      "additionalProperties": false,
+      "properties": {
+        "pct_anual": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pct Anual"
+        },
+        "minimo_mensual_ars": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimo Mensual Ars"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        }
+      },
+      "title": "ArancelCustodia",
+      "type": "object"
+    },
+    "ArancelFci": {
+      "additionalProperties": false,
+      "properties": {
+        "suscripcion_pct": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suscripcion Pct"
+        },
+        "rescate_pct": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rescate Pct"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        }
+      },
+      "title": "ArancelFci",
+      "type": "object"
+    },
+    "ArancelOperacion": {
+      "additionalProperties": false,
+      "properties": {
+        "comision_pct": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comision Pct"
+        },
+        "comision_pct_venta": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comision Pct Venta"
+        },
+        "minimo_ars": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimo Ars"
+        },
+        "minimo_ars_venta": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimo Ars Venta"
+        },
+        "incluye_derechos": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incluye Derechos"
+        },
+        "incluye_iva": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incluye Iva"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        }
+      },
+      "title": "ArancelOperacion",
+      "type": "object"
+    },
+    "BrokerCatalogo": {
+      "additionalProperties": false,
+      "properties": {
+        "nombre": {
+          "minLength": 1,
+          "title": "Nombre",
+          "type": "string"
+        },
+        "sitio": {
+          "minLength": 1,
+          "title": "Sitio",
+          "type": "string"
+        },
+        "fuente": {
+          "minLength": 1,
+          "title": "Fuente",
+          "type": "string"
+        },
+        "planes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/PlanBroker"
+          },
+          "minProperties": 1,
+          "title": "Planes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "nombre",
+        "sitio",
+        "fuente",
+        "planes"
+      ],
+      "title": "BrokerCatalogo",
+      "type": "object"
+    },
+    "DerechoMercado": {
+      "additionalProperties": false,
+      "properties": {
+        "pct": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pct"
+        },
+        "fuente": {
+          "minLength": 1,
+          "title": "Fuente",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fuente"
+      ],
+      "title": "DerechoMercado",
+      "type": "object"
+    },
+    "FuenteComision": {
+      "additionalProperties": false,
+      "properties": {
+        "titulo": {
+          "minLength": 1,
+          "title": "Titulo",
+          "type": "string"
+        },
+        "url": {
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "consultado": {
+          "minLength": 8,
+          "title": "Consultado",
+          "type": "string"
+        },
+        "vigente_desde": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vigente Desde"
+        },
+        "respaldo": {
+          "default": "",
+          "title": "Respaldo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "titulo",
+        "url",
+        "consultado"
+      ],
+      "title": "FuenteComision",
+      "type": "object"
+    },
+    "MercadoComisiones": {
+      "additionalProperties": false,
+      "properties": {
+        "derechos": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DerechoMercado"
+          },
+          "propertyNames": {
+            "enum": [
+              "acciones_ar",
+              "cedear",
+              "bonos",
+              "letras"
+            ]
+          },
+          "title": "Derechos",
+          "type": "object"
+        },
+        "iva_pct": {
+          "$ref": "#/$defs/ValorIva"
+        },
+        "iva_sobre_derechos": {
+          "$ref": "#/$defs/ValorBoolFuente"
+        }
+      },
+      "required": [
+        "derechos",
+        "iva_pct",
+        "iva_sobre_derechos"
+      ],
+      "title": "MercadoComisiones",
+      "type": "object"
+    },
+    "PlanBroker": {
+      "additionalProperties": false,
+      "properties": {
+        "acciones_ar": {
+          "$ref": "#/$defs/ArancelOperacion"
+        },
+        "cedear": {
+          "$ref": "#/$defs/ArancelOperacion"
+        },
+        "bonos": {
+          "$ref": "#/$defs/ArancelOperacion"
+        },
+        "letras": {
+          "$ref": "#/$defs/ArancelOperacion"
+        },
+        "fci": {
+          "$ref": "#/$defs/ArancelFci"
+        },
+        "caucion": {
+          "$ref": "#/$defs/ArancelCaucion"
+        },
+        "dolar_mep": {
+          "$ref": "#/$defs/ArancelOperacion"
+        },
+        "custodia": {
+          "$ref": "#/$defs/ArancelCustodia"
+        }
+      },
+      "title": "PlanBroker",
+      "type": "object"
+    },
+    "ValorBoolFuente": {
+      "additionalProperties": false,
+      "properties": {
+        "valor": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valor"
+        },
+        "fuente": {
+          "minLength": 1,
+          "title": "Fuente",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fuente"
+      ],
+      "title": "ValorBoolFuente",
+      "type": "object"
+    },
+    "ValorIva": {
+      "additionalProperties": false,
+      "properties": {
+        "valor": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 100
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valor"
+        },
+        "fuente": {
+          "minLength": 1,
+          "title": "Fuente",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fuente"
+      ],
+      "title": "ValorIva",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Catálogo completo de comisiones por mercado y broker.",
+  "properties": {
+    "version_config": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version Config",
+      "type": "integer"
+    },
+    "mercado": {
+      "$ref": "#/$defs/MercadoComisiones"
+    },
+    "brokers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/BrokerCatalogo"
+      },
+      "title": "Brokers",
+      "type": "object"
+    },
+    "fuentes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FuenteComision"
+      },
+      "title": "Fuentes",
+      "type": "object"
+    }
+  },
+  "required": [
+    "mercado",
+    "brokers",
+    "fuentes"
+  ],
+  "title": "CatalogoComisiones",
+  "type": "object"
+}

@@ -14,6 +14,7 @@ from inversor.nucleo.formato import num
 
 from .migraciones import migrar_config
 from .modelos import (
+    CatalogoComisiones,
     ConfigPlanes,
     CronogramaBonos,
     Perfil,
@@ -102,6 +103,15 @@ def cargar_bonos() -> CronogramaBonos:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="bonos.json"))) from exc
 
 
+def cargar_comisiones() -> CatalogoComisiones:
+    """Carga y valida estrictamente `comisiones.json`."""
+    datos = migrar_config("comisiones.json", config("comisiones"))
+    try:
+        return CatalogoComisiones.model_validate(datos)
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="comisiones.json"))) from exc
+
+
 def cargar_perfil_estricto() -> Perfil:
     """Carga, migra y valida estrictamente el perfil efectivo (base + `perfil_usuario.json`)."""
     from .validacion import validar_perfil
@@ -157,11 +167,12 @@ def exportar_esquemas(carpeta: Path | None = None) -> list[Path]:
     """Exporta los JSON Schema de cada archivo de configuración."""
     destino = carpeta or (rutas.CONFIG / "esquemas")
     destino.mkdir(parents=True, exist_ok=True)
-    modelos: list[tuple[str, type[Universo | CronogramaBonos | Perfil | ConfigPlanes]]] = [
+    modelos: list[tuple[str, type[Universo | CronogramaBonos | Perfil | ConfigPlanes | CatalogoComisiones]]] = [
         ("perfil.schema.json", Perfil),
         ("universo.schema.json", Universo),
         ("bonos.schema.json", CronogramaBonos),
         ("planes.schema.json", ConfigPlanes),
+        ("comisiones.schema.json", CatalogoComisiones),
     ]
     escritos: list[Path] = []
     for nombre_archivo, modelo in modelos:
@@ -179,6 +190,7 @@ __all__ = [
     "PERFILES_PLAN",
     "_superponer",
     "cargar_bonos",
+    "cargar_comisiones",
     "cargar_perfil_estricto",
     "cargar_planes_estricto",
     "cargar_universo",

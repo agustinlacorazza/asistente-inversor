@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from datetime import date
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -55,8 +56,24 @@ def _entero_no_bool(valor: Any) -> int:
     return valor
 
 
+def _decimal_finito(valor: Any) -> Decimal:
+    if isinstance(valor, bool):
+        raise ValueError("tiene que ser un número decimal, no un booleano")
+    if isinstance(valor, Decimal):
+        if not valor.is_finite():
+            raise ValueError("tiene que ser un decimal finito")
+        return valor
+    if isinstance(valor, (int, float, str)):
+        dec = Decimal(str(valor))
+        if not dec.is_finite():
+            raise ValueError("tiene que ser un decimal finito")
+        return dec
+    raise ValueError("tiene que ser un número decimal")
+
+
 NumeroFinito = Annotated[float, BeforeValidator(_numero_finito_no_bool)]
 EnteroEstricto = Annotated[int, BeforeValidator(_entero_no_bool)]
+DecimalFinito = Annotated[Decimal, BeforeValidator(_decimal_finito)]
 
 
 class _ModeloBase(BaseModel):
@@ -262,6 +279,49 @@ class IAConfigPerfil(_ModeloBase):
     claude: ProveedorIAConfig | None = None
 
 
+class ComisionPropiaPerfil(_ModeloBase):
+    """Comisión propia cargada por la persona hasta que exista la tabla en migración 6."""
+
+    broker: str = Field(min_length=1)
+    plan: str = Field(min_length=1)
+    clase: Literal["acciones_ar", "cedear", "bonos", "letras", "fci", "caucion", "dolar_mep", "custodia"]
+    campo: Literal[
+        "comision_pct",
+        "comision_pct_venta",
+        "minimo_ars",
+        "minimo_ars_venta",
+        "incluye_derechos",
+        "incluye_iva",
+        "suscripcion_pct",
+        "rescate_pct",
+        "comision_pct_anual",
+        "pct_anual",
+        "minimo_mensual_ars",
+    ]
+    valor: DecimalFinito | bool | None = None
+    desde: str = Field(min_length=8)
+    nota: str = Field(default="", max_length=200)
+
+
+class BrokersPerfil(_ModeloBase):
+    """Brokers elegidos por la persona y preferencias de cálculo de costos."""
+
+    seleccionados: list[str] = Field(default_factory=list)
+    principal: str | None = None
+    planes: dict[str, str] = Field(default_factory=dict)
+    otros: list[str] = Field(default_factory=list)
+    repartir_compras_por_costo: bool = False
+    evitar_compras_chicas_caras: bool = True
+    umbral_costo_alto_pct: NumeroFinito = Field(default=1.0, ge=0.0, le=20.0)
+    comisiones_propias: list[ComisionPropiaPerfil] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validar_principal(self) -> BrokersPerfil:
+        if self.principal is not None and self.principal not in self.seleccionados:
+            raise ValueError(f"El broker principal '{self.principal}' tiene que estar en 'seleccionados'.")
+        return self
+
+
 class Perfil(_ModeloBase):
     """Perfil completo del inversor."""
 
@@ -276,6 +336,104 @@ class Perfil(_ModeloBase):
     backtest: BacktestConfigPerfil
     proyecciones: ProyeccionesConfigPerfil
     ia: IAConfigPerfil
+    brokers: BrokersPerfil = Field(default_factory=BrokersPerfil)
+
+
+class DerechoMercado(_ModeloBase):
+    pct: DecimalFinito | None = Field(default=None, ge=0, le=10)
+    fuente: str = Field(min_length=1)
+
+
+class ValorIva(_ModeloBase):
+    valor: DecimalFinito | None = Field(default=None, ge=0, le=100)
+    fuente: str = Field(min_length=1)
+
+
+class ValorBoolFuente(_ModeloBase):
+    valor: bool | None = None
+    fuente: str = Field(min_length=1)
+
+
+class MercadoComisiones(_ModeloBase):
+    derechos: dict[Literal["acciones_ar", "cedear", "bonos", "letras"], DerechoMercado]
+    iva_pct: ValorIva
+    iva_sobre_derechos: ValorBoolFuente
+
+
+class ArancelOperacion(_ModeloBase):
+    comision_pct: DecimalFinito | None = Field(default=None, ge=0, le=10)
+    comision_pct_venta: DecimalFinito | None = Field(default=None, ge=0, le=10)
+    minimo_ars: DecimalFinito | None = Field(default=None, ge=0)
+    minimo_ars_venta: DecimalFinito | None = Field(default=None, ge=0)
+    incluye_derechos: bool | None = None
+    incluye_iva: bool | None = None
+    fuente: str | None = None
+
+
+class ArancelFci(_ModeloBase):
+    suscripcion_pct: DecimalFinito | None = Field(default=None, ge=0, le=10)
+    rescate_pct: DecimalFinito | None = Field(default=None, ge=0, le=10)
+    fuente: str | None = None
+
+
+class ArancelCaucion(_ModeloBase):
+    comision_pct_anual: DecimalFinito | None = Field(default=None, ge=0, le=20)
+    minimo_ars: DecimalFinito | None = Field(default=None, ge=0)
+    fuente: str | None = None
+
+
+class ArancelCustodia(_ModeloBase):
+    pct_anual: DecimalFinito | None = Field(default=None, ge=0, le=10)
+    minimo_mensual_ars: DecimalFinito | None = Field(default=None, ge=0)
+    fuente: str | None = None
+
+
+class PlanBroker(_ModeloBase):
+    acciones_ar: ArancelOperacion = Field(default_factory=ArancelOperacion)
+    cedear: ArancelOperacion = Field(default_factory=ArancelOperacion)
+    bonos: ArancelOperacion = Field(default_factory=ArancelOperacion)
+    letras: ArancelOperacion = Field(default_factory=ArancelOperacion)
+    fci: ArancelFci = Field(default_factory=ArancelFci)
+    caucion: ArancelCaucion = Field(default_factory=ArancelCaucion)
+    dolar_mep: ArancelOperacion = Field(default_factory=ArancelOperacion)
+    custodia: ArancelCustodia = Field(default_factory=ArancelCustodia)
+
+
+class BrokerCatalogo(_ModeloBase):
+    nombre: str = Field(min_length=1)
+    sitio: str = Field(min_length=1)
+    fuente: str = Field(min_length=1)
+    planes: dict[str, PlanBroker] = Field(min_length=1)
+
+
+class FuenteComision(_ModeloBase):
+    titulo: str = Field(min_length=1)
+    url: str = Field(min_length=1)
+    consultado: str = Field(min_length=8)
+    vigente_desde: str | None = None
+    respaldo: str = ""
+
+
+class CatalogoComisiones(_ModeloBase):
+    """Catálogo completo de comisiones por mercado y broker."""
+
+    version_config: EnteroEstricto = Field(default=1, ge=1)
+    mercado: MercadoComisiones
+    brokers: dict[str, BrokerCatalogo]
+    fuentes: dict[str, FuenteComision]
+
+    @model_validator(mode="after")
+    def _validar_fuentes_citadas(self) -> CatalogoComisiones:
+        for d in self.mercado.derechos.values():
+            if d.fuente not in self.fuentes:
+                raise ValueError(f"La fuente '{d.fuente}' no está declarada en 'fuentes'.")
+        for clave in (self.mercado.iva_pct.fuente, self.mercado.iva_sobre_derechos.fuente):
+            if clave not in self.fuentes:
+                raise ValueError(f"La fuente '{clave}' no está declarada en 'fuentes'.")
+        for b_id, broker in self.brokers.items():
+            if broker.fuente not in self.fuentes:
+                raise ValueError(f"El broker '{b_id}' referencia fuente desconocida '{broker.fuente}'.")
+        return self
 
 
 class PrimaAccionesConfig(_ModeloBase):

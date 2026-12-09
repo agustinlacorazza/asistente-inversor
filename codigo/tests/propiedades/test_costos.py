@@ -8,7 +8,7 @@ from decimal import Decimal
 from hypothesis import given
 from hypothesis import strategies as st
 from inversor.config.carga import config
-from inversor.dominio.costos.calculo import (
+from inversor.dominio.costos import (
     broker_mas_barato,
     costo_operacion,
     costos_grupos_para_planes,
@@ -137,7 +137,9 @@ def _catalogo_sintetico(
     bruto=st.floats(min_value=-0.5, max_value=1.0, allow_nan=False, allow_infinity=False),
 )
 def test_propiedad_1_costos_en_cero_igual_a_bruto(monto, bruto):
-    cat = _catalogo_sintetico(comision_pct=0.0, minimo_ars=0.0, derechos_pct=0.0, incluye_derechos=True, incluye_iva=True)
+    cat = _catalogo_sintetico(
+        comision_pct=0.0, minimo_ars=0.0, derechos_pct=0.0, incluye_derechos=True, incluye_iva=True
+    )
     d = costo_operacion(monto, "cocos", "estandar", "cedear", "compra", cat)
     assert d.total_ars == Decimal("0")
     assert d.total_fraccion == Decimal("0")
@@ -146,7 +148,9 @@ def test_propiedad_1_costos_en_cero_igual_a_bruto(monto, bruto):
 
 
 def test_propiedad_2_catalogo_generico_reproduce_costos_planes():
-    cat = _catalogo_sintetico(comision_pct=0.6, minimo_ars=0.0, derechos_pct=0.0, incluye_derechos=True, incluye_iva=True)
+    cat = _catalogo_sintetico(
+        comision_pct=0.6, minimo_ars=0.0, derechos_pct=0.0, incluye_derechos=True, incluye_iva=True
+    )
     perfil_brokers = {"seleccionados": ["cocos"], "principal": "cocos", "planes": {"cocos": "estandar"}}
     grupos, avisos = costos_grupos_para_planes(cat, perfil_brokers, Decimal("100000"), respaldo_por_operacion_pct=0.6)
     assert abs(grupos["cedear"] - 0.012) <= 1e-9
@@ -182,7 +186,8 @@ def test_propiedad_4_costo_porcentual_no_sube_cuando_sube_el_monto(m1, delta, mi
     d1 = costo_operacion(m1, "cocos", "estandar", "cedear", "compra", cat)
     d2 = costo_operacion(m2, "cocos", "estandar", "cedear", "compra", cat)
     assert d1.total_fraccion is not None and d2.total_fraccion is not None
-    assert d2.total_fraccion <= d1.total_fraccion + Decimal("1e-12")
+    # Tolerancia acotada por el redondeo a centavos de ARS de cada componente sobre m1
+    assert d2.total_fraccion <= d1.total_fraccion + Decimal("0.02") / m1
 
 
 @given(
