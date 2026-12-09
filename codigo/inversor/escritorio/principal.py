@@ -172,6 +172,10 @@ def _atender(
     en_modo_seguro = modo_seguro.registrar_intento_arranque(rutas_app.local)
     activo = servidor.servir(puerto, abrir_navegador=False, modo=modo_app)
     activo.huella = huella_local
+    activo._estado.accesos_viejos_cb = lista_saltos.detectar_accesos_viejos
+    activo._estado.quitar_accesos_viejos_cb = lambda rutas_lnk=None: lista_saltos.quitar_accesos_viejos(
+        rutas_lnk if rutas_lnk is not None else lista_saltos.detectar_accesos_viejos()
+    )
     try:
         instancia.escribir_instancia(
             rutas_app.local,
@@ -374,6 +378,16 @@ def ejecutar_autoprueba(ruta_salida: Path, *, rutas_app: rutas.Rutas | None = No
 
         try:
             deps.verificar_base()
+            if datos_explicitos:
+                repo_chk = deps.abrir_repositorio()
+                try:
+                    deps.registrar_si_actualizada(
+                        repo_chk,
+                        programa_dir=rutas_efectivas.programa,
+                        local_dir=rutas_efectivas.local,
+                    )
+                finally:
+                    repo_chk.cerrar()
         except ErrorEsquemaFuturo as exc:
             ruta_salida.write_text(
                 json.dumps({"ok": False, "codigo": "esquema_futuro", "detalle": str(exc)}, ensure_ascii=False),
