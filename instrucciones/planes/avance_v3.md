@@ -44,4 +44,4 @@
 | E11 | `v3/e11-pulido-visual` | `b8615ca` | `validar_paleta.py` (`11.78`/`10.15`) + `scripts/iconos.py` (`4/4` tests) + CSP Trusted Types + `4/4` Playwright (`visual` `20` capturas) + `391` pytest + `22/22` Vitest | Hecha |
 | E12 | `v3/e12-cartera-real` | `ccdc325` | `397` pytest (`test_privacidad_tenencias`, `test_cartera_e12`, `8/8` golden intacto) + `test_aporte.py --hypothesis-profile=completo` (`2/2`) + `5/5` Playwright (`tenencias` + `visual`) + `22/22` Vitest | Hecha |
 | E13 | `—` | `—` | Excluida explícitamente del alcance por decisión en `modo_autonomo.md` | Excluida |
-| E14 | `v3/e14-cierre` | `en-curso` | Versión `3.0.0`, manual v3, `14_como_quedo_v3.md`, `verificar.ps1` (`397` pytest + `5/5` Playwright), `probar_actualizacion.ps1` (`8/8`) y publicación `3.0.0` | Hecha |
+| E14 | `v3/e14-cierre` | `fb6ede7` | Versión `3.0.0`, manual v3, `14_como_quedo_v3.md`, `verificar.ps1` (`397` pytest + `5/5` Playwright), `probar_actualizacion.ps1` (`8/8`) y publicación `3.0.0` | Hecha |
