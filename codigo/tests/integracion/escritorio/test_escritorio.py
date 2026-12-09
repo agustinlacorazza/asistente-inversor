@@ -1,4 +1,4 @@
-"""Aplicación de escritorio: sin abrir ventanas ni depender de lo instalado."""
+"""Aplicación de escritorio: instancia única, registro, errores y accesos (`10` §8-§15)."""
 
 import json
 import logging
@@ -15,37 +15,9 @@ from unittest import mock
 
 from inversor.adaptadores.base import conexion
 from inversor.api import servidor
+from inversor.escritorio import instancia
 from inversor.escritorio import principal as escritorio
 from inversor.nucleo import rutas
-
-ENTORNO = {
-    "ProgramFiles": r"C:\Program Files",
-    "ProgramFiles(x86)": r"C:\Program Files (x86)",
-    "LOCALAPPDATA": r"C:\Users\x\AppData\Local",
-}
-EDGE = str(Path(r"C:\Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe"))
-CHROME = str(Path(r"C:\Program Files", "Google", "Chrome", "Application", "chrome.exe"))
-CHROME_USUARIO = str(Path(r"C:\Users\x\AppData\Local", "Google", "Chrome", "Application", "chrome.exe"))
-
-
-class Navegador(unittest.TestCase):
-    def buscar(self, instalados, registro=None):
-        return escritorio.buscar_navegador(
-            ENTORNO, existe=lambda ruta: ruta in instalados, registro=lambda nombre: (registro or {}).get(nombre)
-        )
-
-    def test_prefiere_edge(self):
-        self.assertEqual(self.buscar({CHROME, EDGE}), EDGE)
-
-    def test_si_no_hay_edge_usa_chrome(self):
-        self.assertEqual(self.buscar({CHROME_USUARIO}), CHROME_USUARIO)
-
-    def test_busca_en_el_registro_de_windows(self):
-        raro = r"D:\Programas\msedge.exe"
-        self.assertEqual(self.buscar({raro, CHROME}, {"msedge.exe": raro}), raro)
-
-    def test_sin_ninguno_devuelve_nada(self):
-        self.assertIsNone(self.buscar(set(), {"msedge.exe": r"D:\borrado\msedge.exe"}))
 
 
 class ConCarpetaPropia(unittest.TestCase):
@@ -54,15 +26,24 @@ class ConCarpetaPropia(unittest.TestCase):
         self.addCleanup(carpeta.cleanup)
         self.datos = Path(carpeta.name) / "datos"
         self.datos.mkdir()
+        self.local = self.datos / "local"
+        self.local.mkdir(parents=True, exist_ok=True)
+        self.registro = self.datos / "registro"
+        self.registro.mkdir(parents=True, exist_ok=True)
         parche = mock.patch.object(rutas, "DATOS", self.datos)
         parche.start()
         self.addCleanup(parche.stop)
 
-    def anotar_instancia(self, puerto, token_control=None):
-        datos = {"puerto": puerto, "pid": 1}
+    def anotar_instancia(self, puerto, token_control=None, huella=None, pid=None):
+        datos = {
+            "puerto": puerto,
+            "pid": os.getpid() if pid is None else pid,
+        }
         if token_control is not None:
             datos["token_control"] = token_control
-        (self.datos / "instancia.json").write_text(json.dumps(datos), encoding="utf-8")
+        if huella is not None:
+            datos["huella"] = huella
+        (self.local / "instancia.json").write_text(json.dumps(datos), encoding="utf-8")
 
 
 def servidor_falso(prueba, respuesta):
@@ -83,40 +64,35 @@ def servidor_falso(prueba, respuesta):
     return falso.server_address[1]
 
 
-class VigiaFalso:
-    """Dice que hay que apagar a la tercera revisión."""
-
-    def __init__(self):
-        self.revisiones = []
-
-    def hay_que_apagar(self, ocupado=False, navegador_vivo=False):
-        self.revisiones.append((ocupado, navegador_vivo))
-        return len(self.revisiones) >= 3
-
-
 class Instancia(ConCarpetaPropia):
     def test_reconoce_un_inversor_abierto(self):
         puerto = servidor_falso(self, b'{"app": "inversor"}')
         self.anotar_instancia(puerto)
-        self.assertEqual(escritorio.instancia_activa(0), puerto)
+        activo = instancia.instancia_activa(self.local, 0)
+        self.assertIsNotNone(activo)
+        self.assertEqual(activo[0], puerto)
 
     def test_ignora_otro_programa_en_ese_puerto(self):
         self.anotar_instancia(servidor_falso(self, b'{"app": "otra cosa"}'))
-        self.assertIsNone(escritorio.instancia_activa(0))
+        self.assertIsNone(instancia.instancia_activa(self.local, 0))
         self.anotar_instancia(servidor_falso(self, b"<html>hola</html>"))
-        self.assertIsNone(escritorio.instancia_activa(0))
+        self.assertIsNone(instancia.instancia_activa(self.local, 0))
 
     def test_sin_archivo_o_roto_no_hay_instancia(self):
-        self.assertIsNone(escritorio.instancia_activa(0))
-        (self.datos / "instancia.json").write_text("{", encoding="utf-8")
-        self.assertIsNone(escritorio.instancia_activa(0))
+        self.assertIsNone(instancia.instancia_activa(self.local, 0))
+        (self.local / "instancia.json").write_text("{", encoding="utf-8")
+        self.assertIsNone(instancia.instancia_activa(self.local, 0))
 
-    def test_encuentra_el_panel_abierto_desde_el_bat(self):
+    def test_encuentra_el_panel_abierto_sin_instancia_json(self):
         puerto = servidor_falso(self, b'{"app": "inversor"}')
-        self.assertEqual(escritorio.instancia_activa(puerto), puerto)
+        activo = instancia.instancia_activa(self.local, puerto)
+        self.assertIsNotNone(activo)
+        self.assertEqual(activo[0], puerto)
 
-    def test_el_cerrojo_es_de_uno_solo(self):
-        uno, otro = escritorio.Cerrojo(self.datos / "x.lock"), escritorio.Cerrojo(self.datos / "x.lock")
+    def test_el_mutex_es_de_uno_solo(self):
+        huella = rutas.huella_ruta(self.datos)
+        uno = instancia.MutexInstancia(huella, self.local)
+        otro = instancia.MutexInstancia(huella, self.local)
         self.assertTrue(uno.tomar())
         self.assertFalse(otro.tomar())
         uno.soltar()
@@ -130,48 +106,48 @@ class Abrir(ConCarpetaPropia):
 
         def ventana(url):
             visto["url"] = url
-            visto["instancia"] = json.loads((self.datos / "instancia.json").read_text(encoding="utf-8"))
+            visto["instancia"] = json.loads((self.local / "instancia.json").read_text(encoding="utf-8"))
 
-        vigia = VigiaFalso()
         with mock.patch.object(servidor, "iniciar_corrida") as iniciar:
-            escritorio.abrir(ventana=ventana, vigia=vigia, puerto=0, intervalo=0.01)
+            escritorio.abrir(ejecutar_ui=ventana, puerto=0, modo_app="desarrollo")
         puerto = visto["instancia"]["puerto"]
         self.assertTrue(visto["url"].startswith(f"http://127.0.0.1:{puerto}/#k="))
         self.assertTrue(visto["instancia"].get("token_control"))
-        self.assertEqual(len(vigia.revisiones), 3)
         iniciar.assert_not_called()
-        self.assertFalse((self.datos / "instancia.json").exists())
+        self.assertFalse((self.local / "instancia.json").exists())
         with self.assertRaises(OSError):
             socket.create_connection(("127.0.0.1", puerto), timeout=2)
         self.assertTrue((self.datos / "inversor.db").is_file())  # la base se abre antes de mostrar la ventana
 
     def test_con_generar_arranca_la_corrida(self):
         with mock.patch.object(servidor, "iniciar_corrida") as iniciar:
-            escritorio.abrir(generar=True, ventana=lambda url: None, vigia=VigiaFalso(), puerto=0, intervalo=0.01)
+            escritorio.abrir(generar=True, ejecutar_ui=lambda url: None, puerto=0, modo_app="desarrollo")
         iniciar.assert_called_once_with(False, True)
 
     def test_el_segundo_arranque_no_levanta_otro_servidor(self):
         abierto = servidor.servir(puerto=0, abrir_navegador=False)
         self.addCleanup(abierto.apagar)
-        abierto.vigia.limite = 0
+        abierto.huella = escritorio.huella_actual("desarrollo")
         self.anotar_instancia(abierto.server_address[1], token_control=abierto.token_control)
+        traer_cb = mock.MagicMock()
+        abierto.definir_traer_al_frente(traer_cb)
         urls = []
         with (
             mock.patch.object(abierto.gestor, "lanzar") as lanzar,
             mock.patch.object(servidor, "servir") as servir,
         ):
-            escritorio.abrir(generar=True, ventana=urls.append, puerto=0)
+            escritorio.abrir(generar=True, ejecutar_ui=urls.append, puerto=0, modo_app="desarrollo")
         self.assertTrue(urls[0].startswith(f"{abierto.direccion}/#k="))
         servir.assert_not_called()
         lanzar.assert_called_once_with("informe_mensual", {"descargar": True, "ia": None})
-        self.assertGreater(abierto.vigia.limite, 0)  # le avisó que viene una ventana
+        traer_cb.assert_called_once()
 
     def test_si_otro_arranque_no_responde_avisa_en_vez_de_duplicar(self):
-        ocupado = escritorio.Cerrojo(self.datos / "instancia.lock")
+        ocupado = instancia.MutexInstancia(rutas.huella_ruta(self.datos), self.local)
         self.assertTrue(ocupado.tomar())
         self.addCleanup(ocupado.soltar)
         with mock.patch.object(servidor, "servir") as servir, self.assertRaises(RuntimeError):
-            escritorio.abrir(ventana=lambda url: None, puerto=0, plazo=0.3)
+            escritorio.abrir(ejecutar_ui=lambda url: None, puerto=0, plazo=0.3, modo_app="desarrollo")
         servir.assert_not_called()
 
     def test_un_error_al_arrancar_muestra_el_cuadro_y_queda_registrado(self):
@@ -194,8 +170,8 @@ class Abrir(ConCarpetaPropia):
             escritorio.main([])
         self.assertIn("database is locked", avisar.call_args.args[0])
         limpiar()
-        self.assertIn("database is locked", (self.datos / "registro.log").read_text(encoding="utf-8"))
-        self.assertFalse((self.datos / "instancia.json").exists())
+        self.assertIn("database is locked", (self.registro / "inversor.log").read_text(encoding="utf-8"))
+        self.assertFalse((self.local / "instancia.json").exists())
 
 
 class Avisos(ConCarpetaPropia):
@@ -242,7 +218,7 @@ class Accesos(ConCarpetaPropia):
             correr.return_value.returncode = 0
             escritorio.accesos()
         ordenes = [llamada.args[0] for llamada in correr.call_args_list]
-        self.assertEqual(len(ordenes), 4)  # dos accesos en el escritorio y dos en el menú Inicio
+        self.assertEqual(len(ordenes), 4)
         for orden in ordenes:
             self.assertNotIn("-Command", orden)
             self.assertEqual(orden[orden.index("-File") + 1], str(escritorio.GUION))
@@ -291,35 +267,3 @@ class Accesos(ConCarpetaPropia):
         self.assertTrue(icono.strip().endswith("generar.ico,0"), icono)
         escritorio.accesos(quitar=True, carpeta=carpeta)
         self.assertEqual(list(carpeta.iterdir()), [])
-
-
-class Ventana(ConCarpetaPropia):
-    def test_abre_sin_barra_de_direcciones_y_con_perfil_propio(self):
-        with mock.patch.object(escritorio.subprocess, "Popen") as lanzar:
-            proceso = escritorio.abrir_ventana("http://127.0.0.1:8765", navegador=EDGE)
-        self.assertIs(proceso, lanzar.return_value)
-        argumentos = lanzar.call_args.args[0]
-        self.assertEqual(
-            argumentos[:3], [EDGE, "--app=http://127.0.0.1:8765", f"--user-data-dir={self.datos / 'ventana'}"]
-        )
-        self.assertNotIn("shell", lanzar.call_args.kwargs)
-
-    def test_la_ventana_no_inicia_sesion_ni_sincroniza_la_cuenta(self):
-        # Sin esto, Edge entra solo con la cuenta de Windows y copia historial y contraseñas al perfil.
-        with mock.patch.object(escritorio.subprocess, "Popen") as lanzar:
-            escritorio.abrir_ventana("http://127.0.0.1:1", navegador=EDGE)
-        argumentos = lanzar.call_args.args[0]
-        self.assertIn("--disable-features=msImplicitSignin", argumentos)
-        self.assertIn("--disable-sync", argumentos)
-
-    def test_sin_edge_ni_chrome_usa_el_navegador_comun(self):
-        with (
-            mock.patch.object(escritorio, "buscar_navegador", return_value=None),
-            mock.patch.object(escritorio.webbrowser, "open") as abrir,
-        ):
-            self.assertIsNone(escritorio.abrir_ventana("http://127.0.0.1:1"))
-        abrir.assert_called_once_with("http://127.0.0.1:1")
-
-
-if __name__ == "__main__":
-    unittest.main()
