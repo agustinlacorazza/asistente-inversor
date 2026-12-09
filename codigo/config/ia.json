@@ -1,0 +1,111 @@
+{
+  "version_config": 1,
+  "proveedores": {
+    "gemini": {
+      "activo": true,
+      "nivel": "free_tier",
+      "modelo_principal": "gemini-4-hydrogen",
+      "modelo_economico": null,
+      "url_base": null,
+      "modelos": {}
+    },
+    "claude": {
+      "activo": true,
+      "nivel": "paid_tier",
+      "modelo_principal": "claude-opus-5-5",
+      "modelo_economico": null,
+      "url_base": null,
+      "modelos": {}
+    },
+    "openai": {
+      "activo": false,
+      "nivel": "paid_tier",
+      "modelo_principal": "gpt-6.2-sol",
+      "modelo_economico": null,
+      "url_base": null,
+      "modelos": {}
+    },
+    "openrouter": {
+      "activo": false,
+      "nivel": "free_tier",
+      "modelo_principal": null,
+      "modelo_economico": null,
+      "url_base": "https://openrouter.ai/api/v1",
+      "modelos": {}
+    },
+    "local": {
+      "activo": false,
+      "nivel": "local",
+      "modelo_principal": null,
+      "modelo_economico": null,
+      "url_base": "http://127.0.0.1:11434/v1",
+      "modelos": {}
+    }
+  },
+  "rutas": {
+    "analista_argentina": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["busqueda_web", "salida_estructurada"]
+    },
+    "analista_mundo": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["busqueda_web", "salida_estructurada"]
+    },
+    "analista_acciones": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["busqueda_web", "salida_estructurada"]
+    },
+    "analista_renta_fija": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["busqueda_web", "salida_estructurada"]
+    },
+    "estratega": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
+    "revisor_riesgo": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
+    "redactor": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
+    "verificador": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
+    "explicar_planes": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
+    "reparar_salida": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
+    "resumen_corto": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": []
+    },
+    "prueba": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": []
+    }
+  },
+  "respaldo_general": ["claude", "gemini", "openai", "openrouter", "local"],
+  "respaldo_puede_gastar": false,
+  "reintentos": {
+    "max_intentos": 4,
+    "base_s": 2.0,
+    "tope_s": 60.0,
+    "respetar_retry_after": true,
+    "max_espera_aceptada_s": 90.0
+  },
+  "cortacircuito": {
+    "fallos_para_abrir": 3,
+    "enfriamiento_s": 120.0
+  },
+  "cache_ventana_s": 600,
+  "tope_mensual_usd": "10.00",
+  "max_espera_turno_s": 90.0
+}

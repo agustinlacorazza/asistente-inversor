@@ -85,6 +85,90 @@ def perfil() -> dict[str, Any]:
     return _superponer(ejemplo, {"es_ejemplo": False, **propio})
 
 
+def ia_config() -> Any:
+    """Lee `ia.json` con `ia_usuario.json` encima y lo valida con `ConfigIA` (`15` §4)."""
+    from .modelos_ia import ConfigIA
+
+    base = config("ia")
+    ruta = rutas.DATOS / "ia_usuario.json"
+    if ruta.is_file():
+        try:
+            propio = json.loads(ruta.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as e:
+            raise ErrorConfiguracion(f"No se pudo leer {ruta.name}: {e}") from e
+        if not isinstance(propio, dict):
+            raise ErrorConfiguracion(f"{ruta.name} tiene que ser un objeto JSON.")
+        base = _superponer(base, propio)
+    try:
+        return ConfigIA.model_validate(base)
+    except ValidationError as exc:
+        errores = formatear_errores_pydantic(exc, "ia_usuario.json" if ruta.is_file() else "ia.json")
+        raise ErrorConfiguracion("\n".join(errores)) from exc
+
+
+def guardar_ia_usuario(datos: dict[str, Any]) -> Any:
+    """Valida y persiste `ia_usuario.json` tras fusionar con `ia.json`."""
+    from .modelos_ia import ConfigIA
+
+    base = config("ia")
+    combinado = _superponer(base, datos)
+    try:
+        validado = ConfigIA.model_validate(combinado)
+    except ValidationError as exc:
+        errores = formatear_errores_pydantic(exc, "ia_usuario.json")
+        raise ErrorConfiguracion("\n".join(errores)) from exc
+
+    destino = rutas.DATOS / "ia_usuario.json"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    return validado
+
+
+def migrar_perfil_ia_si_aplica() -> bool:
+    """Migra `perfil_usuario.json → ia` a `ia_usuario.json` haciendo copia previa (`15` §4)."""
+    import shutil
+    from datetime import datetime, timezone
+
+    destino = rutas.DATOS / "ia_usuario.json"
+    origen = rutas.DATOS / "perfil_usuario.json"
+    if destino.is_file() or not origen.is_file():
+        return False
+    try:
+        crudo = json.loads(origen.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    bloque_ia = crudo.get("ia") if isinstance(crudo, dict) else None
+    if not isinstance(bloque_ia, dict) or not bloque_ia:
+        return False
+
+    carpeta_copias = rutas.DATOS / "copias"
+    carpeta_copias.mkdir(parents=True, exist_ok=True)
+    marca = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    shutil.copy2(origen, carpeta_copias / f"perfil_usuario-antes-ia-{marca}.json")
+
+    preferido = str(bloque_ia.get("proveedor") or "claude")
+    provs_usr: dict[str, Any] = {}
+    for pid in ("claude", "openai", "gemini"):
+        modelo_cfg = (bloque_ia if pid == "claude" else bloque_ia.get(pid) or {}).get("modelo")
+        entrada_prov: dict[str, Any] = {"activo": True}
+        if modelo_cfg:
+            entrada_prov["modelo_principal"] = str(modelo_cfg)
+        provs_usr[pid] = entrada_prov
+
+    orden_respaldo = [preferido] + [p for p in ("claude", "gemini", "openai", "openrouter", "local") if p != preferido]
+    nuevo_usr: dict[str, Any] = {
+        "version_config": 1,
+        "proveedores": provs_usr,
+        "respaldo_general": orden_respaldo,
+    }
+    if bloque_ia.get("tope_mensual_usd") is not None:
+        nuevo_usr["tope_mensual_usd"] = str(bloque_ia["tope_mensual_usd"])
+
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(nuevo_usr, ensure_ascii=False, indent=2), encoding="utf-8")
+    return True
+
+
 def cargar_universo() -> Universo:
     """Carga y valida estrictamente `universo.json`."""
     datos = migrar_config("universo.json", config("universo"))
