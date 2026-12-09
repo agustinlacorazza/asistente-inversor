@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from decimal import Decimal
@@ -44,6 +45,36 @@ from inversor.aplicacion.seguridad_pin import (
 from inversor.nucleo.errores import Conflicto, ErrorConfiguracion, ErrorSecretos
 
 router = APIRouter(tags=["ia"])
+log_ia = logging.getLogger("inversor.ia")
+
+
+def _auto_ajustar_modelo_si_falta(proveedor: ProveedorId, res: ResultadoPrueba) -> ResultadoPrueba:
+    """Si el modelo configurado no existe entre los disponibles en vivo, guarda el mejor real en ia_usuario.json."""
+    if not getattr(res, "ok", False) or not getattr(res, "modelos_texto", None):
+        return res
+    cfg = deps.cargar_ia_config()
+    cfg_p = cfg.proveedores.get(proveedor)
+    if cfg_p is None:
+        return res
+    actual = cfg_p.modelo_principal
+    if actual and actual in res.modelos_texto:
+        return res
+    elegido = deps.elegir_modelo_ia(proveedor, actual, list(res.modelos_texto))
+    if not elegido or elegido == actual:
+        return res
+    crudo = cfg.model_dump(mode="json")
+    crudo["proveedores"][proveedor]["modelo_principal"] = elegido
+    try:
+        deps.guardar_ia_config(crudo)
+        log_ia.info("Modelo principal de %s ajustado automáticamente: %s -> %s", proveedor, actual, elegido)
+    except Exception as exc:
+        log_ia.warning("No se pudo guardar ajuste automático de modelo en %s: %s", proveedor, exc)
+        return res
+    aviso_nuevo = f"Conexión verificada. Modelo principal ajustado a {elegido}."
+    if getattr(res, "aviso", None):
+        aviso_nuevo = f"{res.aviso} {aviso_nuevo}"
+    return res.model_copy(update={"aviso": aviso_nuevo})
+
 
 _INTERVALO_PRUEBA_S = 10.0
 _CERROJO_PRUEBA = threading.Lock()
@@ -238,6 +269,7 @@ def guardar_clave_ia(proveedor: ProveedorId, pedido: ClaveEntrada) -> ResultadoP
             if err.tipo == TipoError.CLAVE:
                 raise ErrorAPI("clave_rechazada", 400, "La clave fue rechazada", err.mensaje_publico) from exc
             raise ErrorAPI("proveedor_no_disponible", 503, "No se pudo validar la clave", err.mensaje_publico) from exc
+        res = _auto_ajustar_modelo_si_falta(proveedor, res)
     else:
         res = ResultadoPrueba(proveedor=proveedor, ok=True, estado="listo", genero=False)
 
@@ -273,7 +305,8 @@ def probar_conexion_ia(proveedor: ProveedorId) -> ResultadoPrueba:
         raise ErrorAPI("no_encontrado", 404, "Proveedor no encontrado", f"Proveedor desconocido: {proveedor}.")
     _verificar_throttle_prueba(proveedor)
     pasarela = deps.crear_pasarela_ia(proveedor=proveedor)
-    return pasarela.probar(proveedor, generar=False)
+    res = pasarela.probar(proveedor, generar=False)
+    return _auto_ajustar_modelo_si_falta(proveedor, res)
 
 
 @router.post("/api/v1/ia/proveedores/{proveedor}/prueba-generacion", response_model=ResultadoPrueba)

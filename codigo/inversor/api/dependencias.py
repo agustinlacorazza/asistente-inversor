@@ -18,6 +18,7 @@ from inversor.adaptadores.ia import (
     agregar_telemetria_periodo,
     construir_pasarela,
     crear_adaptador_proveedor,
+    elegir_modelo_disponible,
     sdk_instalado,
     sin_seguimiento,
 )
@@ -115,7 +116,12 @@ def correr_analisis_ia(
     avisar=None,
     cancelado=None,
 ):
-    pasarela = crear_pasarela_ia(proveedor=proveedor, cliente=cliente)
+    pasarela = crear_pasarela_ia(
+        proveedor=proveedor,
+        cliente=cliente,
+        cancelado_fn=cancelado,
+        trabajo_id=trabajo_id,
+    )
     return analisis_ia.ejecutar(
         repo,
         corrida_id,
@@ -244,6 +250,10 @@ def agregar_telemetria_ia(periodo: str = "24h", proveedor: str | None = None):
     if proveedor is not None:
         return [f for f in filas if f.get("proveedor") == proveedor]
     return filas
+
+
+def elegir_modelo_ia(proveedor: str, modelo_actual: str | None, disponibles: list[str]) -> str | None:
+    return elegir_modelo_disponible(proveedor, modelo_actual, disponibles)
 
 
 def boveda_ia():

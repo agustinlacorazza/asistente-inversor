@@ -1,7 +1,7 @@
 import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
-export type EstadoPaso = "pendiente" | "en_curso" | "completo" | "saltado" | "error";
+export type EstadoPaso = "pendiente" | "actual" | "en_curso" | "completo" | "saltado" | "error";
 
 export interface PasoItem {
   id: string;
@@ -12,6 +12,7 @@ export interface PasoItem {
 
 const VISUAL_PASO: Record<EstadoPaso, { icono: NombreIcono; color: string; etiqueta: string }> = {
   pendiente: { icono: "CircleDashed", color: "text-texto-3", etiqueta: "Pendiente" },
+  actual: { icono: "CircleDot", color: "text-acento", etiqueta: "Paso actual" },
   en_curso: { icono: "LoaderCircle", color: "text-acento animate-spin", etiqueta: "En curso" },
   completo: { icono: "CircleCheck", color: "text-positivo", etiqueta: "Completo" },
   saltado: { icono: "CircleMinus", color: "text-texto-3", etiqueta: "Saltado" },

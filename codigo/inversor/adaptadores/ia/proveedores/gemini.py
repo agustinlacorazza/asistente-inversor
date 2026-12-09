@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from typing import Any, Callable, Iterator
 
@@ -63,23 +64,34 @@ class AdaptadorGemini:
         # Pasar clave solo en cabecera `x-goog-api-key`, nunca en URL `?key=` (S-11)
         return genai.Client(api_key=self._clave, http_options=http_opts)
 
-    def _construir_config(self, pedido: PedidoLLM, sistema: str | None) -> Any:
+    def _construir_config(self, modelo: str, pedido: PedidoLLM, sistema: str | None) -> Any:
         from google.genai import types
 
         tools: list[Any] = []
         if pedido.buscar:
             tools.append(types.Tool(google_search=types.GoogleSearch()))
 
+        sistema_final = sistema
         kwargs: dict[str, Any] = {
             "max_output_tokens": int(pedido.max_tokens_salida),
-            "system_instruction": sistema,
         }
         if tools:
             kwargs["tools"] = tools
         if pedido.esquema is not None:
-            kwargs["response_mime_type"] = "application/json"
-            kwargs["response_json_schema"] = pedido.esquema
-        if hasattr(types, "ThinkingConfig"):
+            if pedido.buscar:
+                # GoogleSearch y response_mime_type JSON son mutuamente excluyentes en Gemini API (400).
+                instruccion_json = (
+                    "\n\nDevuelve UNICAMENTE un objeto JSON valido (sin texto adicional ni bloques markdown) "
+                    f"que cumpla exactamente con este esquema JSON:\n{json.dumps(pedido.esquema, ensure_ascii=False)}"
+                )
+                sistema_final = f"{sistema_final or ''}{instruccion_json}".strip()
+            else:
+                kwargs["response_mime_type"] = "application/json"
+                kwargs["response_json_schema"] = pedido.esquema
+        if sistema_final is not None:
+            kwargs["system_instruction"] = sistema_final
+        mod_low = str(modelo or "").lower()
+        if hasattr(types, "ThinkingConfig") and mod_low.startswith(("gemini-3", "gemini-4")):
             nivel_pens = _ESFUERZO_A_NIVEL.get(pedido.esfuerzo, "MEDIUM")
             try:
                 kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=nivel_pens)
@@ -150,7 +162,7 @@ class AdaptadorGemini:
         t0 = time.monotonic()
         cliente = self._crear_cliente(limite_s)
         sistema, dialogo = adaptar_mensajes(pedido)
-        cfg = self._construir_config(pedido, sistema)
+        cfg = self._construir_config(modelo, pedido, sistema)
         resp = cliente.models.generate_content(
             model=modelo,
             contents=self._a_contenidos(dialogo),
@@ -190,7 +202,7 @@ class AdaptadorGemini:
         t0 = time.monotonic()
         cliente = self._crear_cliente(limite_s)
         sistema, dialogo = adaptar_mensajes(pedido)
-        cfg = self._construir_config(pedido, sistema)
+        cfg = self._construir_config(modelo, pedido, sistema)
         partes: list[str] = []
         ultimo_chunk: Any = None
         primer_ms: int | None = None
@@ -240,20 +252,27 @@ class AdaptadorGemini:
 
     def listar_modelos(self) -> list[ModeloDisponible]:
         cliente = self._crear_cliente(10.0)
-        modelos: list[ModeloDisponible] = []
-        for m in cliente.models.list(config={"page_size": 20}):
+        generativos: list[ModeloDisponible] = []
+        todos: list[ModeloDisponible] = []
+        for m in cliente.models.list(config={"page_size": 100}):
             nombre = str(getattr(m, "name", "") or "").removeprefix("models/")
-            if nombre:
-                modelos.append(
-                    ModeloDisponible(
-                        id=nombre,
-                        nombre=str(getattr(m, "display_name", None) or nombre),
-                        contexto_max_tokens=getattr(m, "input_token_limit", None),
-                        capacidades=self.capacidades(nombre),
-                        gratuito=self._nivel == Nivel.GRATUITO,
-                    )
-                )
-        return modelos
+            if not nombre:
+                continue
+            acciones = getattr(m, "supported_actions", None)
+            if acciones is not None and "generateContent" not in acciones:
+                continue
+            item = ModeloDisponible(
+                id=nombre,
+                nombre=str(getattr(m, "display_name", None) or nombre),
+                contexto_max_tokens=getattr(m, "input_token_limit", None),
+                capacidades=self.capacidades(nombre),
+                gratuito=self._nivel == Nivel.GRATUITO,
+            )
+            todos.append(item)
+            low = nombre.lower()
+            if not any(x in low for x in ("embedding", "imagen", "veo", "tts", "audio", "aqa")):
+                generativos.append(item)
+        return generativos or todos
 
     def probar_conexion(self) -> ResultadoPrueba:
         t0 = time.monotonic()

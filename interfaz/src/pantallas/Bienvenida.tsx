@@ -95,27 +95,27 @@ export default function Bienvenida() {
           {
             id: "1",
             titulo: "1. Bienvenida y uso local",
-            estado: paso > 1 ? "completo" : "en_curso",
+            estado: paso > 1 ? "completo" : "actual",
           },
           {
             id: "2",
             titulo: "2. Tus datos anteriores",
-            estado: paso > 2 ? "completo" : paso === 2 ? "en_curso" : "pendiente",
+            estado: paso > 2 ? "completo" : paso === 2 ? "actual" : "pendiente",
           },
           {
             id: "3",
             titulo: "3. Tus brokers",
-            estado: paso > 3 ? "completo" : paso === 3 ? "en_curso" : "pendiente",
+            estado: paso > 3 ? "completo" : paso === 3 ? "actual" : "pendiente",
           },
           {
             id: "4",
             titulo: "4. Aporte y punto de partida",
-            estado: paso > 4 ? "completo" : paso === 4 ? "en_curso" : "pendiente",
+            estado: paso > 4 ? "completo" : paso === 4 ? "actual" : "pendiente",
           },
           {
             id: "5",
             titulo: "5. Listo para empezar",
-            estado: paso === 5 ? "en_curso" : "pendiente",
+            estado: paso === 5 ? "actual" : "pendiente",
           },
         ]}
       />

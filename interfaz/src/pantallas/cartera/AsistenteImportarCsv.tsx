@@ -111,17 +111,17 @@ export function AsistenteImportarCsv({ alCompletar }: { alCompletar: () => void 
     {
       id: "elegir",
       titulo: "1. Elegir archivo CSV",
-      estado: paso > 1 ? "completo" : "en_curso",
+      estado: paso > 1 ? "completo" : mutPrevisualizar.isPending ? "en_curso" : "actual",
     },
     {
       id: "mapear",
       titulo: "2. Mapear columnas",
-      estado: paso === 2 ? "en_curso" : paso > 2 ? "completo" : "pendiente",
+      estado: paso === 2 ? "actual" : paso > 2 ? "completo" : "pendiente",
     },
     {
       id: "confirmar",
       titulo: "3. Revisar y confirmar",
-      estado: paso === 3 ? "en_curso" : "pendiente",
+      estado: paso === 3 ? (mutConfirmar.isPending ? "en_curso" : "actual") : "pendiente",
     },
   ];
 

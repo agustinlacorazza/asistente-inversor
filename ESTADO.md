@@ -225,3 +225,9 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - `useUltimoInforme()`, `EsteMes.tsx` y `Planes.tsx` convierten `404 no_encontrado` / `sin_informe` en `null` para mostrar `<EstadoVacio>` en todas las pantallas dependientes cuando aún no hay informes o planes (`recorrido 1` E2E ampliado a 9 rutas).
 - `errores.py` captura `ErrorConfiguracion` como HTTP `422 validacion` en lugar de `500`; `comisiones_repo.migrar_desde_perfil` tolera UTF-8 BOM y JSON inválido sin frenar el inicio; `listar_informes` y `rutas/analisis.py` usan `a_fecha_segura`; `rutas/planes.py` tolera paquetes sin `huella`.
 
+### Parche 3.0.4 (09/12/2026)
+
+- `AdaptadorGemini`: separa búsqueda web (`GoogleSearch`) de `response_mime_type`/`response_json_schema`, limita `ThinkingConfig` a series `gemini-3`/`gemini-4` y filtra `listar_modelos()` por `generateContent`.
+- `PasarelaUnificada`, `clasificar_http`, `analisis_ia.py` y `rutas/ia.py`: logging estructurado en `inversor.ia`, auto-ajuste y recuperación `404` hacia modelos reales (`elegir_modelo_disponible`), detalle real de errores en `ErrorIA`, tope HTTP de `60 s` por llamada y `IaTab.tsx` poblado con modelos vivos.
+- `Pasos.tsx`, `AsistenteImportarCsv.tsx` y `Bienvenida.tsx`: estado `"actual"` (`CircleDot`) en pasos interactivos para quitar el spinner infinito de "En curso".
+

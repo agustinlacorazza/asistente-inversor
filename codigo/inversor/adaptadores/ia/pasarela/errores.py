@@ -24,6 +24,13 @@ def parsear_retry_after(cabeceras: Any) -> float | None:
     return None
 
 
+def _resumen_detalle(detalle: str) -> str:
+    limpio = " ".join((detalle or "").split())
+    if len(limpio) > 180:
+        return limpio[:177] + "..."
+    return limpio
+
+
 def clasificar_http(
     status: int | None,
     detalle: str = "",
@@ -33,6 +40,7 @@ def clasificar_http(
     es_openrouter: bool = False,
 ) -> ErrorLLM:
     texto = (detalle or "").lower()
+    resumen = _resumen_detalle(detalle)
     if status in (401, 403):
         return ErrorLLM(tipo=TipoError.CLAVE, http_estado=status, mensaje_publico="La clave fue rechazada.")
     if status == 402 and es_openrouter:
@@ -80,14 +88,24 @@ def clasificar_http(
             mensaje_publico="El proveedor está saturado temporalmente.",
         )
     if status in (400, 404, 413, 422):
+        msg = (
+            f"Pedido rechazado por el proveedor ({status}): {resumen}"
+            if resumen
+            else f"Pedido rechazado por el proveedor ({status})."
+        )
         return ErrorLLM(
             tipo=TipoError.PEDIDO,
             http_estado=status,
-            mensaje_publico=f"Pedido rechazado por el proveedor ({status}).",
+            mensaje_publico=msg,
         )
+    msg_trans = (
+        f"Error temporal de comunicación con el proveedor: {resumen}"
+        if resumen
+        else "Error temporal de comunicación con el proveedor."
+    )
     return ErrorLLM(
         tipo=TipoError.TRANSITORIO,
         http_estado=status,
         reintentar_en_s=retry_after_s,
-        mensaje_publico="Error temporal de comunicación con el proveedor.",
+        mensaje_publico=msg_trans,
     )

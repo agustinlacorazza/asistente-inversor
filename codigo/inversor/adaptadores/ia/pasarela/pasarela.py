@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import random
 import threading
 from datetime import datetime
@@ -44,6 +45,35 @@ _TEXTOS_ESTADO: dict[EstadoProveedorTipo, str] = {
     "no_instalado": "Falta instalar el paquete del proveedor",
     "desactivado": "Desactivado",
 }
+
+log = logging.getLogger("inversor.ia")
+
+_PREFERIDOS_POR_PROVEEDOR: dict[str, tuple[str, ...]] = {
+    "gemini": ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-"),
+    "claude": ("claude-sonnet-4", "claude-3-7-sonnet", "claude-3-5-sonnet", "claude-"),
+    "openai": ("gpt-4.1", "gpt-4o", "gpt-4", "gpt-"),
+}
+_DESCARTAR_MODELOS = ("embedding", "imagen", "veo", "tts", "audio", "aqa")
+
+
+def _elegir_modelo_disponible(proveedor: str, modelo_actual: str | None, disponibles: list[str]) -> str | None:
+    """Devuelve `modelo_actual` si está disponible, o el mejor modelo generativo real de `disponibles`."""
+    limpios = [str(m).strip() for m in disponibles if str(m).strip()]
+    if not limpios:
+        return modelo_actual
+    if modelo_actual and modelo_actual in limpios:
+        return modelo_actual
+    generativos = [m for m in limpios if not any(tok in m.lower() for tok in _DESCARTAR_MODELOS)]
+    candidatos = generativos or limpios
+    for prefijo in _PREFERIDOS_POR_PROVEEDOR.get(proveedor, ()):
+        for cand in candidatos:
+            low = cand.lower()
+            if low == prefijo or low.startswith(prefijo):
+                return cand
+    return candidatos[0]
+
+
+elegir_modelo_disponible = _elegir_modelo_disponible
 
 
 def _costo_real_usd(uso: Uso, precios: Precios | None) -> Decimal:
@@ -194,10 +224,12 @@ class PasarelaUnificada:
         for cand in candidatos:
             adaptador = self._proveedores[cand.proveedor]
             huella = (self._huellas_y_origenes()[0].get(cand.proveedor)) or "local"
-            destino_llave = f"{cand.proveedor}/{cand.modelo}"
+            modelo_activo = cand.modelo
+            destino_llave = f"{cand.proveedor}/{modelo_activo}"
             intento = 0
             fallos_circuito_en_destino = 0
             reintento_esquema_usado = False
+            recuperado_modelo_usado = False
             cuatro_29_seguidos = 0
             ultimo_motivo_respaldo: str | None = None
 
@@ -212,12 +244,22 @@ class PasarelaUnificada:
                 tokens_est = self._tokens_estimados(pedido)
                 emitio_fragmento = False
                 t0_mono = self._reloj.monotonic()
+                sec_lbl = pedido.etiqueta.value if pedido.etiqueta else "-"
+                log.info(
+                    "IA: %s (%s) -> %s/%s intento %d/%d",
+                    pedido.tarea.value,
+                    sec_lbl,
+                    cand.proveedor,
+                    modelo_activo,
+                    intento,
+                    reintentos_pol.max_intentos,
+                )
 
                 try:
                     with self._limitador.adquirir(
                         proveedor=cand.proveedor,
                         clave_huella=huella,
-                        modelo=cand.modelo,
+                        modelo=modelo_activo,
                         rpm=cand.limites.rpm,
                         tpm=cand.limites.tpm,
                         rpd=cand.limites.rpd,
@@ -237,10 +279,10 @@ class PasarelaUnificada:
                             f"Te quedan {rest} pedidos de {p} por hoy (de {lim}).",
                         ),
                     ) as ajustar_tokens:
-                        limite_llamada = max(1.0, plazo_fin - self._reloj.monotonic())
+                        limite_llamada = min(60.0, max(1.0, plazo_fin - self._reloj.monotonic()))
                         if modo_stream and cand.capacidades and cand.capacidades.transmision:
                             resp_final: RespuestaLLM | None = None
-                            for ev in adaptador.transmitir(cand.modelo, pedido, limite_llamada):
+                            for ev in adaptador.transmitir(modelo_activo, pedido, limite_llamada):
                                 if isinstance(ev, Fragmento):
                                     emitio_fragmento = True
                                     yield ev
@@ -250,7 +292,7 @@ class PasarelaUnificada:
                                 raise RuntimeError("El proveedor terminó la transmisión sin respuesta final.")
                             resp = resp_final
                         else:
-                            resp = adaptador.generar(cand.modelo, pedido, limite_llamada)
+                            resp = adaptador.generar(modelo_activo, pedido, limite_llamada)
 
                         if (pedido.esquema is not None and (resp.datos is None or resp.texto is not None)) or (
                             pedido.esquema is None and (resp.texto is None or resp.datos is not None)
@@ -273,12 +315,21 @@ class PasarelaUnificada:
                         self._circuito.registrar_exito(destino_llave)
                         self._sin_conexion.discard(cand.proveedor)
                         self._ultimo_error.pop(cand.proveedor, None)
+                        log.info(
+                            "IA: %s OK via %s/%s en %d ms (tok %d/%d)",
+                            pedido.tarea.value,
+                            cand.proveedor,
+                            modelo_activo,
+                            lat_ms,
+                            resp.uso.entrada,
+                            resp.uso.salida,
+                        )
                         registrar_intento_telemetria(
                             self._repo_factory,
                             momento=self._reloj.ahora(),
                             trabajo_id=self._trabajo_id,
                             proveedor=cand.proveedor,
-                            modelo=cand.modelo,
+                            modelo=modelo_activo,
                             nivel=cand.nivel.value,
                             tarea=pedido.tarea.value,
                             seccion=pedido.etiqueta.value if pedido.etiqueta else None,
@@ -302,6 +353,13 @@ class PasarelaUnificada:
                         yield resp_final_ok
                         return
                 except TurnoNoDisponible as turno_err:
+                    log.warning(
+                        "IA: %s/%s sin turno (%s): %s",
+                        cand.proveedor,
+                        modelo_activo,
+                        pedido.tarea.value,
+                        turno_err,
+                    )
                     ultimo_motivo_respaldo = str(turno_err)
                     break
                 except Exception as exc:
@@ -319,15 +377,25 @@ class PasarelaUnificada:
                         self._limitador.aplicar_limites_informados(
                             proveedor=cand.proveedor,
                             clave_huella=huella,
-                            modelo=cand.modelo,
+                            modelo=modelo_activo,
                             limites=lim_inf,
                         )
 
+                    log.warning(
+                        "IA: fallo %s/%s (%s, http=%s, tipo=%s, %d ms): %s",
+                        cand.proveedor,
+                        modelo_activo,
+                        pedido.tarea.value,
+                        err_llm.http_estado,
+                        err_llm.tipo.value,
+                        lat_err_ms,
+                        err_llm.mensaje_publico,
+                    )
                     self._ultimo_error[cand.proveedor] = err_llm.tipo
                     intentos_fallidos.append(
                         IntentoFallido(
                             proveedor=cand.proveedor,
-                            modelo=cand.modelo,
+                            modelo=modelo_activo,
                             intento=intento,
                             tipo=err_llm.tipo,
                             http_estado=err_llm.http_estado,
@@ -339,7 +407,7 @@ class PasarelaUnificada:
                         momento=self._reloj.ahora(),
                         trabajo_id=self._trabajo_id,
                         proveedor=cand.proveedor,
-                        modelo=cand.modelo,
+                        modelo=modelo_activo,
                         nivel=cand.nivel.value,
                         tarea=pedido.tarea.value,
                         seccion=pedido.etiqueta.value if pedido.etiqueta else None,
@@ -385,7 +453,7 @@ class PasarelaUnificada:
                         self._limitador.marcar_cuota_agotada(
                             proveedor=cand.proveedor,
                             clave_huella=huella,
-                            modelo=cand.modelo,
+                            modelo=modelo_activo,
                             hasta_utc=hasta,
                         )
                         self._emitir_aviso_unico(
@@ -397,6 +465,31 @@ class PasarelaUnificada:
                         break
 
                     if err_llm.tipo == TipoError.PEDIDO:
+                        es_modelo_faltante = (
+                            err_llm.http_estado == 404 or "not found" in err_llm.mensaje_publico.lower()
+                        )
+                        if es_modelo_faltante and not recuperado_modelo_usado:
+                            recuperado_modelo_usado = True
+                            try:
+                                disponibles = [m.id for m in adaptador.listar_modelos()]
+                            except Exception as exc_list:
+                                log.warning("IA: no pudo listar modelos de %s tras 404: %s", cand.proveedor, exc_list)
+                                disponibles = []
+                            nuevo_mod = _elegir_modelo_disponible(cand.proveedor, None, disponibles)
+                            if nuevo_mod and nuevo_mod != modelo_activo:
+                                log.warning(
+                                    "Modelo %s no existe en %s (404); reintentando con %s",
+                                    modelo_activo,
+                                    cand.proveedor,
+                                    nuevo_mod,
+                                )
+                                modelo_activo = nuevo_mod
+                                destino_llave = f"{cand.proveedor}/{modelo_activo}"
+                                cfg_p_mem = self._config.proveedores.get(cand.proveedor)
+                                if cfg_p_mem is not None:
+                                    cfg_p_mem.modelo_principal = nuevo_mod
+                                intento = max(0, intento - 1)
+                                continue
                         ultimo_motivo_respaldo = err_llm.mensaje_publico
                         break
 
@@ -446,8 +539,14 @@ class PasarelaUnificada:
             if destino_fallido_previo is None:
                 destino_fallido_previo = ultimo_motivo_respaldo and destino_llave or destino_llave
 
+        msg_final = (
+            f"Ningún proveedor de IA pudo completar el pedido ({ultimo_motivo_respaldo})."
+            if ultimo_motivo_respaldo
+            else "Ningún proveedor de IA pudo completar el pedido."
+        )
+        log.error("IA agotada (%s): %s", pedido.tarea.value, msg_final)
         raise ErrorIA(
-            "Ningún proveedor de IA pudo completar el pedido.",
+            msg_final,
             codigo="sin_destino",
             intentos=intentos_fallidos,
         )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from decimal import Decimal
@@ -21,6 +22,7 @@ from inversor.nucleo.fechas import a_fecha
 from inversor.nucleo.formato import num
 
 _RESUMEN_PROYECCION_VACIA = None
+log_ia = logging.getLogger("inversor.ia")
 
 
 def _delta_aplicado(objetivo: str, base_filas: list[dict], var_filas: list[dict]) -> float:
@@ -271,6 +273,12 @@ def ejecutar(
     parametros = agentes.ajustes_ia(perfil["ia"], prov_id)
     prov_nombre_id = parametros["proveedor"]
     modelo = parametros["modelo"]
+    cfg_pas = getattr(pasarela, "_config", None)
+    if cfg_pas is not None and getattr(cfg_pas, "proveedores", None):
+        cfg_p = cfg_pas.proveedores.get(prov_nombre_id)
+        if cfg_p is not None and cfg_p.modelo_principal:
+            modelo = cfg_p.modelo_principal
+    log_ia.info("Análisis IA iniciado para corrida #%s (proveedor=%s, modelo=%s)", corrida_id, prov_nombre_id, modelo)
 
     h_foto, h_cfg, h_txt = agentes.calcular_huellas_analisis(datos, perfil, prov_nombre_id, modelo)
 
@@ -386,6 +394,7 @@ def ejecutar(
             resp = sesion.pedir(rol_a, agentes.ANALISTAS[rol_a], foto_compacta, "entregar_informe", buscar=True)
             return resp, None
         except Exception as exc:
+            log_ia.warning("Análisis IA: %s falló: %s", rol_a, exc)
             return None, str(exc)
 
     def _correr_planes() -> tuple[list[str], str | None]:
@@ -393,6 +402,7 @@ def ejecutar(
             parr = agentes.explicar_planes(datos["planes"], sesion, log)
             return parr, None
         except Exception as exc:
+            log_ia.warning("Análisis IA: explicar_planes falló: %s", exc)
             return [], str(exc)
 
     for rol_a, info_a in cache_analistas.items():
@@ -506,6 +516,7 @@ def ejecutar(
             )
         sesion.guardar(corrida_id)
         estado_prev = "parcial" if repo.leer_analisis(corrida_id, version)["secciones_listas"] > 0 else "fallido"
+        log_ia.error("Análisis IA #%s cerrado con estado=%s (sin analistas): %s", analisis_id, estado_prev, motivo_tot)
         repo.cerrar_analisis(analisis_id, estado_prev, str(Decimal(str(sesion.costo()))))
         return repo.leer_analisis(corrida_id, version)
 
@@ -689,6 +700,7 @@ def ejecutar(
                     notificar_fn=notificar_seccion,
                 )
             except Exception as exc:
+                log_ia.warning("Análisis IA: sección %s falló: %s", sec, exc)
                 ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, (rol_esperado,))
                 _registrar_y_notificar(
                     repo,
@@ -717,6 +729,13 @@ def ejecutar(
     else:
         estado_final = "fallido"
     costo_total = str(Decimal(str(sesion.costo())))
+    log_ia.info(
+        "Análisis IA #%s finalizado: estado=%s, listas=%d/7, costo_usd=%s",
+        analisis_id,
+        estado_final,
+        len(listas),
+        costo_total,
+    )
     repo.cerrar_analisis(analisis_id, estado_final, costo_total)
     return repo.leer_analisis(corrida_id, version)
 

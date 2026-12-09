@@ -35,6 +35,7 @@ export function IaTab() {
   const [pinActual, setPinActual] = useState("");
   const [pinNuevo, setPinNuevo] = useState("");
   const [pinMigracion, setPinMigracion] = useState("");
+  const [modelosPorProv, setModelosPorProv] = useState<Record<string, string[]>>({});
 
   const inval = () => void qc.invalidateQueries({ queryKey: ["ia"] });
 
@@ -160,6 +161,7 @@ export function IaTab() {
           <EstadoProveedorIA
             key={prov.proveedor}
             proveedor={prov}
+            modelosDisponibles={modelosPorProv[prov.proveedor] ?? []}
             alGuardarConfig={async (cambios) => {
               extraerDatos(
                 await api.PUT("/api/v1/ia/proveedores/{proveedor}", {
@@ -170,14 +172,20 @@ export function IaTab() {
               inval();
             }}
             alGuardarClave={async (clave) => {
-              extraerDatos(
+              const res = extraerDatos(
                 await api.PUT("/api/v1/ia/claves/{proveedor}", {
                   params: { path: { proveedor: prov.proveedor as IdProv } },
                   body: { clave, probar: true },
                 }),
               );
+              if (res.modelos_texto?.length) {
+                setModelosPorProv((prev) => ({
+                  ...prev,
+                  [prov.proveedor]: res.modelos_texto ?? [],
+                }));
+              }
               inval();
-              avisar.exito(`Clave de ${nombre} guardada.`);
+              avisar.exito(res.aviso ?? `Clave de ${nombre} guardada.`);
             }}
             alProbarConexion={async () => {
               const res = extraerDatos(
@@ -185,6 +193,13 @@ export function IaTab() {
                   params: { path: { proveedor: prov.proveedor as IdProv } },
                 }),
               );
+              if (res.modelos_texto?.length) {
+                setModelosPorProv((prev) => ({
+                  ...prev,
+                  [prov.proveedor]: res.modelos_texto ?? [],
+                }));
+              }
+              if (res.ok) inval();
               const texto = res.aviso ?? (res.ok ? "Conexión correcta." : `Estado: ${res.estado}`);
               if (res.ok) avisar.exito(texto);
               else avisar.error(texto);

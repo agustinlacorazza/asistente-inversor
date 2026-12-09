@@ -1,5 +1,13 @@
 # Novedades de Inversor
 
+## 3.0.4 · 09/12/2026
+
+- **Análisis con IA en Gemini y recuperación automática de modelo:**
+  - `AdaptadorGemini` evita enviar simultáneamente `tools=[GoogleSearch()]` y `response_mime_type="application/json"` / `response_json_schema` (que la API de Gemini rechaza con `400 INVALID_ARGUMENT`), aplicando esquema por instrucción del sistema cuando hay búsqueda web y reservando `ThinkingConfig(thinking_level=...)` para series Gemini 3/4.
+  - Al guardar clave o probar conexión (`PUT /api/v1/ia/claves/{proveedor}` y `POST /api/v1/ia/claves/{proveedor}/prueba`), si el `modelo_principal` configurado (`gemini-4-hydrogen`) no figura en `listar_modelos()`, se selecciona y guarda automáticamente un modelo real disponible (por ej. `gemini-2.5-flash`) y `IaTab` actualiza la lista desplegable en vivo.
+  - Ante un `404` en caliente de modelo inexistente, `PasarelaUnificada` consulta los modelos disponibles, reintenta con el mejor modelo generativo real y registra paso a paso en `inversor.ia` (visible en **Sistema → Registros**) con el motivo real en caso de error, acotando cada llamada HTTP a `60 s`.
+- **Pasos interactivos sin falso indicador de carga:** `AsistenteImportarCsv` y `Bienvenida` usan el nuevo estado `"actual"` (`CircleDot`, **Paso actual**) en lugar de mostrar un spinner giratorio infinito cuando esperan que el usuario elija un archivo o complete datos, reservando `"en_curso"` para cuando la acción está procesándose.
+
 ## 3.0.3 · 09/12/2026
 
 - **Estados vacíos reales en lugar de `Error interno` en las pantallas:** cuando todavía no hay informes o paquetes de planes guardados (`404 no_encontrado` / `sin_informe`), `useUltimoInforme()`, **Resumen actual** y **Planes 3 y 6 meses** devuelven el estado vacío correspondiente en **Resumen actual**, **Informe completo**, **Argentina**, **Mundo**, **Acciones y CEDEARs**, **Bonos soberanos**, **Pesos y tasas**, **Fondos**, **Planes 3 y 6 meses**, **Proyecciones** y **Reglas y pruebas**, evitando alertas de error falsas.
