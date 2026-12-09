@@ -484,18 +484,6 @@
     if (!r.ok && r.status !== 409) throw new Error(datos.detail || datos.error || `Error ${r.status}`);
     return datos;
   }
-  // El programa de escritorio se apaga cuando no queda ninguna ventana: avisar que esta sigue y cuándo se va.
-  const VENTANA = crypto.randomUUID();
-  let huella = null;
-  const latir = () => enviar("/api/latido", { ventana: VENTANA }).then(r => {
-    if (huella && r.huella && r.huella !== huella) location.reload(); // el programa se actualizó y reinició
-    huella = huella || r.huella;
-  }).catch(() => {});
-  window.addEventListener("pageshow", latir);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); });
-  window.addEventListener("pagehide", () => {
-    fetch("/api/adios", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Inversor": "1" }, body: JSON.stringify({ ventana: VENTANA }) });
-  });
   async function cargar() {
     try {
       const r = await fetch("/api/estado");
@@ -923,7 +911,6 @@
       }).catch(() => {});
       history.replaceState(null, "", location.pathname + location.search);
     }
-    setInterval(latir, 10000);
     await cargar();
     try { if ((await (await fetch("/api/progreso")).json()).corriendo) seguir(); } catch (e) { /* ya se avisó */ }
   })();

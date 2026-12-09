@@ -8,6 +8,7 @@ import threading
 from fastapi import APIRouter, Body, Request, Response
 
 from inversor import __version__
+from inversor.api import dependencias as deps
 from inversor.api.esquemas.comunes import Modelo
 from inversor.api.esquemas.sistema import PedidoSesion, ReporteCSP, SaludAPI
 from inversor.api.rutas._comun import obtener_estado
@@ -51,7 +52,8 @@ def registrar_csp(reporte: ReporteCSP) -> Response:
 @router.post("/api/v1/app/mostrar")
 def mostrar_app(request: Request, pedido: PedidoMostrarApp = Body(default_factory=PedidoMostrarApp)) -> dict[str, str]:
     est = obtener_estado(request)
-    est.vigia.esperar_ventana()
+    if est.traer_al_frente_cb is not None:
+        est.traer_al_frente_cb()
     if pedido.generar:
         try:
             est.gestor.lanzar("informe_mensual", {"descargar": True, "ia": None})
@@ -59,6 +61,18 @@ def mostrar_app(request: Request, pedido: PedidoMostrarApp = Body(default_factor
             pass
     secreto = est.sesion.nuevo_secreto_arranque()
     return {"url": f"http://127.0.0.1:{est.puerto}/#k={secreto}"}
+
+
+@router.post("/api/v1/app/abrir-descargas", status_code=204)
+def abrir_descargas() -> Response:
+    deps.abrir_carpeta_sistema(deps.carpeta_descargas())
+    return Response(status_code=204)
+
+
+@router.post("/api/v1/app/abrir-datos", status_code=204)
+def abrir_datos() -> Response:
+    deps.abrir_carpeta_sistema(deps.carpeta_datos())
+    return Response(status_code=204)
 
 
 @router.post("/api/v1/app/cierre")

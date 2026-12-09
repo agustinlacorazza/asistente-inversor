@@ -153,39 +153,6 @@ def progreso_legado(request: Request) -> dict[str, Any]:
     return obtener_estado(request).gestor.estado_progreso_legado()
 
 
-def _validar_ventana(pedido: dict[str, Any], response: Response) -> str | None:
-    ventana = pedido.get("ventana")
-    if not isinstance(ventana, str) or not 0 < len(ventana) <= 64:
-        response.status_code = 400
-        return None
-    return ventana
-
-
-@router.post("/api/latido")
-def latido_legado(request: Request, response: Response, pedido: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    ventana = _validar_ventana(pedido, response)
-    if ventana is None:
-        return {"error": "Falta el identificador de la ventana."}
-    est = obtener_estado(request)
-    est.vigia.latido(ventana)
-    return {"huella": est.huella}
-
-
-@router.post("/api/adios")
-def adios_legado(request: Request, response: Response, pedido: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    ventana = _validar_ventana(pedido, response)
-    if ventana is None:
-        return {"error": "Falta el identificador de la ventana."}
-    obtener_estado(request).vigia.adios(ventana)
-    return {}
-
-
-@router.post("/api/abrir")
-def abrir_legado(request: Request, _pedido: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
-    obtener_estado(request).vigia.esperar_ventana()
-    return {}
-
-
 @router.post("/api/cerrar")
 def cerrar_legado(
     request: Request, response: Response, _pedido: dict[str, Any] = Body(default_factory=dict)

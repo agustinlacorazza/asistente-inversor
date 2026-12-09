@@ -24,9 +24,6 @@ RUTAS_VIEJAS_GET = (
     "/api/progreso",
 )
 RUTAS_VIEJAS_POST = (
-    "/api/latido",
-    "/api/adios",
-    "/api/abrir",
     "/api/cerrar",
     "/api/actualizar",
     "/api/aprobar",

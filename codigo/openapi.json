@@ -1072,8 +1072,9 @@
           },
           "modo": {
             "enum": [
+              "instalado",
               "desarrollo",
-              "instalado"
+              "prueba"
             ],
             "title": "Modo",
             "type": "string"
@@ -2995,8 +2996,9 @@
           "modo": {
             "default": "desarrollo",
             "enum": [
+              "instalado",
               "desarrollo",
-              "instalado"
+              "prueba"
             ],
             "title": "Modo",
             "type": "string"
@@ -3983,6 +3985,34 @@
         "summary": "Guardar Aporte",
         "tags": [
           "planes"
+        ]
+      }
+    },
+    "/api/v1/app/abrir-datos": {
+      "post": {
+        "operationId": "abrir_datos_api_v1_app_abrir_datos_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Abrir Datos",
+        "tags": [
+          "sesion"
+        ]
+      }
+    },
+    "/api/v1/app/abrir-descargas": {
+      "post": {
+        "operationId": "abrir_descargas_api_v1_app_abrir_descargas_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Abrir Descargas",
+        "tags": [
+          "sesion"
         ]
       }
     },

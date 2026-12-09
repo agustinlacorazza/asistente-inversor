@@ -11,7 +11,6 @@ from inversor import __version__
 from inversor.api.errores import registrar_manejadores
 from inversor.api.rutas import analisis, costos, estaticos, informes, legado, mercado, planes, sesion, sistema, trabajos
 from inversor.api.seguridad import GestorSesion, MiddlewareSeguridad
-from inversor.api.vigia import Vigia
 from inversor.aplicacion.trabajos import GestorTrabajos
 from inversor.nucleo.huella import huella_codigo
 from inversor.nucleo.registro import silenciar_bibliotecas
@@ -25,22 +24,22 @@ class EstadoApp:
         *,
         puerto: int,
         gestor: GestorTrabajos,
-        vigia: Vigia | None = None,
         huella: str | None = None,
         modo: Literal["instalado", "desarrollo", "prueba"] = "desarrollo",
         apagar_cb: Callable[[], None] | None = None,
         ping_sse_s: float = 15.0,
         ocupado_cb: Callable[[], bool] | None = None,
+        traer_al_frente_cb: Callable[[], None] | None = None,
     ) -> None:
         self.puerto = int(puerto)
         self.sesion = GestorSesion(self.puerto)
         self.gestor = gestor
-        self.vigia = vigia or Vigia()
         self.huella = huella or huella_codigo()
         self.modo = modo
         self.apagar_cb = apagar_cb
         self.ping_sse_s = ping_sse_s
         self.ocupado_cb = ocupado_cb
+        self.traer_al_frente_cb = traer_al_frente_cb
         self._sse_cerrojo = threading.Lock()
         self._sse_activas = 0
 
@@ -60,12 +59,12 @@ def crear_app(
     *,
     puerto: int = 8765,
     gestor: GestorTrabajos | None = None,
-    vigia: Vigia | None = None,
     huella: str | None = None,
     modo: Literal["instalado", "desarrollo", "prueba"] = "desarrollo",
     apagar_cb: Callable[[], None] | None = None,
     ping_sse_s: float = 15.0,
     ocupado_cb: Callable[[], bool] | None = None,
+    traer_al_frente_cb: Callable[[], None] | None = None,
     abrir_repo: Callable[[], Any] | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI con OpenAPI estricto, rutas v1, compatibilidad y seguridad."""
@@ -78,12 +77,12 @@ def crear_app(
     estado = EstadoApp(
         puerto=puerto,
         gestor=gestor,
-        vigia=vigia,
         huella=huella,
         modo=modo,
         apagar_cb=apagar_cb,
         ping_sse_s=ping_sse_s,
         ocupado_cb=ocupado_cb,
+        traer_al_frente_cb=traer_al_frente_cb,
     )
 
     app = FastAPI(

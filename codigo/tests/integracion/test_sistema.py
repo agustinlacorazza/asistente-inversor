@@ -147,16 +147,6 @@ class Sistema(unittest.TestCase):
         ):
             self.assertTrue(self.pedir("GET", ruta, con_encabezados=True)[2]["Content-Type"].startswith(tipo), ruta)
 
-    def test_latidos_y_despedida(self):
-        self.assertEqual(self.pedir("POST", "/api/latido", {"ventana": "a1"})[0], 200)
-        self.assertIn("a1", self.http.vigia.ventanas)
-        self.assertEqual(self.pedir("POST", "/api/adios", {"ventana": "a1"})[0], 200)
-        self.assertNotIn("a1", self.http.vigia.ventanas)
-        self.assertEqual(self.pedir("POST", "/api/abrir", {})[0], 200)
-        for pedido in ({}, {"ventana": ""}, {"ventana": "x" * 200}):
-            self.assertEqual(self.pedir("POST", "/api/latido", pedido)[0], 400, pedido)
-        self.assertEqual(self.pedir("POST", "/api/adios", {"ventana": "a1"}, {"X-Inversor": "no"})[0], 403)
-
     def test_los_errores_van_al_registro_aunque_no_haya_consola(self):
         from inversor.api.rutas import legado as rutas_legado
 

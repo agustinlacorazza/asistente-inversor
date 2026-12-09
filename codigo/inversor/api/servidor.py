@@ -14,7 +14,6 @@ import uvicorn
 
 from inversor.api import dependencias as deps
 from inversor.api.app import crear_app
-from inversor.api.vigia import Vigia
 from inversor.aplicacion import planes as gestion_planes
 from inversor.aplicacion.trabajos import ContextoTrabajo, GestorTrabajos
 from inversor.nucleo.registro import configurar_registro
@@ -130,7 +129,7 @@ def _despachar_calculo(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
 class Servidor:
     """Instancia viva del servidor FastAPI/uvicorn con compatibilidad para `escritorio`."""
 
-    def __init__(self, sock: socket.socket) -> None:
+    def __init__(self, sock: socket.socket, *, modo: str = "desarrollo") -> None:
         self._socket = sock
         puerto = int(sock.getsockname()[1])
         self.server_address = ("127.0.0.1", puerto)
@@ -145,6 +144,7 @@ class Servidor:
         self.app = crear_app(
             puerto=puerto,
             gestor=self.gestor,
+            modo=modo,  # type: ignore[arg-type]
             apagar_cb=self.apagar,
             ocupado_cb=lambda: bool(PROGRESO.get("corriendo")),
         )
@@ -191,13 +191,8 @@ class Servidor:
     def huella(self, valor: str) -> None:
         self._estado.huella = valor
 
-    @property
-    def vigia(self) -> Vigia:
-        return self._estado.vigia
-
-    @vigia.setter
-    def vigia(self, valor: Vigia) -> None:
-        self._estado.vigia = valor
+    def definir_traer_al_frente(self, callback: Any) -> None:
+        self._estado.traer_al_frente_cb = callback
 
     def arrancar(self) -> None:
         self.hilo.start()
@@ -231,7 +226,7 @@ class Servidor:
             self.hilo.join(0.5)
 
 
-def servir(puerto: int = 8765, abrir_navegador: bool = True) -> Servidor:
+def servir(puerto: int = 8765, abrir_navegador: bool = True, *, modo: str = "desarrollo") -> Servidor:
     """Levanta el servidor FastAPI en un hilo aparte y lo devuelve. `puerto=0`: cualquiera libre."""
     global _SERVIDOR_ACTIVO
     configurar_registro(deps.carpeta_datos())
@@ -257,7 +252,7 @@ def servir(puerto: int = 8765, abrir_navegador: bool = True) -> Servidor:
     if sock is None:
         raise SystemExit("No hay un puerto libre.")
 
-    srv = Servidor(sock)
+    srv = Servidor(sock, modo=modo)
     srv.arrancar()
     _SERVIDOR_ACTIVO = srv
     if abrir_navegador:
