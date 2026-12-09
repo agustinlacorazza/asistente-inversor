@@ -26,6 +26,7 @@ try {
     $v2 = "$verBase-prueba.2"
 
     New-Item -ItemType Directory -Force -Path $canal, $datos, $instalado, $v1Copia | Out-Null
+    $env:INVERSOR_PACK_ID = "InversorPrueba"
     & dotnet tool restore | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore falló" }
 
@@ -55,12 +56,13 @@ try {
 
     Write-Host "[2/8] Autoprueba del binario construido v1..."
     $auto1 = Join-Path $tmp "auto1.json"
-    & (Join-Path $raiz "dist\InversorPrueba\InversorPrueba.exe") --autoprueba $auto1
-    if ($LASTEXITCODE -ne 0) { throw "autoprueba v1 falló" }
+    $procA1 = Start-Process -FilePath (Join-Path $raiz "dist\InversorPrueba\InversorPrueba.exe") -ArgumentList @("--autoprueba", $auto1) -Wait -PassThru
+    if ($procA1.ExitCode -ne 0) { throw "autoprueba v1 falló ($($procA1.ExitCode))" }
 
     Write-Host "[3/8] Instalando en silencio en $instalado..."
-    $setup = Join-Path $canal "InversorPrueba-prueba-Setup.exe"
-    $procInst = Start-Process -FilePath $setup -ArgumentList @("--silent", "--installto", $instalado) -PassThru -Wait
+    $setup = Get-Item (Join-Path $canal "InversorPrueba-prueba-Setup.exe")
+    Write-Host "Instalador de prueba: $($setup.Name) ($([math]::Round($setup.Length / 1MB, 2)) MB)"
+    $procInst = Start-Process -FilePath $setup.FullName -ArgumentList @("--silent", "--installto", $instalado) -PassThru -Wait
     if ($procInst.ExitCode -ne 0) { throw "Setup.exe falló ($($procInst.ExitCode))" }
     $exeInst = Join-Path $instalado "current\InversorPrueba.exe"
     $updInst = Join-Path $instalado "Update.exe"
@@ -69,15 +71,15 @@ try {
 
     Write-Host "[4/8] Creando datos sintéticos..."
     $env:INVERSOR_DATOS = $datos
-    @'
-import os
+    @"
 from inversor.adaptadores.base import RepositorioSQLite
 r = RepositorioSQLite.abrir()
+r.guardar_preferencia('version_anterior', '$v1')
 r.conexion.execute("INSERT INTO corridas (fecha) VALUES ('2026-12-08')")
 r.conexion.execute("INSERT INTO planes (nombre, creado, reglas_json) VALUES ('Plan Prueba', '2026-12-08T10:00:00Z', '{}')")
 r.commit()
 r.cerrar()
-'@ | & uv run python -
+"@ | & uv run python -
     if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la base sintética" }
 
     Write-Host "[5/8] Construyendo v2 ($v2) con migración de prueba y paquete de diferencias..."
@@ -98,8 +100,8 @@ MIGRACIONES.append((900, ["CREATE TABLE IF NOT EXISTS _prueba_actualizacion_e7b 
 
     Write-Host "[6/8] Ejecutando actualización automática desde carpeta local..."
     $salidaAct = Join-Path $tmp "actualizar.json"
-    & $exeInst --actualizar-prueba $canal $salidaAct
-    if ($LASTEXITCODE -ne 0) { throw "--actualizar-prueba falló ($LASTEXITCODE)" }
+    $procAct = Start-Process -FilePath $exeInst -ArgumentList @("--actualizar-prueba", $canal, $salidaAct) -Wait -PassThru
+    if ($procAct.ExitCode -ne 0) { throw "--actualizar-prueba falló ($($procAct.ExitCode))" }
 
     $deadline = (Get-Date).AddSeconds(35)
     $verActual = ""
@@ -108,8 +110,8 @@ MIGRACIONES.append((900, ["CREATE TABLE IF NOT EXISTS _prueba_actualizacion_e7b 
         $auto2 = Join-Path $tmp "auto2.json"
         Remove-Item -Force -ErrorAction SilentlyContinue $auto2
         try {
-            & $exeInst --autoprueba $auto2
-            if ($LASTEXITCODE -eq 0 -and (Test-Path $auto2)) {
+            $procA2 = Start-Process -FilePath $exeInst -ArgumentList @("--autoprueba", $auto2) -Wait -PassThru
+            if ($procA2.ExitCode -eq 0 -and (Test-Path $auto2)) {
                 $verActual = (Get-Content $auto2 -Raw | ConvertFrom-Json).version
                 if ($verActual -eq $v2) { break }
             }
@@ -136,8 +138,8 @@ print('Verificación v2 OK: respaldo =', copias[0].name)
 
     Write-Host "[7/8] Verificando protección de esquema (v1 contra base v2)..."
     $autoEsq = Join-Path $tmp "auto_esquema.json"
-    & (Join-Path $v1Copia "InversorPrueba.exe") --autoprueba $autoEsq
-    if ($LASTEXITCODE -ne 2) { throw "v1 tenía que rechazar la base v2 con código 2 y devolvió $LASTEXITCODE" }
+    $procEsq = Start-Process -FilePath (Join-Path $v1Copia "InversorPrueba.exe") -ArgumentList @("--autoprueba", $autoEsq) -Wait -PassThru
+    if ($procEsq.ExitCode -ne 2) { throw "v1 tenía que rechazar la base v2 con código 2 y devolvió $($procEsq.ExitCode)" }
     $objEsq = Get-Content $autoEsq -Raw | ConvertFrom-Json
     if ($objEsq.codigo -ne "esquema_futuro") { throw "Código inesperado: $($objEsq.codigo)" }
 
@@ -150,6 +152,7 @@ print('Verificación v2 OK: respaldo =', copias[0].name)
     Write-Host "=== PRUEBA COMPLETA DE ACTUALIZACIÓN EN VERDE ($v1 -> $v2) ==="
 } finally {
     Remove-Item Env:INVERSOR_DATOS -ErrorAction SilentlyContinue
+    Remove-Item Env:INVERSOR_PACK_ID -ErrorAction SilentlyContinue
     Set-Content -Path $initPy -Value $initOrig -Encoding UTF8
     Set-Content -Path $migrPy -Value $migrOrig -Encoding UTF8
     if (Test-Path $tmp) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp }
