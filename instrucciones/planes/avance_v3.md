@@ -5,8 +5,8 @@
 - **Orden configurado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (`E13` excluida)
 
 ## Estado actual
-- **Etapa en curso:** Ninguna (`E5b` recién cerrada; próxima: `E6` · API FastAPI, sesión y trabajos)
-- **Última etapa completada:** `E5b` (lista para `main` `--ff-only`)
+- **Etapa en curso:** `E7a` · Ventana nativa e instancia única (arrancando tras cerrar `E6`)
+- **Última etapa completada:** `E6` (lista para `main` `--ff-only`)
 - **Pendientes para la persona:**
   - (E0/E2) Probar manualmente doble clic en el ícono **Inversor** del escritorio y confirmar en "Actualizar informe" que Claude figura listo si tenés sesión `ant` o clave cargada.
   - (E3) Al abrir la app con tus archivos reales (`perfil_usuario.json` / `planes_usuario.json`), validar si tienen alguna clave mal escrita o sección nueva (`bonos`, `pesos`, `backtest`, `proyecciones`): ahora se reportan explícitamente con archivo y campo.
@@ -23,4 +23,5 @@
 | E3 | `v3/e03-nucleo-config` | `1cc8279` | `253` pytest (`9` nucleo, `7` config, `2` CLI código 2, `8/8` golden 0 diffs) + `mypy --strict` (`13/13`) + `7/7` JS | Hecha |
 | E4 | `v3/e04-fuentes` | `e330e7e` | `302` pytest (`47` contratos `7×6`, migración 4, `2` rezagos/calidad, `8/8` golden 0 diffs) + `mypy` (`13/13`) + `7/7` JS | Hecha |
 | E5 | `v3/e05-motor` | `6506efe` | `317` pytest (`8` propiedades `500` ej., `2` rendimiento `<=300ms`/`<=50ms`, `1` skip broker, `8/8` golden autorizado) + `7/7` JS | Hecha |
-| E5b | `v3/e05b-brokers-costos` | pendiente-merge-ff | `329` pytest (`6` prop. costos `500` ej., `4` ejemplos/catálogo, `1` minimización IA, `8/8` golden 0 diffs) + `inversor costos` + `7/7` JS | Hecha |
+| E5b | `v3/e05b-brokers-costos` | `ca45984` | `329` pytest (`6` prop. costos `500` ej., `4` ejemplos/catálogo, `1` minimización IA, `8/8` golden 0 diffs) + `inversor costos` + `7/7` JS | Hecha |
+| E6 | `v3/e06-api-fastapi` | pendiente-merge-ff | `374` pytest (`45` seguridad + API, `8/8` golden autorizado, migraciones 6-7, trabajos/SSE) + OpenAPI OK + `lint-imports` `6/6` + `7/7` JS | Hecha |
