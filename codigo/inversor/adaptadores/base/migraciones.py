@@ -263,6 +263,82 @@ MIGRACIONES = [
             columnas_json TEXT NOT NULL, creado TEXT NOT NULL) STRICT""",
         ],
     ),
+    (
+        12,
+        [
+            """CREATE TABLE documentos (
+            id INTEGER PRIMARY KEY,
+            fuente TEXT NOT NULL,
+            origen TEXT NOT NULL CHECK (origen IN ('feed','pagina_oficial','busqueda_ia')),
+            url TEXT NOT NULL,
+            url_segura INTEGER NOT NULL CHECK (url_segura IN (0,1)),
+            huella_url TEXT NOT NULL,
+            titulo TEXT NOT NULL,
+            resumen TEXT,
+            texto TEXT,
+            texto_purgado TEXT,
+            idioma TEXT NOT NULL,
+            ambito TEXT NOT NULL CHECK (ambito IN ('nacional','internacional')),
+            oficial INTEGER NOT NULL CHECK (oficial IN (0,1)),
+            publicado TEXT,
+            obtenido TEXT NOT NULL,
+            marcas_json TEXT NOT NULL DEFAULT '[]',
+            huella_contenido TEXT NOT NULL,
+            reemplaza_a INTEGER REFERENCES documentos(id),
+            UNIQUE (huella_url, huella_contenido)) STRICT""",
+            "CREATE INDEX documentos_por_obtenido ON documentos (obtenido)",
+            "CREATE INDEX documentos_por_fuente ON documentos (fuente, obtenido)",
+            "CREATE INDEX documentos_por_url ON documentos (huella_url, id)",
+            """CREATE TRIGGER trg_documentos_no_borrar BEFORE DELETE ON documentos
+            BEGIN SELECT RAISE(ABORT, 'documentos: solo agregar'); END""",
+            """CREATE TRIGGER trg_documentos_solo_purga BEFORE UPDATE ON documentos
+            WHEN NOT (OLD.texto IS NOT NULL AND NEW.texto IS NULL AND OLD.texto_purgado IS NULL
+                      AND NEW.texto_purgado IS NOT NULL
+                      AND NEW.id IS OLD.id AND NEW.fuente IS OLD.fuente AND NEW.url IS OLD.url
+                      AND NEW.titulo IS OLD.titulo AND NEW.resumen IS OLD.resumen
+                      AND NEW.publicado IS OLD.publicado AND NEW.obtenido IS OLD.obtenido
+                      AND NEW.huella_url IS OLD.huella_url AND NEW.huella_contenido IS OLD.huella_contenido
+                      AND NEW.marcas_json IS OLD.marcas_json AND NEW.reemplaza_a IS OLD.reemplaza_a
+                      AND NEW.origen IS OLD.origen AND NEW.url_segura IS OLD.url_segura
+                      AND NEW.idioma IS OLD.idioma AND NEW.ambito IS OLD.ambito AND NEW.oficial IS OLD.oficial)
+            BEGIN SELECT RAISE(ABORT, 'documentos: solo se puede purgar el texto'); END""",
+            """CREATE TABLE clasificaciones (
+            documento_id INTEGER NOT NULL REFERENCES documentos(id),
+            version_clasificador TEXT NOT NULL,
+            ejes_json TEXT NOT NULL,
+            instrumentos_json TEXT NOT NULL,
+            entidades_json TEXT NOT NULL,
+            creado TEXT NOT NULL,
+            PRIMARY KEY (documento_id, version_clasificador)) STRICT""",
+            """CREATE TABLE trabajos_m12 (
+            id TEXT PRIMARY KEY,
+            tipo TEXT NOT NULL CHECK (
+                tipo IN ('informe_mensual','planes','actualizar_datos','analisis_ia','ingesta_noticias')
+            ),
+            estado TEXT NOT NULL CHECK (
+                estado IN ('en_cola','corriendo','terminado','fallido','cancelado','interrumpido','colgado')
+            ),
+            carril TEXT NOT NULL CHECK (carril IN ('calculo','ia')),
+            padre_id TEXT REFERENCES trabajos_m12(id),
+            opciones_json TEXT NOT NULL,
+            creado TEXT NOT NULL,
+            iniciado TEXT,
+            terminado TEXT,
+            error TEXT,
+            corrida_id INTEGER,
+            analisis_id INTEGER) STRICT""",
+            """INSERT INTO trabajos_m12 (
+                id, tipo, estado, carril, padre_id, opciones_json, creado, iniciado, terminado,
+                error, corrida_id, analisis_id
+            ) SELECT
+                id, tipo, estado, carril, padre_id, opciones_json, creado, iniciado, terminado,
+                error, corrida_id, analisis_id
+            FROM trabajos""",
+            "DROP TABLE trabajos",
+            "ALTER TABLE trabajos_m12 RENAME TO trabajos",
+            "CREATE INDEX trabajos_por_carril ON trabajos (carril, creado)",
+        ],
+    ),
 ]
 
 

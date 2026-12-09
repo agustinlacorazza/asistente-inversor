@@ -24,7 +24,8 @@ from tests.seguridad._helpers_api import canjear_sesion, pedir_http
 def test_migracion_9_a_10_sobre_base_con_datos(tmp_path: Path):
     """Migra una base con datos previos de la versión 9 a la 10 preservando todo."""
     db_path = tmp_path / "m9.db"
-    with mock.patch.object(conexion, "MIGRACIONES", migraciones.MIGRACIONES[:-1]):
+    m_hasta_9 = [m for m in migraciones.MIGRACIONES if m[0] <= 9]
+    with mock.patch.object(conexion, "MIGRACIONES", m_hasta_9):
         base9 = conexion.abrir(db_path)
         assert migraciones.version(base9) == 9
         base9.execute(
@@ -37,7 +38,8 @@ def test_migracion_9_a_10_sobre_base_con_datos(tmp_path: Path):
         base9.commit()
         base9.close()
 
-    base10 = conexion.abrir(db_path)
+    with mock.patch.object(conexion, "MIGRACIONES", [m for m in migraciones.MIGRACIONES if m[0] <= 10]):
+        base10 = conexion.abrir(db_path)
     try:
         assert migraciones.version(base10) == 10
         cols = {row[1] for row in base10.execute("PRAGMA table_info(tenencias)").fetchall()}

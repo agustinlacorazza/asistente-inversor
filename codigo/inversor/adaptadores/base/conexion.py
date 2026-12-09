@@ -59,27 +59,31 @@ def _migrar(base, ruta):
     base.execute("CREATE TABLE IF NOT EXISTS version_esquema (version INTEGER PRIMARY KEY, aplicada TEXT)")
     if version(base) >= MIGRACIONES[-1][0]:
         return
-    base.execute("BEGIN IMMEDIATE")
+    base.execute("PRAGMA foreign_keys=OFF")
     try:
-        actual = version(base)
-        con_datos = base.execute("SELECT 1 FROM sqlite_master WHERE name='corridas'").fetchone()
-        if actual < MIGRACIONES[-1][0] and con_datos and ruta != ":memory:":
-            lectura = sqlite3.connect(ruta, timeout=30)
-            try:
-                copiar(lectura, ruta.parent / "copias", "antes-de-migrar")
-            finally:
-                lectura.close()
-        for numero, sentencias in MIGRACIONES:
-            if numero > actual:
-                for sentencia in sentencias:
-                    base.execute(sentencia)
-                if numero == 4 and ruta != ":memory:":
-                    _migrar_cache_archivos(base, Path(ruta).parent / "cache")
-                base.execute("INSERT INTO version_esquema VALUES (?,?)", (numero, ahora()))
-        base.commit()
-    except BaseException:
-        base.rollback()
-        raise
+        base.execute("BEGIN IMMEDIATE")
+        try:
+            actual = version(base)
+            con_datos = base.execute("SELECT 1 FROM sqlite_master WHERE name='corridas'").fetchone()
+            if actual < MIGRACIONES[-1][0] and con_datos and ruta != ":memory:":
+                lectura = sqlite3.connect(ruta, timeout=30)
+                try:
+                    copiar(lectura, ruta.parent / "copias", "antes-de-migrar")
+                finally:
+                    lectura.close()
+            for numero, sentencias in MIGRACIONES:
+                if numero > actual:
+                    for sentencia in sentencias:
+                        base.execute(sentencia)
+                    if numero == 4 and ruta != ":memory:":
+                        _migrar_cache_archivos(base, Path(ruta).parent / "cache")
+                    base.execute("INSERT INTO version_esquema VALUES (?,?)", (numero, ahora()))
+            base.commit()
+        except BaseException:
+            base.rollback()
+            raise
+    finally:
+        base.execute("PRAGMA foreign_keys=ON")
 
 
 def _migrar_cache_archivos(base, carpeta_cache: Path):
