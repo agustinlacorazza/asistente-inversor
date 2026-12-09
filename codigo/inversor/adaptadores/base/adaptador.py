@@ -200,6 +200,12 @@ class RepositorioSQLite:
     def listar_eventos_trabajo(self, trabajo_id, despues_de_orden=0):
         return trabajos_repo.listar_eventos(self.conexion, trabajo_id, despues_de_orden=despues_de_orden)
 
+    def interrumpir_trabajos_corriendo(self):
+        return trabajos_repo.interrumpir_corriendo(self.conexion)
+
+    def podar_eventos_trabajo(self, conservar_por_tipo=50):
+        return trabajos_repo.podar_eventos(self.conexion, conservar_por_tipo=conservar_por_tipo)
+
     def crear_analisis(self, corrida_id, **campos):
         return analisis_repo.crear_analisis(self.conexion, corrida_id, **campos)
 
