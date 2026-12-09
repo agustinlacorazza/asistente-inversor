@@ -14,7 +14,7 @@ class SaludAPI(Modelo):
     app: Literal["inversor"] = "inversor"
     version: str
     huella: str
-    modo: Literal["desarrollo", "instalado"] = "desarrollo"
+    modo: Literal["instalado", "desarrollo", "prueba"] = "desarrollo"
 
 
 class PedidoSesion(Modelo):
@@ -54,7 +54,7 @@ class DiagnosticoAPI(Modelo):
     version: str
     huella: str
     version_esquema: int
-    modo: Literal["desarrollo", "instalado"]
+    modo: Literal["instalado", "desarrollo", "prueba"]
     corridas_guardadas: int
     planes_guardados: int
     trabajos_recientes: int

@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from inversor.nucleo import dinero, errores, fechas, formato, huella, procedencia
+from inversor.escritorio import modo
+from inversor.nucleo import dinero, errores, fechas, formato, huella, procedencia, rutas
 
 RAIZ = Path(__file__).resolve().parents[4]
 CASOS_PATH = RAIZ / "codigo" / "tests" / "datos_sinteticos" / "formato_casos.json"
@@ -118,6 +119,29 @@ def test_propiedad_formato_no_finitos_siempre_sd(x):
     assert formato.pct(x) == "s/d"
     assert formato.pesos(x) == "s/d"
     assert formato.dolares(x) == "s/d"
+
+
+def test_rutas_y_modo_resuelven_desarrollo_instalado_y_prueba(tmp_path: Path):
+    assert modo.detectar(congelado=False) == "desarrollo"
+    assert modo.detectar(congelado=True, ejecutable=Path(r"C:\App\Inversor.exe"), env={}) == "instalado"
+    assert modo.detectar(congelado=True, ejecutable=Path(r"C:\Tmp\InversorPrueba\Inversor.exe"), env={}) == "prueba"
+
+    r_dev = rutas.resolver_rutas("desarrollo", env={}, home=tmp_path)
+    assert r_dev.modo == "desarrollo"
+    assert r_dev.iconos == rutas.RAIZ / "software" / "iconos"
+    assert r_dev.descargas == tmp_path / "Downloads" / "Inversor"
+    assert r_dev.local == r_dev.datos / "local"
+
+    r_inst = rutas.resolver_rutas(
+        "instalado",
+        env={"LOCALAPPDATA": str(tmp_path / "local"), "APPDATA": str(tmp_path / "roaming")},
+        home=tmp_path,
+        programa_dir=tmp_path / "prog",
+    )
+    assert r_inst.local == tmp_path / "local" / "Inversor"
+    assert r_inst.datos == tmp_path / "roaming" / "Inversor"
+    assert r_inst.informes == tmp_path / "roaming" / "Inversor" / "informes"
+    assert len(r_inst.huella_datos) == 12
 
 
 def test_huella_json_determinista():
