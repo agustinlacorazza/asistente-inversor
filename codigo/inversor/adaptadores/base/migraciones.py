@@ -2,6 +2,16 @@
 
 from datetime import datetime, timezone
 
+
+def _triggers_inmutable(tabla: str, titulo: str) -> list[str]:
+    return [
+        f"CREATE TRIGGER trg_{tabla}_no_borrar BEFORE DELETE ON {tabla} "
+        f"BEGIN SELECT RAISE(ABORT, 'No se pueden borrar {titulo}.'); END",
+        f"CREATE TRIGGER trg_{tabla}_no_modificar BEFORE UPDATE ON {tabla} "
+        f"BEGIN SELECT RAISE(ABORT, 'No se pueden modificar {titulo}.'); END",
+    ]
+
+
 MIGRACIONES = [
     (
         1,
@@ -78,6 +88,117 @@ MIGRACIONES = [
             cond_riesgo INTEGER NOT NULL, exceso_primera_mitad REAL, exceso_segunda_mitad REAL,
             cond_estabilidad INTEGER NOT NULL, aprueba INTEGER NOT NULL, semilla INTEGER NOT NULL,
             version_motor TEXT NOT NULL) STRICT""",
+        ],
+    ),
+    (
+        6,
+        [
+            """CREATE TABLE trabajos (id TEXT PRIMARY KEY, tipo TEXT NOT NULL
+            CHECK (tipo IN ('informe_mensual','planes','actualizar_datos','analisis_ia')),
+            estado TEXT NOT NULL CHECK (estado IN ('en_cola','corriendo','terminado','fallido','cancelado',
+                                                   'interrumpido','colgado')),
+            carril TEXT NOT NULL CHECK (carril IN ('calculo','ia')), padre_id TEXT REFERENCES trabajos(id),
+            opciones_json TEXT NOT NULL, creado TEXT NOT NULL, iniciado TEXT, terminado TEXT, error TEXT,
+            corrida_id INTEGER, analisis_id INTEGER) STRICT""",
+            "CREATE INDEX trabajos_por_carril ON trabajos (carril, creado)",
+            """CREATE TABLE eventos_trabajo (trabajo_id TEXT NOT NULL REFERENCES trabajos(id), orden INTEGER NOT NULL,
+            momento TEXT NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('paso','detalle','aviso','seccion_lista','fin')),
+            paso TEXT NOT NULL, datos_json TEXT NOT NULL, PRIMARY KEY (trabajo_id, orden)) STRICT""",
+            """CREATE TABLE comisiones_persona (id INTEGER PRIMARY KEY,
+            broker TEXT NOT NULL CHECK (broker IN ('balanz','cocos','iol','bull','ppi','ieb','otro')),
+            plan TEXT NOT NULL, clase TEXT NOT NULL, campo TEXT NOT NULL, valor TEXT, desde TEXT NOT NULL,
+            nota TEXT NOT NULL DEFAULT '', creado TEXT NOT NULL) STRICT""",
+            """CREATE TABLE auditoria (id INTEGER PRIMARY KEY, momento TEXT NOT NULL, accion TEXT NOT NULL,
+            objeto TEXT, detalle_json TEXT NOT NULL, hash_anterior TEXT NOT NULL, hash TEXT NOT NULL) STRICT""",
+            "CREATE TABLE preferencias "
+            "(clave TEXT PRIMARY KEY, valor_json TEXT NOT NULL, actualizado TEXT NOT NULL) STRICT",
+            """CREATE TABLE analisis_ia (id INTEGER PRIMARY KEY, corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            version INTEGER NOT NULL, trabajo_id TEXT, proveedor TEXT, modelo TEXT,
+            estado TEXT NOT NULL CHECK (
+                estado IN ('en_curso','completo','parcial','fallido','cancelado','reutilizado')
+            ),
+            creado TEXT NOT NULL, terminado TEXT, costo_usd TEXT, reutilizado_de INTEGER REFERENCES analisis_ia(id),
+            variante_json TEXT, UNIQUE (corrida_id, version)) STRICT""",
+            """CREATE TABLE secciones_ia (
+            id INTEGER PRIMARY KEY, analisis_id INTEGER NOT NULL REFERENCES analisis_ia(id),
+            seccion TEXT NOT NULL CHECK (seccion IN ('planes','resumen','argentina','mundo','que_vigilar','costos',
+                                                     'propuesta')),
+            intento INTEGER NOT NULL, estado TEXT NOT NULL CHECK (estado IN ('lista','fallida','no_disponible')),
+            contenido_json TEXT, fuentes_json TEXT NOT NULL DEFAULT '{}', proveedor TEXT, modelo TEXT, respaldo_de TEXT,
+            motivo TEXT, duracion_ms INTEGER, tokens_entrada INTEGER, tokens_salida INTEGER, costo_usd TEXT,
+            quitadas INTEGER NOT NULL DEFAULT 0, creado TEXT NOT NULL,
+            UNIQUE (analisis_id, seccion, intento)) STRICT""",
+            """CREATE TABLE elecciones_variante (
+            id INTEGER PRIMARY KEY, corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            variante TEXT NOT NULL CHECK (variante IN ('reglas','con_ajustes_ia')), analisis_version INTEGER,
+            momento TEXT NOT NULL) STRICT""",
+            """CREATE TABLE contadores_seguridad (clave TEXT PRIMARY KEY, fallos INTEGER NOT NULL,
+            bloqueado_hasta TEXT, actualizado TEXT NOT NULL) STRICT""",
+        ],
+    ),
+    (
+        7,
+        [
+            """CREATE TRIGGER trg_corridas_no_borrar BEFORE DELETE ON corridas
+            BEGIN SELECT RAISE(ABORT, 'No se pueden borrar corridas históricas.'); END""",
+            """CREATE TRIGGER trg_corridas_no_modificar BEFORE UPDATE OF json, fecha, estado, creado ON corridas
+            WHEN OLD.json <> '{}'
+            BEGIN SELECT RAISE(ABORT, 'Una corrida guardada no se puede modificar.'); END""",
+            """CREATE TRIGGER trg_corridas_aprobada_una_vez BEFORE UPDATE OF aprobada ON corridas
+            WHEN OLD.aprobada IS NOT NULL
+            BEGIN SELECT RAISE(ABORT, 'La corrida ya fue aprobada previamente.'); END""",
+            *[
+                stmt
+                for tabla, titulo in (
+                    ("recomendaciones", "recomendaciones"),
+                    ("paquetes_plan", "paquetes de planes"),
+                    ("plan_posiciones", "posiciones de planes"),
+                    ("plan_resultados", "resultados de planes"),
+                    ("validaciones_plan", "validaciones de planes"),
+                    ("aportes", "aportes"),
+                    ("perfiles", "perfiles"),
+                    ("operaciones", "operaciones"),
+                    ("auditoria", "registros de auditoría"),
+                    ("llamadas_ia", "registros de llamadas de IA"),
+                    ("comisiones_persona", "comisiones declaradas"),
+                    ("secciones_ia", "secciones de análisis de IA"),
+                    ("elecciones_variante", "elecciones de variante"),
+                )
+                for stmt in _triggers_inmutable(tabla, titulo)
+            ],
+            """CREATE TRIGGER trg_planes_no_borrar BEFORE DELETE ON planes
+            BEGIN SELECT RAISE(ABORT, 'No se pueden borrar planes históricos.'); END""",
+            """CREATE TRIGGER trg_planes_solo_estado BEFORE UPDATE ON planes
+            WHEN OLD.corrida_id IS NOT NEW.corrida_id OR OLD.fecha IS NOT NEW.fecha
+                 OR OLD.perfil_riesgo IS NOT NEW.perfil_riesgo
+                 OR OLD.horizonte_meses IS NOT NEW.horizonte_meses
+                 OR OLD.monto_ars IS NOT NEW.monto_ars OR OLD.origen IS NOT NEW.origen
+                 OR OLD.tope_cvar IS NOT NEW.tope_cvar OR OLD.huella IS NOT NEW.huella
+                 OR OLD.version_motor IS NOT NEW.version_motor OR OLD.json IS NOT NEW.json
+                 OR OLD.creado IS NOT NEW.creado
+            BEGIN SELECT RAISE(ABORT, 'En un plan guardado solo se puede actualizar su estado.'); END""",
+            """CREATE TRIGGER trg_ordenes_no_borrar BEFORE DELETE ON ordenes
+            BEGIN SELECT RAISE(ABORT, 'No se pueden borrar órdenes históricas.'); END""",
+            """CREATE TRIGGER trg_ordenes_campos_inmutables BEFORE UPDATE ON ordenes
+            WHEN OLD.creado IS NOT NEW.creado OR OLD.entorno IS NOT NEW.entorno
+                 OR OLD.corrida_id IS NOT NEW.corrida_id OR OLD.ticker IS NOT NEW.ticker
+                 OR OLD.cantidad IS NOT NEW.cantidad OR OLD.precio IS NOT NEW.precio
+                 OR OLD.monto IS NOT NEW.monto OR OLD.presupuesto_json IS NOT NEW.presupuesto_json
+            BEGIN SELECT RAISE(ABORT, 'No se pueden alterar los datos originales de una orden.'); END""",
+            """CREATE TRIGGER trg_analisis_ia_no_borrar BEFORE DELETE ON analisis_ia
+            BEGIN SELECT RAISE(ABORT, 'No se pueden borrar análisis de IA.'); END""",
+            """CREATE TRIGGER trg_analisis_ia_estado BEFORE UPDATE OF estado ON analisis_ia
+            WHEN OLD.estado NOT IN ('en_curso','parcial')
+            BEGIN SELECT RAISE(ABORT, 'No se puede cambiar el estado de un análisis ya cerrado.'); END""",
+            """CREATE TRIGGER trg_analisis_ia_variante BEFORE UPDATE OF variante_json ON analisis_ia
+            WHEN OLD.variante_json IS NOT NULL
+            BEGIN SELECT RAISE(ABORT, 'La variante de un análisis no se puede sobrescribir.'); END""",
+            """CREATE TRIGGER trg_analisis_ia_inmutable BEFORE UPDATE ON analisis_ia
+            WHEN OLD.corrida_id IS NOT NEW.corrida_id OR OLD.version IS NOT NEW.version
+                 OR OLD.trabajo_id IS NOT NEW.trabajo_id OR OLD.proveedor IS NOT NEW.proveedor
+                 OR OLD.modelo IS NOT NEW.modelo OR OLD.creado IS NOT NEW.creado
+                 OR OLD.reutilizado_de IS NOT NEW.reutilizado_de
+            BEGIN SELECT RAISE(ABORT, 'No se pueden alterar los metadatos de origen de un análisis de IA.'); END""",
         ],
     ),
 ]

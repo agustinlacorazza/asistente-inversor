@@ -2,6 +2,7 @@
 
 import json
 
+from inversor.nucleo.errores import CorridaYaAprobada
 from inversor.nucleo.fechas import a_fecha, hoy
 
 from .migraciones import ahora
@@ -86,7 +87,35 @@ def ultima_corrida(base):
     return estado
 
 
+def leer_corrida(base, corrida_id):
+    fila = base.execute("SELECT json, aprobada FROM corridas WHERE id=?", (corrida_id,)).fetchone()
+    if not fila:
+        return None
+    estado = json.loads(fila[0])
+    estado["aprobada"] = fila[1]
+    return estado
+
+
+def listar_corridas(base, antes_de=None, limite=50):
+    if antes_de is not None:
+        filas = base.execute(
+            "SELECT id, fecha, estado, aprobada FROM corridas WHERE id < ? ORDER BY id DESC LIMIT ?",
+            (antes_de, limite),
+        ).fetchall()
+    else:
+        filas = base.execute(
+            "SELECT id, fecha, estado, aprobada FROM corridas ORDER BY id DESC LIMIT ?",
+            (limite,),
+        ).fetchall()
+    return [{"id": f[0], "fecha": f[1], "estado": f[2], "aprobada": f[3]} for f in filas]
+
+
 def aprobar(base, corrida):
+    fila = base.execute("SELECT aprobada FROM corridas WHERE id=?", (corrida,)).fetchone()
+    if fila is None:
+        return False
+    if fila[0] is not None:
+        raise CorridaYaAprobada(f"La corrida {corrida} ya fue aprobada.")
     cambiadas = base.execute("UPDATE corridas SET aprobada=? WHERE id=?", (ahora(), corrida)).rowcount
     base.commit()
     return cambiadas == 1
@@ -138,10 +167,13 @@ def guardar_paquete(base, corrida, paquete):
 
 def leer_paquete(base, corrida=None):
     """El paquete más reciente (de una corrida, si se indica), o None."""
-    filtro, args = ("WHERE corrida_id=?", (corrida,)) if corrida is not None else ("", ())
-    fila = base.execute(
-        f"SELECT json, corrida_id FROM paquetes_plan {filtro} ORDER BY id DESC LIMIT 1", args
-    ).fetchone()
+    if corrida is not None:
+        fila = base.execute(
+            "SELECT json, corrida_id FROM paquetes_plan WHERE corrida_id=? ORDER BY id DESC LIMIT 1",
+            (corrida,),
+        ).fetchone()
+    else:
+        fila = base.execute("SELECT json, corrida_id FROM paquetes_plan ORDER BY id DESC LIMIT 1").fetchone()
     if not fila:
         return None
     return {"paquete": json.loads(fila[0]), "corrida": fila[1]}
@@ -234,7 +266,8 @@ def posiciones_de_plan(base, plan_id):
     return [
         dict(zip(columnas, f))
         for f in base.execute(
-            f"SELECT {', '.join(columnas)} FROM plan_posiciones WHERE plan_id=? ORDER BY ticker", (plan_id,)
+            "SELECT ticker, clase, peso, precio, moneda, ccl FROM plan_posiciones WHERE plan_id=? ORDER BY ticker",
+            (plan_id,),
         )
     ]
 
@@ -331,7 +364,9 @@ def registrar_salud_fuente(base, fuente, ok, desde_copia, antiguedad_dias, durac
 def salud_fuentes_reciente(base, limite=100):
     columnas = ("id", "momento", "fuente", "ok", "desde_copia", "antiguedad_dias", "duracion_ms", "detalle")
     filas = base.execute(
-        f"SELECT {', '.join(columnas)} FROM salud_fuentes ORDER BY id DESC LIMIT ?", (limite,)
+        "SELECT id, momento, fuente, ok, desde_copia, antiguedad_dias, duracion_ms, detalle "
+        "FROM salud_fuentes ORDER BY id DESC LIMIT ?",
+        (limite,),
     ).fetchall()
     return [dict(zip(columnas, f)) for f in filas]
 
@@ -417,5 +452,11 @@ def listar_pruebas_reglas(base, limite=200):
         "semilla",
         "version_motor",
     )
-    filas = base.execute(f"SELECT {', '.join(cols)} FROM pruebas_reglas ORDER BY id DESC LIMIT ?", (limite,)).fetchall()
+    filas = base.execute(
+        "SELECT id, momento, corrida_id, regla, parametros_json, huella_regla, "
+        "ventanas_ganadas_pct, cond_ventanas, p_valor, p_valor_holm, cond_confianza, caida_regla_pct, "
+        "caida_referencia_pct, cond_riesgo, exceso_primera_mitad, exceso_segunda_mitad, cond_estabilidad, "
+        "aprueba, semilla, version_motor FROM pruebas_reglas ORDER BY id DESC LIMIT ?",
+        (limite,),
+    ).fetchall()
     return [dict(zip(cols, f)) for f in filas]

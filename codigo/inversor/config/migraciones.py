@@ -6,7 +6,7 @@ from typing import Any
 
 from inversor.nucleo.errores import ErrorConfiguracion
 
-VERSION_ACTUAL = 1
+VERSION_ACTUAL = 2
 
 
 def migrar_config(nombre: str, datos: dict[str, Any]) -> dict[str, Any]:
@@ -22,4 +22,6 @@ def migrar_config(nombre: str, datos: dict[str, Any]) -> dict[str, Any]:
         raise ErrorConfiguracion(
             f"{nombre}: versión de configuración {version} más nueva que la soportada ({VERSION_ACTUAL})."
         )
+    if version < VERSION_ACTUAL:
+        copia["version_config"] = VERSION_ACTUAL
     return copia

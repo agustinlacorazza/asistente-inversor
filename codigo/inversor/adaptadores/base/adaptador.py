@@ -1,6 +1,16 @@
 """Repositorio SQLite que implementa el puerto de persistencia."""
 
-from inversor.adaptadores.base import conexion, migraciones, repositorios, respaldos
+from inversor.adaptadores.base import (
+    analisis_repo,
+    auditoria,
+    comisiones_repo,
+    conexion,
+    migraciones,
+    preferencias,
+    repositorios,
+    respaldos,
+    trabajos_repo,
+)
 
 
 class RepositorioSQLite:
@@ -139,3 +149,83 @@ class RepositorioSQLite:
 
     def listar_pruebas_reglas(self, limite=200):
         return repositorios.listar_pruebas_reglas(self.conexion, limite=limite)
+
+    def registrar_auditoria(self, accion, objeto=None, detalle=None):
+        return auditoria.registrar(self.conexion, accion, objeto=objeto, detalle=detalle)
+
+    def listar_auditoria(self, antes_de=None, limite=50):
+        return auditoria.listar(self.conexion, antes_de=antes_de, limite=limite)
+
+    def leer_preferencias(self):
+        return preferencias.leer_todas(self.conexion)
+
+    def guardar_preferencia(self, clave, valor):
+        return preferencias.guardar(self.conexion, clave, valor)
+
+    def listar_comisiones_persona(self):
+        return comisiones_repo.listar_comisiones_persona(self.conexion)
+
+    def agregar_comision_persona(self, *, broker, plan, clase, campo, valor, desde, nota=""):
+        return comisiones_repo.agregar_comision_persona(
+            self.conexion, broker=broker, plan=plan, clase=clase, campo=campo, valor=valor, desde=desde, nota=nota
+        )
+
+    def crear_trabajo(self, trabajo_id, tipo, carril, opciones, *, padre_id=None, corrida_id=None, analisis_id=None):
+        return trabajos_repo.crear_trabajo(
+            self.conexion,
+            trabajo_id,
+            tipo,
+            carril,
+            opciones,
+            padre_id=padre_id,
+            corrida_id=corrida_id,
+            analisis_id=analisis_id,
+        )
+
+    def actualizar_trabajo(self, trabajo_id, **campos):
+        trabajos_repo.actualizar_trabajo(self.conexion, trabajo_id, **campos)
+
+    def leer_trabajo(self, trabajo_id):
+        return trabajos_repo.leer_trabajo(self.conexion, trabajo_id)
+
+    def trabajo_activo_en_carril(self, carril):
+        return trabajos_repo.trabajo_activo_en_carril(self.conexion, carril)
+
+    def listar_trabajos(self, limite=50):
+        return trabajos_repo.listar_trabajos(self.conexion, limite=limite)
+
+    def agregar_evento_trabajo(self, trabajo_id, orden, tipo, paso, datos, momento=None):
+        return trabajos_repo.agregar_evento(self.conexion, trabajo_id, orden, tipo, paso, datos, momento=momento)
+
+    def listar_eventos_trabajo(self, trabajo_id, despues_de_orden=0):
+        return trabajos_repo.listar_eventos(self.conexion, trabajo_id, despues_de_orden=despues_de_orden)
+
+    def crear_analisis(self, corrida_id, **campos):
+        return analisis_repo.crear_analisis(self.conexion, corrida_id, **campos)
+
+    def leer_analisis(self, corrida_id, version=None):
+        return analisis_repo.leer_analisis(self.conexion, corrida_id, version=version)
+
+    def listar_analisis(self, corrida_id):
+        return analisis_repo.listar_analisis(self.conexion, corrida_id)
+
+    def registrar_seccion_ia(self, analisis_id, seccion, estado, **campos):
+        return analisis_repo.registrar_seccion(self.conexion, analisis_id, seccion, estado, **campos)
+
+    def guardar_variante_analisis(self, analisis_id, variante):
+        analisis_repo.guardar_variante_analisis(self.conexion, analisis_id, variante)
+
+    def cerrar_analisis(self, analisis_id, estado, costo_usd=None):
+        analisis_repo.cerrar_analisis(self.conexion, analisis_id, estado, costo_usd=costo_usd)
+
+    def elegir_variante(self, corrida_id, variante, analisis_version=None):
+        return analisis_repo.elegir_variante(self.conexion, corrida_id, variante, analisis_version)
+
+    def variante_vigente(self, corrida_id):
+        return analisis_repo.variante_vigente(self.conexion, corrida_id)
+
+    def leer_corrida(self, corrida_id):
+        return repositorios.leer_corrida(self.conexion, corrida_id)
+
+    def listar_corridas(self, antes_de=None, limite=50):
+        return repositorios.listar_corridas(self.conexion, antes_de=antes_de, limite=limite)

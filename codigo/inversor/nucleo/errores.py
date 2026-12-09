@@ -37,3 +37,11 @@ class LimiteViolado(ErrorInversor):
 
 class Conflicto(ErrorInversor):
     """Conflicto de concurrencia o idempotencia en una operación."""
+
+
+class CorridaYaAprobada(Conflicto):
+    """La corrida ya había sido aprobada previamente."""
+
+
+class RegistroNoEncontrado(ErrorInversor):
+    """Recurso o identificador inexistente en la base."""

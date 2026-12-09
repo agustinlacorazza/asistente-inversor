@@ -1,5 +1,12 @@
 """Adaptador SQLite: conexión, migraciones, respaldos y repositorios."""
 
+from inversor.adaptadores.base import (
+    analisis_repo,
+    auditoria,
+    comisiones_repo,
+    preferencias,
+    trabajos_repo,
+)
 from inversor.adaptadores.base.adaptador import RepositorioSQLite
 from inversor.adaptadores.base.conexion import abrir
 from inversor.adaptadores.base.migraciones import MIGRACIONES, ahora, version
@@ -37,9 +44,14 @@ __all__ = [
     "RepositorioSQLite",
     "abrir",
     "ahora",
+    "analisis_repo",
     "aporte_del_mes",
     "aprobar",
+    "auditoria",
+    "comisiones_repo",
     "copiar",
+    "preferencias",
+    "trabajos_repo",
     "existe_plan",
     "fotos_anteriores",
     "guardar_aporte",
