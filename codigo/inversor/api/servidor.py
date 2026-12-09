@@ -69,6 +69,27 @@ def _ejecutor_actualizar_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, A
     return {}
 
 
+def _ejecutor_noticias_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
+    trabajo = repo.leer_trabajo(ctx.trabajo_id) or {}
+    opts = trabajo.get("opciones") or {}
+    ctx.paso("descarga", "empieza")
+    res = deps.ingestar_noticias_ahora(
+        repo,
+        fuente_id=opts.get("fuente"),
+        completo=bool(opts.get("completo")),
+        cancelar_cb=ctx.cancelado,
+        progreso_cb=lambda paso, texto, avance=None, metricas=None: ctx.detalle(
+            paso, texto, avance=avance, metricas=metricas
+        ),
+    )
+    ctx.log(
+        f"Noticias: {res['nuevos']} nuevos, {res['correcciones']} correcciones, "
+        f"{res['duplicados']} duplicados ({res['fuentes_ok']}/{res['fuentes_procesadas']} fuentes)."
+    )
+    ctx.paso("descarga", "termina")
+    return {}
+
+
 def _ejecutor_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
     corrida_id = getattr(ctx, "corrida_id", None)
     opts = getattr(ctx, "opts", {})
@@ -141,6 +162,7 @@ class Servidor:
             ejecutor_calculo=_despachar_calculo,
             ejecutor_planes=_ejecutor_planes_defecto,
             ejecutor_actualizar=_ejecutor_actualizar_defecto,
+            ejecutor_noticias=_ejecutor_noticias_defecto,
             ejecutor_ia=_ejecutor_ia_defecto,
         )
         self.app = crear_app(

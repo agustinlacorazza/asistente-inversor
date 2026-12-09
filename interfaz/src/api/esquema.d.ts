@@ -2415,11 +2415,15 @@ export interface components {
     Nivel: "free_tier" | "paid_tier" | "local";
     /** OpcionesInforme */
     OpcionesInforme: {
+      /** Completo */
+      completo?: boolean | null;
       /**
        * Descargar
        * @default true
        */
       descargar: boolean;
+      /** Fuente */
+      fuente?: string | null;
       /** Ia */
       ia?: ("gemini" | "claude" | "openai" | "openrouter" | "local") | null;
       /**
@@ -2596,7 +2600,7 @@ export interface components {
        * Tipo
        * @enum {string}
        */
-      tipo: "informe_mensual" | "planes" | "actualizar_datos";
+      tipo: "informe_mensual" | "planes" | "actualizar_datos" | "ingesta_noticias";
     };
     /** PosicionValuadaAPI */
     PosicionValuadaAPI: {
@@ -3104,7 +3108,8 @@ export interface components {
      * TipoTrabajo
      * @enum {string}
      */
-    TipoTrabajo: "informe_mensual" | "planes" | "actualizar_datos" | "analisis_ia";
+    TipoTrabajo:
+      "informe_mensual" | "planes" | "actualizar_datos" | "ingesta_noticias" | "analisis_ia";
     /** TrabajoAPI */
     TrabajoAPI: {
       /** Analisis */

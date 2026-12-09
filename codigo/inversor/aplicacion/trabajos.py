@@ -18,11 +18,12 @@ from inversor.nucleo.registro import redactar_texto
 log = logging.getLogger("inversor")
 
 EVENTOS_TRANSITORIOS = frozenset({"latido", "ia_avance"})
-TIPOS_CALCULO = frozenset({"informe_mensual", "planes", "actualizar_datos"})
+TIPOS_CALCULO = frozenset({"informe_mensual", "planes", "actualizar_datos", "ingesta_noticias"})
 PASOS_TOTAL_POR_TIPO = {
     "informe_mensual": 9,
     "planes": 1,
     "actualizar_datos": 1,
+    "ingesta_noticias": 1,
     "analisis_ia": 7,
 }
 
@@ -178,6 +179,7 @@ class GestorTrabajos:
         ejecutor_calculo: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_planes: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_actualizar: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
+        ejecutor_noticias: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         reloj: Any = None,
         intervalo_latido_s: float = 0.5,
@@ -190,6 +192,7 @@ class GestorTrabajos:
         self._ejecutor_calculo = ejecutor_calculo
         self._ejecutor_planes = ejecutor_planes
         self._ejecutor_actualizar = ejecutor_actualizar
+        self._ejecutor_noticias = ejecutor_noticias
         self._ejecutor_ia = ejecutor_ia
         self._reloj = reloj or _RelojSistema()
         self._intervalo_latido_s = intervalo_latido_s
@@ -359,6 +362,8 @@ class GestorTrabajos:
                     res = self._ejecutor_planes(repo, ctx) or {}
                 elif tipo == "actualizar_datos" and self._ejecutor_actualizar is not None:
                     res = self._ejecutor_actualizar(repo, ctx) or {}
+                elif tipo == "ingesta_noticias" and self._ejecutor_noticias is not None:
+                    res = self._ejecutor_noticias(repo, ctx) or {}
                 else:
                     res = {}
                 corrida_id = res.get("corrida_id")

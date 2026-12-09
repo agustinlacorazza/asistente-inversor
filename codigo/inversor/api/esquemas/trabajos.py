@@ -16,6 +16,7 @@ class TipoTrabajo(StrEnum):
     INFORME_MENSUAL = "informe_mensual"
     PLANES = "planes"
     ACTUALIZAR_DATOS = "actualizar_datos"
+    INGESTA_NOTICIAS = "ingesta_noticias"
     ANALISIS_IA = "analisis_ia"
 
 
@@ -60,10 +61,12 @@ class OpcionesInforme(Modelo):
     descargar: bool = True
     ia: ProveedorId | None = None
     reutilizar_analistas: bool = False
+    fuente: str | None = Field(default=None, max_length=60)
+    completo: bool | None = None
 
 
 class PedidoTrabajo(Modelo):
-    tipo: Literal["informe_mensual", "planes", "actualizar_datos"]
+    tipo: Literal["informe_mensual", "planes", "actualizar_datos", "ingesta_noticias"]
     opciones: OpcionesInforme = OpcionesInforme()
 
 

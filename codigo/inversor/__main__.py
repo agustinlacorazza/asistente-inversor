@@ -61,6 +61,12 @@ def main(argumentos=None):
     plan.add_argument("--monto", type=float, help="en pesos; si falta, el aporte del mes")
     plan.add_argument("--sin-bajar", action="store_true", help="usa los datos ya guardados")
     plan.add_argument("--json", action="store_true")
+    noticias_cmd = sub.add_parser("noticias", help="descarga y estado de fuentes de noticias")
+    noticias_sub = noticias_cmd.add_subparsers(dest="noticias_orden", required=True)
+    n_act = noticias_sub.add_parser("actualizar", help="descarga noticias y comunicados de fuentes activas")
+    n_act.add_argument("--fuente", default=None, help="id de una fuente específica del catálogo")
+    n_act.add_argument("--completo", action="store_true", help="ignora el enfriamiento de 30 minutos")
+    noticias_sub.add_parser("estado", help="muestra salud y documentos guardados por fuente")
     args = parser.parse_args(argumentos)
 
     if args.orden == "app":
@@ -287,6 +293,44 @@ def main(argumentos=None):
                         f"dentro {r['cobertura_dentro'] * 100:.1f}% · fuera {r['cobertura_fuera'] * 100:.1f}% · "
                         f"{r['estado']} — {r['frase']}"
                     )
+            elif args.orden == "noticias":
+                if args.noticias_orden == "actualizar":
+                    try:
+                        res = deps.ingestar_noticias_ahora(
+                            repo,
+                            fuente_id=args.fuente,
+                            completo=bool(args.completo),
+                        )
+                    except ValueError as err:
+                        print(f"Error en fuentes de noticias: {err}", file=sys.stderr)
+                        sys.exit(2)
+                    if res["omitida_por_enfriamiento"]:
+                        print(res["avisos"][0] if res["avisos"] else "Actualización omitida por enfriamiento.")
+                    else:
+                        print(
+                            f"Noticias actualizadas ({res['fuentes_ok']}/{res['fuentes_procesadas']} fuentes): "
+                            f"{res['nuevos']} nuevos, {res['correcciones']} correcciones, "
+                            f"{res['duplicados']} duplicados, {res['purgados']} purgados."
+                        )
+                        for av in res.get("avisos") or ():
+                            print(f" ! {av}")
+                elif args.noticias_orden == "estado":
+                    est = deps.estado_noticias_ahora(repo)
+                    print(
+                        f"Documentos guardados: {est['documentos_totales']} "
+                        f"(con texto: {est['documentos_con_texto']}, "
+                        f"~{est['tamano_aprox_bytes']} bytes)"
+                    )
+                    print(f"Ultima ingesta: {est['ultima_ingesta'] or 's/d'}")
+                    for f in est["fuentes"]:
+                        salud = f["salud"]
+                        salud_txt = (
+                            "s/d"
+                            if not salud
+                            else f"{'OK' if salud['ok'] else 'ERROR'} ({salud.get('detalle') or 'sin detalle'})"
+                        )
+                        estado_fuente = "activa" if f["activa"] else "inactiva"
+                        print(f"  - {f['id']} ({estado_fuente}): ultimo={f['ultimo_documento'] or 's/d'} · {salud_txt}")
         except ErrorConfiguracion as err:
             print(f"Error de configuración: {err}", file=sys.stderr)
             sys.exit(2)

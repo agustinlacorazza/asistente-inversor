@@ -12,8 +12,19 @@ from inversor.adaptadores.actualizaciones.velopack_adaptador import (
     limpiar_claves_windows,
 )
 from inversor.adaptadores.archivos import guardar_archivos
-from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, cartera_repo, comisiones_repo, respaldos
+from inversor.adaptadores.base import (
+    RepositorioSQLite,
+    ahora,
+    auditoria,
+    cartera_repo,
+    comisiones_repo,
+    observatorio_repo,
+    respaldos,
+)
 from inversor.adaptadores.fuentes import actualizar, chequeos
+from inversor.adaptadores.fuentes.calidad import evaluar_calidad_noticias
+from inversor.adaptadores.fuentes.http import ClienteHttp
+from inversor.adaptadores.fuentes.noticias.adaptador import DescargadorNoticias
 from inversor.adaptadores.ia import (
     ErrorIA,
     PasarelaLegada,
@@ -36,9 +47,18 @@ from inversor.adaptadores.secretos.boveda import (
 )
 from inversor.aplicacion import analisis_ia, corrida_mensual
 from inversor.aplicacion import cartera as app_cartera
+from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
-from inversor.config.carga import config, guardar_ia_usuario, ia_config, migrar_perfil_ia_si_aplica
+from inversor.config.carga import (
+    cargar_ejes,
+    cargar_fuentes_noticias,
+    cargar_observatorio,
+    config,
+    guardar_ia_usuario,
+    ia_config,
+    migrar_perfil_ia_si_aplica,
+)
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.modelos_ia import Destino, Nivel, buscar_modelo_config
 from inversor.nucleo import rutas
@@ -580,6 +600,50 @@ def listar_mapeos_importacion(repo) -> list[dict]:
     return cartera_repo.listar_mapeos(repo.conexion)
 
 
+def ingestar_noticias_ahora(
+    repo,
+    *,
+    fuente_id: str | None = None,
+    completo: bool = False,
+    cliente: ClienteHttp | None = None,
+    cancelar_cb=None,
+    progreso_cb=None,
+    ahora_dt=None,
+) -> dict:
+    """Ejecuta la ingesta incremental de noticias y comunicados del Observatorio."""
+    propio = cliente is None
+    cli = cliente if cliente is not None else ClienteHttp(repo)
+    try:
+        return app_observatorio.ingestar(
+            repo.conexion,
+            repo_obs=observatorio_repo,
+            descargador=DescargadorNoticias(cli),
+            ejes=cargar_ejes(),
+            fuentes=cargar_fuentes_noticias(),
+            observatorio_cfg=cargar_observatorio(),
+            universo=config("universo"),
+            bonos=config("bonos"),
+            evaluar_calidad_fn=evaluar_calidad_noticias,
+            fuente_id=fuente_id,
+            completo=completo,
+            ahora_dt=ahora_dt,
+            cancelar_cb=cancelar_cb,
+            progreso_cb=progreso_cb,
+        )
+    finally:
+        if propio:
+            cli.cerrar()
+
+
+def estado_noticias_ahora(repo) -> dict:
+    """Devuelve el estado consolidado de fuentes y documentos del Observatorio."""
+    return app_observatorio.estado_noticias(
+        repo.conexion,
+        repo_obs=observatorio_repo,
+        fuentes=cargar_fuentes_noticias(),
+    )
+
+
 __all__ = [
     "CANTIDAD_PREGUNTAS",
     "CLASES_IA",
@@ -602,6 +666,8 @@ __all__ = [
     "corrida_mensual_adaptadores",
     "crear_pasarela_ia",
     "estado_ia",
+    "estado_noticias_ahora",
+    "ingestar_noticias_ahora",
     "migrar_comisiones_si_aplica",
     "probar_ia",
     "proveedor_valido",

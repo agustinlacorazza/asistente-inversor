@@ -3319,10 +3319,33 @@
       "OpcionesInforme": {
         "additionalProperties": false,
         "properties": {
+          "completo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completo"
+          },
           "descargar": {
             "default": true,
             "title": "Descargar",
             "type": "boolean"
+          },
+          "fuente": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente"
           },
           "ia": {
             "anyOf": [
@@ -3820,7 +3843,8 @@
             "enum": [
               "informe_mensual",
               "planes",
-              "actualizar_datos"
+              "actualizar_datos",
+              "ingesta_noticias"
             ],
             "title": "Tipo",
             "type": "string"
@@ -5351,6 +5375,7 @@
           "informe_mensual",
           "planes",
           "actualizar_datos",
+          "ingesta_noticias",
           "analisis_ia"
         ],
         "title": "TipoTrabajo",
