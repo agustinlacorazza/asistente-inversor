@@ -16,8 +16,11 @@ $localPrueba = Join-Path $env:LOCALAPPDATA "InversorPrueba"
 
 $initPy = Join-Path $raiz "codigo\inversor\__init__.py"
 $migrPy = Join-Path $raiz "codigo\inversor\adaptadores\base\migraciones.py"
-$initOrig = Get-Content $initPy -Raw -Encoding UTF8
-$migrOrig = Get-Content $migrPy -Raw -Encoding UTF8
+$initOrigBytes = [IO.File]::ReadAllBytes($initPy)
+$migrOrigBytes = [IO.File]::ReadAllBytes($migrPy)
+$utf8NoBom = [Text.UTF8Encoding]::new($false)
+$initOrig = $utf8NoBom.GetString($initOrigBytes)
+$migrOrig = $utf8NoBom.GetString($migrOrigBytes)
 
 Push-Location $raiz
 try {
@@ -31,7 +34,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore falló" }
 
     Write-Host "[1/8] Construyendo v1 ($v1)..."
-    Set-Content -Path $initPy -Value ($initOrig -replace '__version__\s*=\s*"[^"]+"', "__version__ = `"$v1`"") -Encoding UTF8
+    [IO.File]::WriteAllText($initPy, ($initOrig -replace '__version__\s*=\s*"[^"]+"', "__version__ = `"$v1`""), $utf8NoBom)
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $raiz "scripts\empaquetar.ps1") -NombrePaquete "InversorPrueba" -Version $v1
     if ($LASTEXITCODE -ne 0) { throw "empaquetar v1 falló" }
 
@@ -84,12 +87,9 @@ r.cerrar()
 
     Write-Host "[5/8] Construyendo v2 ($v2) con migración de prueba y paquete de diferencias..."
     Remove-Item Env:INVERSOR_DATOS -ErrorAction SilentlyContinue
-    Set-Content -Path $initPy -Value ($initOrig -replace '__version__\s*=\s*"[^"]+"', "__version__ = `"$v2`"") -Encoding UTF8
-    $extraMigr = @"
-
-MIGRACIONES.append((900, ["CREATE TABLE IF NOT EXISTS _prueba_actualizacion_e7b (id INTEGER PRIMARY KEY)"]))
-"@
-    Set-Content -Path $migrPy -Value ($migrOrig + $extraMigr) -Encoding UTF8
+    [IO.File]::WriteAllText($initPy, ($initOrig -replace '__version__\s*=\s*"[^"]+"', "__version__ = `"$v2`""), $utf8NoBom)
+    $extraMigr = "`nMIGRACIONES.append((900, [`"CREATE TABLE IF NOT EXISTS _prueba_actualizacion_e7b (id INTEGER PRIMARY KEY)`"]))`n"
+    [IO.File]::WriteAllText($migrPy, ($migrOrig + $extraMigr), $utf8NoBom)
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $raiz "scripts\empaquetar.ps1") -NombrePaquete "InversorPrueba" -Version $v2
     if ($LASTEXITCODE -ne 0) { throw "empaquetar v2 falló" }
     & dotnet @($vpkComun + @("--packVersion", $v2))
@@ -155,8 +155,8 @@ print('Verificación v2 OK: respaldo =', copias[0].name)
 } finally {
     Remove-Item Env:INVERSOR_DATOS -ErrorAction SilentlyContinue
     Remove-Item Env:INVERSOR_PACK_ID -ErrorAction SilentlyContinue
-    Set-Content -Path $initPy -Value $initOrig -Encoding UTF8
-    Set-Content -Path $migrPy -Value $migrOrig -Encoding UTF8
+    [IO.File]::WriteAllBytes($initPy, $initOrigBytes)
+    [IO.File]::WriteAllBytes($migrPy, $migrOrigBytes)
     if (Test-Path $tmp) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp }
     if (Test-Path $localPrueba) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $localPrueba }
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $raiz "dist\InversorPrueba")
