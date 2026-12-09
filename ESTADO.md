@@ -158,6 +158,10 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Pantalla `/cartera` (`Cartera.tsx`, `AsistenteImportarCsv.tsx` en 3 pasos, `GraficoDesvioDivergente.tsx` con "Ver como tabla", interruptor "Rebalancear también vendiendo" apagado por defecto).
   - Verificación integral `scripts\verificar.ps1` (`397` pytest, `5/5` Playwright incluido recorrido 12 `"tenencias"`, `22/22` Vitest), `test_aporte.py --hypothesis-profile=completo` (`2/2`), `test_privacidad_tenencias.py` y `test_golden.py` (`8/8` intacto).
 - **E13 · Órdenes a PPI: excluida del alcance de Inversor 3** por decisión explícita del modo autónomo (no implementada).
+- **E14 · Cierre, manual y versión `3.0.0`: hecha** y lista para publicación en `main`.
+  - Versión subida a `3.0.0` en `codigo/inversor/__init__.py` (`pyproject.toml` dinámico + `uv.lock`), `NOVEDADES.md` encabezada por `## 3.0.0 · 08/12/2026`, `codigo/openapi.json` e `interfaz/src/api/esquema.d.ts` actualizados.
+  - Documentación final reescrita para la versión 3 en español rioplatense: `instrucciones/07_manual_de_uso.md`, `instrucciones/14_como_quedo_v3.md` y `README.md`.
+  - Verificación integral (`scripts\verificar.ps1`) y prueba de instalación/actualización diferencial (`scripts\probar_actualizacion.ps1`) en verde antes de publicar `3.0.0`.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

@@ -1,5 +1,13 @@
 # Novedades de Inversor
 
+## 3.0.0 · 08/12/2026
+
+- **Interfaz completamente renovada:** diseño claro y oscuro, tablas con procedencia de cada cifra, gráficos interactivos con "Ver como tabla", exportación a CSV en español, hoja lista para imprimir y paleta validada para daltonismo.
+- **Mi cartera y aporte inteligente:** cargá tus tenencias a mano o importá el CSV de tu broker en tres pasos con mapeo reutilizable (sin guardar datos personales ni enviarlos nunca a la IA), mirá el desvío por clase y calculá en qué comprar con el aporte del mes.
+- **Costos y brokers:** elegí tus brokers habituales, calculá comisiones, derechos e IVA reales y corregí tus tarifas propias desde la app.
+- **Motor financiero e IA multiproveedor paralela:** simulaciones vectorizadas más rápidas, pruebas históricas con control estadístico, análisis por secciones en paralelo con respaldo automático entre Gemini, Claude, OpenAI, OpenRouter y modelos locales, y claves guardadas en Windows.
+- **Instalación y actualizaciones automáticas:** aplicación de escritorio en una ventana propia con instalador por usuario y actualizaciones diferenciales con respaldo previo.
+
 ## 2.8.1 · 08/12/2026
 
 - El análisis con IA ahora corre en paralelo desde el segundo cero (explicación de planes y los cuatro analistas juntos, y redacción por secciones verificadas de a una).
