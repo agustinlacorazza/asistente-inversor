@@ -369,7 +369,8 @@ def ejecutar(
         return construir(perfil, datos.get("bonos", ()), datos.get("pesos", {}).get("letras", ()), tendencias, ajustes)
 
     base_filas, _ = armar([])
-    sesion = agentes.Sesion(pasarela, parametros, repo=repo, log=log)
+    parametros_efectivos = {**parametros, "modelo": modelo}
+    sesion = agentes.Sesion(pasarela, parametros_efectivos, repo=repo, log=log)
     disponibles = agentes.marcas(datos)
     foto_compacta = agentes.construir_foto_compacta(datos, disponibles)
     titulos: dict[str, str] = {}

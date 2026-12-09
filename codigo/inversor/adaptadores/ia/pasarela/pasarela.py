@@ -171,7 +171,11 @@ class PasarelaUnificada:
                 origenes[pid] = None
         return huellas, origenes
 
-    def _candidatos(self, pedido: PedidoLLM) -> tuple[list[CandidatoDestino], bool]:
+    def _candidatos(
+        self,
+        pedido: PedidoLLM,
+        motivos_descarte: dict[ProveedorId, str] | None = None,
+    ) -> tuple[list[CandidatoDestino], bool]:
         huellas, _ = self._huellas_y_origenes()
         gasto = gasto_mes_actual_usd(self._repo_factory, self._reloj.ahora())
         return seleccionar_candidatos(
@@ -192,6 +196,7 @@ class PasarelaUnificada:
                 )
                 is not None
             ),
+            motivos_descarte=motivos_descarte,
         )
 
     def _tokens_estimados(self, pedido: PedidoLLM) -> int:
@@ -204,11 +209,20 @@ class PasarelaUnificada:
         *,
         modo_stream: bool,
     ) -> Iterator[Fragmento | RespuestaLLM]:
-        candidatos, sin_busq_forzada = self._candidatos(pedido)
+        motivos_descarte: dict[ProveedorId, str] = {}
+        candidatos, sin_busq_forzada = self._candidatos(pedido, motivos_descarte=motivos_descarte)
         if not candidatos:
-            raise ErrorIA(
-                "No hay ningún proveedor de IA disponible para esta tarea.", codigo="sin_destino", intentos=[]
+            resumen = "; ".join(
+                f"{pid}: {_TEXTOS_ESTADO.get(cod, cod)}"  # type: ignore[arg-type]
+                for pid, cod in motivos_descarte.items()
             )
+            log.error("IA sin candidatos (%s): %s", pedido.tarea.value, resumen or "sin motivos")
+            msg_sin = (
+                f"No hay ningún proveedor de IA disponible para esta tarea ({resumen})."
+                if resumen
+                else "No hay ningún proveedor de IA disponible para esta tarea."
+            )
+            raise ErrorIA(msg_sin, codigo="sin_destino", intentos=[])
         if sin_busq_forzada:
             self._emitir_aviso_unico(
                 f"sin_busq:{pedido.tarea.value}",

@@ -38,6 +38,7 @@ from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registr
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import config, guardar_ia_usuario, ia_config, migrar_perfil_ia_si_aplica
 from inversor.config.carga import perfil as cargar_perfil
+from inversor.config.modelos_ia import Destino
 from inversor.nucleo import rutas
 from inversor.nucleo.fechas import hoy as hoy_actual
 
@@ -91,6 +92,12 @@ def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_
     if proveedor and proveedor in cfg.proveedores:
         cfg_copia = cfg.model_copy(deep=True)
         cfg_copia.proveedores[proveedor].activo = True  # type: ignore[index]
+        for ruta in cfg_copia.rutas.values():
+            dest_prov = next((d for d in ruta.destinos if d.proveedor == proveedor), None)
+            modelo_pref = dest_prov.modelo if dest_prov is not None else "principal"
+            resto = [d for d in ruta.destinos if d.proveedor != proveedor]
+            ruta.destinos = [Destino(proveedor=proveedor, modelo=modelo_pref), *resto]
+        cfg_copia.respaldo_general = [proveedor, *[p for p in cfg_copia.respaldo_general if p != proveedor]]
         cfg = cfg_copia
     return construir_pasarela(
         cfg,

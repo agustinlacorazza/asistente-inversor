@@ -1,5 +1,14 @@
 # Novedades de Inversor
 
+## 3.0.5 · 09/12/2026
+
+- **Gemini en nivel Pago y selección automática de modelo:**
+  - `codigo/config/ia.json` incorpora los precios oficiales verificados de Google AI (`ai.google.dev/gemini-api/docs/pricing`) para `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`, `gemini-flash-latest` y `gemini-pro-latest`, evitando que los destinos de Gemini en nivel Pago (`paid_tier`) sean descartados por `sin_precio` en `0.0 s`.
+  - `AdaptadorGemini.listar_modelos()` prioriza modelos recomendados (`gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`) por encima de alias legados y amplía `probar_conexion()` a `modelos[:30]` para no recortar `gemini-2.5-flash`.
+- **Respeto del proveedor seleccionado y registro de descartes:**
+  - `crear_pasarela_ia(proveedor=...)` antepone el proveedor pedido en rutas y respaldo para que corra en primer lugar.
+  - `PasarelaUnificada` pasa `motivos_descarte` a `seleccionar_candidatos()`, registra en `inversor.ia` (`ERROR`) el motivo legible cuando no queda ningún candidato y lo incluye en `ErrorIA`; `analisis_ia.py` propaga el modelo efectivo real a `Sesion`.
+
 ## 3.0.4 · 09/12/2026
 
 - **Análisis con IA en Gemini y recuperación automática de modelo:**

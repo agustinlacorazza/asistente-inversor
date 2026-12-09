@@ -242,3 +242,96 @@ def test_guardar_clave_gemini_ajusta_modelo_principal_si_falta(tmp_path: Path) -
             assert ia_usuario["proveedores"]["gemini"]["modelo_principal"] == "gemini-2.5-flash"
         finally:
             srv.apagar()
+
+
+def test_gemini_paid_tier_usa_precios_citados_y_prioriza_flash_y_loguea_sin_candidatos(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    base_de_prueba.crear(tmp_path / "inversor.db").close()
+    reloj = RelojFalso()
+
+    # 1. Verifica que listar_modelos prioriza gemini-2.5-flash aunque haya > 10 modelos y pro-latest primero
+    class _MuchosModelos:
+        def list(self, **kwargs):
+            return [
+                SimpleNamespace(name="models/gemini-pro-latest", supported_actions=["generateContent"]),
+                *[
+                    SimpleNamespace(name=f"models/gemini-extra-{i}", supported_actions=["generateContent"])
+                    for i in range(12)
+                ],
+                SimpleNamespace(name="models/gemini-2.5-pro", supported_actions=["generateContent"]),
+                SimpleNamespace(name="models/gemini-2.5-flash", supported_actions=["generateContent"]),
+            ]
+
+    gem = AdaptadorGemini("AIzaTest123456", cliente_fabrica=lambda **kw: SimpleNamespace(models=_MuchosModelos()))
+    prueba = gem.probar_conexion()
+    assert prueba.modelos_texto[0] == "gemini-2.5-flash"
+    assert prueba.modelos_texto[1] == "gemini-2.5-pro"
+    assert "gemini-pro-latest" in prueba.modelos_texto
+
+    # 2. En paid_tier con gemini-2.5-flash y gemini-pro-latest de ia.json sí corre y calcula costo > 0
+    for modelo_pago in ("gemini-2.5-flash", "gemini-pro-latest"):
+        crudo = cargar_config("ia")
+        for k, p in crudo["proveedores"].items():
+            p["activo"] = k == "gemini"
+        crudo["proveedores"]["gemini"]["nivel"] = "paid_tier"
+        crudo["proveedores"]["gemini"]["modelo_principal"] = modelo_pago
+        cfg = ConfigIA.model_validate(crudo)
+
+        class _OkProv:
+            def capacidades(self, m: str) -> Capacidades:
+                return Capacidades(
+                    busqueda_web=True,
+                    salida_estructurada=True,
+                    transmision=False,
+                    cache_prompt=True,
+                    razonamiento=True,
+                )
+
+            def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float):
+                from inversor.aplicacion.modelos_ia import RespuestaLLM, Uso
+
+                return RespuestaLLM(
+                    datos={"ultimo_mes": "OK pago"},
+                    texto=None,
+                    uso=Uso(entrada=1000, salida=500),
+                    fuentes={},
+                    proveedor="gemini",
+                    modelo=modelo,
+                    nivel=Nivel.PAGO,
+                    latencia_ms=20,
+                )
+
+        pasarela_pago = PasarelaUnificada(
+            config=cfg,
+            proveedores={"gemini": _OkProv()},
+            claves={"gemini": "AIzaClavePago123456"},
+            origenes_claves={"gemini": "almacen"},
+            repo_factory=lambda: RepositorioSQLite.abrir(tmp_path / "inversor.db"),
+            reloj=reloj,
+        )
+        pedido = _pedido_analista(buscar=False).model_copy(update={"sin_cache": True})
+        resp = pasarela_pago.generar(pedido)
+        assert resp.modelo == modelo_pago
+        assert resp.costo_usd is not None and resp.costo_usd > 0
+
+    # 3. Cuando un modelo en paid_tier no tiene precio en catalogo, loguea sin_precio y lo dice en ErrorIA
+    crudo_sin = cargar_config("ia")
+    for k, p in crudo_sin["proveedores"].items():
+        p["activo"] = k == "gemini"
+    crudo_sin["proveedores"]["gemini"]["nivel"] = "paid_tier"
+    crudo_sin["proveedores"]["gemini"]["modelo_principal"] = "gemini-sin-precio-inventado"
+    cfg_sin = ConfigIA.model_validate(crudo_sin)
+    pasarela_sin = PasarelaUnificada(
+        config=cfg_sin,
+        proveedores={"gemini": _OkProv()},
+        claves={"gemini": "AIzaClavePago123456"},
+        origenes_claves={"gemini": "almacen"},
+        repo_factory=lambda: RepositorioSQLite.abrir(tmp_path / "inversor.db"),
+        reloj=reloj,
+    )
+    with caplog.at_level(logging.ERROR, logger="inversor.ia"):
+        with pytest.raises(ErrorIA) as exc_sin:
+            pasarela_sin.generar(_pedido_analista(buscar=False))
+    assert "Falta el precio del modelo" in str(exc_sin.value)
+    assert any("IA sin candidatos" in rec.message and "Falta el precio" in rec.message for rec in caplog.records)

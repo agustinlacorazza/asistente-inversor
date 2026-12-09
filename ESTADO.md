@@ -231,3 +231,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - `PasarelaUnificada`, `clasificar_http`, `analisis_ia.py` y `rutas/ia.py`: logging estructurado en `inversor.ia`, auto-ajuste y recuperación `404` hacia modelos reales (`elegir_modelo_disponible`), detalle real de errores en `ErrorIA`, tope HTTP de `60 s` por llamada y `IaTab.tsx` poblado con modelos vivos.
 - `Pasos.tsx`, `AsistenteImportarCsv.tsx` y `Bienvenida.tsx`: estado `"actual"` (`CircleDot`) en pasos interactivos para quitar el spinner infinito de "En curso".
 
+### Parche 3.0.5 (09/12/2026)
+
+- `codigo/config/ia.json`: precios oficiales con fuente (`ai.google.dev/gemini-api/docs/pricing`, `2026-12-09`) para `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`, `gemini-flash-latest` y `gemini-pro-latest` en `paid_tier`.
+- `gemini.py`, `pasarela.py`, `dependencias.py` y `analisis_ia.py`: priorización de `gemini-2.5-*` y `modelos[:30]`, log y detalle de `motivos_descarte` cuando `candidatos` queda vacío, prioridad de ruta para el proveedor elegido y propagación del modelo real a `Sesion`.
+

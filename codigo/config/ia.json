@@ -7,7 +7,98 @@
       "modelo_principal": "gemini-4-hydrogen",
       "modelo_economico": null,
       "url_base": null,
-      "modelos": {}
+      "modelos": {
+        "gemini-2.5-flash": {
+          "id": "gemini-2.5-flash",
+          "precios": {
+            "free_tier": null,
+            "paid_tier": {
+              "entrada_usd_por_millon": "0.30",
+              "salida_usd_por_millon": "2.50",
+              "entrada_cacheada_usd_por_millon": "0.03",
+              "busqueda_usd_por_mil": "35.00",
+              "fuente": {
+                "fuente": "google_ai",
+                "referencia": "https://ai.google.dev/gemini-api/docs/pricing",
+                "fecha_dato": "2026-12-09",
+                "metodo": "directo"
+              }
+            }
+          }
+        },
+        "gemini-2.5-pro": {
+          "id": "gemini-2.5-pro",
+          "precios": {
+            "free_tier": null,
+            "paid_tier": {
+              "entrada_usd_por_millon": "1.25",
+              "salida_usd_por_millon": "10.00",
+              "entrada_cacheada_usd_por_millon": "0.125",
+              "busqueda_usd_por_mil": "35.00",
+              "fuente": {
+                "fuente": "google_ai",
+                "referencia": "https://ai.google.dev/gemini-api/docs/pricing",
+                "fecha_dato": "2026-12-09",
+                "metodo": "directo"
+              }
+            }
+          }
+        },
+        "gemini-2.0-flash": {
+          "id": "gemini-2.0-flash",
+          "precios": {
+            "free_tier": null,
+            "paid_tier": {
+              "entrada_usd_por_millon": "0.10",
+              "salida_usd_por_millon": "0.40",
+              "entrada_cacheada_usd_por_millon": "0.025",
+              "busqueda_usd_por_mil": "35.00",
+              "fuente": {
+                "fuente": "google_ai",
+                "referencia": "https://ai.google.dev/gemini-api/docs/pricing",
+                "fecha_dato": "2026-12-09",
+                "metodo": "directo"
+              }
+            }
+          }
+        },
+        "gemini-flash-latest": {
+          "id": "gemini-flash-latest",
+          "precios": {
+            "free_tier": null,
+            "paid_tier": {
+              "entrada_usd_por_millon": "0.30",
+              "salida_usd_por_millon": "2.50",
+              "entrada_cacheada_usd_por_millon": "0.03",
+              "busqueda_usd_por_mil": "35.00",
+              "fuente": {
+                "fuente": "google_ai",
+                "referencia": "https://ai.google.dev/gemini-api/docs/pricing",
+                "fecha_dato": "2026-12-09",
+                "metodo": "directo"
+              }
+            }
+          }
+        },
+        "gemini-pro-latest": {
+          "id": "gemini-pro-latest",
+          "precios": {
+            "free_tier": null,
+            "paid_tier": {
+              "entrada_usd_por_millon": "1.25",
+              "salida_usd_por_millon": "10.00",
+              "entrada_cacheada_usd_por_millon": "0.125",
+              "busqueda_usd_por_mil": "35.00",
+              "fuente": {
+                "fuente": "google_ai",
+                "referencia": "https://ai.google.dev/gemini-api/docs/pricing",
+                "fecha_dato": "2026-12-09",
+                "metodo": "directo"
+              }
+            }
+          }
+        }
+      }
     },
     "claude": {
       "activo": true,

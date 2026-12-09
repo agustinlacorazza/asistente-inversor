@@ -272,7 +272,20 @@ class AdaptadorGemini:
             low = nombre.lower()
             if not any(x in low for x in ("embedding", "imagen", "veo", "tts", "audio", "aqa")):
                 generativos.append(item)
-        return generativos or todos
+        elegibles = generativos or todos
+        prioridad = ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.5-flash-lite")
+
+        def _clave_orden(mod: ModeloDisponible) -> tuple[int, str]:
+            low = mod.id.lower()
+            for idx, pref in enumerate(prioridad):
+                if low == pref:
+                    return (idx, low)
+            for idx, pref in enumerate(prioridad):
+                if low.startswith(pref):
+                    return (len(prioridad) + idx, low)
+            return (len(prioridad) * 2 + (1 if low.endswith("-latest") else 0), low)
+
+        return sorted(elegibles, key=_clave_orden)
 
     def probar_conexion(self) -> ResultadoPrueba:
         t0 = time.monotonic()
@@ -281,7 +294,7 @@ class AdaptadorGemini:
             proveedor="gemini",
             ok=True,
             estado="listo",
-            modelos_texto=[m.id for m in modelos[:10]],
+            modelos_texto=[m.id for m in modelos[:30]],
             faltan=[],
             aviso=None,
             latencia_ms=latencia_desde_ms(t0),
