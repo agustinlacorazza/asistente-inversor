@@ -8,16 +8,16 @@ import random
 import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx2
 from pydantic import ValidationError
 
-from inversor.nucleo.errores import ErrorFuente
+from inversor.nucleo.errores import ErrorFuente, ErrorNoticias, HostNoPermitido, XmlRechazado
 from inversor.nucleo.fechas import ZONA, Reloj, ahora_utc
 
 USER_AGENT = "Inversor/3 (uso personal)"
@@ -39,6 +39,22 @@ class ResultadoHttp:
     url: str
     etag: str | None = None
     ultima_modificacion: str | None = None
+    duracion_ms: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoBytes:
+    """Resultado de una solicitud HTTP de bytes con control estricto de hosts, tamaño y cookies."""
+
+    datos: bytes
+    estado_http: int
+    desde_copia: bool
+    obtenido: datetime | None
+    bytes_descargados: int
+    url: str
+    etag: str | None = None
+    ultima_modificacion: str | None = None
+    content_type: str = ""
     duracion_ms: int = 0
 
 
@@ -349,6 +365,184 @@ class ClienteHttp:
                 pass
 
         raise ErrorFuente(f"{fuente} ({url}): {error}") from error
+
+    @staticmethod
+    def _validar_destino_bytes(
+        url: str,
+        host_permitidos: Sequence[str] | None,
+        validador_destino: Callable[[str], None] | None,
+    ) -> None:
+        try:
+            partes = urlsplit(url.strip())
+        except ValueError as exc:
+            raise HostNoPermitido("Dirección URL mal formada.") from exc
+        esquema = partes.scheme.lower()
+        if esquema != "https":
+            raise HostNoPermitido(f"Esquema no permitido ({esquema or 'vacío'}); solo se permite https.")
+        if partes.username or partes.password:
+            raise HostNoPermitido("La URL no puede incluir usuario ni contraseña.")
+        try:
+            puerto = partes.port
+        except ValueError as exc:
+            raise HostNoPermitido("Puerto inválido en la URL.") from exc
+        if puerto not in (None, 443):
+            raise HostNoPermitido(f"Puerto {puerto} no permitido; solo se admite 443.")
+        host = (partes.hostname or "").lower()
+        if not host:
+            raise HostNoPermitido("Falta el host en la URL.")
+        if host_permitidos is not None:
+            permitidos = {h.lower() for h in host_permitidos}
+            if host not in permitidos:
+                raise HostNoPermitido(f"Host '{host}' fuera de host_permitidos.")
+        if validador_destino is not None:
+            validador_destino(url)
+
+    def solicitar_bytes(
+        self,
+        url: str,
+        *,
+        fuente: str,
+        host_permitidos: Sequence[str] | None = None,
+        tipos_contenido: Sequence[str] | None = None,
+        usar_copia: bool = True,
+        intentos: int = 3,
+        max_bytes: int = 2 * 1024 * 1024,
+        validador: Callable[[bytes], Any] | None = None,
+        condicional: bool = True,
+        validador_destino: Callable[[str], None] | None = None,
+    ) -> ResultadoBytes:
+        """Descarga bytes (`GET` sin cookies, redirecciones manuales por host y tope por streaming)."""
+        self._validar_destino_bytes(url, host_permitidos, validador_destino)
+        clave = _clave_cache("GET", url, None)
+        previo = self._leer_cache(clave) if usar_copia else None
+        req_headers: dict[str, str] = {}
+        if previo and condicional:
+            if previo.get("etag"):
+                req_headers["If-None-Match"] = str(previo["etag"])
+            if previo.get("ultima_modificacion"):
+                req_headers["If-Modified-Since"] = str(previo["ultima_modificacion"])
+
+        tope_bytes = max(1, min(int(max_bytes), self._max_bytes))
+        sem_host = self._semaforo_de_host(url)
+        error: Exception | None = None
+        t0 = time.monotonic()
+
+        for intento in range(max(1, intentos)):
+            try:
+                url_actual = url
+                for salto in range(MAX_REDIRECCIONES + 1):
+                    self._validar_destino_bytes(url_actual, host_permitidos, validador_destino)
+                    self._client.cookies.clear()
+                    with (
+                        self._semaforo_global,
+                        sem_host,
+                        self._client.stream(
+                            "GET",
+                            url_actual,
+                            headers=req_headers,
+                            follow_redirects=False,
+                        ) as resp,
+                    ):
+                        duracion_ms = int((time.monotonic() - t0) * 1000)
+                        if resp.status_code in (301, 302, 303, 307, 308):
+                            loc = resp.headers.get("location")
+                            if not loc:
+                                raise ErrorNoticias(f"Redirección {resp.status_code} sin Location.")
+                            if salto >= MAX_REDIRECCIONES:
+                                raise ErrorNoticias("Se superó el máximo de redirecciones permitidas.")
+                            url_actual = urljoin(url_actual, loc)
+                            continue
+
+                        if resp.status_code == 304 and previo is not None:
+                            crudo_copia = bytes(previo["cuerpo"])
+                            if validador is not None:
+                                validador(crudo_copia)
+                            return ResultadoBytes(
+                                datos=crudo_copia,
+                                estado_http=304,
+                                desde_copia=False,
+                                obtenido=_parsear_dt(previo.get("obtenido")),
+                                bytes_descargados=0,
+                                url=url_actual,
+                                etag=previo.get("etag"),
+                                ultima_modificacion=previo.get("ultima_modificacion"),
+                                duracion_ms=duracion_ms,
+                            )
+
+                        if resp.status_code == 429 or resp.status_code >= 500:
+                            error = ErrorNoticias(f"HTTP {resp.status_code}")
+                            retry_after = resp.headers.get("retry-after")
+                            break
+
+                        if resp.status_code >= 400:
+                            raise ErrorNoticias(f"HTTP {resp.status_code}")
+
+                        ct_raw = resp.headers.get("content-type") or ""
+                        ct_base = ct_raw.split(";", 1)[0].strip().lower()
+                        if tipos_contenido is not None:
+                            permitidos_ct = tuple(t.lower() for t in tipos_contenido)
+                            if not ct_base or not any(t in ct_base for t in permitidos_ct):
+                                raise ErrorNoticias(f"Content-Type no permitido ({ct_base or 'vacío'}).")
+
+                        cl_hdr = resp.headers.get("content-length")
+                        if cl_hdr and cl_hdr.strip().isdigit() and int(cl_hdr.strip()) > tope_bytes:
+                            raise XmlRechazado(f"La respuesta supera el tamaño máximo ({tope_bytes} bytes).")
+
+                        buf = bytearray()
+                        for trozo in resp.iter_bytes():
+                            buf.extend(trozo)
+                            if len(buf) > tope_bytes:
+                                raise XmlRechazado(f"La respuesta supera el tamaño máximo ({tope_bytes} bytes).")
+                        raw = bytes(buf)
+
+                        with self._lock:
+                            self.bytes_descargados += len(raw)
+
+                        if validador is not None:
+                            validador(raw)
+
+                        obtenido_dt = ahora_utc(self._reloj)
+                        obtenido_iso = obtenido_dt.isoformat(timespec="seconds")
+                        etag = resp.headers.get("etag")
+                        last_mod = resp.headers.get("last-modified")
+                        if usar_copia:
+                            self._guardar_cache(clave, fuente, url, obtenido_iso, resp.status_code, etag, last_mod, raw)
+                        return ResultadoBytes(
+                            datos=raw,
+                            estado_http=resp.status_code,
+                            desde_copia=False,
+                            obtenido=obtenido_dt,
+                            bytes_descargados=len(raw),
+                            url=url_actual,
+                            etag=etag,
+                            ultima_modificacion=last_mod,
+                            content_type=ct_base,
+                            duracion_ms=duracion_ms,
+                        )
+                else:
+                    raise ErrorNoticias("Se superó el máximo de redirecciones permitidas.")
+
+                if intento + 1 < intentos:
+                    self._esperar(intento, retry_after)
+                    continue
+                break
+            except (HostNoPermitido, XmlRechazado):
+                raise
+            except ErrorNoticias as exc:
+                error = exc
+                break
+            except httpx2.RequestError as exc:
+                error = exc
+                if intento + 1 < intentos:
+                    self._esperar(intento)
+                    continue
+                break
+            finally:
+                self._client.cookies.clear()
+
+        if isinstance(error, ErrorNoticias):
+            raise error
+        raise ErrorNoticias(f"{fuente} ({url}): {error}") from error
 
 
 def pedir(
