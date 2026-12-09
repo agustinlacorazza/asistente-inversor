@@ -1,5 +1,7 @@
 """Repositorio SQLite que implementa el puerto de persistencia."""
 
+from pathlib import Path
+
 from inversor.adaptadores.base import (
     analisis_repo,
     auditoria,
@@ -34,6 +36,30 @@ class RepositorioSQLite:
 
     def copia_en(self, carpeta, prefijo):
         return respaldos.copiar(self.conexion, carpeta, prefijo)
+
+    def respaldo_para_actualizacion(self, version_destino):
+        archivo = self.conexion.execute("PRAGMA database_list").fetchone()[2]
+        if not archivo:
+            return None
+        self.conexion.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        carpeta = Path(archivo).parent / "copias"
+        destino = respaldos.copiar(self.conexion, carpeta, f"antes-de-actualizar-a-{version_destino}")
+        if not self.verificar_integridad(destino):
+            raise RuntimeError(f"El respaldo {destino.name} no superó integrity_check.")
+        return destino
+
+    def verificar_integridad(self, ruta_archivo=None):
+        import sqlite3
+
+        if ruta_archivo is None:
+            fila = self.conexion.execute("PRAGMA integrity_check").fetchone()
+            return bool(fila and str(fila[0]).lower() == "ok")
+        con = sqlite3.connect(ruta_archivo, timeout=10)
+        try:
+            fila = con.execute("PRAGMA integrity_check").fetchone()
+            return bool(fila and str(fila[0]).lower() == "ok")
+        finally:
+            con.close()
 
     def version_esquema(self):
         return migraciones.version(self.conexion)

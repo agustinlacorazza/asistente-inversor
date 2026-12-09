@@ -44,6 +44,24 @@ class Rutas:
     huella_datos: str
 
 
+def _carpeta_interna(programa: Path, nombre: str) -> Path:
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        en_meipass = Path(meipass) / nombre
+        if en_meipass.exists():
+            return en_meipass
+    return programa / nombre
+
+
+def sincronizar_modulo(rutas_app: Rutas) -> None:
+    """Actualiza las constantes del módulo para consumidores legados en modo congelado o aislado."""
+    global CONFIG, WEB, DATOS, INFORMES
+    CONFIG = rutas_app.config
+    WEB = rutas_app.web
+    DATOS = rutas_app.datos
+    INFORMES = rutas_app.informes
+
+
 def resolver_rutas(
     modo: ModoEjecucion = "desarrollo",
     *,
@@ -92,9 +110,9 @@ def resolver_rutas(
         else:
             datos = appdata_base / nombre_app
         informes = Path(entorno["INVERSOR_INFORMES"]) if entorno.get("INVERSOR_INFORMES") else (datos / "informes")
-        web = programa / "web"
-        iconos = programa / "iconos"
-        config_dir = programa / "config"
+        web = _carpeta_interna(programa, "web")
+        iconos = _carpeta_interna(programa, "iconos")
+        config_dir = _carpeta_interna(programa, "config")
 
     return Rutas(
         modo=modo,

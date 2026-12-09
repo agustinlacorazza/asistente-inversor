@@ -4,21 +4,26 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import importlib
 import io
+import json
 import logging
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable
+from zoneinfo import ZoneInfo
 
 from inversor import __version__
 from inversor.api import dependencias as deps
 from inversor.api import servidor
-from inversor.escritorio import instancia, modo, modo_seguro, ventana
+from inversor.escritorio import instancia, lista_saltos, modo, modo_seguro, ventana
 from inversor.nucleo import rutas
+from inversor.nucleo.errores import ErrorEsquemaFuturo
 from inversor.nucleo.huella import huella_codigo
 from inversor.nucleo.registro import configurar_registro
 
@@ -80,9 +85,13 @@ def abrir(
     inicio_t0 = time.perf_counter()
     modo_detectado = modo_app or modo.detectar()
     rutas_resueltas = rutas_app or rutas.resolver_rutas(modo_detectado)
+    if modo_detectado != "desarrollo":
+        rutas.sincronizar_modulo(rutas_resueltas)
     rutas_resueltas.local.mkdir(parents=True, exist_ok=True)
     rutas_resueltas.datos.mkdir(parents=True, exist_ok=True)
     rutas_resueltas.registro.mkdir(parents=True, exist_ok=True)
+    if modo_detectado != "desarrollo":
+        lista_saltos.registrar_tarea_generar_lista_saltos(Path(sys.executable))
 
     avisador = aviso or avisar
     puerto_base = PUERTO if puerto is None else puerto
@@ -155,6 +164,11 @@ def _atender(
 ) -> None:
     configurar_registro(rutas_app.datos)
     deps.verificar_base()
+    repo_act = deps.abrir_repositorio()
+    try:
+        deps.registrar_si_actualizada(repo_act, programa_dir=rutas_app.programa, local_dir=rutas_app.local)
+    finally:
+        repo_act.cerrar()
     en_modo_seguro = modo_seguro.registrar_intento_arranque(rutas_app.local)
     activo = servidor.servir(puerto, abrir_navegador=False, modo=modo_app)
     activo.huella = huella_local
@@ -189,7 +203,13 @@ def _atender(
             )
     finally:
         instancia.archivo_instancia(rutas_app.local).unlink(missing_ok=True)
+        servicio_act = getattr(activo._estado, "actualizaciones", None)
         activo.apagar()
+        if servicio_act is not None:
+            try:
+                servicio_act.aplicar_pendiente_al_cerrar_si_existe()
+            except Exception:
+                log.exception("No se pudo aplicar actualización pendiente al cerrar.")
         log.info("Cerrado.")
 
 
@@ -290,23 +310,158 @@ def accesos(quitar: bool = False, carpeta: Path | None = None) -> None:
                 raise RuntimeError(f"No se pudo {'quitar' if quitar else 'crear'} «{nombre}»: {detalle}")
 
 
+def ejecutar_autoprueba(ruta_salida: Path, *, rutas_app: rutas.Rutas | None = None) -> int:
+    """Ejecuta la autoprueba sin ventana del ejecutable (`11` §10.2 paso 2)."""
+    t0 = time.perf_counter()
+    modo_detectado = modo.detectar()
+    base_rutas = rutas_app or rutas.resolver_rutas(modo_detectado)
+    modulos_requeridos = (
+        "numpy",
+        "scipy",
+        "fastapi",
+        "uvicorn",
+        "webview",
+        "velopack",
+        "keyring",
+        "anthropic",
+        "tzdata",
+        "certifi",
+    )
+    ruta_salida = Path(ruta_salida)
+    ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+
+    datos_explicitos = os.environ.get("INVERSOR_DATOS")
+    tmp_ctx = None if datos_explicitos else tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    try:
+        if tmp_ctx is not None:
+            tmp_dir = Path(tmp_ctx.name)
+            rutas_efectivas = rutas.Rutas(
+                modo="prueba",
+                programa=base_rutas.programa,
+                local=tmp_dir / "local",
+                datos=tmp_dir / "datos",
+                descargas=tmp_dir / "descargas",
+                informes=tmp_dir / "informes",
+                web=base_rutas.web,
+                iconos=base_rutas.iconos,
+                config=base_rutas.config,
+                registro=tmp_dir / "datos" / "registro",
+                huella_datos=rutas.huella_ruta(tmp_dir / "datos"),
+            )
+        else:
+            rutas_efectivas = base_rutas
+
+        rutas.sincronizar_modulo(rutas_efectivas)
+        rutas_efectivas.datos.mkdir(parents=True, exist_ok=True)
+        rutas_efectivas.local.mkdir(parents=True, exist_ok=True)
+
+        cargados: dict[str, str] = {}
+        for nombre in modulos_requeridos:
+            mod = importlib.import_module(nombre)
+            cargados[nombre] = str(getattr(mod, "__version__", "ok"))
+
+        ZoneInfo("America/Argentina/Buenos_Aires")
+        import certifi
+
+        if not Path(certifi.where()).is_file():
+            raise FileNotFoundError(f"Falta certifi CA bundle en {certifi.where()}")
+        if not (rutas_efectivas.web / "index.html").is_file():
+            raise FileNotFoundError(f"Falta web/index.html en {rutas_efectivas.web}")
+        if not (rutas_efectivas.config / "universo.json").is_file():
+            raise FileNotFoundError(f"Falta config/universo.json en {rutas_efectivas.config}")
+        if not deps.ruta_novedades(rutas_efectivas.programa).is_file():
+            raise FileNotFoundError("Falta NOVEDADES.md en el paquete.")
+
+        try:
+            deps.verificar_base()
+        except ErrorEsquemaFuturo as exc:
+            ruta_salida.write_text(
+                json.dumps({"ok": False, "codigo": "esquema_futuro", "detalle": str(exc)}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            return 2
+
+        activo = servidor.servir(0, abrir_navegador=False, modo="prueba")
+        try:
+            salud = instancia.salud(activo.server_address[1])
+            if not salud or salud.get("app") != "inversor":
+                raise RuntimeError("GET /api/v1/salud no respondió válido en --autoprueba.")
+        finally:
+            activo.apagar()
+
+        duracion_s = round(time.perf_counter() - t0, 3)
+        ruta_salida.write_text(
+            json.dumps(
+                {
+                    "ok": True,
+                    "version": __version__,
+                    "duracion_s": duracion_s,
+                    "modulos": cargados,
+                    "salud": salud,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        return 0
+    except Exception as exc:
+        ruta_salida.write_text(
+            json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return 1
+    finally:
+        if tmp_ctx is not None:
+            tmp_ctx.cleanup()
+
+
+def ejecutar_actualizar_prueba(origen: str, ruta_salida: Path, *, rutas_app: rutas.Rutas | None = None) -> int:
+    """Aplica actualización desde canal local de prueba sin abrir ventana (`11` §10.2 paso 6)."""
+    rutas_efectivas = rutas_app or rutas.resolver_rutas("prueba")
+    rutas.sincronizar_modulo(rutas_efectivas)
+    deps.verificar_base()
+    resultado = deps.aplicar_actualizacion_prueba(origen, canal="prueba")
+    ruta_salida = Path(ruta_salida)
+    ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+    ruta_salida.write_text(
+        json.dumps({"ok": True, "aplicando": resultado["aplicando"]}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    resultado["adaptador"].aplicar_silencioso_sin_reiniciar(resultado["info"])
+    return 0
+
+
 def main(argumentos: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="Inversor", description="Aplicación de escritorio.")
     parser.add_argument("--generar", action="store_true", help="abre y genera el informe del mes")
     parser.add_argument("--sin-ventana", action="store_true", help="levanta API sin ventana gráfica (pruebas)")
     parser.add_argument("--puerto", type=int, default=None, help="puerto preferido (0 para uno libre)")
+    parser.add_argument("--autoprueba", type=Path, default=None, help="verifica el paquete y escribe JSON en RUTA")
+    parser.add_argument(
+        "--actualizar-prueba",
+        nargs=2,
+        metavar=("ORIGEN", "SALIDA"),
+        default=None,
+        help="busca, respalda y aplica actualización de prueba en silencio",
+    )
     grupo = parser.add_mutually_exclusive_group()
     grupo.add_argument("--instalar", action="store_true", help="crea los accesos directos")
     grupo.add_argument("--quitar", action="store_true", help="borra los accesos directos")
     args = parser.parse_args(argumentos)
     rutas_resueltas = rutas.resolver_rutas(modo.detectar())
+    if args.autoprueba is not None:
+        raise SystemExit(ejecutar_autoprueba(args.autoprueba, rutas_app=rutas_resueltas))
+    if args.actualizar_prueba is not None:
+        origen_p, salida_p = args.actualizar_prueba
+        raise SystemExit(ejecutar_actualizar_prueba(origen_p, Path(salida_p), rutas_app=rutas_resueltas))
     try:
         preparar_registro(rutas_resueltas)
         if args.instalar or args.quitar:
             accesos(quitar=args.quitar)
             print(
                 "Accesos directos quitados."
-                if args.quitar
+                if args.instalar is False and args.quitar
                 else "Listo: «Inversor» y «Inversor · Generar informe» en el Escritorio y en el menú Inicio."
             )
         else:

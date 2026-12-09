@@ -30,6 +30,7 @@ class EstadoApp:
         ping_sse_s: float = 15.0,
         ocupado_cb: Callable[[], bool] | None = None,
         traer_al_frente_cb: Callable[[], None] | None = None,
+        actualizaciones: Any | None = None,
     ) -> None:
         self.puerto = int(puerto)
         self.sesion = GestorSesion(self.puerto)
@@ -40,6 +41,7 @@ class EstadoApp:
         self.ping_sse_s = ping_sse_s
         self.ocupado_cb = ocupado_cb
         self.traer_al_frente_cb = traer_al_frente_cb
+        self.actualizaciones = actualizaciones
         self._sse_cerrojo = threading.Lock()
         self._sse_activas = 0
 
@@ -66,13 +68,28 @@ def crear_app(
     ocupado_cb: Callable[[], bool] | None = None,
     traer_al_frente_cb: Callable[[], None] | None = None,
     abrir_repo: Callable[[], Any] | None = None,
+    actualizaciones: Any | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI con OpenAPI estricto, rutas v1, compatibilidad y seguridad."""
     silenciar_bibliotecas()
-    if gestor is None:
-        from inversor.api import dependencias as deps
+    from inversor.api import dependencias as deps
 
+    if gestor is None:
         gestor = GestorTrabajos(abrir_repo or deps.abrir_repositorio)
+
+    if actualizaciones is None:
+
+        def _motivo_bloqueo() -> str | None:
+            progreso = gestor.estado_progreso_legado()
+            if progreso.get("corriendo") or (ocupado_cb is not None and ocupado_cb()):
+                return "Hay un informe generándose"
+            return None
+
+        actualizaciones = deps.crear_servicio_actualizaciones(
+            modo=modo,
+            bloqueo_fn=_motivo_bloqueo,
+            apagar_cb=apagar_cb,
+        )
 
     estado = EstadoApp(
         puerto=puerto,
@@ -83,6 +100,7 @@ def crear_app(
         ping_sse_s=ping_sse_s,
         ocupado_cb=ocupado_cb,
         traer_al_frente_cb=traer_al_frente_cb,
+        actualizaciones=actualizaciones,
     )
 
     app = FastAPI(

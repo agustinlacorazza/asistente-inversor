@@ -6,9 +6,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from inversor.nucleo import rutas
+from inversor.nucleo.errores import ErrorEsquemaFuturo
 
 from .migraciones import MIGRACIONES, ahora, version
 from .respaldos import copiar
+
+
+def _verificar_no_futuro(base):
+    existe = base.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='version_esquema'").fetchone()
+    if not existe:
+        return
+    actual = version(base)
+    soportada = MIGRACIONES[-1][0]
+    if actual > soportada:
+        raise ErrorEsquemaFuturo(actual, soportada)
 
 
 def abrir(ruta=None):
@@ -17,13 +28,18 @@ def abrir(ruta=None):
         ruta = Path(ruta)
         ruta.parent.mkdir(parents=True, exist_ok=True)
     base = sqlite3.connect(ruta, timeout=30)
-    base.execute("PRAGMA foreign_keys=ON")
-    if ruta != ":memory:":
-        _activar_wal(base)
-        base.execute("PRAGMA synchronous=NORMAL")
-        base.execute("PRAGMA temp_store=MEMORY")
-    _migrar(base, ruta)
-    return base
+    try:
+        _verificar_no_futuro(base)
+        base.execute("PRAGMA foreign_keys=ON")
+        if ruta != ":memory:":
+            _activar_wal(base)
+            base.execute("PRAGMA synchronous=NORMAL")
+            base.execute("PRAGMA temp_store=MEMORY")
+        _migrar(base, ruta)
+        return base
+    except BaseException:
+        base.close()
+        raise
 
 
 def _activar_wal(base, espera=30):

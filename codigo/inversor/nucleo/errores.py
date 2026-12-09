@@ -56,3 +56,19 @@ class CorridaYaAprobada(Conflicto):
 
 class RegistroNoEncontrado(ErrorInversor):
     """Recurso o identificador inexistente en la base."""
+
+
+class ErrorEsquemaFuturo(ErrorInversor):
+    """La base fue actualizada por una versión más nueva de Inversor."""
+
+    def __init__(self, version_base: int, version_soportada: int) -> None:
+        self.version_base = int(version_base)
+        self.version_soportada = int(version_soportada)
+        super().__init__(
+            f"Tus datos fueron actualizados por una versión más nueva de Inversor (esquema {self.version_base}). "
+            "Instalálos con esa versión o una posterior."
+        )
+
+
+class ErrorActualizacion(ErrorInversor):
+    """Error al buscar, descargar o aplicar una actualización."""

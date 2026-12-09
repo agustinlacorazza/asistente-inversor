@@ -1,10 +1,16 @@
 """Único punto de la capa API que conecta adaptadores con la aplicación."""
 
 import os
+import sys
 from pathlib import Path
 
+from inversor.adaptadores.actualizaciones.velopack_adaptador import (
+    AdaptadorVelopack,
+    cargar_config_actualizaciones,
+    limpiar_claves_windows,
+)
 from inversor.adaptadores.archivos import guardar_archivos
-from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, comisiones_repo
+from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, comisiones_repo, respaldos
 from inversor.adaptadores.fuentes import actualizar, chequeos
 from inversor.adaptadores.ia import PasarelaLegada
 from inversor.adaptadores.ia import proveedores as ia_proveedores
@@ -24,6 +30,7 @@ from inversor.adaptadores.secretos.boveda import (
     ErrorSecretos,
 )
 from inversor.aplicacion import analisis_ia, corrida_mensual
+from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.nucleo import rutas
@@ -168,6 +175,98 @@ def verificar_cadena_auditoria(repo):
 
 def migrar_comisiones_si_aplica(repo):
     return comisiones_repo.migrar_desde_perfil(repo.conexion, rutas.DATOS / "perfil_usuario.json")
+
+
+def ruta_novedades(programa_dir: Path | None = None) -> Path:
+    candidatos: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidatos.append(Path(meipass) / "NOVEDADES.md")
+    if programa_dir is not None:
+        candidatos.append(Path(programa_dir) / "NOVEDADES.md")
+    candidatos.append(rutas.RAIZ / "NOVEDADES.md")
+    for ruta in candidatos:
+        if ruta.is_file():
+            return ruta
+    return candidatos[-1]
+
+
+def crear_servicio_actualizaciones(
+    *,
+    modo: str,
+    bloqueo_fn=None,
+    apagar_cb=None,
+    version_actual: str | None = None,
+    origen_override: str | None = None,
+    canal_override: str | None = None,
+) -> ServicioActualizaciones:
+    from inversor import __version__
+
+    programa_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else rutas.RAIZ
+    cfg = cargar_config_actualizaciones(programa_dir)
+    canal_def = "prueba" if modo == "prueba" else str(cfg.get("canal") or "estable")
+    return ServicioActualizaciones(
+        modo=modo,
+        canal=canal_override or canal_def,
+        origen_defecto=origen_override or str(cfg.get("origen") or (rutas.RAIZ / "publicaciones")),
+        adaptador=AdaptadorVelopack(),
+        repo_factory=abrir_repositorio,
+        ruta_novedades=ruta_novedades(programa_dir),
+        bloqueo_fn=bloqueo_fn,
+        apagar_fn=apagar_cb,
+        version_actual=version_actual or __version__,
+    )
+
+
+def registrar_si_actualizada(repo, *, programa_dir: Path | None = None, local_dir: Path | None = None) -> str | None:
+    marca = (Path(local_dir) / "recien_actualizada.marca") if local_dir else None
+    return registrar_actualizacion_si_corresponde(repo, ruta_novedades(programa_dir), marca_reinicio=marca)
+
+
+def inspeccionar_bd_solo_lectura(ruta_bd: Path) -> tuple[int, str | None]:
+    return respaldos.inspeccionar_bd_solo_lectura(ruta_bd)
+
+
+def copiar_bd_consistente(origen_bd: Path, destino_bd: Path) -> None:
+    respaldos.copiar_bd_consistente(origen_bd, destino_bd)
+
+
+def origen_desarrollo_defecto() -> Path | None:
+    programa_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else rutas.RAIZ
+    cfg = cargar_config_actualizaciones(programa_dir)
+    valor = cfg.get("origen_desarrollo")
+    return Path(valor) if valor else None
+
+
+def limpiar_credenciales() -> None:
+    limpiar_claves_windows("inversor")
+
+
+def aplicar_actualizacion_prueba(origen: str, canal: str = "prueba") -> dict[str, object]:
+    """Busca, descarga, respalda e instala una actualización en silencio para `probar_actualizacion.ps1`."""
+    from inversor import __version__
+
+    adaptador = AdaptadorVelopack()
+    servicio = ServicioActualizaciones(
+        modo="prueba",
+        canal=canal,
+        origen_defecto=origen,
+        adaptador=adaptador,
+        repo_factory=abrir_repositorio,
+        ruta_novedades=ruta_novedades(),
+        version_actual=__version__,
+    )
+    estado = servicio.buscar_sincrono(origen=origen, canal=canal, es_manual=True)
+    if estado["estado"] != "lista" or not estado["disponible"]:
+        raise RuntimeError(estado.get("error") or "No se encontró actualización lista para aplicar.")
+    version_nueva = str(estado["disponible"])
+    servicio._crear_respaldo_verificado(version_nueva)
+    info = servicio._info_pendiente
+    return {
+        "aplicando": version_nueva,
+        "info": info,
+        "adaptador": adaptador,
+    }
 
 
 __all__ = [
