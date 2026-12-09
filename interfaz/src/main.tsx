@@ -3,7 +3,7 @@ import "./estilos/base.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import { StrictMode } from "react";
+import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { asegurarSesion } from "./api/sesion";
 import { TrabajoEnCursoProvider } from "./funciones/trabajos";
@@ -42,6 +42,41 @@ if (tt && !tt.defaultPolicy) {
   });
 }
 
+class LimiteErrores extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Error inesperado en la interfaz:", error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-plano p-6 text-texto">
+          <div className="max-w-md rounded-[var(--radio-lg)] border border-borde bg-superficie p-6 shadow-[var(--sombra-2)]">
+            <h1 className="m-0 text-lg font-semibold text-texto">
+              Algo salió mal en esta pantalla
+            </h1>
+            <p className="mt-2 text-sm text-texto-2">{this.state.error.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-4 inline-flex h-9 cursor-pointer items-center rounded-[var(--radio-md)] bg-primario-fondo px-4 text-sm font-medium text-primario-texto"
+            >
+              Recargar pantalla
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 async function iniciar() {
   try {
     await asegurarSesion();
@@ -52,13 +87,19 @@ async function iniciar() {
   const raiz = document.getElementById("root");
   if (!raiz) return;
 
+  createRootFromDom(raiz);
+}
+
+function createRootFromDom(raiz: HTMLElement) {
   createRoot(raiz).render(
     <StrictMode>
-      <QueryClientProvider client={clienteConsultas}>
-        <TrabajoEnCursoProvider>
-          <RouterProvider router={enrutador} />
-        </TrabajoEnCursoProvider>
-      </QueryClientProvider>
+      <LimiteErrores>
+        <QueryClientProvider client={clienteConsultas}>
+          <TrabajoEnCursoProvider>
+            <RouterProvider router={enrutador} />
+          </TrabajoEnCursoProvider>
+        </QueryClientProvider>
+      </LimiteErrores>
     </StrictMode>,
   );
 }

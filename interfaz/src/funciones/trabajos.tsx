@@ -1,8 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
-import { TarjetaProgreso, type EstadoProgresoTrabajo } from "../dominio";
+import type { EstadoProgresoTrabajo } from "../dominio";
 import { avisar } from "../ui";
 
 interface ValorContextoTrabajo {
@@ -30,9 +38,74 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [estado, setEstado] = useState<EstadoProgresoTrabajo | null>(null);
   const [trabajoId, setTrabajoId] = useState<string | null>(null);
+  const analisisPendienteRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    const reconectar = async () => {
+      try {
+        const datos = extraerDatos(
+          await api.GET("/api/v1/actividad", { params: { query: { limite: 5 } } }),
+        );
+        if (cancelado) return;
+        const activo = datos.items.find((t) => t.estado === "corriendo" || t.estado === "en_cola");
+        if (activo) {
+          setEstado({
+            trabajoId: activo.id,
+            titulo:
+              activo.tipo === "analisis_ia"
+                ? "Análisis con IA"
+                : activo.tipo === "actualizar_datos"
+                  ? "Actualizando datos"
+                  : "Generando informe",
+            pasoActual: "reconectado",
+            hechos: 0,
+            total: activo.tipo === "analisis_ia" ? 7 : 9,
+            ultimaLinea: "Reconectado al trabajo en curso...",
+            ultimoLatidoMs: Date.now(),
+            seccionesListas: activo.tipo === "analisis_ia" ? 0 : undefined,
+            enCurso: true,
+          });
+          setTrabajoId(activo.id);
+        }
+      } catch {
+        // Si todavía no hay sesión o no responde, no interrumpimos la carga
+      }
+    };
+    void reconectar();
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   const manejarEvento = useCallback(
     (ev: EventoTrabajo) => {
+      const d = ev.datos as Record<string, unknown>;
+      if (ev.tipo === "fin") {
+        const estadoFinal = String(d.estado ?? "");
+        const fallido = estadoFinal === "fallido" || estadoFinal === "cancelado";
+        const pendienteIa = !fallido ? analisisPendienteRef.current : null;
+        if (pendienteIa && ev.trabajo_id !== pendienteIa) {
+          analisisPendienteRef.current = null;
+          setEstado({
+            trabajoId: pendienteIa,
+            titulo: "Análisis con IA",
+            pasoActual: "ia",
+            hechos: 0,
+            total: 7,
+            ultimaLinea: "Iniciando análisis con IA...",
+            ultimoLatidoMs: Date.now(),
+            seccionesListas: 0,
+            enCurso: true,
+          });
+          setTrabajoId(pendienteIa);
+          void qc.invalidateQueries({ queryKey: ["informe"] });
+          void qc.invalidateQueries({ queryKey: ["actividad"] });
+          return;
+        }
+        analisisPendienteRef.current = null;
+      }
+
       setEstado((prev) => {
         const base: EstadoProgresoTrabajo = prev ?? {
           trabajoId: ev.trabajo_id,
@@ -44,7 +117,6 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
           ultimoLatidoMs: Date.now(),
           enCurso: true,
         };
-        const d = ev.datos as Record<string, unknown>;
         if (ev.tipo === "paso") {
           const termino = d.estado === "termina" || d.estado === "omitido";
           return {
@@ -60,6 +132,23 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
             ...base,
             pasoActual: ev.paso,
             ultimaLinea: String(d.texto ?? ""),
+            ultimoLatidoMs: Date.now(),
+          };
+        }
+        if (ev.tipo === "aviso") {
+          return {
+            ...base,
+            ultimaLinea: String(d.mensaje ?? d.texto ?? "Aviso durante el proceso"),
+            ultimoLatidoMs: Date.now(),
+          };
+        }
+        if (ev.tipo === "ia_avance") {
+          const tarea = String(d.tarea ?? ev.paso ?? "ia");
+          const prov = d.proveedor ? ` (${String(d.proveedor)})` : "";
+          return {
+            ...base,
+            pasoActual: tarea,
+            ultimaLinea: `IA trabajando en ${tarea}${prov}...`,
             ultimoLatidoMs: Date.now(),
           };
         }
@@ -79,19 +168,30 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
             ...base,
             enCurso: false,
             hechos: base.total,
-            ultimaLinea: String(d.resumen ?? "Listo"),
+            ultimaLinea: String(d.resumen ?? d.error ?? "Listo"),
             ultimoLatidoMs: Date.now(),
           };
         }
         return { ...base, ultimoLatidoMs: Date.now() };
       });
 
+      if (ev.tipo === "seccion_lista") {
+        void qc.invalidateQueries({ queryKey: ["informe"] });
+        void qc.invalidateQueries({ queryKey: ["analisis"] });
+      }
       if (ev.tipo === "fin") {
         void qc.invalidateQueries({ queryKey: ["informe"] });
         void qc.invalidateQueries({ queryKey: ["analisis"] });
         void qc.invalidateQueries({ queryKey: ["actividad"] });
         void qc.invalidateQueries({ queryKey: ["planes"] });
-        avisar.exito("El proceso terminó. Los datos ya están actualizados.");
+        const estadoFinal = String(d.estado ?? "");
+        if (estadoFinal === "fallido" || estadoFinal === "cancelado") {
+          avisar.error(
+            String(d.error ?? d.resumen ?? "El proceso terminó con errores. Revisá Actividad."),
+          );
+        } else {
+          avisar.exito("El proceso terminó. Los datos ya están actualizados.");
+        }
       }
     },
     [qc],
@@ -119,6 +219,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
           },
         }),
       );
+      analisisPendienteRef.current = resp.analisis_trabajo_id ?? null;
       setEstado({
         trabajoId: resp.trabajo_id,
         titulo: tipo === "actualizar_datos" ? "Actualizando datos" : "Generando informe",
@@ -148,6 +249,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
           },
         }),
       );
+      analisisPendienteRef.current = null;
       setEstado({
         trabajoId: resp.trabajo_id,
         titulo: "Análisis con IA",
@@ -160,8 +262,9 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         enCurso: true,
       });
       setTrabajoId(resp.trabajo_id);
+      void qc.invalidateQueries({ queryKey: ["actividad"] });
     },
-    [],
+    [qc],
   );
 
   const cancelarTrabajo = useCallback(async (id: string) => {
@@ -174,7 +277,6 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
   return (
     <ContextoTrabajo.Provider value={{ estado, lanzarTrabajo, lanzarAnalisisIA, cancelarTrabajo }}>
       {children}
-      <TarjetaProgreso estado={estado} alCancelar={(id) => void cancelarTrabajo(id)} />
     </ContextoTrabajo.Provider>
   );
 }

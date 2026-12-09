@@ -301,3 +301,27 @@ test("recorrido 12: cartera real y tenencias con CSV sintético", async ({ page 
     srv.cerrar();
   }
 });
+
+test("recorrido 13b: generar informe muestra TarjetaProgreso sin desmontar el árbol", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const srv = await iniciarServidor("sembrado");
+  try {
+    const erroresJs: string[] = [];
+    page.on("pageerror", (err) => erroresJs.push(err.message));
+
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Generar informe" }).first().click();
+    await page.getByText("Recalcular sin descargar").click();
+    await page.getByRole("button", { name: "Generar informe" }).last().click();
+
+    const tarjeta = page.locator('aside[aria-label="Progreso de tarea en curso"]');
+    await expect(tarjeta).toBeVisible();
+    await expect(tarjeta.getByRole("link", { name: "Ver actividad" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Este mes" })).toBeVisible();
+    expect(erroresJs).toEqual([]);
+  } finally {
+    srv.cerrar();
+  }
+});

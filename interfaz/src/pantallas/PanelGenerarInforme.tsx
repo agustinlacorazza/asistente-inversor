@@ -65,9 +65,10 @@ export function PanelGenerarInforme({
   const ejecutar = async () => {
     setErrorMsg(null);
     try {
-      const prov = usarIA
-        ? (proveedorElegido as "gemini" | "claude" | "openai" | "openrouter" | "local")
-        : null;
+      const prov =
+        usarIA || modo === "solo_ia"
+          ? (proveedorElegido as "gemini" | "claude" | "openai" | "openrouter" | "local")
+          : null;
       if (modo === "solo_ia" && corridaActualId) {
         await lanzarAnalisisIA(corridaActualId, { proveedor: prov, forzar: true });
       } else {

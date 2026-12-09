@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
-import { AvisoActualizacion, FrescuraDatos } from "../dominio";
+import { AvisoActualizacion, FrescuraDatos, TarjetaProgreso } from "../dominio";
 import { useActualizacionEstado, useUltimoInforme } from "../funciones/informe";
 import { buscarMetaRuta, GRUPOS_NAVEGACION } from "../funciones/navegacion";
 import {
@@ -41,7 +41,7 @@ export function MarcoAplicacion() {
   });
   const actQuery = useActualizacionEstado();
   const ultimoQuery = useUltimoInforme();
-  const { estado: estadoTrabajo } = useTrabajoEnCurso();
+  const { estado: estadoTrabajo, cancelarTrabajo } = useTrabajoEnCurso();
 
   const esDepuracion = Boolean(saludQuery.data?.depurar);
   const esBienvenida = pathname.startsWith("/bienvenida");
@@ -270,6 +270,7 @@ export function MarcoAplicacion() {
         alCambiarAbierta={setPaletaAbierta}
         comandos={comandos}
       />
+      <TarjetaProgreso estado={estadoTrabajo} alCancelar={(id) => void cancelarTrabajo(id)} />
       <ContenedorAvisos />
     </div>
   );
