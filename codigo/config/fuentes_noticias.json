@@ -20,15 +20,15 @@
         "AR-EXT"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
       "id": "bcra_comunicaciones_a",
       "nombre": "BCRA · Comunicaciones A",
       "tipo": "pagina_oficial",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.bcra.gob.ar/buscador-de-comunicaciones/",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.bcra.gob.ar"
       ],
@@ -40,8 +40,8 @@
         "AR-MON",
         "AR-CAM"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Página oficial pública del BCRA verificada (HTTP 200 el 09/12/2026).",
       "max_items": 200
     },
     {
@@ -63,7 +63,7 @@
         "AR-EXT"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "Sin feed RSS verificado (devolvió HTML el 09/12/2026); s/d",
       "max_items": 200
     },
     {
@@ -85,7 +85,7 @@
         "AR-MON"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
@@ -105,7 +105,7 @@
         "AR-POL"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "Sin feed RSS verificado (redirige a HTML el 09/12/2026); s/d",
       "max_items": 200
     },
     {
@@ -126,7 +126,7 @@
         "AR-EMP"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
@@ -146,15 +146,15 @@
         "AR-EMP"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
       "id": "ambito",
       "nombre": "Ámbito · Economía",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.ambito.com/rss/economia.xml",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.ambito.com"
       ],
@@ -164,7 +164,7 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "Feed RSS válido (HTTP 200 el 09/12/2026). Medio privado: inactiva por defecto (DO-07).",
       "max_items": 200
     },
     {
@@ -182,7 +182,7 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
@@ -200,7 +200,7 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "Feed rechazado por DOCTYPE/ENTITY en XML el 09/12/2026; s/d",
       "max_items": 200
     },
     {
@@ -218,15 +218,15 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
       "id": "iprofesional",
       "nombre": "iProfesional · Economía",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.iprofesional.com/rss/economia",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.iprofesional.com"
       ],
@@ -236,7 +236,7 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "Feed RSS válido (HTTP 200 el 09/12/2026). Medio privado: inactiva por defecto (DO-07).",
       "max_items": 200
     },
     {
@@ -254,15 +254,15 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
       "id": "fed_prensa",
       "nombre": "Reserva Federal · Comunicados de prensa",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.federalreserve.gov"
       ],
@@ -273,16 +273,16 @@
       "ejes_sugeridos": [
         "MU-FED"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS oficial de la Reserva Federal (dominio público). Verificado 09/12/2026.",
       "max_items": 200
     },
     {
       "id": "bls",
       "nombre": "BLS · IPC y empleo de EE.UU.",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.bls.gov/feed/bls_latest.rss",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.bls.gov"
       ],
@@ -294,17 +294,18 @@
         "MU-FED",
         "MU-CRE"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS oficial del BLS (EE.UU., dominio público). Verificado 09/12/2026.",
       "max_items": 200
     },
     {
       "id": "bea",
       "nombre": "BEA · PBI y PCE de EE.UU.",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://apps.bea.gov/rss/rss.xml",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
+        "apps.bea.gov",
         "www.bea.gov"
       ],
       "ambito": "internacional",
@@ -315,16 +316,16 @@
         "MU-FED",
         "MU-CRE"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS oficial de BEA (EE.UU., dominio público). Verificado 09/12/2026.",
       "max_items": 200
     },
     {
       "id": "eia",
       "nombre": "EIA · Petróleo y energía",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.eia.gov/rss/todayinenergy.xml",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.eia.gov"
       ],
@@ -335,8 +336,8 @@
       "ejes_sugeridos": [
         "MU-COM"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS oficial de EIA (EE.UU., dominio público). Verificado 09/12/2026.",
       "max_items": 200
     },
     {
@@ -357,15 +358,15 @@
         "MU-CRE"
       ],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 403 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
       "id": "bce",
       "nombre": "BCE · Comunicados de prensa",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.ecb.europa.eu/rss/press.html",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.ecb.europa.eu"
       ],
@@ -376,16 +377,16 @@
       "ejes_sugeridos": [
         "MU-CRE"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS oficial de prensa del BCE. Verificado 09/12/2026.",
       "max_items": 200
     },
     {
       "id": "bcb_brasil",
       "nombre": "Banco Central do Brasil · Comunicados",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/noticias",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.bcb.gov.br"
       ],
@@ -397,8 +398,8 @@
         "MU-CRE",
         "MU-BRA"
       ],
-      "activa": false,
-      "nota_terminos": "s/d",
+      "activa": true,
+      "nota_terminos": "Feed Atom oficial del Banco Central do Brasil. Verificado 09/12/2026.",
       "max_items": 200
     },
     {
@@ -416,15 +417,15 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "RSS candidato devolvió HTTP 403 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
       "id": "cnbc",
       "nombre": "CNBC · Economía y mercados",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+      "url_verificada": "2026-12-09",
       "host_permitidos": [
         "www.cnbc.com"
       ],
@@ -434,7 +435,7 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": false,
-      "nota_terminos": "s/d",
+      "nota_terminos": "Feed RSS válido (HTTP 200 el 09/12/2026). Medio privado: inactiva por defecto (DO-07).",
       "max_items": 200
     }
   ]
