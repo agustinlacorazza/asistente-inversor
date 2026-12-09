@@ -900,6 +900,107 @@
     espera = setTimeout(dibujar, 200);
   });
 
+  async function enviarV1(ruta, cuerpo) {
+    const cab = { "Content-Type": "application/json", "X-Inversor": "1" };
+    const resp = await fetch(ruta, {
+      method: "POST",
+      headers: cab,
+      body: JSON.stringify(cuerpo || {}),
+    });
+    const texto = await resp.text();
+    const datos = texto ? JSON.parse(texto) : {};
+    if (!resp.ok) throw new Error(datos.detail || datos.title || "No se pudo completar la operación.");
+    return datos;
+  }
+
+  async function revisarActualizacionYBienvenida() {
+    const cajaAct = $("#aviso-actualizacion");
+    const cajaBien = $("#aviso-bienvenida");
+    if (cajaAct) {
+      try {
+        const est = await (await fetch("/api/v1/app/actualizacion")).json();
+        cajaAct.replaceChildren();
+        const fila = document.createElement("div");
+        const titulo = document.createElement("b");
+        const detalle = document.createElement("span");
+        detalle.className = "suave";
+        if (est.estado === "lista" && est.disponible) {
+          titulo.textContent = `Inversor ${est.disponible} está lista para instalar. `;
+          const btnAhora = document.createElement("button");
+          btnAhora.type = "button";
+          btnAhora.className = "boton primario chico";
+          btnAhora.textContent = "Reiniciar y actualizar";
+          btnAhora.addEventListener("click", async () => {
+            try { await enviarV1("/api/v1/app/actualizacion/aplicacion", { momento: "ahora" }); }
+            catch (err) { detalle.textContent = ` ${err.message}`; }
+          });
+          const btnDespues = document.createElement("button");
+          btnDespues.type = "button";
+          btnDespues.className = "boton chico fantasma";
+          btnDespues.textContent = "Después";
+          btnDespues.addEventListener("click", async () => {
+            try {
+              await enviarV1("/api/v1/app/actualizacion/aplicacion", { momento: "al_cerrar" });
+              cajaAct.hidden = true;
+            } catch (err) { detalle.textContent = ` ${err.message}`; }
+          });
+          fila.append(titulo, btnAhora, " ", btnDespues, detalle);
+          cajaAct.appendChild(fila);
+          cajaAct.hidden = false;
+        } else if (est.modo !== "desarrollo") {
+          titulo.textContent = `Sistema · Actualizaciones (v${est.version}) `;
+          detalle.textContent = `Estado: ${est.estado} (${est.origen}) `;
+          const btnBuscar = document.createElement("button");
+          btnBuscar.type = "button";
+          btnBuscar.className = "boton chico fantasma";
+          btnBuscar.textContent = "Buscar ahora";
+          btnBuscar.addEventListener("click", async () => {
+            try {
+              await enviarV1("/api/v1/app/actualizacion/busqueda", {});
+              setTimeout(revisarActualizacionYBienvenida, 800);
+            } catch (err) { detalle.textContent = ` ${err.message}`; }
+          });
+          const btnBorrar = document.createElement("button");
+          btnBorrar.type = "button";
+          btnBorrar.className = "boton chico fantasma";
+          btnBorrar.textContent = "Borrar mis datos y claves";
+          btnBorrar.addEventListener("click", async () => {
+            const conf = prompt("Escribí BORRAR para eliminar todos tus datos y claves locales (se guarda respaldo previo):");
+            if (conf !== "BORRAR") return;
+            try { await enviarV1("/api/v1/sistema/borrado-total", { confirmacion: conf, guardar_respaldo: true }); }
+            catch (err) { detalle.textContent = ` ${err.message}`; }
+          });
+          fila.append(titulo, detalle, btnBuscar, " ", btnBorrar);
+          cajaAct.appendChild(fila);
+          cajaAct.hidden = false;
+        }
+      } catch (e) { /* panel de actualización opcional */ }
+    }
+    if (cajaBien) {
+      try {
+        const imp = await (await fetch("/api/v1/importacion/origen")).json();
+        cajaBien.replaceChildren();
+        if (imp.encontrado && !imp.ya_hay_datos) {
+          const msg = document.createElement("b");
+          msg.textContent = `Encontramos datos previos (${imp.corridas} informes) en ${imp.origen}. `;
+          const btnImp = document.createElement("button");
+          btnImp.type = "button";
+          btnImp.className = "boton primario chico";
+          btnImp.textContent = "Importar datos";
+          btnImp.addEventListener("click", async () => {
+            await enviarV1("/api/v1/importacion", {
+              confirmado_reemplazo: false,
+              reemplazar_accesos: (imp.accesos_viejos || []).length > 0,
+            });
+            location.reload();
+          });
+          cajaBien.append(msg, btnImp);
+          cajaBien.hidden = false;
+        }
+      } catch (e) { /* importación opcional */ }
+    }
+  }
+
   (async () => {
     const matchK = /^#k=([^&]+)/.exec(location.hash);
     if (matchK) {
@@ -912,6 +1013,7 @@
       history.replaceState(null, "", location.pathname + location.search);
     }
     await cargar();
+    revisarActualizacionYBienvenida();
     try { if ((await (await fetch("/api/progreso")).json()).corriendo) seguir(); } catch (e) { /* ya se avisó */ }
   })();
 })();

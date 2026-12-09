@@ -9,7 +9,21 @@ from fastapi import FastAPI
 
 from inversor import __version__
 from inversor.api.errores import registrar_manejadores
-from inversor.api.rutas import analisis, costos, estaticos, informes, legado, mercado, planes, sesion, sistema, trabajos
+from inversor.api.rutas import (
+    actualizaciones as rutas_actualizaciones,
+)
+from inversor.api.rutas import (
+    analisis,
+    costos,
+    estaticos,
+    informes,
+    legado,
+    mercado,
+    planes,
+    sesion,
+    sistema,
+    trabajos,
+)
 from inversor.api.seguridad import GestorSesion, MiddlewareSeguridad
 from inversor.aplicacion.trabajos import GestorTrabajos
 from inversor.nucleo.huella import huella_codigo
@@ -42,6 +56,8 @@ class EstadoApp:
         self.ocupado_cb = ocupado_cb
         self.traer_al_frente_cb = traer_al_frente_cb
         self.actualizaciones = actualizaciones
+        self.accesos_viejos_cb: Callable[[], list[str]] | None = None
+        self.quitar_accesos_viejos_cb: Callable[[list[str] | None], int] | None = None
         self._sse_cerrojo = threading.Lock()
         self._sse_activas = 0
 
@@ -85,11 +101,13 @@ def crear_app(
                 return "Hay un informe generándose"
             return None
 
-        actualizaciones = deps.crear_servicio_actualizaciones(
+        servicio_act = deps.crear_servicio_actualizaciones(
             modo=modo,
             bloqueo_fn=_motivo_bloqueo,
             apagar_cb=apagar_cb,
         )
+    else:
+        servicio_act = actualizaciones
 
     estado = EstadoApp(
         puerto=puerto,
@@ -100,7 +118,7 @@ def crear_app(
         ping_sse_s=ping_sse_s,
         ocupado_cb=ocupado_cb,
         traer_al_frente_cb=traer_al_frente_cb,
-        actualizaciones=actualizaciones,
+        actualizaciones=servicio_act,
     )
 
     app = FastAPI(
@@ -112,7 +130,19 @@ def crear_app(
     app.state.inversor = estado
     registrar_manejadores(app)
 
-    for modulo in (sesion, informes, trabajos, analisis, planes, costos, mercado, sistema, legado, estaticos):
+    for modulo in (
+        sesion,
+        informes,
+        trabajos,
+        analisis,
+        planes,
+        costos,
+        mercado,
+        sistema,
+        rutas_actualizaciones,
+        legado,
+        estaticos,
+    ):
         app.include_router(modulo.router)
 
     app.add_middleware(MiddlewareSeguridad, estado=estado)

@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import Field, SecretStr
 
+from inversor.aplicacion.actualizaciones import EstadoActualizacion
+
 from .comunes import Modelo, Momento, ProcedenciaAPI
 
 
@@ -85,3 +87,54 @@ class ReporteCSP(Modelo):
     documento: str | None = Field(default=None, alias="document-uri")
     directiva: str | None = Field(default=None, alias="violated-directive")
     bloqueado: str | None = Field(default=None, alias="blocked-uri")
+
+
+class ActualizacionAPI(Modelo):
+    modo: Literal["instalado", "desarrollo", "prueba"]
+    version: str
+    canal: Literal["estable", "prueba"]
+    origen: str
+    automatica: bool
+    ultima_busqueda: Momento | None = None
+    disponible: str | None = None
+    notas: str | None = None
+    estado: EstadoActualizacion
+    error: str | None = None
+    bloqueo: str | None = None
+
+
+class AplicarActualizacion(Modelo):
+    momento: Literal["ahora", "al_cerrar"]
+
+
+class ImportacionOrigenAPI(Modelo):
+    encontrado: bool
+    origen: str | None = None
+    corridas: int = 0
+    ultima_fecha: str | None = None
+    tiene_claves: bool = False
+    ya_hay_datos: bool = False
+    accesos_viejos: list[str] = Field(default_factory=list)
+
+
+class ImportacionPedidoAPI(Modelo):
+    origen: str | None = Field(default=None, max_length=500)
+    confirmado_reemplazo: bool = False
+    reemplazar_accesos: bool = False
+
+
+class ImportacionResultadoAPI(Modelo):
+    corridas: int
+    boveda_copiada: bool
+    informes_copiados: int
+    accesos_quitados: int = 0
+
+
+class BorradoTotalPedidoAPI(Modelo):
+    confirmacion: str = Field(min_length=1, max_length=32)
+    guardar_respaldo: bool = True
+
+
+class BorradoTotalResultadoAPI(Modelo):
+    borrado: bool
+    respaldo: str | None = None

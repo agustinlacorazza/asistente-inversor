@@ -14,6 +14,9 @@ CLAVES_PREFERENCIAS = frozenset(
         "ia_proveedor_preferido",
         "formato_moneda",
         "columna_actividad",
+        "version_anterior",
+        "actualizaciones_origen",
+        "actualizaciones_automaticas",
     }
 )
 

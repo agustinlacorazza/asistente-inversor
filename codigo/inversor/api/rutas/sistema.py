@@ -23,9 +23,11 @@ from inversor.api.esquemas.sistema import (
     RespaldoCreadoAPI,
 )
 from inversor.api.rutas._comun import obtener_estado
+from inversor.aplicacion.actualizaciones import validar_origen_actualizacion
 from inversor.aplicacion.modelos_ia import ResultadoPrueba
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
+from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import ahora_utc
 
 router = APIRouter(tags=["sistema"])
@@ -126,10 +128,22 @@ def obtener_preferencias() -> PreferenciasAPI:
 
 @router.put("/api/v1/preferencias/{preferencia}", response_model=PreferenciaResp)
 def guardar_preferencia(preferencia: str, pedido: PreferenciaPedido) -> PreferenciaResp:
+    valor_guardar = pedido.valor
+    if preferencia == "actualizaciones_origen":
+        try:
+            valor_guardar = validar_origen_actualizacion(str(pedido.valor))
+        except ErrorConfiguracion as exc:
+            raise ErrorAPI(
+                "validacion",
+                422,
+                "Origen de actualizaciones inválido",
+                str(exc),
+                campos={"actualizaciones_origen": str(exc)},
+            ) from exc
     repo = deps.abrir_repositorio()
     try:
         try:
-            res = repo.guardar_preferencia(preferencia, pedido.valor)
+            res = repo.guardar_preferencia(preferencia, valor_guardar)
         except ValueError as exc:
             raise ErrorAPI(
                 "validacion",

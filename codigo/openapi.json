@@ -1,6 +1,108 @@
 {
   "components": {
     "schemas": {
+      "ActualizacionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "automatica": {
+            "title": "Automatica",
+            "type": "boolean"
+          },
+          "bloqueo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloqueo"
+          },
+          "canal": {
+            "enum": [
+              "estable",
+              "prueba"
+            ],
+            "title": "Canal",
+            "type": "string"
+          },
+          "disponible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disponible"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoActualizacion"
+          },
+          "modo": {
+            "enum": [
+              "instalado",
+              "desarrollo",
+              "prueba"
+            ],
+            "title": "Modo",
+            "type": "string"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "origen": {
+            "title": "Origen",
+            "type": "string"
+          },
+          "ultima_busqueda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Busqueda"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "modo",
+          "version",
+          "canal",
+          "origen",
+          "automatica",
+          "estado"
+        ],
+        "title": "ActualizacionAPI",
+        "type": "object"
+      },
       "AjusteAPI": {
         "additionalProperties": false,
         "properties": {
@@ -211,6 +313,24 @@
         "title": "AnalisisResumenAPI",
         "type": "object"
       },
+      "AplicarActualizacion": {
+        "additionalProperties": false,
+        "properties": {
+          "momento": {
+            "enum": [
+              "ahora",
+              "al_cerrar"
+            ],
+            "title": "Momento",
+            "type": "string"
+          }
+        },
+        "required": [
+          "momento"
+        ],
+        "title": "AplicarActualizacion",
+        "type": "object"
+      },
       "AporteAPI": {
         "additionalProperties": false,
         "properties": {
@@ -284,6 +404,52 @@
           "hash"
         ],
         "title": "AuditoriaItemAPI",
+        "type": "object"
+      },
+      "BorradoTotalPedidoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmacion": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Confirmacion",
+            "type": "string"
+          },
+          "guardar_respaldo": {
+            "default": true,
+            "title": "Guardar Respaldo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirmacion"
+        ],
+        "title": "BorradoTotalPedidoAPI",
+        "type": "object"
+      },
+      "BorradoTotalResultadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "borrado": {
+            "title": "Borrado",
+            "type": "boolean"
+          },
+          "respaldo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo"
+          }
+        },
+        "required": [
+          "borrado"
+        ],
+        "title": "BorradoTotalResultadoAPI",
         "type": "object"
       },
       "BrokerResumenAPI": {
@@ -1196,6 +1362,19 @@
         "title": "EnlacesInformeAPI",
         "type": "object"
       },
+      "EstadoActualizacion": {
+        "enum": [
+          "desactivada",
+          "al_dia",
+          "buscando",
+          "descargando",
+          "lista",
+          "al_cerrar",
+          "error"
+        ],
+        "title": "EstadoActualizacion",
+        "type": "string"
+      },
       "EstadoAnalisis": {
         "enum": [
           "en_curso",
@@ -1514,6 +1693,122 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImportacionOrigenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "accesos_viejos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Accesos Viejos",
+            "type": "array"
+          },
+          "corridas": {
+            "default": 0,
+            "title": "Corridas",
+            "type": "integer"
+          },
+          "encontrado": {
+            "title": "Encontrado",
+            "type": "boolean"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen"
+          },
+          "tiene_claves": {
+            "default": false,
+            "title": "Tiene Claves",
+            "type": "boolean"
+          },
+          "ultima_fecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Fecha"
+          },
+          "ya_hay_datos": {
+            "default": false,
+            "title": "Ya Hay Datos",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "encontrado"
+        ],
+        "title": "ImportacionOrigenAPI",
+        "type": "object"
+      },
+      "ImportacionPedidoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmado_reemplazo": {
+            "default": false,
+            "title": "Confirmado Reemplazo",
+            "type": "boolean"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen"
+          },
+          "reemplazar_accesos": {
+            "default": false,
+            "title": "Reemplazar Accesos",
+            "type": "boolean"
+          }
+        },
+        "title": "ImportacionPedidoAPI",
+        "type": "object"
+      },
+      "ImportacionResultadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "accesos_quitados": {
+            "default": 0,
+            "title": "Accesos Quitados",
+            "type": "integer"
+          },
+          "boveda_copiada": {
+            "title": "Boveda Copiada",
+            "type": "boolean"
+          },
+          "corridas": {
+            "title": "Corridas",
+            "type": "integer"
+          },
+          "informes_copiados": {
+            "title": "Informes Copiados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corridas",
+          "boveda_copiada",
+          "informes_copiados"
+        ],
+        "title": "ImportacionResultadoAPI",
         "type": "object"
       },
       "InformeAPI": {
@@ -3847,7 +4142,7 @@
   },
   "info": {
     "title": "Inversor API",
-    "version": "0.1.0"
+    "version": "2.7.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4013,6 +4308,89 @@
         "summary": "Abrir Descargas",
         "tags": [
           "sesion"
+        ]
+      }
+    },
+    "/api/v1/app/actualizacion": {
+      "get": {
+        "operationId": "estado_actualizacion_api_v1_app_actualizacion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActualizacionAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Estado Actualizacion",
+        "tags": [
+          "actualizaciones"
+        ]
+      }
+    },
+    "/api/v1/app/actualizacion/aplicacion": {
+      "post": {
+        "operationId": "aplicar_actualizacion_api_v1_app_actualizacion_aplicacion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AplicarActualizacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActualizacionAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aplicar Actualizacion",
+        "tags": [
+          "actualizaciones"
+        ]
+      }
+    },
+    "/api/v1/app/actualizacion/busqueda": {
+      "post": {
+        "operationId": "buscar_actualizacion_api_v1_app_actualizacion_busqueda_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActualizacionAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Buscar Actualizacion",
+        "tags": [
+          "actualizaciones"
         ]
       }
     },
@@ -4586,6 +4964,97 @@
         "summary": "Probar Clave Ia",
         "tags": [
           "sistema"
+        ]
+      }
+    },
+    "/api/v1/importacion": {
+      "post": {
+        "operationId": "importar_datos_api_v1_importacion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacionPedidoAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionResultadoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Importar Datos",
+        "tags": [
+          "actualizaciones"
+        ]
+      }
+    },
+    "/api/v1/importacion/origen": {
+      "get": {
+        "operationId": "detectar_origen_importar_api_v1_importacion_origen_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ruta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ruta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionOrigenAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detectar Origen Importar",
+        "tags": [
+          "actualizaciones"
         ]
       }
     },
@@ -5605,6 +6074,47 @@
         "summary": "Simular",
         "tags": [
           "planes"
+        ]
+      }
+    },
+    "/api/v1/sistema/borrado-total": {
+      "post": {
+        "operationId": "borrar_todo_api_v1_sistema_borrado_total_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BorradoTotalPedidoAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorradoTotalResultadoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Borrar Todo",
+        "tags": [
+          "actualizaciones"
         ]
       }
     },
