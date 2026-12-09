@@ -87,7 +87,7 @@ export function PanelGenerarInforme({
     <PanelLateral
       abierto={abierto}
       alCerrar={alCerrar}
-      titulo="Generar informe del mes"
+      titulo="Generar informe a demanda"
       descripcion="Elegí qué actualizar y si sumás análisis con IA."
       pie={
         <>

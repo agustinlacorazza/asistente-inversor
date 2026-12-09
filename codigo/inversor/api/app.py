@@ -28,7 +28,7 @@ from inversor.api.rutas import (
 from inversor.api.seguridad import GestorSesion, MiddlewareSeguridad
 from inversor.aplicacion.trabajos import GestorTrabajos
 from inversor.nucleo.huella import huella_codigo
-from inversor.nucleo.registro import silenciar_bibliotecas
+from inversor.nucleo.registro import asegurar_manejador_memoria, silenciar_bibliotecas
 
 
 class EstadoApp:
@@ -89,6 +89,7 @@ def crear_app(
 ) -> FastAPI:
     """Construye la aplicación FastAPI con OpenAPI estricto, rutas v1, compatibilidad y seguridad."""
     silenciar_bibliotecas()
+    asegurar_manejador_memoria()
     from inversor.api import dependencias as deps
 
     if gestor is None:

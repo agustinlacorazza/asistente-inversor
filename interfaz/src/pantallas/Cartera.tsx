@@ -344,7 +344,7 @@ export default function Cartera() {
       >
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <CampoMonto
-            etiqueta="Aporte del mes (ARS)"
+            etiqueta="Aporte a invertir (ARS)"
             valor={aporteMostrado}
             alCambiar={(v) => setAporteCustom(v ?? 0)}
             className="max-w-xs"

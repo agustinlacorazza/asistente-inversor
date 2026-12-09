@@ -15,17 +15,21 @@ from inversor.api.esquemas.sistema import (
     AuditoriaItemAPI,
     DiagnosticoAPI,
     ListaAuditoriaAPI,
+    ListaRegistrosAPI,
     PreferenciaPedido,
     PreferenciaResp,
     PreferenciasAPI,
+    RegistroEntradaAPI,
     RespaldoCreadoAPI,
 )
 from inversor.api.rutas._comun import obtener_estado
 from inversor.aplicacion.actualizaciones import validar_origen_actualizacion
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
+from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import ahora_utc
+from inversor.nucleo.registro import leer_registros_recientes
 
 router = APIRouter(tags=["sistema"])
 
@@ -160,3 +164,19 @@ def listar_auditoria(
         return ListaAuditoriaAPI(items=items, siguiente_antes_de=siguiente)
     finally:
         repo.cerrar()
+
+
+@router.get("/api/v1/sistema/registros", response_model=ListaRegistrosAPI)
+def listar_registros(
+    limite: int = Query(default=200, ge=1, le=500),
+    nivel: str | None = Query(default=None, max_length=16),
+    buscar: str | None = Query(default=None, max_length=120),
+) -> ListaRegistrosAPI:
+    entradas, archivo = leer_registros_recientes(
+        rutas.DATOS,
+        limite=limite,
+        nivel=nivel,
+        buscar=buscar,
+    )
+    items = [RegistroEntradaAPI(**entrada) for entrada in entradas]
+    return ListaRegistrosAPI(items=items, archivo=archivo)

@@ -23,7 +23,7 @@ export default function Pesos() {
     return (
       <EstadoVacio
         titulo="Sin datos de instrumentos en pesos"
-        descripcion="Generá un informe mensual para ver Lecaps, cauciones y plazos fijos."
+        descripcion="Generá un informe para ver Lecaps, cauciones y plazos fijos."
       />
     );
   }

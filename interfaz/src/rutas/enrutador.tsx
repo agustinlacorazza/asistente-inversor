@@ -20,6 +20,7 @@ const EstrategiasLazy = lazy(() => import("../pantallas/Estrategias"));
 const HistorialLazy = lazy(() => import("../pantallas/Historial"));
 const CarteraLazy = lazy(() => import("../pantallas/Cartera"));
 const SistemaLazy = lazy(() => import("../pantallas/sistema/Sistema"));
+const RegistrosLazy = lazy(() => import("../pantallas/Registros"));
 const BienvenidaLazy = lazy(() => import("../pantallas/Bienvenida"));
 const MuestrarioLazy = lazy(() => import("./Muestrario"));
 
@@ -241,6 +242,15 @@ const rutasPantalla = [
     component: () => (
       <ConSuspense>
         <SistemaLazy />
+      </ConSuspense>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/registros",
+    component: () => (
+      <ConSuspense>
+        <RegistrosLazy />
       </ConSuspense>
     ),
   }),

@@ -33,7 +33,7 @@ export default function Bonos() {
     return (
       <EstadoVacio
         titulo="Sin análisis de bonos aún"
-        descripcion="Generá un informe mensual para ver TIR, duración y paridad."
+        descripcion="Generá un informe para ver TIR, duración y paridad."
       />
     );
   }

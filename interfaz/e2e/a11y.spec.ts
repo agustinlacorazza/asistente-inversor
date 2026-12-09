@@ -88,7 +88,7 @@ test("accesibilidad WCAG 2.2 AA, teclado, CSP y capturas claro/oscuro", async ({
   });
 
   await page.goto(servidor.urlArranque, { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Este mes" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
   expect(page.url()).not.toContain("#k=");
 
   await page.keyboard.press("Tab");

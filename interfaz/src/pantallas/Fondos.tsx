@@ -30,7 +30,7 @@ export default function Fondos() {
     return (
       <EstadoVacio
         titulo="Sin fondos comunes disponibles"
-        descripcion="Generá un informe mensual para ver la tabla de FCI."
+        descripcion="Generá un informe para ver la tabla de FCI."
       />
     );
   }

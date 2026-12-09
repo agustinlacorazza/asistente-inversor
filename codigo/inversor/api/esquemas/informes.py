@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import date
-from decimal import Decimal
+import math
+from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 from pydantic import Field
 
 from inversor.aplicacion.modelos_ia import EstadoAnalisis, SeccionIA
+from inversor.nucleo.fechas import ahora_utc, hoy
 
 from .comunes import (
     Cifra,
@@ -204,41 +206,135 @@ class ListaInformesAPI(Modelo):
     siguiente_antes_de: int | None = None
 
 
+def _sanear_json(valor: Any) -> Any:
+    """Normaliza floats no finitos (NaN/Inf) a None para serialización JSON segura."""
+    if isinstance(valor, float):
+        return valor if math.isfinite(valor) else None
+    if isinstance(valor, Decimal):
+        return valor if valor.is_finite() else None
+    if isinstance(valor, dict):
+        return {str(k): _sanear_json(v) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return [_sanear_json(v) for v in valor]
+    return valor
+
+
+def _a_decimal_o_none(valor: Any) -> Decimal | None:
+    if valor is None or valor == "":
+        return None
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, float) and not math.isfinite(valor):
+        return None
+    try:
+        dec = Decimal(str(valor))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    return dec if dec.is_finite() else None
+
+
+def _a_numero_o_cero(valor: Any) -> float:
+    if valor is None or isinstance(valor, bool):
+        return 0.0
+    try:
+        num = float(valor)
+    except (ValueError, TypeError):
+        return 0.0
+    return num if math.isfinite(num) else 0.0
+
+
+def _a_fecha(valor: Any) -> date:
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    texto = str(valor or "").strip()
+    if texto:
+        try:
+            return date.fromisoformat(texto[:10])
+        except ValueError:
+            pass
+        for fmt in ("%d/%m/%Y", "%d/%m/%y"):
+            try:
+                return datetime.strptime(texto, fmt).date()
+            except ValueError:
+                continue
+    return hoy()
+
+
+def _lista_str(valor: Any) -> list[str]:
+    if not isinstance(valor, (list, tuple)):
+        return []
+    return [str(x) for x in valor if x is not None]
+
+
+def _lista_dicts(valor: Any) -> list[dict[str, Any]]:
+    if not isinstance(valor, (list, tuple)):
+        return []
+    return [_sanear_json(x) for x in valor if isinstance(x, dict)]
+
+
+def _dict_saneado(valor: Any) -> dict[str, Any]:
+    if not isinstance(valor, dict):
+        return {}
+    return _sanear_json(valor)
+
+
+def _tablero_saneado(valor: Any) -> dict[str, list[dict[str, Any]]]:
+    if not isinstance(valor, dict):
+        return {}
+    salida: dict[str, list[dict[str, Any]]] = {}
+    for k, v in valor.items():
+        salida[str(k)] = _lista_dicts(v)
+    return salida
+
+
 def convertir_fila_cartera(f: dict[str, Any]) -> FilaCarteraAPI:
     return FilaCarteraAPI(
-        ticker=str(f["ticker"]),
-        clase=str(f["clase"]),
-        peso=round(float(f["peso"]) / 100.0, 6),
-        estrategico=round(float(f.get("estrategico", 0.0)) / 100.0, 6),
+        ticker=str(f.get("ticker") or ""),
+        clase=str(f.get("clase") or ""),
+        peso=round(_a_numero_o_cero(f.get("peso")) / 100.0, 6),
+        estrategico=round(_a_numero_o_cero(f.get("estrategico", 0.0)) / 100.0, 6),
         motivo=str(f.get("motivo") or ""),
     )
 
 
 def convertir_compra(c: dict[str, Any]) -> CompraAPI:
-    extra = {k: v for k, v in c.items() if k not in ("ticker", "cantidad", "precio", "monto", "nota")}
-    precio = c.get("precio")
+    extra = _sanear_json({k: v for k, v in c.items() if k not in ("ticker", "cantidad", "precio", "monto", "nota")})
+    cant_raw = c.get("cantidad")
+    cant = (
+        cant_raw
+        if isinstance(cant_raw, (int, float)) and not isinstance(cant_raw, bool) and math.isfinite(float(cant_raw))
+        else None
+    )
+    monto = _a_decimal_o_none(c.get("monto") or 0)
     return CompraAPI(
-        ticker=str(c["ticker"]),
-        cantidad=c.get("cantidad"),
-        precio=Decimal(str(precio)) if precio is not None else None,
-        monto=Decimal(str(c.get("monto") or 0)),
+        ticker=str(c.get("ticker") or ""),
+        cantidad=cant,
+        precio=_a_decimal_o_none(c.get("precio")),
+        monto=monto if monto is not None else Decimal("0"),
         nota=str(c.get("nota") or ""),
         costo_estimado=extra if extra else None,
     )
 
 
 def analisis_a_resumen(reg: dict[str, Any] | None) -> AnalisisResumenAPI | None:
-    if not reg:
+    if not reg or not isinstance(reg, dict):
         return None
     prov = reg.get("proveedor")
     prov_ok = prov if prov in ("gemini", "claude", "openai", "openrouter", "local") else None
+    creado = a_momento(reg.get("creado")) or ahora_utc()
+    try:
+        estado = EstadoAnalisis(reg["estado"])
+    except (KeyError, ValueError):
+        estado = EstadoAnalisis.FALLO
     return AnalisisResumenAPI(
-        version=int(reg["version"]),
-        estado=EstadoAnalisis(reg["estado"]),
-        secciones_listas=int(reg["secciones_listas"]),
+        version=int(reg.get("version") or 1),
+        estado=estado,
+        secciones_listas=int(reg.get("secciones_listas") or 0),
         secciones_total=7,
         proveedor=prov_ok,  # type: ignore[arg-type]
-        creado=a_momento(reg["creado"]),  # type: ignore[arg-type]
+        creado=creado,
         terminado=a_momento(reg.get("terminado")),
     )
 
@@ -351,12 +447,14 @@ def corrida_a_informe_api(
     variante_elegida: Literal["reglas", "con_ajustes_ia"] = "reglas",
     analisis_resumen: AnalisisResumenAPI | None = None,
 ) -> InformeAPI:
-    fecha = date.fromisoformat(str(datos["fecha"]))
-    cid = int(datos["corrida"])
-    rec = datos["recomendacion"]
-    ccl_val = datos.get("ccl")
+    fecha = _a_fecha(datos.get("fecha"))
+    try:
+        cid = int(datos.get("corrida") or 0)
+    except (ValueError, TypeError):
+        cid = 0
+    rec = datos.get("recomendacion") if isinstance(datos.get("recomendacion"), dict) else {}
     ccl_cifra = Cifra(
-        valor=Decimal(str(ccl_val)) if ccl_val is not None else None,
+        valor=_a_decimal_o_none(datos.get("ccl")),
         procedencia=ProcedenciaAPI(
             fuente="dolar:ccl",
             referencia="Último dólar CCL guardado",
@@ -365,49 +463,64 @@ def corrida_a_informe_api(
             metodo="directo",
         ),
     )
-    clases_norm = [{**c, "peso": round(float(c["peso"]) / 100.0, 6)} for c in rec.get("clases", ())]
+    clases_norm = [
+        {
+            **_sanear_json(c),
+            "peso": round(_a_numero_o_cero(c.get("peso")) / 100.0, 6),
+        }
+        for c in _lista_dicts(rec.get("clases"))
+    ]
+    aporte_dec = _a_decimal_o_none(rec.get("aporte") or 0)
+    sin_asignar_dec = _a_decimal_o_none(rec.get("sin_asignar") or 0)
+    cambios_raw = rec.get("cambios") if isinstance(rec.get("cambios"), (list, tuple)) else ()
+    cambios = [_sanear_json(c) if isinstance(c, dict) else str(c) for c in cambios_raw if c is not None]
     recom_api = RecomendacionAPI(
-        filas=[convertir_fila_cartera(f) for f in rec.get("filas", ())],
+        filas=[convertir_fila_cartera(f) for f in _lista_dicts(rec.get("filas"))],
         clases=clases_norm,
-        aporte=Decimal(str(rec.get("aporte") or 0)),
-        compras=[convertir_compra(c) for c in rec.get("compras", ())],
-        sin_asignar=Decimal(str(rec.get("sin_asignar") or 0)),
-        cambios=list(rec.get("cambios", ())),
-        recortes=list(rec.get("recortes", ())),
-        explicacion=list(rec.get("explicacion", ())),
-        riesgos=list(rec.get("riesgos", ())),
+        aporte=aporte_dec if aporte_dec is not None else Decimal("0"),
+        compras=[convertir_compra(c) for c in _lista_dicts(rec.get("compras"))],
+        sin_asignar=sin_asignar_dec if sin_asignar_dec is not None else Decimal("0"),
+        cambios=cambios,
+        recortes=_lista_str(rec.get("recortes")),
+        explicacion=_lista_str(rec.get("explicacion")),
+        riesgos=_lista_str(rec.get("riesgos")),
     )
-    gen_raw = datos.get("generado") or f"{datos['fecha']}T00:00:00Z"
-    generado_dt = a_momento(gen_raw)
-    assert generado_dt is not None
+    generado_dt = a_momento(datos.get("generado")) or datetime(fecha.year, fecha.month, fecha.day, tzinfo=timezone.utc)
+    estres_raw = datos.get("estres")
+    flujos_raw = datos.get("flujos")
+    flujos: dict[str, Any] | list[dict[str, Any]]
+    if isinstance(flujos_raw, dict):
+        flujos = _sanear_json(flujos_raw)
+    else:
+        flujos = _lista_dicts(flujos_raw)
     return InformeAPI(
-        version=str(datos["version"]),
+        version=str(datos.get("version") or "3"),
         fecha=fecha,
         generado=generado_dt,
-        estado=str(datos["estado"]),
+        estado=str(datos.get("estado") or "PARCIAL"),
         corrida=cid,
-        criticos=list(datos.get("criticos", ())),
-        avisos=list(datos.get("avisos", ())),
-        fuentes=list(datos.get("fuentes", ())),
+        criticos=_lista_str(datos.get("criticos")),
+        avisos=_lista_str(datos.get("avisos")),
+        fuentes=_lista_dicts(datos.get("fuentes")),
         ccl=ccl_cifra,
-        perfil=dict(datos.get("perfil") or {}),
-        tablero=dict(datos.get("tablero") or {}),
-        situacion=dict(datos.get("situacion") or {}),
-        renta_variable=list(datos.get("renta_variable", ())),
-        acciones_ar=list(datos.get("acciones_ar", ())),
-        bonos=list(datos.get("bonos", ())),
-        bonos_sin_analizar=list(datos.get("bonos_sin_analizar", ())),
-        pesos=dict(datos.get("pesos") or {}),
-        fondos=list(datos.get("fondos", ())),
-        backtests=dict(datos.get("backtests") or {}),
-        series=dict(datos.get("series") or {}),
+        perfil=_dict_saneado(datos.get("perfil")),
+        tablero=_tablero_saneado(datos.get("tablero")),
+        situacion=_dict_saneado(datos.get("situacion")),
+        renta_variable=_lista_dicts(datos.get("renta_variable")),
+        acciones_ar=_lista_dicts(datos.get("acciones_ar")),
+        bonos=_lista_dicts(datos.get("bonos")),
+        bonos_sin_analizar=_lista_dicts(datos.get("bonos_sin_analizar")),
+        pesos=_dict_saneado(datos.get("pesos")),
+        fondos=_lista_dicts(datos.get("fondos")),
+        backtests=_dict_saneado(datos.get("backtests")),
+        series=_dict_saneado(datos.get("series")),
         recomendacion=recom_api,
-        proyeccion=datos.get("proyeccion"),
-        estres=datos.get("estres"),
-        supuestos=datos.get("supuestos"),
-        planes=datos.get("planes"),
-        flujos=datos.get("flujos") if datos.get("flujos") is not None else [],
-        resumen=list(datos.get("resumen", ())),
+        proyeccion=_dict_saneado(datos.get("proyeccion")) if isinstance(datos.get("proyeccion"), dict) else None,
+        estres=_lista_dicts(estres_raw) if estres_raw is not None else None,
+        supuestos=_dict_saneado(datos.get("supuestos")) if isinstance(datos.get("supuestos"), dict) else None,
+        planes=_dict_saneado(datos.get("planes")) if isinstance(datos.get("planes"), dict) else None,
+        flujos=flujos,
+        resumen=_lista_str(datos.get("resumen")),
         aprobada=a_momento(datos.get("aprobada")),
         variante_elegida=variante_elegida,
         analisis=analisis_resumen,

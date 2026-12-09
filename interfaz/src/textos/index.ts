@@ -8,15 +8,15 @@ export const TEXTOS = {
   },
   navegacion: {
     grupos: {
-      esteMes: "Este mes",
+      esteMes: "Resumen",
       mercados: "Mercados",
       estrategia: "Estrategia",
       miCartera: "Mi cartera",
       sistema: "Sistema",
     },
     items: {
-      inicioMes: "Este mes",
-      informeMes: "Informe del mes",
+      inicioMes: "Resumen actual",
+      informeMes: "Informe completo",
       actividad: "Actividad",
       costosBrokers: "Costos y brokers",
       argentina: "Argentina",
@@ -32,6 +32,7 @@ export const TEXTOS = {
       tenencias: "Tenencias",
       ordenes: "Órdenes",
       configuracion: "Configuración",
+      registros: "Registros",
       muestrario: "Muestrario UI",
     },
     colapsarMenu: "Colapsar menú",

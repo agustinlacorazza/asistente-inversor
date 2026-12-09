@@ -245,7 +245,7 @@ export default function Bienvenida() {
       {paso === 5 ? (
         <Tarjeta titulo="Todo listo">
           <p className="m-0 text-sm text-texto-2">
-            Ya podés generar tu primer informe del mes o ir al inicio.
+            Ya podés generar tu primer informe o ir al inicio.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Boton

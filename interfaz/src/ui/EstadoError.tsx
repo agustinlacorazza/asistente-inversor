@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ErrorApi } from "../api/errores";
 import { TEXTOS } from "../textos";
 import { Boton } from "./Boton";
@@ -6,9 +7,10 @@ import { Icono } from "./Icono";
 export interface PropiedadesEstadoError {
   error: unknown;
   alReintentar?: () => void;
+  acciones?: ReactNode;
 }
 
-export function EstadoError({ error, alReintentar }: PropiedadesEstadoError) {
+export function EstadoError({ error, alReintentar, acciones }: PropiedadesEstadoError) {
   const titulo = error instanceof ErrorApi ? error.titulo : "No pudimos cargar esta información";
   const detalle =
     error instanceof Error ? error.message : "Ocurrió un problema al consultar el servidor local.";
@@ -25,10 +27,15 @@ export function EstadoError({ error, alReintentar }: PropiedadesEstadoError) {
           <p className="m-0 mt-1 text-xs text-texto-2">{detalle}</p>
         </div>
       </div>
-      {alReintentar ? (
-        <Boton variante="secundario" tamano="sm" icono="RefreshCw" onClick={alReintentar}>
-          {TEXTOS.estados.reintentar}
-        </Boton>
+      {alReintentar || acciones ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {alReintentar ? (
+            <Boton variante="secundario" tamano="sm" icono="RefreshCw" onClick={alReintentar}>
+              {TEXTOS.estados.reintentar}
+            </Boton>
+          ) : null}
+          {acciones}
+        </div>
       ) : null}
     </div>
   );

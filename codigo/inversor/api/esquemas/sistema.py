@@ -139,3 +139,19 @@ class BorradoTotalPedidoAPI(Modelo):
 class BorradoTotalResultadoAPI(Modelo):
     borrado: bool
     respaldo: str | None = None
+
+
+class RegistroEntradaAPI(Modelo):
+    momento: str
+    nivel: str
+    modulo: str
+    mensaje: str
+    trabajo_id: str | None = None
+    paso: str | None = None
+    duracion_ms: int | None = None
+    detalle: str | None = None
+
+
+class ListaRegistrosAPI(Modelo):
+    items: list[RegistroEntradaAPI]
+    archivo: str | None = None

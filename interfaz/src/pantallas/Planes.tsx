@@ -139,7 +139,7 @@ export default function Planes() {
         {paquetes.length === 0 ? (
           <EstadoVacio
             titulo="Sin planes calculados todavía"
-            descripcion="Generá un informe del mes para calcular las alternativas a 3 y 6 meses."
+            descripcion="Generá un informe para calcular las alternativas a 3 y 6 meses."
           />
         ) : (
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

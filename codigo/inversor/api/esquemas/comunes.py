@@ -47,12 +47,26 @@ class Cifra(Modelo, Generic[T]):
 
 
 def a_momento(valor: Any) -> datetime | None:
-    if valor is None:
+    if valor is None or valor == "":
         return None
     if isinstance(valor, datetime):
         return valor if valor.tzinfo is not None else valor.replace(tzinfo=timezone.utc)
-    dt = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    if isinstance(valor, date):
+        return datetime(valor.year, valor.month, valor.day, tzinfo=timezone.utc)
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    try:
+        dt = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        pass
+    for fmt in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(texto, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
 
 
 def proc_defecto(

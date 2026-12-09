@@ -78,22 +78,44 @@ def guardar_corrida(base, estado, filas):
     return corrida
 
 
-def ultima_corrida(base):
-    fila = base.execute("SELECT json, aprobada FROM corridas ORDER BY id DESC LIMIT 1").fetchone()
-    if not fila:
+def _armar_corrida(fila):
+    if not fila or not fila[0]:
         return None
-    estado = json.loads(fila[0])
-    estado["aprobada"] = fila[1]
+    try:
+        estado = json.loads(fila[0])
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(estado, dict) or not estado:
+        return None
+    if fila[1] is not None and "corrida" not in estado:
+        estado["corrida"] = fila[1]
+    if fila[2] and "fecha" not in estado:
+        estado["fecha"] = fila[2]
+    if fila[3] and "estado" not in estado:
+        estado["estado"] = fila[3]
+    estado["aprobada"] = fila[4]
     return estado
+
+
+def ultima_corrida(base):
+    fila = base.execute(
+        """
+        SELECT json, id, fecha, estado, aprobada
+        FROM corridas
+        WHERE json IS NOT NULL AND TRIM(json) NOT IN ('', '{}')
+        ORDER BY id DESC
+        LIMIT 1
+        """
+    ).fetchone()
+    return _armar_corrida(fila)
 
 
 def leer_corrida(base, corrida_id):
-    fila = base.execute("SELECT json, aprobada FROM corridas WHERE id=?", (corrida_id,)).fetchone()
-    if not fila:
-        return None
-    estado = json.loads(fila[0])
-    estado["aprobada"] = fila[1]
-    return estado
+    fila = base.execute(
+        "SELECT json, id, fecha, estado, aprobada FROM corridas WHERE id=?",
+        (corrida_id,),
+    ).fetchone()
+    return _armar_corrida(fila)
 
 
 def listar_corridas(base, antes_de=None, limite=50):

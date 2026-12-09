@@ -1,5 +1,11 @@
 # Novedades de Inversor
 
+## 3.0.2 · 09/12/2026
+
+- **Tolerancia al cargar corridas incompletas o legadas:** `GET /api/v1/informes/ultimo` saltea filas vacías (`json='{}'`), completa columnas faltantes, normaliza fechas legadas y sanea valores `NaN`/`Inf` o listas nulas antes de serializar JSON, evitando errores `500 Error interno`. Si aun así falla la carga en **Resumen actual**, se muestran acciones directas para generar un nuevo informe o abrir los registros.
+- **Capa de registros técnicos en vivo (`Sistema → Registros`):** nueva pantalla conectada a `GET /api/v1/sistema/registros` (con filtro por nivel, búsqueda de texto, actualización automática cada 3 segundos y copiado al portapapeles) alimentada por `registro/inversor.log` y buffer en memoria con redacción automática de claves API, tokens y rutas de usuario.
+- **Flujo a demanda:** toda la interfaz y navegación pasan de terminología mensual ("Este mes", "Informe del mes", "Aporte del mes") a flujo a demanda (**Resumen actual**, **Informe completo**, **Generar informe a demanda** y **Aporte a invertir**), conservando las unidades financieras reales (inflación mensual, TEM y plazos).
+
 ## 3.0.1 · 09/12/2026
 
 - **Corrección crítica al generar informes:** la tarjeta de progreso flotante (`TarjetaProgreso`) dejó de romper el árbol de navegación al iniciarse una corrida o análisis con IA, evitando la pantalla negra.

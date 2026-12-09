@@ -1099,6 +1099,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sistema/registros": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Registros */
+    get: operations["listar_registros_api_v1_sistema_registros_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/sistema/respaldo": {
     parameters: {
       query?: never;
@@ -2303,6 +2320,13 @@ export interface components {
       /** Items */
       items: components["schemas"]["MapeoImportacionAPI"][];
     };
+    /** ListaRegistrosAPI */
+    ListaRegistrosAPI: {
+      /** Archivo */
+      archivo?: string | null;
+      /** Items */
+      items: components["schemas"]["RegistroEntradaAPI"][];
+    };
     /** ListaResultadosAPI */
     ListaResultadosAPI: {
       /** Items */
@@ -2719,6 +2743,25 @@ export interface components {
       riesgos: string[];
       /** Sin Asignar */
       sin_asignar: string;
+    };
+    /** RegistroEntradaAPI */
+    RegistroEntradaAPI: {
+      /** Detalle */
+      detalle?: string | null;
+      /** Duracion Ms */
+      duracion_ms?: number | null;
+      /** Mensaje */
+      mensaje: string;
+      /** Modulo */
+      modulo: string;
+      /** Momento */
+      momento: string;
+      /** Nivel */
+      nivel: string;
+      /** Paso */
+      paso?: string | null;
+      /** Trabajo Id */
+      trabajo_id?: string | null;
     };
     /** ReporteCSP */
     ReporteCSP: {
@@ -5230,6 +5273,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DiagnosticoAPI"];
+        };
+      };
+    };
+  };
+  listar_registros_api_v1_sistema_registros_get: {
+    parameters: {
+      query?: {
+        limite?: number;
+        nivel?: string | null;
+        buscar?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListaRegistrosAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

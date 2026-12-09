@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { ErrorApi } from "../api/errores";
@@ -11,7 +12,7 @@ import {
   type CompraApi,
   type Procedencia,
 } from "../dominio";
-import { fechaCorta, mes } from "../formato";
+import { fechaCorta } from "../formato";
 import {
   normalizarClases,
   normalizarCompras,
@@ -128,7 +129,7 @@ export default function EsteMes() {
           <EstadoVacio
             icono="CalendarCheck"
             titulo="Todavía no hay un informe"
-            descripcion="Generá el primero para ver tu recomendación del mes, tus límites y el contexto."
+            descripcion="Generá el primero para ver tu recomendación actual, tus límites y el contexto."
             accion={
               <Boton variante="primario" icono="RefreshCw" onClick={() => setPanelAbierto(true)}>
                 Generar el primer informe
@@ -139,7 +140,33 @@ export default function EsteMes() {
         </>
       );
     }
-    return <EstadoError error={err} alReintentar={() => void infQuery.refetch()} />;
+    return (
+      <>
+        <EstadoError
+          error={err}
+          alReintentar={() => void infQuery.refetch()}
+          acciones={
+            <>
+              <Boton
+                variante="primario"
+                tamano="sm"
+                icono="RefreshCw"
+                onClick={() => setPanelAbierto(true)}
+              >
+                Generar informe
+              </Boton>
+              <Link
+                to="/registros"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radio-md)] border border-borde bg-superficie px-2.5 text-xs font-medium text-texto no-underline transition hover:bg-fondo"
+              >
+                Ver registros
+              </Link>
+            </>
+          }
+        />
+        <PanelGenerarInforme abierto={panelAbierto} alCerrar={() => setPanelAbierto(false)} />
+      </>
+    );
   }
 
   if (!inf) return null;
@@ -213,14 +240,14 @@ export default function EsteMes() {
       ) : null}
 
       <Tarjeta
-        titulo={`Tu aporte de ${mes(inf.fecha)}`}
+        titulo="Tu aporte actual"
         subtitulo={`Al ${fechaCorta(inf.fecha)} · ${inf.estado}`}
         className="border-acento/40"
       >
         <div className="grid gap-4 lg:grid-cols-12">
           <div className="flex flex-col gap-3 lg:col-span-5">
             <CampoMonto
-              etiqueta="Aporte del mes (ARS)"
+              etiqueta="Aporte a invertir (ARS)"
               valor={aporte}
               alCambiar={(nuevo) => {
                 setAporte(nuevo);
@@ -307,7 +334,7 @@ export default function EsteMes() {
             ))}
           </ul>
         </Tarjeta>
-        <Tarjeta titulo="Riesgos y cambios del mes">
+        <Tarjeta titulo="Riesgos y cambios">
           <ul className="m-0 list-disc pl-4 text-sm text-texto-2">
             {inf.recomendacion.riesgos.map((r, i) => (
               <li key={i}>{r}</li>

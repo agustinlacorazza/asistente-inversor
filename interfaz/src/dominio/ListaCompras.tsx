@@ -13,7 +13,7 @@ export interface PropiedadesListaCompras {
 export function ListaCompras({
   compras,
   sinAsignar,
-  titulo = "Qué comprar este mes",
+  titulo = "Qué comprar ahora",
 }: PropiedadesListaCompras) {
   const total = compras.reduce((acc, c) => acc + Number(c.monto || 0), 0);
 

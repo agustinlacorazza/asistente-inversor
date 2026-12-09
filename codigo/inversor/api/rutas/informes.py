@@ -69,7 +69,7 @@ def ultimo_informe() -> InformeAPI:
     try:
         corrida = repo.ultima_corrida()
         if not corrida:
-            raise ErrorAPI("no_encontrado", 404, "Sin informes", "Todavía no se generó ningún informe mensual.")
+            raise ErrorAPI("no_encontrado", 404, "Sin informes", "Todavía no se generó ningún informe.")
         return _cargar_informe(repo, corrida)
     finally:
         repo.cerrar()

@@ -57,7 +57,7 @@ export default function InformeMes() {
     return (
       <EstadoVacio
         titulo="Todavía no hay un informe"
-        descripcion="Generá un informe desde Este mes para leer las secciones completas."
+        descripcion="Generá un informe desde Resumen actual para leer las secciones completas."
       />
     );
   }

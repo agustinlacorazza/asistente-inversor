@@ -214,3 +214,9 @@ decide**; cada documento afectado ya quedó corregido con la referencia (`16` D-
 
 Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET (antes de E7b).
 
+### Parche 3.0.2 (09/12/2026)
+
+- Tolerancia en `repositorios.py` (`ultima_corrida`/`leer_corrida`), `a_momento` y `corrida_a_informe_api` ante filas `{}`, fechas legadas (`DD/MM/YYYY`), listas nulas y `NaN`/`Inf`.
+- Nuevo endpoint autenticado `GET /api/v1/sistema/registros` con buffer en memoria y lectura de `registro/inversor.log`, todo redactado (`ManejadorMemoria` / `leer_registros_recientes`), más la vista `Registros` en la app.
+- Textos de interfaz adaptados a flujo a demanda (**Resumen actual**, **Informe completo**, **Generar informe a demanda**).
+

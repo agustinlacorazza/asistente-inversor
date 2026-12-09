@@ -135,8 +135,8 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
 
     // Arranque con #k= y R-4: procedencia en todas las cifras de mercado de "Este mes"
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 1, name: "Este mes" })).toBeVisible();
-    await expect(page.getByText("Qué comprar este mes")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
+    await expect(page.getByText("Qué comprar ahora")).toBeVisible();
 
     const cifras = page.locator("[data-procedencia]");
     expect(await cifras.count()).toBeGreaterThanOrEqual(4);
@@ -160,7 +160,7 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     });
 
     // R-3: recálculo de plan en vivo (<= 200 ms p95)
-    const inputAporte = page.getByLabel("Aporte del mes (ARS)");
+    const inputAporte = page.getByLabel("Aporte a invertir (ARS)");
     await inputAporte.click();
     await inputAporte.fill("800000");
     const t0 = Date.now();
@@ -206,7 +206,7 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
 
     await page.goto(`${srv.info.urlBase}/mes`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Generar informe" }).click();
-    await expect(page.getByText("Generar informe del mes")).toBeVisible();
+    await expect(page.getByText("Generar informe a demanda")).toBeVisible();
     await page.getByText("Recalcular sin descargar").click();
     await page.getByRole("dialog").getByRole("button", { name: "Generar informe" }).click();
     await page.waitForTimeout(400);
@@ -218,9 +218,13 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     await page.goto(`${srv.info.urlBase}/costos`, { waitUntil: "networkidle" });
     await expect(page.getByText("Simulador de costos por operación")).toBeVisible();
 
-    // R-10: Historial
+    // R-10: Historial y Registros técnicos
     await page.goto(`${srv.info.urlBase}/historial`, { waitUntil: "networkidle" });
     await expect(page.getByRole("table", { name: "Historial de informes" })).toBeVisible();
+
+    await page.goto(`${srv.info.urlBase}/registros`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Registros" })).toBeVisible();
+    await expect(page.getByText("Registros técnicos")).toBeVisible();
 
     // R-6: Sistema -> Perfil (error suma != 100 y guardado correcto)
     await page.goto(`${srv.info.urlBase}/sistema/perfil`, { waitUntil: "networkidle" });
@@ -319,7 +323,7 @@ test("recorrido 13b: generar informe muestra TarjetaProgreso sin desmontar el á
     const tarjeta = page.locator('aside[aria-label="Progreso de tarea en curso"]');
     await expect(tarjeta).toBeVisible();
     await expect(tarjeta.getByRole("link", { name: "Ver actividad" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Este mes" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
     expect(erroresJs).toEqual([]);
   } finally {
     srv.cerrar();

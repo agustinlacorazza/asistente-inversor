@@ -36,7 +36,7 @@ export default function Historial() {
       <EstadoVacio
         icono="History"
         titulo="Sin historial todavía"
-        descripcion="Cuando generes tu primer informe mensual va a quedar guardado acá."
+        descripcion="Cuando generes tu primer informe va a quedar guardado acá."
       />
     );
   }

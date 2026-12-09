@@ -7,9 +7,10 @@ import logging
 import os
 import re
 import threading
+from collections import deque
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from inversor.nucleo.fechas import ahora_utc
 
@@ -105,24 +106,59 @@ class FiltroRedaccion(logging.Filter):
         return True
 
 
+def _construir_entrada(record: logging.LogRecord, formatter: logging.Formatter | None = None) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "momento": ahora_utc().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "nivel": record.levelname,
+        "modulo": record.name,
+        "mensaje": redactar_texto(record.getMessage()),
+    }
+    for campo in ("trabajo_id", "paso", "duracion_ms"):
+        valor = getattr(record, campo, None)
+        if valor is not None:
+            payload[campo] = redactar_texto(valor) if isinstance(valor, str) else valor
+    if record.exc_info and not record.exc_text and formatter is not None:
+        record.exc_text = formatter.formatException(record.exc_info)
+    if record.exc_text:
+        payload["detalle"] = redactar_texto(record.exc_text)
+    return payload
+
+
+class ManejadorMemoria(logging.Handler):
+    """Mantiene en memoria los últimos registros ya redactados para consulta en la app."""
+
+    def __init__(self, capacidad: int = 500) -> None:
+        super().__init__()
+        self._cerrojo = threading.Lock()
+        self._entradas: deque[dict[str, Any]] = deque(maxlen=capacidad)
+        self._formateador = logging.Formatter()
+        self.addFilter(FiltroRedaccion())
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            entrada = _construir_entrada(record, self._formateador)
+            with self._cerrojo:
+                self._entradas.append(entrada)
+        except Exception:
+            self.handleError(record)
+
+    def recientes(self) -> list[dict[str, Any]]:
+        with self._cerrojo:
+            return list(self._entradas)
+
+    def limpiar(self) -> None:
+        with self._cerrojo:
+            self._entradas.clear()
+
+
+_MANEJADOR_MEMORIA = ManejadorMemoria(capacidad=500)
+
+
 class FormateadorJSON(logging.Formatter):
     """Formatea un LogRecord como una línea JSON en UTC."""
 
     def format(self, record: logging.LogRecord) -> str:
-        payload: dict[str, object] = {
-            "momento": ahora_utc().strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "nivel": record.levelname,
-            "modulo": record.name,
-            "mensaje": redactar_texto(record.getMessage()),
-        }
-        for campo in ("trabajo_id", "paso", "duracion_ms"):
-            valor = getattr(record, campo, None)
-            if valor is not None:
-                payload[campo] = valor
-        if record.exc_info and not record.exc_text:
-            record.exc_text = self.formatException(record.exc_info)
-        if record.exc_text:
-            payload["detalle"] = redactar_texto(record.exc_text)
+        payload = _construir_entrada(record, self)
         return json.dumps(payload, ensure_ascii=False)
 
 
@@ -132,9 +168,20 @@ def silenciar_bibliotecas() -> None:
         logging.getLogger(nombre).setLevel(logging.WARNING)
 
 
+def asegurar_manejador_memoria(nombre_logger: str = "inversor", nivel: int = logging.INFO) -> ManejadorMemoria:
+    """Conecta el buffer en memoria redactado al logger principal (idempotente)."""
+    silenciar_bibliotecas()
+    logger = logging.getLogger(nombre_logger)
+    if logger.level == logging.NOTSET or logger.level > nivel:
+        logger.setLevel(nivel)
+    if not any(isinstance(h, ManejadorMemoria) for h in logger.handlers):
+        logger.addHandler(_MANEJADOR_MEMORIA)
+    return _MANEJADOR_MEMORIA
+
+
 def configurar_registro(carpeta_datos: Path, nombre_logger: str = "inversor", nivel: int = logging.INFO) -> Path:
     """Configura `registro/inversor.log` (5 archivos x 2 MB) con JSON y filtro de redacción."""
-    silenciar_bibliotecas()
+    asegurar_manejador_memoria(nombre_logger=nombre_logger, nivel=nivel)
     carpeta_reg = Path(carpeta_datos) / "registro"
     carpeta_reg.mkdir(parents=True, exist_ok=True)
     archivo = carpeta_reg / "inversor.log"
@@ -151,3 +198,87 @@ def configurar_registro(carpeta_datos: Path, nombre_logger: str = "inversor", ni
     if not ya_existe:
         logger.addHandler(manejador)
     return archivo
+
+
+def _normalizar_entrada_registro(raw: dict[str, Any]) -> dict[str, Any]:
+    entrada: dict[str, Any] = {
+        "momento": str(raw.get("momento") or ""),
+        "nivel": str(raw.get("nivel") or "INFO").upper(),
+        "modulo": str(raw.get("modulo") or "inversor"),
+        "mensaje": redactar_texto(str(raw.get("mensaje") or "")),
+    }
+    if raw.get("trabajo_id") is not None:
+        entrada["trabajo_id"] = str(raw["trabajo_id"])
+    if raw.get("paso") is not None:
+        entrada["paso"] = redactar_texto(str(raw["paso"]))
+    if raw.get("duracion_ms") is not None:
+        try:
+            entrada["duracion_ms"] = int(raw["duracion_ms"])
+        except (ValueError, TypeError):
+            pass
+    if raw.get("detalle"):
+        entrada["detalle"] = redactar_texto(str(raw["detalle"]))
+    return entrada
+
+
+def leer_registros_recientes(
+    carpeta_datos: Path | None,
+    *,
+    limite: int = 200,
+    nivel: str | None = None,
+    buscar: str | None = None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Combina `registro/inversor.log` y la memoria, redacta secretos y devuelve lo más reciente primero."""
+    tope = max(1, min(int(limite), 500))
+    entradas: list[dict[str, Any]] = []
+    archivo_ruta: str | None = None
+    if carpeta_datos is not None:
+        archivo = Path(carpeta_datos) / "registro" / "inversor.log"
+        if archivo.exists():
+            archivo_ruta = redactar_texto(str(archivo))
+            try:
+                lineas = archivo.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                lineas = []
+            for linea in lineas[-max(tope * 2, 500) :]:
+                txt = linea.strip()
+                if not txt:
+                    continue
+                try:
+                    parsed = json.loads(txt)
+                    if isinstance(parsed, dict):
+                        entradas.append(_normalizar_entrada_registro(parsed))
+                        continue
+                except ValueError:
+                    pass
+                entradas.append(
+                    _normalizar_entrada_registro({"momento": "", "nivel": "INFO", "modulo": "inversor", "mensaje": txt})
+                )
+
+    vistas = {(e.get("momento"), e.get("nivel"), e.get("modulo"), e.get("mensaje")) for e in entradas}
+    for mem in _MANEJADOR_MEMORIA.recientes():
+        norm = _normalizar_entrada_registro(mem)
+        clave = (norm.get("momento"), norm.get("nivel"), norm.get("modulo"), norm.get("mensaje"))
+        if clave not in vistas:
+            vistas.add(clave)
+            entradas.append(norm)
+
+    nivel_norm = (nivel or "").strip().upper()
+    if nivel_norm in ("ALL", "TODOS", ""):
+        nivel_norm = ""
+    filtro = (buscar or "").strip().lower()
+
+    filtradas: list[dict[str, Any]] = []
+    for item in reversed(entradas):
+        if nivel_norm and item["nivel"] != nivel_norm:
+            continue
+        if filtro:
+            hay = " ".join(
+                str(item.get(c) or "") for c in ("mensaje", "modulo", "detalle", "paso", "trabajo_id")
+            ).lower()
+            if filtro not in hay:
+                continue
+        filtradas.append(item)
+        if len(filtradas) >= tope:
+            break
+    return filtradas, archivo_ruta

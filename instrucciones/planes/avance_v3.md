@@ -26,6 +26,7 @@
 
 **Publicación final:** `Inversor 3.0.0` publicado en `publicaciones\Inversor-estable-Setup.exe` (`93.26 MB`, `scripts\publicar.ps1` en verde) e instalado en `%LOCALAPPDATA%\Inversor\current\Inversor.exe` (`--silent`, `ExitCode = 0`). Resumen completo en [`informe_final_v3.md`](informe_final_v3.md).
 - **Parche `3.0.1` (09/12/2026):** corrige la pantalla negra al iniciar "Generar informe" moviendo `TarjetaProgreso` dentro de `RouterProvider` (`__raiz.tsx`), encadena SSE hacia el trabajo hijo `analisis_trabajo_id`, corrige `modo === "solo_ia"`, agrega `LimiteErrores` y regresión E2E (`recorrido 13b`). Publicado e instalado en `%LOCALAPPDATA%\Inversor`.
+- **Parche `3.0.2` (09/12/2026):** corrige `500 Error interno` al serializar corridas vacías (`{}`), fechas legadas (`DD/MM/YYYY`), listas nulas o `NaN`/`Inf` (`test_informes_tolerancia.py`), suma capa/pantalla `Registros` con redacción (`GET /api/v1/sistema/registros`, `test_registros_api.py`) y cambia toda la interfaz de terminología mensual a flujo a demanda (`Resumen actual`, `Informe completo`, `Generar informe a demanda`). Publicado e instalado en `%LOCALAPPDATA%\Inversor`.
 
 ## Registro de etapas
 | Etapa | Rama | Commit final | Pruebas | Estado |

@@ -99,7 +99,7 @@ async function asegurarTema(page: Page, tema: "claro" | "oscuro") {
 }
 
 const PANTALLAS_PRINCIPALES: ReadonlyArray<{ slug: string; ruta: string; titulo: string }> = [
-  { slug: "este-mes", ruta: "/mes", titulo: "Este mes" },
+  { slug: "este-mes", ruta: "/mes", titulo: "Resumen actual" },
   { slug: "bonos", ruta: "/bonos", titulo: "Bonos soberanos" },
   { slug: "planes", ruta: "/planes", titulo: "Planes 3 y 6 meses" },
   { slug: "proyecciones", ruta: "/proyecciones", titulo: "Proyecciones" },
@@ -109,7 +109,7 @@ const PANTALLAS_PRINCIPALES: ReadonlyArray<{ slug: string; ruta: string; titulo:
 ];
 
 const PANTALLAS_COMPACTAS: ReadonlyArray<{ slug: string; ruta: string; titulo: string }> = [
-  { slug: "este-mes", ruta: "/mes", titulo: "Este mes" },
+  { slug: "este-mes", ruta: "/mes", titulo: "Resumen actual" },
   { slug: "planes", ruta: "/planes", titulo: "Planes 3 y 6 meses" },
   { slug: "sistema-ia", ruta: "/sistema/ia", titulo: "Configuración" },
 ];
@@ -122,7 +122,7 @@ test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro",
   try {
     await page.setViewportSize({ width: 1280, height: 820 });
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 1, name: "Este mes" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
 
     for (const tema of ["claro", "oscuro"] as const) {
       await asegurarTema(page, tema);

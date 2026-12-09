@@ -40,7 +40,7 @@ export default function Acciones() {
     return (
       <EstadoVacio
         titulo="Sin datos de acciones y CEDEARs"
-        descripcion="Generá un informe mensual para ver métricas de renta variable."
+        descripcion="Generá un informe para ver métricas de renta variable."
       />
     );
   }
