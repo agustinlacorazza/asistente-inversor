@@ -24,6 +24,8 @@
   - (E12) Probar la importación en 3 pasos con un CSV real exportado desde tu broker para verificar el mapeo de columnas específico de ese broker.
   - (E14) Escaneo opcional con Bitdefender Antivirus sobre `publicaciones\Inversor-estable-Setup.exe` (`3.0.0`) y completar la bienvenida/importación cuando abras Inversor por primera vez.
 
+**Publicación final:** `Inversor 3.0.0` publicado en `publicaciones\Inversor-estable-Setup.exe` (`93.26 MB`, `scripts\publicar.ps1` en verde) e instalado en `%LOCALAPPDATA%\Inversor\current\Inversor.exe` (`--silent`, `ExitCode = 0`). Resumen completo en [`informe_final_v3.md`](informe_final_v3.md).
+
 ## Registro de etapas
 | Etapa | Rama | Commit final | Pruebas | Estado |
 |---|---|---|---|---|
