@@ -1,0 +1,5819 @@
+{
+  "components": {
+    "schemas": {
+      "AjusteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "delta_pp_aplicado": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Delta Pp Aplicado",
+            "type": "number"
+          },
+          "delta_pp_pedido": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Delta Pp Pedido",
+            "type": "number"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "objetivo": {
+            "title": "Objetivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "objetivo",
+          "delta_pp_pedido",
+          "delta_pp_aplicado",
+          "motivo"
+        ],
+        "title": "AjusteAPI",
+        "type": "object"
+      },
+      "AnalisisAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "costo_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Usd"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoAnalisis"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          },
+          "reutilizado_de": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reutilizado De"
+          },
+          "secciones": {
+            "items": {
+              "$ref": "#/components/schemas/SeccionAPI"
+            },
+            "title": "Secciones",
+            "type": "array"
+          },
+          "secciones_listas": {
+            "title": "Secciones Listas",
+            "type": "integer"
+          },
+          "secciones_total": {
+            "const": 7,
+            "default": 7,
+            "title": "Secciones Total",
+            "type": "integer"
+          },
+          "terminado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminado"
+          },
+          "variante": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VarianteAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "estado",
+          "secciones_listas",
+          "creado",
+          "secciones"
+        ],
+        "title": "AnalisisAPI",
+        "type": "object"
+      },
+      "AnalisisResumenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoAnalisis"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          },
+          "secciones_listas": {
+            "title": "Secciones Listas",
+            "type": "integer"
+          },
+          "secciones_total": {
+            "const": 7,
+            "default": 7,
+            "title": "Secciones Total",
+            "type": "integer"
+          },
+          "terminado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminado"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "estado",
+          "secciones_listas",
+          "creado"
+        ],
+        "title": "AnalisisResumenAPI",
+        "type": "object"
+      },
+      "AporteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "mes": {
+            "title": "Mes",
+            "type": "string"
+          },
+          "monto": {
+            "title": "Monto",
+            "type": "string"
+          },
+          "propio": {
+            "title": "Propio",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mes",
+          "monto",
+          "propio"
+        ],
+        "title": "AporteAPI",
+        "type": "object"
+      },
+      "AuditoriaItemAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "accion": {
+            "title": "Accion",
+            "type": "string"
+          },
+          "detalle": {
+            "additionalProperties": true,
+            "title": "Detalle",
+            "type": "object"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "hash_anterior": {
+            "title": "Hash Anterior",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "momento": {
+            "title": "Momento",
+            "type": "string"
+          },
+          "objeto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objeto"
+          }
+        },
+        "required": [
+          "id",
+          "momento",
+          "accion",
+          "detalle",
+          "hash_anterior",
+          "hash"
+        ],
+        "title": "AuditoriaItemAPI",
+        "type": "object"
+      },
+      "BrokerResumenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "es_principal": {
+            "title": "Es Principal",
+            "type": "boolean"
+          },
+          "id": {
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "planes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Planes",
+            "type": "array"
+          },
+          "seleccionado": {
+            "title": "Seleccionado",
+            "type": "boolean"
+          },
+          "tiene_ordenes": {
+            "default": false,
+            "title": "Tiene Ordenes",
+            "type": "boolean"
+          },
+          "url_oficial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Oficial"
+          },
+          "verificado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verificado"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "planes",
+          "seleccionado",
+          "es_principal"
+        ],
+        "title": "BrokerResumenAPI",
+        "type": "object"
+      },
+      "Carril": {
+        "enum": [
+          "calculo",
+          "ia"
+        ],
+        "title": "Carril",
+        "type": "string"
+      },
+      "Cifra_Annotated_Decimal__PlainSerializer__": {
+        "additionalProperties": false,
+        "properties": {
+          "procedencia": {
+            "$ref": "#/components/schemas/ProcedenciaAPI"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "valor",
+          "procedencia"
+        ],
+        "title": "Cifra[Annotated[Decimal, PlainSerializer]]",
+        "type": "object"
+      },
+      "Cifra_float_": {
+        "additionalProperties": false,
+        "properties": {
+          "procedencia": {
+            "$ref": "#/components/schemas/ProcedenciaAPI"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "valor",
+          "procedencia"
+        ],
+        "title": "Cifra[float]",
+        "type": "object"
+      },
+      "ComisionPropiaPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "campo": {
+            "enum": [
+              "comision_pct",
+              "comision_pct_venta",
+              "minimo_ars",
+              "minimo_ars_venta",
+              "incluye_derechos",
+              "incluye_iva",
+              "suscripcion_pct",
+              "rescate_pct",
+              "comision_pct_anual",
+              "pct_anual",
+              "minimo_mensual_ars"
+            ],
+            "title": "Campo",
+            "type": "string"
+          },
+          "desde": {
+            "format": "date",
+            "title": "Desde",
+            "type": "string"
+          },
+          "nota": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Nota",
+            "type": "string"
+          },
+          "plan": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Plan",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "plan",
+          "campo",
+          "desde"
+        ],
+        "title": "ComisionPropiaPedido",
+        "type": "object"
+      },
+      "ComisionPropiaResp": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker",
+            "type": "string"
+          },
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "clase": {
+            "enum": [
+              "acciones_ar",
+              "cedear",
+              "bonos",
+              "letras",
+              "fci",
+              "caucion",
+              "dolar_mep",
+              "custodia"
+            ],
+            "title": "Clase",
+            "type": "string"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "desde": {
+            "format": "date",
+            "title": "Desde",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nota": {
+            "title": "Nota",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "id",
+          "broker",
+          "plan",
+          "clase",
+          "campo",
+          "desde",
+          "nota",
+          "creado"
+        ],
+        "title": "ComisionPropiaResp",
+        "type": "object"
+      },
+      "ComisionesEfectivasAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "catalogo": {
+            "additionalProperties": true,
+            "title": "Catalogo",
+            "type": "object"
+          },
+          "derechos": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Derechos",
+            "type": "object"
+          },
+          "iva_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iva Pct"
+          },
+          "propias": {
+            "items": {
+              "$ref": "#/components/schemas/ComisionPropiaResp"
+            },
+            "title": "Propias",
+            "type": "array"
+          }
+        },
+        "required": [
+          "derechos",
+          "catalogo"
+        ],
+        "title": "ComisionesEfectivasAPI",
+        "type": "object"
+      },
+      "CompraAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cantidad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cantidad"
+          },
+          "costo_estimado": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Estimado"
+          },
+          "monto": {
+            "title": "Monto",
+            "type": "string"
+          },
+          "nota": {
+            "default": "",
+            "title": "Nota",
+            "type": "string"
+          },
+          "precio": {
+            "title": "Precio",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "cantidad",
+          "precio",
+          "monto"
+        ],
+        "title": "CompraAPI",
+        "type": "object"
+      },
+      "DatosAviso": {
+        "additionalProperties": false,
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "nivel": {
+            "enum": [
+              "info",
+              "aviso",
+              "error"
+            ],
+            "title": "Nivel",
+            "type": "string"
+          },
+          "texto": {
+            "maxLength": 300,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "nivel"
+        ],
+        "title": "DatosAviso",
+        "type": "object"
+      },
+      "DatosDetalle": {
+        "additionalProperties": false,
+        "properties": {
+          "avance": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avance"
+          },
+          "metricas": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Metricas",
+            "type": "object"
+          },
+          "texto": {
+            "maxLength": 200,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "title": "DatosDetalle",
+        "type": "object"
+      },
+      "DatosFin": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Version"
+          },
+          "corrida_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrida Id"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoTrabajo"
+          },
+          "resumen": {
+            "title": "Resumen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado",
+          "resumen"
+        ],
+        "title": "DatosFin",
+        "type": "object"
+      },
+      "DatosIAAvance": {
+        "additionalProperties": false,
+        "properties": {
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "palabras": {
+            "title": "Palabras",
+            "type": "integer"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "seccion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeccionIA"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tarea": {
+            "$ref": "#/components/schemas/TipoTarea"
+          },
+          "tokens_salida": {
+            "title": "Tokens Salida",
+            "type": "integer"
+          },
+          "transcurrido_ms": {
+            "title": "Transcurrido Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tarea",
+          "proveedor",
+          "modelo",
+          "tokens_salida",
+          "palabras",
+          "transcurrido_ms"
+        ],
+        "title": "DatosIAAvance",
+        "type": "object"
+      },
+      "DatosLatido": {
+        "additionalProperties": false,
+        "properties": {
+          "espera": {
+            "title": "Espera",
+            "type": "string"
+          },
+          "esperado_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esperado Ms"
+          },
+          "transcurrido_ms": {
+            "title": "Transcurrido Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "espera",
+          "transcurrido_ms"
+        ],
+        "title": "DatosLatido",
+        "type": "object"
+      },
+      "DatosPaso": {
+        "additionalProperties": false,
+        "properties": {
+          "duracion_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracion Ms"
+          },
+          "estado": {
+            "enum": [
+              "empieza",
+              "termina",
+              "fallido",
+              "omitido"
+            ],
+            "title": "Estado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "DatosPaso",
+        "type": "object"
+      },
+      "DatosSeccionLista": {
+        "additionalProperties": false,
+        "properties": {
+          "estado": {
+            "enum": [
+              "lista",
+              "fallida",
+              "no_disponible"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "seccion": {
+            "$ref": "#/components/schemas/SeccionIA"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seccion",
+          "version",
+          "estado"
+        ],
+        "title": "DatosSeccionLista",
+        "type": "object"
+      },
+      "DesgloseCostoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker",
+            "type": "string"
+          },
+          "clase": {
+            "enum": [
+              "acciones_ar",
+              "cedear",
+              "bonos",
+              "letras",
+              "fci",
+              "caucion",
+              "dolar_mep",
+              "custodia"
+            ],
+            "title": "Clase",
+            "type": "string"
+          },
+          "comision": {
+            "$ref": "#/components/schemas/ParteCosto"
+          },
+          "derechos": {
+            "$ref": "#/components/schemas/ParteCosto"
+          },
+          "incierto": {
+            "title": "Incierto",
+            "type": "boolean"
+          },
+          "iva": {
+            "$ref": "#/components/schemas/ParteCosto"
+          },
+          "lado": {
+            "enum": [
+              "compra",
+              "venta"
+            ],
+            "title": "Lado",
+            "type": "string"
+          },
+          "minimo_actuo": {
+            "title": "Minimo Actuo",
+            "type": "boolean"
+          },
+          "monto_ars": {
+            "title": "Monto Ars",
+            "type": "string"
+          },
+          "motivo_sd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sd"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "total_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Ars"
+          },
+          "total_fraccion": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Fraccion"
+          }
+        },
+        "required": [
+          "broker",
+          "plan",
+          "clase",
+          "lado",
+          "monto_ars",
+          "comision",
+          "derechos",
+          "iva",
+          "minimo_actuo",
+          "incierto"
+        ],
+        "title": "DesgloseCostoAPI",
+        "type": "object"
+      },
+      "DiagnosticoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cadena_auditoria_ok": {
+            "title": "Cadena Auditoria Ok",
+            "type": "boolean"
+          },
+          "corridas_guardadas": {
+            "title": "Corridas Guardadas",
+            "type": "integer"
+          },
+          "huella": {
+            "title": "Huella",
+            "type": "string"
+          },
+          "modo": {
+            "enum": [
+              "desarrollo",
+              "instalado"
+            ],
+            "title": "Modo",
+            "type": "string"
+          },
+          "planes_guardados": {
+            "title": "Planes Guardados",
+            "type": "integer"
+          },
+          "trabajos_recientes": {
+            "title": "Trabajos Recientes",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "version_esquema": {
+            "title": "Version Esquema",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "huella",
+          "version_esquema",
+          "modo",
+          "corridas_guardadas",
+          "planes_guardados",
+          "trabajos_recientes",
+          "cadena_auditoria_ok"
+        ],
+        "title": "DiagnosticoAPI",
+        "type": "object"
+      },
+      "EleccionVariantePedido": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Version"
+          },
+          "variante": {
+            "enum": [
+              "reglas",
+              "con_ajustes_ia"
+            ],
+            "title": "Variante",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variante"
+        ],
+        "title": "EleccionVariantePedido",
+        "type": "object"
+      },
+      "EleccionVarianteResp": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Version"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "momento": {
+            "title": "Momento",
+            "type": "string"
+          },
+          "variante": {
+            "enum": [
+              "reglas",
+              "con_ajustes_ia"
+            ],
+            "title": "Variante",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corrida_id",
+          "variante",
+          "momento"
+        ],
+        "title": "EleccionVarianteResp",
+        "type": "object"
+      },
+      "EnlacesInformeAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "html": {
+            "title": "Html",
+            "type": "string"
+          },
+          "md": {
+            "title": "Md",
+            "type": "string"
+          }
+        },
+        "required": [
+          "html",
+          "md"
+        ],
+        "title": "EnlacesInformeAPI",
+        "type": "object"
+      },
+      "EstadoAnalisis": {
+        "enum": [
+          "en_curso",
+          "completo",
+          "parcial",
+          "fallido",
+          "cancelado",
+          "reutilizado"
+        ],
+        "title": "EstadoAnalisis",
+        "type": "string"
+      },
+      "EstadoIAAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "gasto_mes_usd": {
+            "title": "Gasto Mes Usd",
+            "type": "string"
+          },
+          "proveedor_preferido": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor Preferido"
+          },
+          "proveedores": {
+            "items": {
+              "$ref": "#/components/schemas/EstadoProveedor"
+            },
+            "title": "Proveedores",
+            "type": "array"
+          },
+          "tope_mensual_usd": {
+            "title": "Tope Mensual Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proveedores",
+          "tope_mensual_usd",
+          "gasto_mes_usd"
+        ],
+        "title": "EstadoIAAPI",
+        "type": "object"
+      },
+      "EstadoProveedor": {
+        "additionalProperties": false,
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "cuota_hoy_limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuota Hoy Limite"
+          },
+          "cuota_hoy_usados": {
+            "default": 0,
+            "title": "Cuota Hoy Usados",
+            "type": "integer"
+          },
+          "estado": {
+            "enum": [
+              "listo",
+              "sin_clave",
+              "clave_rechazada",
+              "limitado",
+              "saturado",
+              "cuota_agotada",
+              "sin_conexion",
+              "sin_precio",
+              "desactivado",
+              "no_instalado"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          },
+          "limites_verificados": {
+            "default": false,
+            "title": "Limites Verificados",
+            "type": "boolean"
+          },
+          "modelo_economico": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Economico"
+          },
+          "modelo_principal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Principal"
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/Nivel"
+          },
+          "origen_clave": {
+            "anyOf": [
+              {
+                "enum": [
+                  "almacen",
+                  "entorno",
+                  "sesion_ant"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen Clave"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "ultimo_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "proveedor",
+          "activo",
+          "nivel",
+          "estado",
+          "texto"
+        ],
+        "title": "EstadoProveedor",
+        "type": "object"
+      },
+      "EstadoTrabajo": {
+        "enum": [
+          "en_cola",
+          "corriendo",
+          "terminado",
+          "fallido",
+          "cancelado",
+          "interrumpido",
+          "colgado"
+        ],
+        "title": "EstadoTrabajo",
+        "type": "string"
+      },
+      "EventoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "datos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatosPaso"
+              },
+              {
+                "$ref": "#/components/schemas/DatosDetalle"
+              },
+              {
+                "$ref": "#/components/schemas/DatosLatido"
+              },
+              {
+                "$ref": "#/components/schemas/DatosAviso"
+              },
+              {
+                "$ref": "#/components/schemas/DatosIAAvance"
+              },
+              {
+                "$ref": "#/components/schemas/DatosSeccionLista"
+              },
+              {
+                "$ref": "#/components/schemas/DatosFin"
+              }
+            ],
+            "title": "Datos"
+          },
+          "momento": {
+            "title": "Momento",
+            "type": "string"
+          },
+          "orden": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orden"
+          },
+          "paso": {
+            "title": "Paso",
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoEvento"
+          },
+          "trabajo_id": {
+            "title": "Trabajo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trabajo_id",
+          "momento",
+          "tipo",
+          "paso",
+          "datos"
+        ],
+        "title": "EventoAPI",
+        "type": "object"
+      },
+      "FilaCarteraAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "clase": {
+            "title": "Clase",
+            "type": "string"
+          },
+          "estrategico": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Estrategico",
+            "type": "number"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "peso": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Peso",
+            "type": "number"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "clase",
+          "peso",
+          "estrategico",
+          "motivo"
+        ],
+        "title": "FilaCarteraAPI",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InformeAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "acciones_ar": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Acciones Ar",
+            "type": "array"
+          },
+          "analisis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalisisResumenAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aprobada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aprobada"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
+          "backtests": {
+            "additionalProperties": true,
+            "title": "Backtests",
+            "type": "object"
+          },
+          "bonos": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Bonos",
+            "type": "array"
+          },
+          "bonos_sin_analizar": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Bonos Sin Analizar",
+            "type": "array"
+          },
+          "ccl": {
+            "$ref": "#/components/schemas/Cifra_Annotated_Decimal__PlainSerializer__"
+          },
+          "corrida": {
+            "title": "Corrida",
+            "type": "integer"
+          },
+          "criticos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Criticos",
+            "type": "array"
+          },
+          "enlaces": {
+            "$ref": "#/components/schemas/EnlacesInformeAPI"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "estres": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estres"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "flujos": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Flujos"
+          },
+          "fondos": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Fondos",
+            "type": "array"
+          },
+          "fuentes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Fuentes",
+            "type": "array"
+          },
+          "generado": {
+            "title": "Generado",
+            "type": "string"
+          },
+          "perfil": {
+            "additionalProperties": true,
+            "title": "Perfil",
+            "type": "object"
+          },
+          "pesos": {
+            "additionalProperties": true,
+            "title": "Pesos",
+            "type": "object"
+          },
+          "planes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planes"
+          },
+          "proyeccion": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proyeccion"
+          },
+          "recomendacion": {
+            "$ref": "#/components/schemas/RecomendacionAPI"
+          },
+          "renta_variable": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Renta Variable",
+            "type": "array"
+          },
+          "resumen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resumen",
+            "type": "array"
+          },
+          "series": {
+            "additionalProperties": true,
+            "title": "Series",
+            "type": "object"
+          },
+          "situacion": {
+            "additionalProperties": true,
+            "title": "Situacion",
+            "type": "object"
+          },
+          "supuestos": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supuestos"
+          },
+          "tablero": {
+            "additionalProperties": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "title": "Tablero",
+            "type": "object"
+          },
+          "variante_elegida": {
+            "default": "reglas",
+            "enum": [
+              "reglas",
+              "con_ajustes_ia"
+            ],
+            "title": "Variante Elegida",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "fecha",
+          "generado",
+          "estado",
+          "corrida",
+          "criticos",
+          "avisos",
+          "fuentes",
+          "ccl",
+          "perfil",
+          "tablero",
+          "situacion",
+          "renta_variable",
+          "acciones_ar",
+          "bonos",
+          "bonos_sin_analizar",
+          "pesos",
+          "fondos",
+          "backtests",
+          "series",
+          "recomendacion",
+          "flujos",
+          "resumen",
+          "enlaces"
+        ],
+        "title": "InformeAPI",
+        "type": "object"
+      },
+      "InformeResumenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalisisResumenAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aprobada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aprobada"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "variante_elegida": {
+            "default": "reglas",
+            "enum": [
+              "reglas",
+              "con_ajustes_ia"
+            ],
+            "title": "Variante Elegida",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fecha",
+          "estado"
+        ],
+        "title": "InformeResumenAPI",
+        "type": "object"
+      },
+      "ListaActividadAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrabajoAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListaActividadAPI",
+        "type": "object"
+      },
+      "ListaAuditoriaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditoriaItemAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "siguiente_antes_de": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente Antes De"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListaAuditoriaAPI",
+        "type": "object"
+      },
+      "ListaBrokersAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "brokers": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerResumenAPI"
+            },
+            "title": "Brokers",
+            "type": "array"
+          },
+          "principal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanz",
+                  "cocos",
+                  "iol",
+                  "bull",
+                  "ppi",
+                  "ieb",
+                  "otro"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal"
+          },
+          "seleccionados": {
+            "items": {
+              "enum": [
+                "balanz",
+                "cocos",
+                "iol",
+                "bull",
+                "ppi",
+                "ieb",
+                "otro"
+              ],
+              "type": "string"
+            },
+            "title": "Seleccionados",
+            "type": "array"
+          }
+        },
+        "required": [
+          "brokers"
+        ],
+        "title": "ListaBrokersAPI",
+        "type": "object"
+      },
+      "ListaInformesAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InformeResumenAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "siguiente_antes_de": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente Antes De"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListaInformesAPI",
+        "type": "object"
+      },
+      "Nivel": {
+        "enum": [
+          "free_tier",
+          "paid_tier",
+          "local"
+        ],
+        "title": "Nivel",
+        "type": "string"
+      },
+      "OpcionesInforme": {
+        "additionalProperties": false,
+        "properties": {
+          "descargar": {
+            "default": true,
+            "title": "Descargar",
+            "type": "boolean"
+          },
+          "ia": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ia"
+          },
+          "reutilizar_analistas": {
+            "default": false,
+            "title": "Reutilizar Analistas",
+            "type": "boolean"
+          }
+        },
+        "title": "OpcionesInforme",
+        "type": "object"
+      },
+      "ParteCosto": {
+        "additionalProperties": false,
+        "properties": {
+          "fraccion": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraccion"
+          },
+          "procedencia": {
+            "$ref": "#/components/schemas/ProcedenciaAPI"
+          },
+          "valor_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Ars"
+          }
+        },
+        "required": [
+          "procedencia"
+        ],
+        "title": "ParteCosto",
+        "type": "object"
+      },
+      "PedidoAnalisis": {
+        "additionalProperties": false,
+        "properties": {
+          "proveedor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          },
+          "reutilizar_analistas": {
+            "default": false,
+            "title": "Reutilizar Analistas",
+            "type": "boolean"
+          }
+        },
+        "title": "PedidoAnalisis",
+        "type": "object"
+      },
+      "PedidoAporte": {
+        "additionalProperties": false,
+        "properties": {
+          "monto": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 10000000000.0,
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto"
+          }
+        },
+        "required": [
+          "monto"
+        ],
+        "title": "PedidoAporte",
+        "type": "object"
+      },
+      "PedidoCalculoPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "horizonte": {
+            "enum": [
+              3,
+              6,
+              12
+            ],
+            "title": "Horizonte",
+            "type": "integer"
+          },
+          "huella": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Huella"
+          },
+          "manual": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual"
+          },
+          "monto": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto"
+          },
+          "plan": {
+            "enum": [
+              "largo",
+              "moderado",
+              "alto"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "tope": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tope"
+          }
+        },
+        "required": [
+          "plan",
+          "horizonte",
+          "monto"
+        ],
+        "title": "PedidoCalculoPlan",
+        "type": "object"
+      },
+      "PedidoClaveIA": {
+        "additionalProperties": false,
+        "properties": {
+          "clave": {
+            "format": "password",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Clave",
+            "type": "string",
+            "writeOnly": true
+          },
+          "probar": {
+            "default": true,
+            "title": "Probar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clave"
+        ],
+        "title": "PedidoClaveIA",
+        "type": "object"
+      },
+      "PedidoCosto": {
+        "additionalProperties": false,
+        "properties": {
+          "clase": {
+            "enum": [
+              "acciones_ar",
+              "cedear",
+              "bonos",
+              "letras",
+              "fci",
+              "caucion",
+              "dolar_mep",
+              "custodia"
+            ],
+            "title": "Clase",
+            "type": "string"
+          },
+          "lado": {
+            "enum": [
+              "compra",
+              "venta"
+            ],
+            "title": "Lado",
+            "type": "string"
+          },
+          "monto_ars": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto Ars"
+          }
+        },
+        "required": [
+          "monto_ars",
+          "clase",
+          "lado"
+        ],
+        "title": "PedidoCosto",
+        "type": "object"
+      },
+      "PedidoGuardarPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmacion": {
+            "const": "CONFIRMAR",
+            "default": "CONFIRMAR",
+            "title": "Confirmacion",
+            "type": "string"
+          },
+          "horizonte": {
+            "enum": [
+              3,
+              6,
+              12
+            ],
+            "title": "Horizonte",
+            "type": "integer"
+          },
+          "huella": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Huella"
+          },
+          "manual": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual"
+          },
+          "monto": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto"
+          },
+          "plan": {
+            "enum": [
+              "largo",
+              "moderado",
+              "alto"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "tope": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tope"
+          }
+        },
+        "required": [
+          "plan",
+          "horizonte",
+          "monto"
+        ],
+        "title": "PedidoGuardarPlan",
+        "type": "object"
+      },
+      "PedidoSesion": {
+        "additionalProperties": false,
+        "properties": {
+          "k": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "K",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "k"
+        ],
+        "title": "PedidoSesion",
+        "type": "object"
+      },
+      "PedidoSimulacion": {
+        "additionalProperties": false,
+        "properties": {
+          "anios": {
+            "default": 10,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Anios",
+            "type": "integer"
+          },
+          "aporte": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Aporte"
+          },
+          "inicial": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Inicial"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "pesos": {
+            "additionalProperties": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "title": "Pesos",
+            "type": "object"
+          },
+          "prob_default": {
+            "anyOf": [
+              {
+                "maximum": 0.5,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prob Default"
+          }
+        },
+        "required": [
+          "pesos"
+        ],
+        "title": "PedidoSimulacion",
+        "type": "object"
+      },
+      "PedidoTrabajo": {
+        "additionalProperties": false,
+        "properties": {
+          "opciones": {
+            "$ref": "#/components/schemas/OpcionesInforme",
+            "default": {
+              "descargar": true,
+              "reutilizar_analistas": false
+            }
+          },
+          "tipo": {
+            "enum": [
+              "informe_mensual",
+              "planes",
+              "actualizar_datos"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "PedidoTrabajo",
+        "type": "object"
+      },
+      "PreferenciaPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "valor": {
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "valor"
+        ],
+        "title": "PreferenciaPedido",
+        "type": "object"
+      },
+      "PreferenciaResp": {
+        "additionalProperties": false,
+        "properties": {
+          "actualizado": {
+            "title": "Actualizado",
+            "type": "string"
+          },
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "clave",
+          "valor",
+          "actualizado"
+        ],
+        "title": "PreferenciaResp",
+        "type": "object"
+      },
+      "PreferenciasAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "preferencias": {
+            "additionalProperties": true,
+            "title": "Preferencias",
+            "type": "object"
+          }
+        },
+        "required": [
+          "preferencias"
+        ],
+        "title": "PreferenciasAPI",
+        "type": "object"
+      },
+      "ProcedenciaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "fecha_dato": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Dato"
+          },
+          "fuente": {
+            "title": "Fuente",
+            "type": "string"
+          },
+          "insumos": {
+            "items": {
+              "$ref": "#/components/schemas/ProcedenciaAPI"
+            },
+            "title": "Insumos",
+            "type": "array"
+          },
+          "metodo": {
+            "enum": [
+              "directo",
+              "calculado",
+              "copia_local",
+              "usuario"
+            ],
+            "title": "Metodo",
+            "type": "string"
+          },
+          "obtenido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obtenido"
+          },
+          "referencia": {
+            "title": "Referencia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fuente",
+          "referencia",
+          "metodo"
+        ],
+        "title": "ProcedenciaAPI",
+        "type": "object"
+      },
+      "PuntoSerieAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fecha",
+          "valor"
+        ],
+        "title": "PuntoSerieAPI",
+        "type": "object"
+      },
+      "RecomendacionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aporte": {
+            "title": "Aporte",
+            "type": "string"
+          },
+          "cambios": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cambios",
+            "type": "array"
+          },
+          "clases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Clases",
+            "type": "array"
+          },
+          "compras": {
+            "items": {
+              "$ref": "#/components/schemas/CompraAPI"
+            },
+            "title": "Compras",
+            "type": "array"
+          },
+          "explicacion": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explicacion",
+            "type": "array"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaCarteraAPI"
+            },
+            "title": "Filas",
+            "type": "array"
+          },
+          "recortes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recortes",
+            "type": "array"
+          },
+          "riesgos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Riesgos",
+            "type": "array"
+          },
+          "sin_asignar": {
+            "title": "Sin Asignar",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filas",
+          "clases",
+          "aporte",
+          "compras",
+          "sin_asignar",
+          "cambios",
+          "recortes",
+          "explicacion",
+          "riesgos"
+        ],
+        "title": "RecomendacionAPI",
+        "type": "object"
+      },
+      "ReporteCSP": {
+        "additionalProperties": false,
+        "properties": {
+          "blocked-uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked-Uri"
+          },
+          "document-uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document-Uri"
+          },
+          "violated-directive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Violated-Directive"
+          }
+        },
+        "title": "ReporteCSP",
+        "type": "object"
+      },
+      "RespaldoCreadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "archivo": {
+            "title": "Archivo",
+            "type": "string"
+          },
+          "momento": {
+            "title": "Momento",
+            "type": "string"
+          }
+        },
+        "required": [
+          "archivo",
+          "momento"
+        ],
+        "title": "RespaldoCreadoAPI",
+        "type": "object"
+      },
+      "RespuestaCosto": {
+        "additionalProperties": false,
+        "properties": {
+          "desgloses": {
+            "items": {
+              "$ref": "#/components/schemas/DesgloseCostoAPI"
+            },
+            "title": "Desgloses",
+            "type": "array"
+          },
+          "mas_barato": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanz",
+                  "cocos",
+                  "iol",
+                  "bull",
+                  "ppi",
+                  "ieb",
+                  "otro"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mas Barato"
+          }
+        },
+        "required": [
+          "desgloses"
+        ],
+        "title": "RespuestaCosto",
+        "type": "object"
+      },
+      "RespuestaGuardadoClaveIA": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "prueba": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoPrueba"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "RespuestaGuardadoClaveIA",
+        "type": "object"
+      },
+      "ResultadoPlanesListaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "acierto": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acierto"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
+          "planes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Planes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "planes"
+        ],
+        "title": "ResultadoPlanesListaAPI",
+        "type": "object"
+      },
+      "ResultadoPrueba": {
+        "additionalProperties": false,
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso"
+          },
+          "estado": {
+            "enum": [
+              "listo",
+              "sin_clave",
+              "clave_rechazada",
+              "limitado",
+              "saturado",
+              "cuota_agotada",
+              "sin_conexion",
+              "sin_precio",
+              "desactivado",
+              "no_instalado"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "faltan": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Faltan",
+            "type": "array"
+          },
+          "genero": {
+            "default": false,
+            "title": "Genero",
+            "type": "boolean"
+          },
+          "latencia_ms": {
+            "default": 0,
+            "title": "Latencia Ms",
+            "type": "integer"
+          },
+          "modelos_texto": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modelos Texto",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "uso": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Uso"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "proveedor",
+          "ok",
+          "estado"
+        ],
+        "title": "ResultadoPrueba",
+        "type": "object"
+      },
+      "ResumenProyeccionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "p10": {
+            "$ref": "#/components/schemas/Cifra_Annotated_Decimal__PlainSerializer__"
+          },
+          "p50": {
+            "$ref": "#/components/schemas/Cifra_Annotated_Decimal__PlainSerializer__"
+          },
+          "p90": {
+            "$ref": "#/components/schemas/Cifra_Annotated_Decimal__PlainSerializer__"
+          },
+          "prob_meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cifra_float_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "p10",
+          "p50",
+          "p90"
+        ],
+        "title": "ResumenProyeccionAPI",
+        "type": "object"
+      },
+      "SaludAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "const": "inversor",
+            "default": "inversor",
+            "title": "App",
+            "type": "string"
+          },
+          "huella": {
+            "title": "Huella",
+            "type": "string"
+          },
+          "modo": {
+            "default": "desarrollo",
+            "enum": [
+              "desarrollo",
+              "instalado"
+            ],
+            "title": "Modo",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "huella"
+        ],
+        "title": "SaludAPI",
+        "type": "object"
+      },
+      "SeccionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "contenido": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeccionParrafosAPI"
+              },
+              {
+                "$ref": "#/components/schemas/SeccionResumenAPI"
+              },
+              {
+                "$ref": "#/components/schemas/SeccionRegionAPI"
+              },
+              {
+                "$ref": "#/components/schemas/SeccionVigilarAPI"
+              },
+              {
+                "$ref": "#/components/schemas/SeccionPropuestaAPI"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contenido"
+          },
+          "costo_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Usd"
+          },
+          "duracion_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracion Ms"
+          },
+          "estado": {
+            "enum": [
+              "pendiente",
+              "generando",
+              "lista",
+              "fallida",
+              "no_disponible"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "fuentes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Fuentes",
+            "type": "object"
+          },
+          "intento": {
+            "title": "Intento",
+            "type": "integer"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          },
+          "quitadas": {
+            "default": 0,
+            "title": "Quitadas",
+            "type": "integer"
+          },
+          "respaldo_de": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo De"
+          },
+          "seccion": {
+            "$ref": "#/components/schemas/SeccionIA"
+          },
+          "tokens_entrada": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Entrada"
+          },
+          "tokens_salida": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Salida"
+          }
+        },
+        "required": [
+          "seccion",
+          "estado",
+          "intento"
+        ],
+        "title": "SeccionAPI",
+        "type": "object"
+      },
+      "SeccionIA": {
+        "enum": [
+          "planes",
+          "resumen",
+          "argentina",
+          "mundo",
+          "que_vigilar",
+          "costos",
+          "propuesta"
+        ],
+        "title": "SeccionIA",
+        "type": "string"
+      },
+      "SeccionParrafosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "parrafos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parrafos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parrafos"
+        ],
+        "title": "SeccionParrafosAPI",
+        "type": "object"
+      },
+      "SeccionPropuestaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ajustes": {
+            "items": {
+              "$ref": "#/components/schemas/AjusteAPI"
+            },
+            "title": "Ajustes",
+            "type": "array"
+          },
+          "objeciones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Objeciones",
+            "type": "array"
+          },
+          "razonamiento": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Razonamiento",
+            "type": "array"
+          },
+          "recortes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recortes",
+            "type": "array"
+          },
+          "riesgos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Riesgos",
+            "type": "array"
+          },
+          "veredicto": {
+            "anyOf": [
+              {
+                "enum": [
+                  "aprobar",
+                  "observar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Veredicto"
+          }
+        },
+        "required": [
+          "ajustes",
+          "razonamiento",
+          "riesgos",
+          "objeciones",
+          "recortes"
+        ],
+        "title": "SeccionPropuestaAPI",
+        "type": "object"
+      },
+      "SeccionRegionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "anio": {
+            "title": "Anio",
+            "type": "string"
+          },
+          "mes": {
+            "title": "Mes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mes",
+          "anio"
+        ],
+        "title": "SeccionRegionAPI",
+        "type": "object"
+      },
+      "SeccionResumenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "por_que": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Por Que",
+            "type": "array"
+          },
+          "resumen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resumen",
+            "type": "array"
+          }
+        },
+        "required": [
+          "resumen",
+          "por_que"
+        ],
+        "title": "SeccionResumenAPI",
+        "type": "object"
+      },
+      "SeccionVigilarAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "que_vigilar": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Que Vigilar",
+            "type": "array"
+          }
+        },
+        "required": [
+          "que_vigilar"
+        ],
+        "title": "SeccionVigilarAPI",
+        "type": "object"
+      },
+      "SerieMercadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "procedencia": {
+            "$ref": "#/components/schemas/ProcedenciaAPI"
+          },
+          "puntos": {
+            "items": {
+              "$ref": "#/components/schemas/PuntoSerieAPI"
+            },
+            "title": "Puntos",
+            "type": "array"
+          },
+          "serie": {
+            "title": "Serie",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serie",
+          "puntos",
+          "procedencia"
+        ],
+        "title": "SerieMercadoAPI",
+        "type": "object"
+      },
+      "TipoError": {
+        "enum": [
+          "limite_ritmo",
+          "cuota_agotada",
+          "sobrecarga",
+          "transitorio",
+          "clave",
+          "pedido",
+          "rechazo",
+          "salida_invalida"
+        ],
+        "title": "TipoError",
+        "type": "string"
+      },
+      "TipoEvento": {
+        "enum": [
+          "paso",
+          "detalle",
+          "aviso",
+          "seccion_lista",
+          "fin",
+          "latido",
+          "ia_avance"
+        ],
+        "title": "TipoEvento",
+        "type": "string"
+      },
+      "TipoTarea": {
+        "enum": [
+          "analista_argentina",
+          "analista_mundo",
+          "analista_acciones",
+          "analista_renta_fija",
+          "estratega",
+          "revisor_riesgo",
+          "redactor",
+          "verificador",
+          "explicar_planes",
+          "reparar_salida",
+          "resumen_corto",
+          "prueba"
+        ],
+        "title": "TipoTarea",
+        "type": "string"
+      },
+      "TipoTrabajo": {
+        "enum": [
+          "informe_mensual",
+          "planes",
+          "actualizar_datos",
+          "analisis_ia"
+        ],
+        "title": "TipoTrabajo",
+        "type": "string"
+      },
+      "TrabajoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis"
+          },
+          "avance": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avance"
+          },
+          "carril": {
+            "$ref": "#/components/schemas/Carril"
+          },
+          "corrida_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrida Id"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoTrabajo"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "iniciado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniciado"
+          },
+          "padre_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Padre Id"
+          },
+          "paso_actual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paso Actual"
+          },
+          "pasos_hechos": {
+            "title": "Pasos Hechos",
+            "type": "integer"
+          },
+          "pasos_total": {
+            "title": "Pasos Total",
+            "type": "integer"
+          },
+          "terminado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminado"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoTrabajo"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "carril",
+          "estado",
+          "creado",
+          "pasos_hechos",
+          "pasos_total"
+        ],
+        "title": "TrabajoAPI",
+        "type": "object"
+      },
+      "TrabajoCreado": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_trabajo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Trabajo Id"
+          },
+          "trabajo_id": {
+            "title": "Trabajo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trabajo_id"
+        ],
+        "title": "TrabajoCreado",
+        "type": "object"
+      },
+      "TrabajoDetalleAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis"
+          },
+          "avance": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avance"
+          },
+          "carril": {
+            "$ref": "#/components/schemas/Carril"
+          },
+          "corrida_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrida Id"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoTrabajo"
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoAPI"
+            },
+            "title": "Eventos",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "iniciado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniciado"
+          },
+          "padre_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Padre Id"
+          },
+          "paso_actual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paso Actual"
+          },
+          "pasos_hechos": {
+            "title": "Pasos Hechos",
+            "type": "integer"
+          },
+          "pasos_total": {
+            "title": "Pasos Total",
+            "type": "integer"
+          },
+          "terminado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminado"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoTrabajo"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "carril",
+          "estado",
+          "creado",
+          "pasos_hechos",
+          "pasos_total"
+        ],
+        "title": "TrabajoDetalleAPI",
+        "type": "object"
+      },
+      "Uso": {
+        "additionalProperties": false,
+        "properties": {
+          "busquedas": {
+            "default": 0,
+            "title": "Busquedas",
+            "type": "integer"
+          },
+          "entrada": {
+            "default": 0,
+            "title": "Entrada",
+            "type": "integer"
+          },
+          "entrada_cacheada": {
+            "default": 0,
+            "title": "Entrada Cacheada",
+            "type": "integer"
+          },
+          "salida": {
+            "default": 0,
+            "title": "Salida",
+            "type": "integer"
+          }
+        },
+        "title": "Uso",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VarianteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ajustes": {
+            "items": {
+              "$ref": "#/components/schemas/AjusteAPI"
+            },
+            "title": "Ajustes",
+            "type": "array"
+          },
+          "compras": {
+            "items": {
+              "$ref": "#/components/schemas/CompraAPI"
+            },
+            "title": "Compras",
+            "type": "array"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaCarteraAPI"
+            },
+            "title": "Filas",
+            "type": "array"
+          },
+          "proyeccion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumenProyeccionAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recortes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recortes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ajustes",
+          "filas",
+          "compras",
+          "recortes"
+        ],
+        "title": "VarianteAPI",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Inversor API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/actividad": {
+      "get": {
+        "operationId": "listar_actividad_api_v1_actividad_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaActividadAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Actividad",
+        "tags": [
+          "trabajos"
+        ]
+      }
+    },
+    "/api/v1/aportes/{mes}": {
+      "get": {
+        "operationId": "obtener_aporte_api_v1_aportes__mes__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mes",
+            "required": true,
+            "schema": {
+              "title": "Mes",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AporteAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Aporte",
+        "tags": [
+          "planes"
+        ]
+      },
+      "put": {
+        "operationId": "guardar_aporte_api_v1_aportes__mes__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mes",
+            "required": true,
+            "schema": {
+              "title": "Mes",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoAporte"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AporteAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Aporte",
+        "tags": [
+          "planes"
+        ]
+      }
+    },
+    "/api/v1/app/cierre": {
+      "post": {
+        "operationId": "cerrar_app_api_v1_app_cierre_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Cerrar App Api V1 App Cierre Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cerrar App",
+        "tags": [
+          "sesion"
+        ]
+      }
+    },
+    "/api/v1/app/mostrar": {
+      "post": {
+        "operationId": "mostrar_app_api_v1_app_mostrar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Mostrar App Api V1 App Mostrar Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mostrar App",
+        "tags": [
+          "sesion"
+        ]
+      }
+    },
+    "/api/v1/auditoria": {
+      "get": {
+        "operationId": "listar_auditoria_api_v1_auditoria_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "antes_de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Antes De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaAuditoriaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Auditoria",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/brokers": {
+      "get": {
+        "operationId": "listar_brokers_api_v1_brokers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaBrokersAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Brokers",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/comisiones": {
+      "get": {
+        "operationId": "obtener_comisiones_api_v1_comisiones_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComisionesEfectivasAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Comisiones",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/comisiones/{broker}/verificacion": {
+      "post": {
+        "operationId": "verificar_comisiones_broker_api_v1_comisiones__broker__verificacion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "broker",
+            "required": true,
+            "schema": {
+              "enum": [
+                "balanz",
+                "cocos",
+                "iol",
+                "bull",
+                "ppi",
+                "ieb",
+                "otro"
+              ],
+              "title": "Broker",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Verificar Comisiones Broker Api V1 Comisiones  Broker  Verificacion Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verificar Comisiones Broker",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/comisiones/{broker}/{clase}": {
+      "put": {
+        "operationId": "guardar_comision_propia_api_v1_comisiones__broker___clase__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "broker",
+            "required": true,
+            "schema": {
+              "enum": [
+                "balanz",
+                "cocos",
+                "iol",
+                "bull",
+                "ppi",
+                "ieb",
+                "otro"
+              ],
+              "title": "Broker",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clase",
+            "required": true,
+            "schema": {
+              "enum": [
+                "acciones_ar",
+                "cedear",
+                "bonos",
+                "letras",
+                "fci",
+                "caucion",
+                "dolar_mep",
+                "custodia"
+              ],
+              "title": "Clase",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComisionPropiaPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComisionPropiaResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Comision Propia",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/costos/calculo": {
+      "post": {
+        "operationId": "calcular_costos_api_v1_costos_calculo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCosto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaCosto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calcular Costos",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/csp": {
+      "post": {
+        "operationId": "registrar_csp_api_v1_csp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReporteCSP"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registrar Csp",
+        "tags": [
+          "sesion"
+        ]
+      }
+    },
+    "/api/v1/fuentes": {
+      "get": {
+        "operationId": "salud_fuentes_api_v1_fuentes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Salud Fuentes Api V1 Fuentes Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Salud Fuentes",
+        "tags": [
+          "mercado"
+        ]
+      }
+    },
+    "/api/v1/ia": {
+      "get": {
+        "operationId": "estado_ia_api_v1_ia_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoIAAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Estado Ia",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/ia/claves/{proveedor}": {
+      "delete": {
+        "operationId": "borrar_clave_ia_api_v1_ia_claves__proveedor__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proveedor",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "title": "Proveedor",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Borrar Clave Ia",
+        "tags": [
+          "sistema"
+        ]
+      },
+      "put": {
+        "operationId": "guardar_clave_ia_api_v1_ia_claves__proveedor__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proveedor",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "title": "Proveedor",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoClaveIA"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaGuardadoClaveIA"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Clave Ia",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/ia/claves/{proveedor}/prueba": {
+      "post": {
+        "operationId": "probar_clave_ia_api_v1_ia_claves__proveedor__prueba_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proveedor",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gemini",
+                "claude",
+                "openai",
+                "openrouter",
+                "local"
+              ],
+              "title": "Proveedor",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPrueba"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probar Clave Ia",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/informes": {
+      "get": {
+        "operationId": "listar_informes_api_v1_informes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "antes_de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Antes De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaInformesAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Informes",
+        "tags": [
+          "informes"
+        ]
+      }
+    },
+    "/api/v1/informes/ultimo": {
+      "get": {
+        "operationId": "ultimo_informe_api_v1_informes_ultimo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformeAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ultimo Informe",
+        "tags": [
+          "informes"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}": {
+      "get": {
+        "operationId": "obtener_informe_api_v1_informes__corrida_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformeAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Informe",
+        "tags": [
+          "informes"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/analisis": {
+      "get": {
+        "operationId": "listar_analisis_corrida_api_v1_informes__corrida_id__analisis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalisisResumenAPI"
+                  },
+                  "title": "Response Listar Analisis Corrida Api V1 Informes  Corrida Id  Analisis Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Analisis Corrida",
+        "tags": [
+          "analisis_ia"
+        ]
+      },
+      "post": {
+        "operationId": "crear_analisis_corrida_api_v1_informes__corrida_id__analisis_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoAnalisis"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoCreado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Analisis Corrida",
+        "tags": [
+          "analisis_ia"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/analisis/{version}": {
+      "get": {
+        "operationId": "obtener_analisis_version_api_v1_informes__corrida_id__analisis__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalisisAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Analisis Version",
+        "tags": [
+          "analisis_ia"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/analisis/{version}/secciones/{seccion}/reintento": {
+      "post": {
+        "operationId": "reintentar_seccion_analisis_api_v1_informes__corrida_id__analisis__version__secciones__seccion__reintento_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "seccion",
+            "required": true,
+            "schema": {
+              "title": "Seccion",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalisisAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reintentar Seccion Analisis",
+        "tags": [
+          "analisis_ia"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/aprobacion": {
+      "post": {
+        "operationId": "aprobar_informe_api_v1_informes__corrida_id__aprobacion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Aprobar Informe Api V1 Informes  Corrida Id  Aprobacion Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aprobar Informe",
+        "tags": [
+          "informes"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/archivo.html": {
+      "get": {
+        "operationId": "descargar_html_api_v1_informes__corrida_id__archivo_html_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Descargar Html",
+        "tags": [
+          "informes"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/archivo.md": {
+      "get": {
+        "operationId": "descargar_md_api_v1_informes__corrida_id__archivo_md_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Descargar Md",
+        "tags": [
+          "informes"
+        ]
+      }
+    },
+    "/api/v1/informes/{corrida_id}/variante": {
+      "post": {
+        "operationId": "elegir_variante_corrida_api_v1_informes__corrida_id__variante_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corrida_id",
+            "required": true,
+            "schema": {
+              "title": "Corrida Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EleccionVariantePedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EleccionVarianteResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elegir Variante Corrida",
+        "tags": [
+          "analisis_ia"
+        ]
+      }
+    },
+    "/api/v1/mercado/series/{serie}": {
+      "get": {
+        "operationId": "leer_serie_mercado_api_v1_mercado_series__serie__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "serie",
+            "required": true,
+            "schema": {
+              "title": "Serie",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieMercadoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leer Serie Mercado",
+        "tags": [
+          "mercado"
+        ]
+      }
+    },
+    "/api/v1/perfil": {
+      "get": {
+        "operationId": "leer_perfil_api_v1_perfil_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Leer Perfil Api V1 Perfil Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leer Perfil",
+        "tags": [
+          "sistema"
+        ]
+      },
+      "put": {
+        "operationId": "guardar_perfil_api_v1_perfil_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Pedido",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Guardar Perfil Api V1 Perfil Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Perfil",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/planes": {
+      "get": {
+        "operationId": "listar_planes_api_v1_planes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPlanesListaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Planes",
+        "tags": [
+          "planes"
+        ]
+      },
+      "post": {
+        "operationId": "guardar_plan_api_v1_planes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoGuardarPlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Guardar Plan Api V1 Planes Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Plan",
+        "tags": [
+          "planes"
+        ]
+      }
+    },
+    "/api/v1/planes/calculo": {
+      "post": {
+        "operationId": "calcular_plan_api_v1_planes_calculo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCalculoPlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Calcular Plan Api V1 Planes Calculo Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calcular Plan",
+        "tags": [
+          "planes"
+        ]
+      }
+    },
+    "/api/v1/planes/paquete": {
+      "get": {
+        "operationId": "obtener_paquete_api_v1_planes_paquete_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corrida"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Obtener Paquete Api V1 Planes Paquete Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Paquete",
+        "tags": [
+          "planes"
+        ]
+      }
+    },
+    "/api/v1/planes/{plan_id}": {
+      "get": {
+        "operationId": "leer_plan_api_v1_planes__plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Leer Plan Api V1 Planes  Plan Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leer Plan",
+        "tags": [
+          "planes"
+        ]
+      }
+    },
+    "/api/v1/preferencias": {
+      "get": {
+        "operationId": "obtener_preferencias_api_v1_preferencias_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenciasAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Preferencias",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/preferencias/{preferencia}": {
+      "put": {
+        "operationId": "guardar_preferencia_api_v1_preferencias__preferencia__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preferencia",
+            "required": true,
+            "schema": {
+              "title": "Preferencia",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferenciaPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenciaResp"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Preferencia",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/salud": {
+      "get": {
+        "operationId": "salud_api_v1_salud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaludAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Salud",
+        "tags": [
+          "sesion"
+        ]
+      }
+    },
+    "/api/v1/sesion": {
+      "post": {
+        "operationId": "iniciar_sesion_api_v1_sesion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoSesion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Iniciar Sesion",
+        "tags": [
+          "sesion"
+        ]
+      }
+    },
+    "/api/v1/simulaciones": {
+      "post": {
+        "operationId": "simular_api_v1_simulaciones_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoSimulacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Simular Api V1 Simulaciones Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simular",
+        "tags": [
+          "planes"
+        ]
+      }
+    },
+    "/api/v1/sistema/diagnostico": {
+      "get": {
+        "operationId": "diagnostico_sistema_api_v1_sistema_diagnostico_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Diagnostico Sistema",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/sistema/respaldo": {
+      "post": {
+        "operationId": "crear_respaldo_api_v1_sistema_respaldo_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespaldoCreadoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Crear Respaldo",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/trabajos": {
+      "post": {
+        "operationId": "crear_trabajo_api_v1_trabajos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoTrabajo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoCreado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Trabajo",
+        "tags": [
+          "trabajos"
+        ]
+      }
+    },
+    "/api/v1/trabajos/{trabajo_id}": {
+      "get": {
+        "operationId": "obtener_trabajo_api_v1_trabajos__trabajo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trabajo_id",
+            "required": true,
+            "schema": {
+              "title": "Trabajo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoDetalleAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Trabajo",
+        "tags": [
+          "trabajos"
+        ]
+      }
+    },
+    "/api/v1/trabajos/{trabajo_id}/cancelacion": {
+      "post": {
+        "operationId": "cancelar_trabajo_api_v1_trabajos__trabajo_id__cancelacion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trabajo_id",
+            "required": true,
+            "schema": {
+              "title": "Trabajo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cancelar Trabajo Api V1 Trabajos  Trabajo Id  Cancelacion Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancelar Trabajo",
+        "tags": [
+          "trabajos"
+        ]
+      }
+    },
+    "/api/v1/trabajos/{trabajo_id}/eventos": {
+      "get": {
+        "operationId": "flujo_eventos_sse_api_v1_trabajos__trabajo_id__eventos_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trabajo_id",
+            "required": true,
+            "schema": {
+              "title": "Trabajo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipos"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flujo Eventos Sse",
+        "tags": [
+          "trabajos"
+        ]
+      }
+    },
+    "/api/v1/trabajos/{trabajo_id}/exportacion": {
+      "get": {
+        "operationId": "exportar_trabajo_api_v1_trabajos__trabajo_id__exportacion_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trabajo_id",
+            "required": true,
+            "schema": {
+              "title": "Trabajo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exportar Trabajo",
+        "tags": [
+          "trabajos"
+        ]
+      }
+    }
+  }
+}

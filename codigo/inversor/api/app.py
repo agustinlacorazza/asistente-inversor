@@ -1,0 +1,98 @@
+"""Fábrica de la aplicación FastAPI de Inversor (`03` §9, `16` §2)."""
+
+from __future__ import annotations
+
+import threading
+from typing import Any, Callable, Literal
+
+from fastapi import FastAPI
+
+from inversor import __version__
+from inversor.api.errores import registrar_manejadores
+from inversor.api.rutas import analisis, costos, estaticos, informes, legado, mercado, planes, sesion, sistema, trabajos
+from inversor.api.seguridad import GestorSesion, MiddlewareSeguridad
+from inversor.api.vigia import Vigia
+from inversor.aplicacion.trabajos import GestorTrabajos
+from inversor.nucleo.huella import huella_codigo
+from inversor.nucleo.registro import silenciar_bibliotecas
+
+
+class EstadoApp:
+    """Estado compartido del proceso servidor."""
+
+    def __init__(
+        self,
+        *,
+        puerto: int,
+        gestor: GestorTrabajos,
+        vigia: Vigia | None = None,
+        huella: str | None = None,
+        modo: Literal["desarrollo", "instalado"] = "desarrollo",
+        apagar_cb: Callable[[], None] | None = None,
+        ping_sse_s: float = 15.0,
+    ) -> None:
+        self.puerto = int(puerto)
+        self.sesion = GestorSesion(self.puerto)
+        self.gestor = gestor
+        self.vigia = vigia or Vigia()
+        self.huella = huella or huella_codigo()
+        self.modo = modo
+        self.apagar_cb = apagar_cb
+        self.ping_sse_s = ping_sse_s
+        self._sse_cerrojo = threading.Lock()
+        self._sse_activas = 0
+
+    def intentar_abrir_sse(self, maximo: int) -> bool:
+        with self._sse_cerrojo:
+            if self._sse_activas >= maximo:
+                return False
+            self._sse_activas += 1
+            return True
+
+    def cerrar_sse(self) -> None:
+        with self._sse_cerrojo:
+            self._sse_activas = max(0, self._sse_activas - 1)
+
+
+def crear_app(
+    *,
+    puerto: int = 8765,
+    gestor: GestorTrabajos | None = None,
+    vigia: Vigia | None = None,
+    huella: str | None = None,
+    modo: Literal["desarrollo", "instalado"] = "desarrollo",
+    apagar_cb: Callable[[], None] | None = None,
+    ping_sse_s: float = 15.0,
+    abrir_repo: Callable[[], Any] | None = None,
+) -> FastAPI:
+    """Construye la aplicación FastAPI con OpenAPI estricto, rutas v1, compatibilidad y seguridad."""
+    silenciar_bibliotecas()
+    if gestor is None:
+        from inversor.api import dependencias as deps
+
+        gestor = GestorTrabajos(abrir_repo or deps.abrir_repositorio)
+
+    estado = EstadoApp(
+        puerto=puerto,
+        gestor=gestor,
+        vigia=vigia,
+        huella=huella,
+        modo=modo,
+        apagar_cb=apagar_cb,
+        ping_sse_s=ping_sse_s,
+    )
+
+    app = FastAPI(
+        title="Inversor API",
+        version=__version__,
+        docs_url=None,
+        redoc_url=None,
+    )
+    app.state.inversor = estado
+    registrar_manejadores(app)
+
+    for modulo in (sesion, informes, trabajos, analisis, planes, costos, mercado, sistema, legado, estaticos):
+        app.include_router(modulo.router)
+
+    app.add_middleware(MiddlewareSeguridad, estado=estado)
+    return app

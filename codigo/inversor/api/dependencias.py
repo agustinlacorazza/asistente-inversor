@@ -1,7 +1,7 @@
 """Único punto de la capa API que conecta adaptadores con la aplicación."""
 
 from inversor.adaptadores.archivos import guardar_archivos
-from inversor.adaptadores.base import RepositorioSQLite, ahora
+from inversor.adaptadores.base import RepositorioSQLite, ahora, auditoria, comisiones_repo
 from inversor.adaptadores.fuentes import actualizar, chequeos
 from inversor.adaptadores.ia import PasarelaLegada
 from inversor.adaptadores.ia import proveedores as ia_proveedores
@@ -23,6 +23,7 @@ from inversor.adaptadores.secretos.boveda import (
 from inversor.aplicacion import analisis_ia, corrida_mensual
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
+from inversor.nucleo import rutas
 from inversor.nucleo.fechas import hoy as hoy_actual
 
 
@@ -135,6 +136,26 @@ def boveda_ia():
     return secretos_boveda.BOVEDA_IA
 
 
+def carpeta_datos():
+    return rutas.DATOS
+
+
+def carpeta_informes():
+    return rutas.INFORMES
+
+
+def carpeta_web():
+    return rutas.WEB
+
+
+def verificar_cadena_auditoria(repo):
+    return auditoria.verificar_cadena(repo.conexion)
+
+
+def migrar_comisiones_si_aplica(repo):
+    return comisiones_repo.migrar_desde_perfil(repo.conexion, rutas.DATOS / "perfil_usuario.json")
+
+
 __all__ = [
     "CANTIDAD_PREGUNTAS",
     "CLASES_IA",
@@ -147,12 +168,17 @@ __all__ = [
     "actualizar_fuentes_ahora",
     "ahora_iso",
     "boveda_ia",
+    "carpeta_datos",
+    "carpeta_informes",
+    "carpeta_web",
     "correr_analisis_ia",
     "correr_mensual",
     "corrida_mensual_adaptadores",
     "crear_pasarela_ia",
     "estado_ia",
+    "migrar_comisiones_si_aplica",
     "probar_ia",
     "proveedor_valido",
     "verificar_base",
+    "verificar_cadena_auditoria",
 ]
