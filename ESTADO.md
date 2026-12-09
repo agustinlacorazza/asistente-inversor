@@ -252,3 +252,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - `AdaptadorGemini`: piso de `max_output_tokens` (`16384` / `24576`) para modelos con razonamiento (`gemini-2.5`/`3`/`4`), `_ESFUERZO_A_NIVEL` acotado (`LOW`/`MEDIUM`) y logging de uso/pensamiento ante `MAX_TOKENS`; `PasarelaUnificada` duplica `max_tokens_salida` si reintenta tras corte por largo.
 - `analisis_ia.py` y `Actividad.tsx`: eventos `seccion_lista` con `nivel="error"`, `motivo` y texto legible ante fallos, más enlace directo **Ver registros técnicos**.
 
+### Observatorio económico · E24 (09/12/2026)
+
+- **Fuentes e ingesta de noticias (sin IA):** catálogo de 17 ejes (`codigo/config/ejes_economicos.json`), parámetros (`observatorio.json`), `fuentes_noticias.json` con 7 fuentes oficiales verificadas activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`), saneamiento de texto (`S-35`), lector XML endurecido (`xml_seguro`), `ClienteHttp.solicitar_bytes` sin cookies ni redirecciones fuera de `host_permitidos`, `robots.txt` con caché 24 h, extractores HTML, migración `12` (`M-O1`: `documentos`, `clasificaciones` y `trabajos` con `ingesta_noticias`), clasificador determinista por 17 ejes + tickers, controles de calidad, purga tras 36 meses, CLI `inversor noticias actualizar|estado` y actualización de `codigo/openapi.json` e `interfaz/src/api/esquema.d.ts`.
+
+

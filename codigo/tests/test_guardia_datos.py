@@ -67,3 +67,24 @@ def test_corrida_no_abre_datos_ni_informes_reales(copia_base_sintetica, monkeypa
         assert datos["recomendacion"]["filas"]
     finally:
         repo.cerrar()
+
+
+def test_fixtures_observatorio_usan_ejemplo_inventado_sin_datos_reales():
+    carpetas = (
+        RAIZ / "codigo" / "tests" / "observatorio",
+        RAIZ / "codigo" / "tests" / "contratos" / "noticias",
+    )
+    encontrados = 0
+    for carpeta in carpetas:
+        if not carpeta.is_dir():
+            continue
+        for archivo in sorted(carpeta.glob("test_*.py")):
+            txt = archivo.read_text(encoding="utf-8")
+            assert "software/datos" not in txt and "software\\datos" not in txt
+            assert "software/informes" not in txt and "software\\informes" not in txt
+            if ("<rss" in txt or "<feed" in txt) and "import " in txt:
+                encontrados += 1
+                assert "ejemplo inventado" in txt.lower(), (
+                    f"{archivo.name} contiene un feed de prueba sin la marca 'ejemplo inventado' (15/05 §5.6)"
+                )
+    assert encontrados >= 4

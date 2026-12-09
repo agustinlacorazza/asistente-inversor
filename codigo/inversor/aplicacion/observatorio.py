@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from inversor.dominio.observatorio import clasificacion
+from inversor.nucleo.fechas import ahora_utc
 
 log = logging.getLogger("inversor.observatorio")
 
@@ -20,7 +21,7 @@ def _campo(obj: Any, nombre: str, defecto: Any = None) -> Any:
 
 def _norm_utc(dt: datetime | None) -> datetime:
     if dt is None:
-        return datetime.now(timezone.utc)
+        return ahora_utc()
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)

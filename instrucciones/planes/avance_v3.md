@@ -55,3 +55,14 @@
 | E12 | `v3/e12-cartera-real` | `ccdc325` | `397` pytest (`test_privacidad_tenencias`, `test_cartera_e12`, `8/8` golden intacto) + `test_aporte.py --hypothesis-profile=completo` (`2/2`) + `5/5` Playwright (`tenencias` + `visual`) + `22/22` Vitest | Hecha |
 | E13 | `—` | `—` | Excluida explícitamente del alcance por decisión en `modo_autonomo.md` | Excluida |
 | E14 | `v3/e14-cierre` | `fb6ede7` | Versión `3.0.0`, manual v3, `14_como_quedo_v3.md`, `verificar.ps1` (`397` pytest + `5/5` Playwright), `probar_actualizacion.ps1` (`8/8`) y publicación `3.0.0` | Hecha |
+
+## Ampliación «Observatorio económico» (E24–E30)
+
+- **Estado:** `En curso` — **E24** completada; continúa secuencialmente **E25 → E26 → E27 → E28 → E29 → E30**.
+- **Pendientes para la persona (Observatorio):**
+  - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
+  - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
+
+| Etapa | Rama | Estado | Resumen verificaciones |
+|---|---|---|---|
+| E24 | `v3/e24-fuentes-noticias` | Hecha | Migración `12` (`M-O1`), `xml_seguro` + `solicitar_bytes`, 7 fuentes oficiales verificadas y activadas, CLI `inversor noticias`, trabajo `ingesta_noticias`, guardia ampliada, `scripts\verificar.ps1` y filtro de etapa en verde |

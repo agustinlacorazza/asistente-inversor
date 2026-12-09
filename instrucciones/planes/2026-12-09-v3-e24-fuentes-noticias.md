@@ -49,3 +49,40 @@ verificada; DO-02/DO-04/DO-08 no se tocan en esta etapa (se anotan igual).
 Comando de la etapa:
 `uv run pytest codigo/tests -k "noticias or xml_seguro or ingesta_noticias or sanear or migracion" --hypothesis-profile=completo`.
 Todos los archivos de prueba nuevos llevan «noticias», «xml_seguro», «sanear» o «migracion» en el nombre para quedar dentro de ese filtro.
+
+## Informe de la etapa E24
+
+**Estado:** Completada y lista para unir a `main` (`git merge --ff-only`).
+
+### Qué se construyó
+- **Configuración y esquemas:** `codigo/inversor/config/modelos_observatorio.py`, `carga.py`, `ejes_economicos.json` (17 ejes `AR-*`/`MU-*`), `observatorio.json`, `fuentes_noticias.json` y sus tres esquemas JSON en `codigo/config/esquemas/`.
+- **Dominio puro y saneamiento (`S-35`):** `dominio/observatorio/texto.py` (`sanear_texto`, `normalizar`, `neutralizar_delimitadores`, `recortar_oracion`, `huella_texto`), `documento.py` (`DocumentoNormalizado`) y `clasificacion.py` (ponderación `3x` en título, `excluir` por oración, bonus de eje sugerido, detección de tickers/alias desde `universo.json` y `bonos.json`).
+- **Transporte y lectura XML/HTML endurecidos (`S-33`, `S-34`, `S-42`):**
+  - `nucleo/errores.py` (`ErrorNoticias`, `XmlRechazado`, `ExpatVieja`, `HostNoPermitido`, `RobotsProhibe`).
+  - `adaptadores/fuentes/http.py` (`ClienteHttp.solicitar_bytes`: `https`/443 únicamente, lista blanca de hosts, redirecciones manuales hasta 3 saltos validadas por destino, limpieza de cookies, tope 2 MB por streaming y validador previo a caché).
+  - `adaptadores/fuentes/noticias/` (`xml_seguro.py`, `urls.py`, `feeds.py`, `robots.py`, `extractores.py`, `adaptador.py`).
+- **Persistencia (`M-O1 = migración 12`) y caso de uso:** `adaptadores/base/migraciones.py` (tablas `documentos`, disparadores anti-edición salvo purga, `clasificaciones`, reconstrucción de `trabajos` agregando `ingesta_noticias` sin usar la migración `11`), `adaptadores/base/observatorio_repo.py`, `adaptadores/fuentes/calidad.py` (`evaluar_calidad_noticias`) y `aplicacion/observatorio.py` (`ingestar`, `estado_noticias`, `purgar_textos_antiguos`).
+- **Trabajo en dos carriles, CLI y OpenAPI/TS:** `ingesta_noticias` en `aplicacion/trabajos.py`, `api/esquemas/trabajos.py`, `api/dependencias.py`, `api/servidor.py`; CLI `inversor noticias actualizar [--fuente ID] [--completo]` e `inversor noticias estado`; `codigo/openapi.json` e `interfaz/src/api/esquema.d.ts` regenerados.
+
+### Verificación de URLs del catálogo (`09/12/2026`, `1 GET` por URL candidata, fuera de `pytest`)
+| Fuente | Oficial | Resultado HTTP (`User-Agent: Inversor/3 (uso personal)`) | Estado final en catálogo |
+|---|---|---|---|
+| `bcra_comunicaciones_a` | Sí | `200` en `https://www.bcra.gob.ar/buscador-de-comunicaciones/` (`text/html`, 4551 chars útiles) | `activa: true` |
+| `fed_prensa` | Sí | `200` en `https://www.federalreserve.gov/feeds/press_all.xml` (`text/xml`, RSS válido) | `activa: true` |
+| `bls` | Sí | `200` en `https://www.bls.gov/feed/bls_latest.rss` (`application/rss+xml`, RSS válido) | `activa: true` |
+| `bea` | Sí | `200` en `https://apps.bea.gov/rss/rss.xml` (redirige desde `www.bea.gov`; ambos hosts habilitados) | `activa: true` |
+| `eia` | Sí | `200` en `https://www.eia.gov/rss/todayinenergy.xml` (`text/xml`, RSS válido) | `activa: true` |
+| `bce` | Sí | `200` en `https://www.ecb.europa.eu/rss/press.html` (`application/rss+xml`, RSS válido) | `activa: true` |
+| `bcb_brasil` | Sí | `200` en `https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/noticias` (`application/atom+xml`, Atom válido) | `activa: true` |
+| `ambito` | No | `200` en `https://www.ambito.com/rss/economia.xml` (`text/xml`, RSS válido) | `activa: false` (`DO-07` por términos) |
+| `iprofesional` | No | `200` en `https://www.iprofesional.com/rss/economia` (`application/xml`, RSS válido) | `activa: false` (`DO-07` por términos) |
+| `cnbc` | No | `200` en `https://www.cnbc.com/id/20910258/device/rss/rss.html` (`application/xml`, RSS válido) | `activa: false` (`DO-07` por términos) |
+| `infobae_economia` | No | `200` (`application/xml`), pero rechazado por `xml_seguro` (`DOCTYPE`/`ENTITY`) | `url: null`, `activa: false` |
+| `bcra_prensa`, `mecon_finanzas`, `cnv`, `byma`, `cronista`, `lanacion_economia`, `bloomberg_linea` | Varias | `404` en las URLs candidatas | `url: null`, `activa: false` |
+| `indec_informes`, `boletin_oficial` | Sí | `200` pero devuelven HTML en vez de feed RSS | `url: null`, `activa: false` |
+| `fmi`, `ap_economia` | Sí / No | `403` | `url: null`, `activa: false` |
+
+### Pendientes humanos de E24
+- Revisar términos de uso de medios con feed válido (`ambito`, `iprofesional`, `cnbc`) si querés activarlos bajo tu criterio (`DO-07`).
+- Verificar manualmente en navegador si existen rutas nuevas de RSS para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` o `fmi`, o darlas de alta como `pagina_oficial` / fuentes propias en E29.
+- Correr una prueba real fuera de `pytest` (`uv run inversor noticias actualizar`) en tu máquina para confirmar en vivo las 7 fuentes oficiales activas.
