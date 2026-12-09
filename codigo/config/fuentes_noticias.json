@@ -1,0 +1,441 @@
+{
+  "version": 1,
+  "fuentes": [
+    {
+      "id": "bcra_prensa",
+      "nombre": "BCRA · Comunicados de prensa",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.bcra.gob.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "AR-MON",
+        "AR-CAM",
+        "AR-EXT"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "bcra_comunicaciones_a",
+      "nombre": "BCRA · Comunicaciones A",
+      "tipo": "pagina_oficial",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.bcra.gob.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "AR-MON",
+        "AR-CAM"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "indec_informes",
+      "nombre": "INDEC · Informes técnicos",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.indec.gob.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "AR-INF",
+        "AR-ACT",
+        "AR-EXT"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "mecon_finanzas",
+      "nombre": "Ministerio de Economía · Finanzas",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.argentina.gob.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "AR-FIS",
+        "AR-DEU",
+        "AR-MON"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "boletin_oficial",
+      "nombre": "Boletín Oficial · Primera sección",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.boletinoficial.gob.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": false,
+      "ejes_sugeridos": [
+        "AR-POL"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "cnv",
+      "nombre": "CNV · Comunicados y normativa",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.argentina.gob.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "AR-POL",
+        "AR-EMP"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "byma",
+      "nombre": "BYMA · Hechos relevantes",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.byma.com.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": true,
+      "texto_completo": false,
+      "ejes_sugeridos": [
+        "AR-EMP"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "ambito",
+      "nombre": "Ámbito · Economía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.ambito.com"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "cronista",
+      "nombre": "El Cronista · Economía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.cronista.com"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "infobae_economia",
+      "nombre": "Infobae · Economía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.infobae.com"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "lanacion_economia",
+      "nombre": "La Nación · Economía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.lanacion.com.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "iprofesional",
+      "nombre": "iProfesional · Economía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.iprofesional.com"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "bloomberg_linea",
+      "nombre": "Bloomberg Línea",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.bloomberglinea.com"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "fed_prensa",
+      "nombre": "Reserva Federal · Comunicados de prensa",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.federalreserve.gov"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "MU-FED"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "bls",
+      "nombre": "BLS · IPC y empleo de EE.UU.",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.bls.gov"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "MU-FED",
+        "MU-CRE"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "bea",
+      "nombre": "BEA · PBI y PCE de EE.UU.",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.bea.gov"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "MU-FED",
+        "MU-CRE"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "eia",
+      "nombre": "EIA · Petróleo y energía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.eia.gov"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "MU-COM"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "fmi",
+      "nombre": "FMI · Comunicados",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.imf.org"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "AR-DEU",
+        "MU-CRE"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "bce",
+      "nombre": "BCE · Comunicados de prensa",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.ecb.europa.eu"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "MU-CRE"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "bcb_brasil",
+      "nombre": "Banco Central do Brasil · Comunicados",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.bcb.gov.br"
+      ],
+      "ambito": "internacional",
+      "idioma": "pt",
+      "oficial": true,
+      "texto_completo": true,
+      "ejes_sugeridos": [
+        "MU-CRE",
+        "MU-BRA"
+      ],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "ap_economia",
+      "nombre": "AP · Economía",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "apnews.com"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    },
+    {
+      "id": "cnbc",
+      "nombre": "CNBC · Economía y mercados",
+      "tipo": "rss",
+      "url": null,
+      "url_verificada": null,
+      "host_permitidos": [
+        "www.cnbc.com"
+      ],
+      "ambito": "internacional",
+      "idioma": "en",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": false,
+      "nota_terminos": "s/d",
+      "max_items": 200
+    }
+  ]
+}

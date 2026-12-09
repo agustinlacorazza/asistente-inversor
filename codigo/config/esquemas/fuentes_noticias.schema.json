@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "FuenteNoticias": {
+      "additionalProperties": false,
+      "description": "Una fuente del catálogo (`15/01` §2). `url = null` significa «sin verificar» (s/d).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{3,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "nombre": {
+          "maxLength": 80,
+          "title": "Nombre",
+          "type": "string"
+        },
+        "tipo": {
+          "enum": [
+            "rss",
+            "pagina_oficial"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "url_verificada": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url Verificada"
+        },
+        "host_permitidos": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Host Permitidos",
+          "type": "array"
+        },
+        "ambito": {
+          "enum": [
+            "nacional",
+            "internacional"
+          ],
+          "title": "Ambito",
+          "type": "string"
+        },
+        "idioma": {
+          "enum": [
+            "es",
+            "en",
+            "pt"
+          ],
+          "title": "Idioma",
+          "type": "string"
+        },
+        "oficial": {
+          "title": "Oficial",
+          "type": "boolean"
+        },
+        "texto_completo": {
+          "title": "Texto Completo",
+          "type": "boolean"
+        },
+        "ejes_sugeridos": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ejes Sugeridos",
+          "type": "array"
+        },
+        "activa": {
+          "title": "Activa",
+          "type": "boolean"
+        },
+        "nota_terminos": {
+          "maxLength": 300,
+          "title": "Nota Terminos",
+          "type": "string"
+        },
+        "max_items": {
+          "default": 200,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Items",
+          "type": "integer"
+        },
+        "propia": {
+          "default": false,
+          "title": "Propia",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "nombre",
+        "tipo",
+        "url",
+        "url_verificada",
+        "host_permitidos",
+        "ambito",
+        "idioma",
+        "oficial",
+        "texto_completo",
+        "ejes_sugeridos",
+        "activa",
+        "nota_terminos"
+      ],
+      "title": "FuenteNoticias",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "fuentes": {
+      "items": {
+        "$ref": "#/$defs/FuenteNoticias"
+      },
+      "title": "Fuentes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "fuentes"
+  ],
+  "title": "CatalogoFuentes",
+  "type": "object"
+}

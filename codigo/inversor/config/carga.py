@@ -21,6 +21,7 @@ from .modelos import (
     Universo,
     formatear_errores_pydantic,
 )
+from .modelos_observatorio import CatalogoEjes, CatalogoFuentes, ConfigObservatorio
 
 CLASES_PERFIL: dict[str, str] = {
     "mercado_amplio": "Mercado amplio",
@@ -248,6 +249,55 @@ def cargar_planes_estricto() -> ConfigPlanes:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo=archivo))) from exc
 
 
+def cargar_ejes() -> CatalogoEjes:
+    """Carga y valida estrictamente `ejes_economicos.json` (los ejes fijos del Observatorio)."""
+    try:
+        return CatalogoEjes.model_validate(config("ejes_economicos"))
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="ejes_economicos.json"))) from exc
+
+
+def cargar_fuentes_noticias() -> CatalogoFuentes:
+    """Carga el catálogo de fuentes de noticias y comprueba que sus `ejes_sugeridos` existan."""
+    try:
+        catalogo = CatalogoFuentes.model_validate(config("fuentes_noticias"))
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="fuentes_noticias.json"))) from exc
+    ids_ejes = {e.id for e in cargar_ejes().ejes}
+    for fuente in catalogo.fuentes:
+        for eje in fuente.ejes_sugeridos:
+            if eje not in ids_ejes:
+                raise ErrorConfiguracion(
+                    f"fuentes_noticias.json: la fuente {fuente.id} sugiere un eje que no existe ({eje})."
+                )
+    return catalogo
+
+
+def cargar_observatorio() -> ConfigObservatorio:
+    """Carga y valida los parámetros de diseño del Observatorio (`observatorio.json`)."""
+    try:
+        return ConfigObservatorio.model_validate(config("observatorio"))
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="observatorio.json"))) from exc
+
+
+def exportar_esquemas_observatorio(carpeta: Path | None = None) -> list[Path]:
+    """Exporta los JSON Schema de los tres archivos de configuración del Observatorio."""
+    destino = carpeta or (rutas.CONFIG / "esquemas")
+    destino.mkdir(parents=True, exist_ok=True)
+    modelos: list[tuple[str, type[CatalogoFuentes | CatalogoEjes | ConfigObservatorio]]] = [
+        ("fuentes_noticias.schema.json", CatalogoFuentes),
+        ("ejes_economicos.schema.json", CatalogoEjes),
+        ("observatorio.schema.json", ConfigObservatorio),
+    ]
+    escritos: list[Path] = []
+    for nombre_archivo, modelo in modelos:
+        ruta = destino / nombre_archivo
+        ruta.write_text(json.dumps(modelo.model_json_schema(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        escritos.append(ruta)
+    return escritos
+
+
 def exportar_esquemas(carpeta: Path | None = None) -> list[Path]:
     """Exporta los JSON Schema de cada archivo de configuración."""
     destino = carpeta or (rutas.CONFIG / "esquemas")
@@ -276,11 +326,15 @@ __all__ = [
     "_superponer",
     "cargar_bonos",
     "cargar_comisiones",
+    "cargar_ejes",
+    "cargar_fuentes_noticias",
+    "cargar_observatorio",
     "cargar_perfil_estricto",
     "cargar_planes_estricto",
     "cargar_universo",
     "config",
     "exportar_esquemas",
+    "exportar_esquemas_observatorio",
     "num",
     "perfil",
     "planes_config",

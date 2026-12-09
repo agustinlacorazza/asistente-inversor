@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "ejes": [
+    {
+      "id": "AR-ACT",
+      "nombre": "Actividad, empleo y salarios",
+      "ambito": "nacional",
+      "palabras": {
+        "actividad económica": 3, "emae": 3, "pbi": 3, "producto bruto": 3, "producto interno bruto": 3,
+        "desempleo": 3, "desocupación": 3, "empleo": 2, "puestos de trabajo": 2, "salarios": 2, "salario": 2,
+        "paritarias": 2, "paritaria": 2, "industria": 1, "construcción": 1, "consumo": 1,
+        "ventas minoristas": 2, "recesión": 2, "crecimiento económico": 2, "recuperación económica": 2,
+        "índice de producción industrial": 3, "ipi": 2, "argentina economy": 2, "argentine economy": 2
+      },
+      "entidades": {
+        "INDEC": ["indec", "instituto nacional de estadística y censos"],
+        "Secretaría de Trabajo": ["secretaría de trabajo"]
+      },
+      "excluir": ["estados unidos", "eeuu", "ee uu", "china", "zona euro", "eurozona", "brasil"],
+      "series": [],
+      "clases": ["mercado_amplio", "pesos"]
+    },
+    {
+      "id": "AR-INF",
+      "nombre": "Inflación y precios",
+      "ambito": "nacional",
+      "palabras": {
+        "inflación": 3, "inflación mensual": 3, "inflación núcleo": 3, "ipc": 3, "índice de precios al consumidor": 3,
+        "precios al consumidor": 3, "canasta básica": 2, "disinflación": 3, "desinflación": 3,
+        "expectativas de inflación": 3, "relevamiento de expectativas de mercado": 3, "rem": 2,
+        "aumentos de precios": 2, "índice de precios": 2, "precios": 1, "aceleración inflacionaria": 3,
+        "inflacionario": 2, "inflacionaria": 2
+      },
+      "entidades": {
+        "INDEC": ["indec", "instituto nacional de estadística y censos"],
+        "BCRA": ["bcra", "banco central de la república argentina"]
+      },
+      "excluir": ["estados unidos", "eeuu", "ee uu", "zona euro", "eurozona", "china", "brasil", "reserva federal", "fed"],
+      "series": ["ar.inflacion", "ar.inflacion_anual", "ar.rem"],
+      "clases": ["pesos", "bonos_usd"]
+    },
+    {
+      "id": "AR-CAM",
+      "nombre": "Tipo de cambio, brecha y régimen cambiario",
+      "ambito": "nacional",
+      "palabras": {
+        "dólar": 2, "tipo de cambio": 3, "dólar blue": 3, "dólar mep": 3, "dólar ccl": 3,
+        "contado con liquidación": 3, "dólar oficial": 3, "dólar mayorista": 3, "dólar tarjeta": 2,
+        "dólar turista": 2, "brecha cambiaria": 3, "cepo": 3, "cepo cambiario": 3, "restricciones cambiarias": 3,
+        "bandas cambiarias": 3, "banda cambiaria": 3, "régimen cambiario": 3, "devaluación": 3, "crawling peg": 3,
+        "cotización del dólar": 3, "mercado de cambios": 3, "mulc": 3, "blue": 1, "mep": 2, "ccl": 2
+      },
+      "entidades": {
+        "BCRA": ["bcra", "banco central de la república argentina"]
+      },
+      "excluir": ["dólar canadiense", "dólar australiano", "índice dólar", "dxy"],
+      "series": ["ar.ccl", "ar.mep", "ar.oficial"],
+      "clases": ["pesos", "bonos_usd", "mercado_amplio"]
+    },
+    {
+      "id": "AR-MON",
+      "nombre": "Política monetaria, tasas en pesos y liquidez",
+      "ambito": "nacional",
+      "palabras": {
+        "política monetaria": 3, "base monetaria": 3, "emisión monetaria": 3, "tasa de interés": 2,
+        "tasas de interés": 2, "tasas en pesos": 3, "tasa de política monetaria": 3, "letras fiscales de liquidez": 3,
+        "lefi": 3, "pases pasivos": 3, "badlar": 3, "tamar": 3, "plazo fijo": 2, "plazos fijos": 2, "encajes": 3,
+        "caución": 2, "cauciones": 2, "agregados monetarios": 3, "liquidez bancaria": 2, "préstamos en pesos": 2,
+        "crédito al sector privado": 2, "bcra": 1
+      },
+      "entidades": {
+        "BCRA": ["bcra", "banco central de la república argentina", "banco central"]
+      },
+      "excluir": [
+        "natalidad", "mortalidad", "reserva federal", "fed", "fomc", "estados unidos", "eeuu", "ee uu",
+        "bce", "banco central europeo", "brasil"
+      ],
+      "series": ["ar.badlar"],
+      "clases": ["pesos"]
+    },
+    {
+      "id": "AR-FIS",
+      "nombre": "Cuentas fiscales",
+      "ambito": "nacional",
+      "palabras": {
+        "superávit fiscal": 3, "déficit fiscal": 3, "resultado fiscal": 3, "resultado primario": 3,
+        "resultado financiero": 2, "gasto público": 3, "ingresos tributarios": 3, "recaudación": 3, "afip": 1,
+        "arca": 1, "presupuesto nacional": 2, "ley de presupuesto": 3, "presupuesto": 1, "impuestos": 2,
+        "retenciones": 3, "derechos de exportación": 3, "subsidios": 2, "ajuste fiscal": 3, "déficit cero": 3,
+        "coparticipación": 2, "tesoro nacional": 2
+      },
+      "entidades": {
+        "Ministerio de Economía": ["ministerio de economía", "palacio de hacienda"],
+        "ARCA": ["arca", "afip"]
+      },
+      "excluir": ["estados unidos", "eeuu", "ee uu", "congreso de eeuu", "china", "zona euro"],
+      "series": [],
+      "clases": ["bonos_usd", "pesos"]
+    },
+    {
+      "id": "AR-DEU",
+      "nombre": "Deuda soberana, licitaciones y riesgo país",
+      "ambito": "nacional",
+      "palabras": {
+        "riesgo país": 3, "bonos soberanos": 3, "bonos globales": 3, "globales": 1, "bonares": 3,
+        "deuda soberana": 3, "deuda pública": 3, "licitación del tesoro": 3, "licitación de letras": 3,
+        "licitación de bonos": 3, "licitación": 1, "canje de deuda": 3, "canje": 2, "reestructuración de deuda": 3,
+        "vencimientos de deuda": 3, "letras del tesoro": 3, "lecap": 3, "boncap": 3, "secretaría de finanzas": 3,
+        "bonos en pesos": 3, "bonos ajustados por cer": 3, "cer": 2, "embi": 3, "spread soberano": 3,
+        "mercado de deuda": 2, "emisión de deuda": 2, "colocación de deuda": 3, "bonos del tesoro": 1,
+        "al29": 2, "al30": 2, "al35": 2, "al41": 2, "gd29": 2, "gd30": 2, "gd35": 2, "gd38": 2, "gd41": 2,
+        "gd46": 2, "ae38": 2
+      },
+      "entidades": {
+        "Secretaría de Finanzas": ["secretaría de finanzas"],
+        "Tesoro": ["tesoro nacional", "tesoro"]
+      },
+      "excluir": ["obra pública", "obras", "gasoducto", "contrato", "estados unidos", "eeuu", "ee uu", "fed", "reserva federal"],
+      "series": ["ar.riesgo"],
+      "clases": ["bonos_usd"]
+    },
+    {
+      "id": "AR-EXT",
+      "nombre": "Sector externo y reservas (comercio, energía, agro, FMI)",
+      "ambito": "nacional",
+      "palabras": {
+        "balanza comercial": 3, "exportaciones": 2, "importaciones": 2, "superávit comercial": 3,
+        "reservas internacionales": 3, "reservas del bcra": 3, "reservas netas": 3, "reservas brutas": 3,
+        "fmi": 2, "fondo monetario internacional": 3, "desembolso del fmi": 3, "acuerdo con el fmi": 3,
+        "liquidación del agro": 3, "liquidación de divisas": 3, "cosecha": 2, "soja": 2, "maíz": 1, "trigo": 1,
+        "agroexportadoras": 2, "vaca muerta": 2, "exportaciones de energía": 3, "cuenta corriente": 3,
+        "balance cambiario": 3, "intercambio comercial": 2, "comercio exterior": 3, "deuda externa": 2,
+        "inversión extranjera directa": 3, "rigi": 3, "litio": 1
+      },
+      "entidades": {
+        "FMI": ["fmi", "fondo monetario internacional"],
+        "BCRA": ["bcra", "banco central de la república argentina"],
+        "INDEC": ["indec"]
+      },
+      "excluir": ["estados unidos", "eeuu", "ee uu", "china", "zona euro", "brasil"],
+      "series": ["ar.reservas"],
+      "clases": ["bonos_usd", "pesos"]
+    },
+    {
+      "id": "AR-POL",
+      "nombre": "Política económica, regulación y reformas (incluye mercado de capitales)",
+      "ambito": "nacional",
+      "palabras": {
+        "reforma laboral": 3, "reforma tributaria": 3, "reforma del estado": 3, "reforma": 2, "ley bases": 3,
+        "ley ómnibus": 3, "decreto de necesidad y urgencia": 3, "dnu": 3, "desregulación": 3,
+        "privatización": 3, "privatizaciones": 3, "boletín oficial": 2, "resolución general": 2, "cnv": 3,
+        "comisión nacional de valores": 3, "mercado de capitales": 3, "regulación": 2, "reglamentación": 2,
+        "régimen de incentivo para grandes inversiones": 3, "blanqueo": 3, "emergencia económica": 3,
+        "medidas económicas": 3, "plan económico": 3
+      },
+      "entidades": {
+        "CNV": ["cnv", "comisión nacional de valores"],
+        "Boletín Oficial": ["boletín oficial"]
+      },
+      "excluir": ["estados unidos", "eeuu", "ee uu", "china", "europa", "unión europea"],
+      "series": [],
+      "clases": ["mercado_amplio", "tecnologia_ia", "energia", "refugio", "bonos_usd", "pesos"]
+    },
+    {
+      "id": "AR-EMP",
+      "nombre": "Empresas y acciones argentinas",
+      "ambito": "nacional",
+      "palabras": {
+        "acciones argentinas": 3, "merval": 3, "s p merval": 3, "byma": 3, "ypf": 3, "ggal": 3,
+        "banco galicia": 3, "grupo financiero galicia": 3, "pampa energía": 3, "vista energy": 3,
+        "telecom argentina": 3, "tenaris": 2, "mercado libre": 2, "balance trimestral": 2,
+        "resultados trimestrales": 1, "cedears": 3, "adrs argentinos": 3, "obligaciones negociables": 3,
+        "emisión de on": 3, "hecho relevante": 3, "hechos relevantes": 3, "dividendos": 1, "banco macro": 3,
+        "bbva argentina": 3, "santander argentina": 3, "aluar": 3, "loma negra": 3, "cresud": 3,
+        "central puerto": 3, "transportadora de gas del sur": 3, "tgs": 3, "edenor": 3, "bma": 2
+      },
+      "entidades": {
+        "YPF": ["ypf", "yacimientos petrolíferos fiscales"],
+        "Grupo Galicia": ["grupo financiero galicia", "banco galicia", "ggal"],
+        "Pampa Energía": ["pampa energía", "pamp"],
+        "BYMA": ["byma", "bolsas y mercados argentinos"]
+      },
+      "excluir": ["wall street", "nasdaq", "dow jones"],
+      "series": ["ar.acciones"],
+      "clases": ["mercado_amplio", "energia"]
+    },
+    {
+      "id": "MU-FED",
+      "nombre": "Tasas e inflación de EE.UU. (Reserva Federal)",
+      "ambito": "internacional",
+      "palabras": {
+        "reserva federal": 3, "fed": 2, "fomc": 3, "jerome powell": 3, "powell": 2, "tasas de la fed": 3,
+        "federal funds": 3, "tasa de fondos federales": 3, "federal reserve": 3,
+        "federal open market committee": 3, "interest rate decision": 3, "rate cut": 2, "rate hike": 2,
+        "recorte de tasas": 2, "suba de tasas": 2, "inflación en estados unidos": 3, "us inflation": 3,
+        "cpi": 2, "consumer price index": 3, "pce": 3, "personal consumption expenditures": 3,
+        "nonfarm payrolls": 3, "payrolls": 2, "empleo no agrícola": 3, "treasury yields": 3,
+        "bono del tesoro de ee uu": 3, "bonos del tesoro de estados unidos": 3, "tesoro de estados unidos": 3,
+        "curva de rendimientos": 2, "yield curve": 2, "dot plot": 3, "quantitative tightening": 3,
+        "bureau of labor statistics": 3, "bls": 2
+      },
+      "entidades": {
+        "Reserva Federal": ["reserva federal", "federal reserve", "fed"],
+        "FOMC": ["fomc", "federal open market committee"],
+        "BLS": ["bls", "bureau of labor statistics"]
+      },
+      "excluir": ["fed cup", "bce", "banco central europeo"],
+      "series": ["mundo.t10", "mundo.t3m"],
+      "clases": ["mercado_amplio", "tecnologia_ia", "bonos_usd", "refugio"]
+    },
+    {
+      "id": "MU-CRE",
+      "nombre": "Crecimiento y ciclo global (EE.UU., Europa)",
+      "ambito": "internacional",
+      "palabras": {
+        "crecimiento global": 3, "economía global": 3, "economía mundial": 3, "pbi de estados unidos": 3,
+        "us gdp": 3, "gross domestic product": 3, "global growth": 3, "world economy": 3, "zona euro": 3,
+        "eurozona": 3, "euro area": 3, "banco central europeo": 3, "bce": 3, "ecb": 3, "eurostat": 3, "pmi": 3,
+        "purchasing managers": 3, "ocde": 3, "oecd": 3, "banco mundial": 2, "world bank": 2,
+        "perspectivas económicas mundiales": 3, "world economic outlook": 3, "s p 500": 2, "wall street": 2,
+        "dow jones": 2, "nasdaq": 1, "stock market": 2, "mercados globales": 2, "ciclo económico": 2,
+        "soft landing": 3, "aterrizaje suave": 3, "desaceleración global": 3, "slowdown": 2, "retail sales": 2,
+        "ism": 2, "industrial production": 2, "recesión": 2, "bureau of economic analysis": 3,
+        "buró de análisis económico": 3, "bea": 2, "fmi": 1
+      },
+      "entidades": {
+        "BCE": ["bce", "banco central europeo", "ecb"],
+        "OCDE": ["ocde", "oecd"],
+        "Banco Mundial": ["banco mundial", "world bank"],
+        "FMI": ["fmi", "imf", "fondo monetario internacional"]
+      },
+      "excluir": ["argentina", "argentino", "argentina's"],
+      "series": ["mundo.sp500", "mundo.vix"],
+      "clases": ["mercado_amplio"]
+    },
+    {
+      "id": "MU-DOL",
+      "nombre": "Dólar global y flujos a emergentes",
+      "ambito": "internacional",
+      "palabras": {
+        "índice dólar": 3, "dxy": 3, "dollar index": 3, "dólar global": 3, "fortaleza del dólar": 3,
+        "dólar fuerte": 3, "strong dollar": 3, "mercados emergentes": 3, "emerging markets": 3,
+        "flujos a emergentes": 3, "carry trade": 2, "embi": 2, "monedas emergentes": 3,
+        "emerging market currencies": 3, "euro dólar": 2, "eur usd": 3, "yen": 2, "dólar frente al euro": 3,
+        "debilidad del dólar": 3, "dollar strength": 3, "dollar weakness": 3
+      },
+      "entidades": {
+        "DXY": ["dxy", "dollar index", "índice dólar"]
+      },
+      "excluir": ["dólar blue", "dólar mep", "dólar ccl", "contado con liquidación", "dólar oficial", "cepo"],
+      "series": ["mundo.dxy", "mundo.emergentes"],
+      "clases": ["bonos_usd", "mercado_amplio"]
+    },
+    {
+      "id": "MU-COM",
+      "nombre": "Materias primas (petróleo, oro, agro, litio)",
+      "ambito": "internacional",
+      "palabras": {
+        "petróleo": 3, "crudo": 3, "wti": 3, "brent": 3, "oro": 2, "gold": 1, "cobre": 2, "litio": 2,
+        "futuros de soja": 3, "soja": 1, "trigo": 1, "maíz": 1, "commodities": 3, "materias primas": 3,
+        "opep": 3, "opec": 3, "oil prices": 3, "natural gas": 2, "gas natural": 2, "lng": 2, "gnl": 2,
+        "barril": 2, "barril de petróleo": 3, "precios internacionales": 2, "oil": 1, "crude": 3,
+        "energy information administration": 3, "eia": 2, "inventarios de crudo": 3, "crude inventories": 3
+      },
+      "entidades": {
+        "OPEP": ["opep", "opec"],
+        "EIA": ["eia", "energy information administration"]
+      },
+      "excluir": ["oro olímpico", "medalla de oro", "olympic gold"],
+      "series": ["mundo.wti", "mundo.brent", "mundo.oro"],
+      "clases": ["energia", "refugio"]
+    },
+    {
+      "id": "MU-CHI",
+      "nombre": "China",
+      "ambito": "internacional",
+      "palabras": {
+        "china": 3, "chinese": 2, "chino": 2, "china's economy": 3, "economía china": 3,
+        "banco popular de china": 3, "pboc": 3, "yuan": 3, "renminbi": 3, "pekín": 2, "beijing": 2,
+        "aranceles a china": 3, "evergrande": 3, "inmobiliario chino": 3, "pmi de china": 3, "caixin": 3,
+        "exportaciones chinas": 3, "shanghai": 2, "hong kong": 1, "hang seng": 3, "csi 300": 3
+      },
+      "entidades": {
+        "PBoC": ["pboc", "banco popular de china"]
+      },
+      "excluir": [],
+      "series": [],
+      "clases": ["mercado_amplio", "energia"]
+    },
+    {
+      "id": "MU-BRA",
+      "nombre": "Brasil y región",
+      "ambito": "internacional",
+      "palabras": {
+        "brasil": 3, "brasileño": 2, "brasileña": 2, "banco central do brasil": 3, "banco central de brasil": 3,
+        "selic": 3, "real brasileño": 3, "bovespa": 3, "ibovespa": 3, "petrobras": 3, "mercosur": 3, "copom": 3,
+        "brazil": 3, "brazilian": 2, "ipca": 3, "latam": 2, "américa latina": 2, "latin america": 2
+      },
+      "entidades": {
+        "Banco Central do Brasil": ["banco central do brasil", "banco central de brasil", "bcb"],
+        "Petrobras": ["petrobras"]
+      },
+      "excluir": [],
+      "series": ["mundo.brasil"],
+      "clases": ["mercado_amplio", "bonos_usd"]
+    },
+    {
+      "id": "MU-GEO",
+      "nombre": "Geopolítica y conflictos",
+      "ambito": "internacional",
+      "palabras": {
+        "guerra": 3, "conflicto": 2, "geopolítica": 3, "geopolítico": 3, "sanciones": 3, "ucrania": 3,
+        "rusia": 3, "medio oriente": 3, "israel": 3, "gaza": 3, "irán": 3, "ormuz": 3, "mar rojo": 3,
+        "taiwán": 3, "otan": 3, "nato": 3, "tensiones comerciales": 3, "guerra comercial": 3, "aranceles": 2,
+        "tariffs": 3, "trade war": 3, "sanctions": 3, "ukraine": 3, "russia": 3, "middle east": 3,
+        "red sea": 3, "bloqueo": 2
+      },
+      "entidades": {
+        "OTAN": ["otan", "nato"]
+      },
+      "excluir": ["guerra de precios", "guerra de tarifas"],
+      "series": ["mundo.vix", "mundo.oro"],
+      "clases": ["refugio", "energia"]
+    },
+    {
+      "id": "MU-TEC",
+      "nombre": "Tecnología, IA y semiconductores",
+      "ambito": "internacional",
+      "palabras": {
+        "inteligencia artificial": 3, "ia generativa": 3, "artificial intelligence": 3, "semiconductores": 3,
+        "chips": 2, "microchips": 3, "nvidia": 3, "openai": 3, "microsoft": 2, "apple": 2, "alphabet": 2,
+        "google": 2, "meta platforms": 3, "amazon": 1, "tesla": 2, "tsmc": 3, "amd": 3, "broadcom": 3,
+        "centros de datos": 3, "data centers": 3, "gpu": 3, "nasdaq 100": 3, "magnificent seven": 3,
+        "siete magníficas": 3, "big tech": 3, "cloud computing": 3, "computación en la nube": 3,
+        "ciberseguridad": 2, "robótica": 2, "chatgpt": 3, "anthropic": 3, "tecnológicas": 2
+      },
+      "entidades": {
+        "Nvidia": ["nvidia"],
+        "OpenAI": ["openai", "chatgpt"],
+        "TSMC": ["tsmc"]
+      },
+      "excluir": [],
+      "series": ["mundo.nasdaq", "mundo.chips", "mundo.ia"],
+      "clases": ["tecnologia_ia"]
+    }
+  ]
+}

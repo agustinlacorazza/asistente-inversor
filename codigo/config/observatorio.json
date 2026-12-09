@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "activo": true,
+  "ventana_ingesta_dias": 45,
+  "espera_ingesta_s": 60,
+  "ingesta_min_intervalo_min": 30,
+  "retencion_texto_meses": 36,
+  "clasificacion": {"umbral_eje": 4, "max_ejes_por_documento": 3, "bonus_eje_sugerido": 2},
+  "historias": {"ventana_horas": 72, "jaccard_minimo": "0.5"},
+  "relevancia": {
+    "oficial": 2,
+    "fuentes_tope": 5,
+    "instrumento": 3,
+    "eje_fuerte": 1,
+    "recencia_max": 3,
+    "recencia_vida_media_dias": 10
+  },
+  "intensidad": {"semanas_base": 12, "semanas_minimas": 6, "baja": "0.5", "alta": "2"},
+  "dossier": {
+    "dias_sin_corrida_previa": 35,
+    "historias_por_eje": 6,
+    "documentos_por_historia": 3,
+    "resumen_medio_max": 400,
+    "texto_oficial_max": 1200,
+    "agenda_dias": 60,
+    "presupuesto_eje_tokens": 1800,
+    "presupuesto_eje_compacto": 1000
+  },
+  "seguimiento": {
+    "meses_sigma": 36,
+    "ventanas_minimas": 24,
+    "k": {"leve": "0.5", "moderada": "1", "fuerte": "2"},
+    "observaciones_minimas": 20
+  }
+}

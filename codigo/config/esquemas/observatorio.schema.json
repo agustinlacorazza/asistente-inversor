@@ -1,0 +1,345 @@
+{
+  "$defs": {
+    "ClasificacionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "umbral_eje": {
+          "minimum": 1,
+          "title": "Umbral Eje",
+          "type": "integer"
+        },
+        "max_ejes_por_documento": {
+          "minimum": 1,
+          "title": "Max Ejes Por Documento",
+          "type": "integer"
+        },
+        "bonus_eje_sugerido": {
+          "minimum": 0,
+          "title": "Bonus Eje Sugerido",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "umbral_eje",
+        "max_ejes_por_documento",
+        "bonus_eje_sugerido"
+      ],
+      "title": "ClasificacionConfig",
+      "type": "object"
+    },
+    "DossierConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "dias_sin_corrida_previa": {
+          "minimum": 1,
+          "title": "Dias Sin Corrida Previa",
+          "type": "integer"
+        },
+        "historias_por_eje": {
+          "minimum": 1,
+          "title": "Historias Por Eje",
+          "type": "integer"
+        },
+        "documentos_por_historia": {
+          "minimum": 1,
+          "title": "Documentos Por Historia",
+          "type": "integer"
+        },
+        "resumen_medio_max": {
+          "minimum": 1,
+          "title": "Resumen Medio Max",
+          "type": "integer"
+        },
+        "texto_oficial_max": {
+          "minimum": 1,
+          "title": "Texto Oficial Max",
+          "type": "integer"
+        },
+        "agenda_dias": {
+          "minimum": 1,
+          "title": "Agenda Dias",
+          "type": "integer"
+        },
+        "presupuesto_eje_tokens": {
+          "minimum": 1,
+          "title": "Presupuesto Eje Tokens",
+          "type": "integer"
+        },
+        "presupuesto_eje_compacto": {
+          "minimum": 1,
+          "title": "Presupuesto Eje Compacto",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dias_sin_corrida_previa",
+        "historias_por_eje",
+        "documentos_por_historia",
+        "resumen_medio_max",
+        "texto_oficial_max",
+        "agenda_dias",
+        "presupuesto_eje_tokens",
+        "presupuesto_eje_compacto"
+      ],
+      "title": "DossierConfig",
+      "type": "object"
+    },
+    "HistoriasConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "ventana_horas": {
+          "minimum": 1,
+          "title": "Ventana Horas",
+          "type": "integer"
+        },
+        "jaccard_minimo": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Jaccard Minimo"
+        }
+      },
+      "required": [
+        "ventana_horas",
+        "jaccard_minimo"
+      ],
+      "title": "HistoriasConfig",
+      "type": "object"
+    },
+    "IntensidadConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "semanas_base": {
+          "minimum": 1,
+          "title": "Semanas Base",
+          "type": "integer"
+        },
+        "semanas_minimas": {
+          "minimum": 1,
+          "title": "Semanas Minimas",
+          "type": "integer"
+        },
+        "baja": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Baja"
+        },
+        "alta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Alta"
+        }
+      },
+      "required": [
+        "semanas_base",
+        "semanas_minimas",
+        "baja",
+        "alta"
+      ],
+      "title": "IntensidadConfig",
+      "type": "object"
+    },
+    "KSeguimiento": {
+      "additionalProperties": false,
+      "properties": {
+        "leve": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Leve"
+        },
+        "moderada": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Moderada"
+        },
+        "fuerte": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Fuerte"
+        }
+      },
+      "required": [
+        "leve",
+        "moderada",
+        "fuerte"
+      ],
+      "title": "KSeguimiento",
+      "type": "object"
+    },
+    "RelevanciaConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "oficial": {
+          "title": "Oficial",
+          "type": "integer"
+        },
+        "fuentes_tope": {
+          "title": "Fuentes Tope",
+          "type": "integer"
+        },
+        "instrumento": {
+          "title": "Instrumento",
+          "type": "integer"
+        },
+        "eje_fuerte": {
+          "title": "Eje Fuerte",
+          "type": "integer"
+        },
+        "recencia_max": {
+          "title": "Recencia Max",
+          "type": "integer"
+        },
+        "recencia_vida_media_dias": {
+          "minimum": 1,
+          "title": "Recencia Vida Media Dias",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "oficial",
+        "fuentes_tope",
+        "instrumento",
+        "eje_fuerte",
+        "recencia_max",
+        "recencia_vida_media_dias"
+      ],
+      "title": "RelevanciaConfig",
+      "type": "object"
+    },
+    "SeguimientoConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "meses_sigma": {
+          "minimum": 1,
+          "title": "Meses Sigma",
+          "type": "integer"
+        },
+        "ventanas_minimas": {
+          "minimum": 1,
+          "title": "Ventanas Minimas",
+          "type": "integer"
+        },
+        "k": {
+          "$ref": "#/$defs/KSeguimiento"
+        },
+        "observaciones_minimas": {
+          "minimum": 1,
+          "title": "Observaciones Minimas",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "meses_sigma",
+        "ventanas_minimas",
+        "k",
+        "observaciones_minimas"
+      ],
+      "title": "SeguimientoConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Parámetros de **diseño** del Observatorio (`15/06` §2.3): no se ajustan para mejorar un resultado.",
+  "properties": {
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "activo": {
+      "title": "Activo",
+      "type": "boolean"
+    },
+    "ventana_ingesta_dias": {
+      "minimum": 1,
+      "title": "Ventana Ingesta Dias",
+      "type": "integer"
+    },
+    "espera_ingesta_s": {
+      "minimum": 0,
+      "title": "Espera Ingesta S",
+      "type": "integer"
+    },
+    "ingesta_min_intervalo_min": {
+      "minimum": 0,
+      "title": "Ingesta Min Intervalo Min",
+      "type": "integer"
+    },
+    "retencion_texto_meses": {
+      "minimum": 1,
+      "title": "Retencion Texto Meses",
+      "type": "integer"
+    },
+    "clasificacion": {
+      "$ref": "#/$defs/ClasificacionConfig"
+    },
+    "historias": {
+      "$ref": "#/$defs/HistoriasConfig"
+    },
+    "relevancia": {
+      "$ref": "#/$defs/RelevanciaConfig"
+    },
+    "intensidad": {
+      "$ref": "#/$defs/IntensidadConfig"
+    },
+    "dossier": {
+      "$ref": "#/$defs/DossierConfig"
+    },
+    "seguimiento": {
+      "$ref": "#/$defs/SeguimientoConfig"
+    }
+  },
+  "required": [
+    "version",
+    "activo",
+    "ventana_ingesta_dias",
+    "espera_ingesta_s",
+    "ingesta_min_intervalo_min",
+    "retencion_texto_meses",
+    "clasificacion",
+    "historias",
+    "relevancia",
+    "intensidad",
+    "dossier",
+    "seguimiento"
+  ],
+  "title": "ConfigObservatorio",
+  "type": "object"
+}

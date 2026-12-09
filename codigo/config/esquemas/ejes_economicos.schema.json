@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "Eje": {
+      "additionalProperties": false,
+      "description": "Un eje económico fijo (`15/02` §1, `15/06` §2.2).",
+      "properties": {
+        "id": {
+          "pattern": "^(AR|MU)-[A-Z]{3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "nombre": {
+          "title": "Nombre",
+          "type": "string"
+        },
+        "ambito": {
+          "enum": [
+            "nacional",
+            "internacional"
+          ],
+          "title": "Ambito",
+          "type": "string"
+        },
+        "palabras": {
+          "additionalProperties": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Palabras",
+          "type": "object"
+        },
+        "entidades": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Entidades",
+          "type": "object"
+        },
+        "excluir": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excluir",
+          "type": "array"
+        },
+        "series": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Series",
+          "type": "array"
+        },
+        "clases": {
+          "items": {
+            "enum": [
+              "mercado_amplio",
+              "tecnologia_ia",
+              "energia",
+              "refugio",
+              "bonos_usd",
+              "pesos"
+            ],
+            "type": "string"
+          },
+          "title": "Clases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "nombre",
+        "ambito",
+        "palabras",
+        "entidades",
+        "excluir",
+        "series",
+        "clases"
+      ],
+      "title": "Eje",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "ejes": {
+      "items": {
+        "$ref": "#/$defs/Eje"
+      },
+      "title": "Ejes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "ejes"
+  ],
+  "title": "CatalogoEjes",
+  "type": "object"
+}
