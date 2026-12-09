@@ -15,6 +15,36 @@ class ErrorFuente(ErrorInversor):
     """Falla al descargar o interpretar una fuente externa."""
 
 
+class ErrorNoticias(ErrorFuente):
+    """Falla de una fuente de noticias. El mensaje nunca lleva contenido del documento (`15/06` §6)."""
+
+    codigo = "observatorio_error"
+
+
+class XmlRechazado(ErrorNoticias):
+    """El XML del feed se rechazó por las defensas de `15/01` §4 (DOCTYPE, tamaño, forma, profundidad)."""
+
+    codigo = "observatorio_xml_rechazado"
+
+
+class ExpatVieja(ErrorNoticias):
+    """La biblioteca expat instalada es anterior a la mínima exigida: no se analiza ningún XML."""
+
+    codigo = "observatorio_expat_vieja"
+
+
+class HostNoPermitido(ErrorNoticias):
+    """El pedido o una redirección salió de `host_permitidos` o de https/443 (S-33)."""
+
+    codigo = "observatorio_host_no_permitido"
+
+
+class RobotsProhibe(ErrorNoticias):
+    """`robots.txt` no permite bajar la página pedida."""
+
+    codigo = "observatorio_robots_prohibe"
+
+
 class ErrorConfiguracion(ErrorInversor, ValueError):
     """Error de configuración en perfil, universo, bonos o planes."""
 
