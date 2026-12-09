@@ -356,6 +356,17 @@ class Boveda:
             self._datos = dict(datos)
             self._ruta_abierta = ruta
 
+    def descifrar_con_respuestas_sin_escribir(self, respuestas):
+        """Descifra el archivo usando las 2 respuestas sin modificar ni reescribir `ia.bin` (`16` S-04)."""
+        respuestas_norm = _combinar_respuestas(respuestas)
+        with self._cerrojo:
+            archivo = self._leer_archivo()
+            if "sobre_recuperacion" not in archivo:
+                raise ErrorSecretos("Las claves guardadas no tienen preguntas de recuperación.")
+            iteraciones = self._leer_iteraciones(archivo)
+            llave = self._desenvolver(archivo["sobre_recuperacion"], PREFIJO_PREGUNTAS, respuestas_norm, iteraciones)
+            return dict(self._descifrar_datos(archivo["datos"], llave))
+
     def desbloquear(self, contrasena):
         if not isinstance(contrasena, str) or not contrasena:
             raise ClaveIncorrecta("Ingresa tu contraseña o PIN.")

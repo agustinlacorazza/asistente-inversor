@@ -22,6 +22,7 @@ from inversor.adaptadores.ia.proveedores import (
     sin_seguimiento,
 )
 from inversor.adaptadores.secretos import boveda as secretos_boveda
+from inversor.adaptadores.secretos.almacen_windows import AlmacenCredenciales, verificar_backend_windows
 from inversor.adaptadores.secretos.boveda import (
     CANTIDAD_PREGUNTAS,
     MIN_CONTRASENA,
@@ -239,7 +240,16 @@ def origen_desarrollo_defecto() -> Path | None:
 
 
 def limpiar_credenciales() -> None:
+    AlmacenCredenciales().borrar_todo()
     limpiar_claves_windows("inversor")
+
+
+def almacen_credenciales() -> AlmacenCredenciales:
+    return AlmacenCredenciales()
+
+
+def verificar_almacen_windows() -> str:
+    return type(verificar_backend_windows()).__name__
 
 
 def aplicar_actualizacion_prueba(origen: str, canal: str = "prueba") -> dict[str, object]:

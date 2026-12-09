@@ -363,6 +363,7 @@ def ejecutar_autoprueba(ruta_salida: Path, *, rutas_app: rutas.Rutas | None = No
         for nombre in modulos_requeridos:
             mod = importlib.import_module(nombre)
             cargados[nombre] = str(getattr(mod, "__version__", "ok"))
+        cargados["keyring_backend"] = deps.verificar_almacen_windows()
 
         ZoneInfo("America/Argentina/Buenos_Aires")
         import certifi

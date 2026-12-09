@@ -201,6 +201,36 @@ MIGRACIONES = [
             BEGIN SELECT RAISE(ABORT, 'No se pueden alterar los metadatos de origen de un análisis de IA.'); END""",
         ],
     ),
+    (
+        8,
+        [
+            "ALTER TABLE llamadas_ia ADD COLUMN momento TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN trabajo_id TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN proveedor TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN modelo TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN nivel TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN tarea TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN seccion TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN estado TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN tipo_error TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN http_estado INTEGER",
+            "ALTER TABLE llamadas_ia ADD COLUMN intento INTEGER",
+            "ALTER TABLE llamadas_ia ADD COLUMN respaldo_de TEXT",
+            "ALTER TABLE llamadas_ia ADD COLUMN desde_cache INTEGER",
+            "ALTER TABLE llamadas_ia ADD COLUMN latencia_ms INTEGER",
+            "ALTER TABLE llamadas_ia ADD COLUMN primer_token_ms INTEGER",
+            "ALTER TABLE llamadas_ia ADD COLUMN entrada_cacheada INTEGER",
+            "ALTER TABLE llamadas_ia ADD COLUMN busquedas INTEGER",
+            "CREATE INDEX IF NOT EXISTS llamadas_ia_por_momento ON llamadas_ia (momento)",
+            """CREATE TABLE IF NOT EXISTS cuota_ia (
+            proveedor TEXT NOT NULL, clave_huella TEXT NOT NULL, modelo TEXT NOT NULL,
+            dia TEXT NOT NULL, pedidos INTEGER NOT NULL, tokens INTEGER NOT NULL,
+            PRIMARY KEY (proveedor, clave_huella, modelo, dia)) STRICT""",
+            """CREATE TABLE IF NOT EXISTS cache_ia (
+            clave TEXT PRIMARY KEY, respuesta_json TEXT NOT NULL, creado TEXT NOT NULL,
+            expira TEXT NOT NULL) STRICT""",
+        ],
+    ),
 ]
 
 

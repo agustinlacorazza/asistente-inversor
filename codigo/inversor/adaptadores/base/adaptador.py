@@ -11,6 +11,7 @@ from inversor.adaptadores.base import (
     preferencias,
     repositorios,
     respaldos,
+    telemetria_repo,
     trabajos_repo,
 )
 
@@ -261,3 +262,50 @@ class RepositorioSQLite:
 
     def listar_corridas(self, antes_de=None, limite=50):
         return repositorios.listar_corridas(self.conexion, antes_de=antes_de, limite=limite)
+
+    def leer_contador_seguridad(self, clave: str):
+        return telemetria_repo.leer_contador_seguridad(self.conexion, clave)
+
+    def guardar_contador_seguridad(self, clave: str, *, intentos_fallidos: int, bloqueado_hasta, actualizado: str):
+        telemetria_repo.guardar_contador_seguridad(
+            self.conexion,
+            clave,
+            intentos_fallidos=intentos_fallidos,
+            bloqueado_hasta=bloqueado_hasta,
+            actualizado=actualizado,
+        )
+
+    def sumar_cuota_ia(self, proveedor: str, clave_huella: str, modelo: str, dia: str, *, pedidos: int, tokens: int):
+        return telemetria_repo.sumar_cuota_ia(
+            self.conexion,
+            proveedor=proveedor,
+            clave_huella=clave_huella,
+            modelo=modelo,
+            dia=dia,
+            pedidos=pedidos,
+            tokens=tokens,
+        )
+
+    def leer_cuota_ia(self, proveedor: str, clave_huella: str, modelo: str, dia: str):
+        return telemetria_repo.leer_cuota_ia(
+            self.conexion,
+            proveedor=proveedor,
+            clave_huella=clave_huella,
+            modelo=modelo,
+            dia=dia,
+        )
+
+    def registrar_llamada_ia_v3(self, **campos):
+        telemetria_repo.registrar_llamada_ia_v3(self.conexion, **campos)
+
+    def listar_llamadas_ia_desde(self, desde_iso: str):
+        return telemetria_repo.listar_llamadas_ia_desde(self.conexion, desde_iso)
+
+    def leer_cache_ia(self, clave: str, ahora_iso: str):
+        return telemetria_repo.leer_cache_ia(self.conexion, clave, ahora_iso)
+
+    def guardar_cache_ia(self, clave: str, respuesta: dict, creado_iso: str, expira_iso: str):
+        telemetria_repo.guardar_cache_ia(self.conexion, clave, respuesta, creado_iso, expira_iso)
+
+    def purgar_cache_ia(self, ahora_iso: str):
+        return telemetria_repo.purgar_cache_ia(self.conexion, ahora_iso)
