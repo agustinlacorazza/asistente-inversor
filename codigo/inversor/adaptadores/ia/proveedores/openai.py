@@ -6,6 +6,7 @@ import time
 from typing import Any, Callable, Iterator
 
 from inversor.adaptadores.ia.proveedores.comun import (
+    ExcepcionLLM,
     adaptar_mensajes,
     asegurar_schema_estricto,
     clasificar_excepcion_http_generica,
@@ -128,16 +129,20 @@ class AdaptadorOpenAI:
     def _verificar_estado(resp: Any) -> None:
         st = getattr(resp, "status", None)
         if st == "incomplete":
-            raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="La respuesta de OpenAI se cortó por largo.")
+            raise ExcepcionLLM(
+                ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="La respuesta de OpenAI se cortó por largo.")
+            )
         if st == "failed":
-            raise ErrorLLM(
-                tipo=TipoError.TRANSITORIO, mensaje_publico="OpenAI reportó fallo al completar la respuesta."
+            raise ExcepcionLLM(
+                ErrorLLM(tipo=TipoError.TRANSITORIO, mensaje_publico="OpenAI reportó fallo al completar la respuesta.")
             )
         for item in getattr(resp, "output", None) or ():
             if getattr(item, "type", None) == "message":
                 for cont in getattr(item, "content", None) or ():
                     if getattr(cont, "type", None) == "refusal":
-                        raise ErrorLLM(tipo=TipoError.RECHAZO, mensaje_publico="OpenAI rechazó el pedido.")
+                        raise ExcepcionLLM(
+                            ErrorLLM(tipo=TipoError.RECHAZO, mensaje_publico="OpenAI rechazó el pedido.")
+                        )
 
     def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM:
         t0 = time.monotonic()
@@ -151,7 +156,7 @@ class AdaptadorOpenAI:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_bruto)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None
@@ -207,7 +212,7 @@ class AdaptadorOpenAI:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_bruto)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None

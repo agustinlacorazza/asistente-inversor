@@ -1116,6 +1116,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sistema/registros/cliente": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Registrar Error Cliente */
+    post: operations["registrar_error_cliente_api_v1_sistema_registros_cliente_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/sistema/respaldo": {
     parameters: {
       query?: never;
@@ -2374,6 +2391,10 @@ export interface components {
      * @description Respuesta de `GET /api/v1/ia/proveedores/{proveedor}/modelos`.
      */
     ModelosProveedorResp: {
+      /** Modelo Actualizado */
+      modelo_actualizado?: string | null;
+      /** Modelo Anterior */
+      modelo_anterior?: string | null;
       /** Modelos */
       modelos: components["schemas"]["ModeloDisponible"][];
       /**
@@ -2743,6 +2764,26 @@ export interface components {
       riesgos: string[];
       /** Sin Asignar */
       sin_asignar: string;
+    };
+    /** RegistroClienteEntrada */
+    RegistroClienteEntrada: {
+      /** Detalle */
+      detalle?: string | null;
+      /** Mensaje */
+      mensaje: string;
+      /**
+       * Nivel
+       * @default ERROR
+       * @enum {string}
+       */
+      nivel: "ERROR" | "WARNING" | "INFO";
+      /**
+       * Origen
+       * @default interfaz
+       */
+      origen: string;
+      /** Ruta */
+      ruta?: string | null;
     };
     /** RegistroEntradaAPI */
     RegistroEntradaAPI: {
@@ -5298,6 +5339,37 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["ListaRegistrosAPI"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  registrar_error_cliente_api_v1_sistema_registros_cliente_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegistroClienteEntrada"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

@@ -76,6 +76,8 @@ class ModelosProveedorResp(Modelo):
     proveedor: ProveedorId
     modelos: list[ModeloDisponible]
     verificado_en_vivo: bool = False
+    modelo_actualizado: str | None = None
+    modelo_anterior: str | None = None
 
 
 class AgregadoTelemetria(Modelo):

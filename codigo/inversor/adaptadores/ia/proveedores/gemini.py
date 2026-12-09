@@ -8,6 +8,7 @@ from typing import Any, Callable, Iterator
 
 from inversor.adaptadores.ia.pasarela.errores import clasificar_http
 from inversor.adaptadores.ia.proveedores.comun import (
+    ExcepcionLLM,
     adaptar_mensajes,
     extraer_json_texto,
     latencia_desde_ms,
@@ -138,24 +139,30 @@ class AdaptadorGemini:
     def _verificar_motivo_corte(resp: Any) -> None:
         pf = getattr(resp, "prompt_feedback", None)
         if pf and getattr(pf, "block_reason", None):
-            raise ErrorLLM(
-                tipo=TipoError.RECHAZO,
-                http_estado=None,
-                mensaje_publico=f"Gemini bloqueó el pedido ({pf.block_reason}).",
+            raise ExcepcionLLM(
+                ErrorLLM(
+                    tipo=TipoError.RECHAZO,
+                    http_estado=None,
+                    mensaje_publico=f"Gemini bloqueó el pedido ({pf.block_reason}).",
+                )
             )
         for cand in getattr(resp, "candidates", None) or ():
             fr = str(getattr(cand, "finish_reason", "") or "").upper()
             if "SAFETY" in fr or "RECITATION" in fr:
-                raise ErrorLLM(
-                    tipo=TipoError.RECHAZO,
-                    http_estado=None,
-                    mensaje_publico=f"Gemini rechazó la respuesta ({fr}).",
+                raise ExcepcionLLM(
+                    ErrorLLM(
+                        tipo=TipoError.RECHAZO,
+                        http_estado=None,
+                        mensaje_publico=f"Gemini rechazó la respuesta ({fr}).",
+                    )
                 )
             if "MAX_TOKENS" in fr:
-                raise ErrorLLM(
-                    tipo=TipoError.SALIDA_INVALIDA,
-                    http_estado=None,
-                    mensaje_publico="La respuesta de Gemini se cortó por largo.",
+                raise ExcepcionLLM(
+                    ErrorLLM(
+                        tipo=TipoError.SALIDA_INVALIDA,
+                        http_estado=None,
+                        mensaje_publico="La respuesta de Gemini se cortó por largo.",
+                    )
                 )
 
     def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM:
@@ -179,7 +186,7 @@ class AdaptadorGemini:
                 try:
                     datos = extraer_json_texto(texto_bruto)
                 except ValueError as err:
-                    raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                    raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out = None
         else:
             datos = None
@@ -231,7 +238,7 @@ class AdaptadorGemini:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_total)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None
@@ -272,20 +279,12 @@ class AdaptadorGemini:
             low = nombre.lower()
             if not any(x in low for x in ("embedding", "imagen", "veo", "tts", "audio", "aqa")):
                 generativos.append(item)
+        from inversor.adaptadores.ia.pasarela.modelos_orden import ordenar_modelos_proveedor
+
         elegibles = generativos or todos
-        prioridad = ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.5-flash-lite")
-
-        def _clave_orden(mod: ModeloDisponible) -> tuple[int, str]:
-            low = mod.id.lower()
-            for idx, pref in enumerate(prioridad):
-                if low == pref:
-                    return (idx, low)
-            for idx, pref in enumerate(prioridad):
-                if low.startswith(pref):
-                    return (len(prioridad) + idx, low)
-            return (len(prioridad) * 2 + (1 if low.endswith("-latest") else 0), low)
-
-        return sorted(elegibles, key=_clave_orden)
+        orden_ids = ordenar_modelos_proveedor("gemini", [m.id for m in elegibles])
+        por_id = {m.id: m for m in elegibles}
+        return [por_id[mid] for mid in orden_ids if mid in por_id]
 
     def probar_conexion(self) -> ResultadoPrueba:
         t0 = time.monotonic()
@@ -313,6 +312,8 @@ class AdaptadorGemini:
         )
 
     def clasificar_error(self, error: Exception) -> ErrorLLM:
+        if isinstance(error, ExcepcionLLM):
+            return error.error
         if isinstance(error, ErrorLLM):
             return error
         status = getattr(error, "code", None)

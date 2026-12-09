@@ -6,6 +6,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { asegurarSesion } from "./api/sesion";
+import { reportarErrorCliente } from "./api/registroCliente";
 import { TrabajoEnCursoProvider } from "./funciones/trabajos";
 import { enrutador } from "./rutas/enrutador";
 
@@ -51,6 +52,11 @@ class LimiteErrores extends Component<{ children: ReactNode }, { error: Error | 
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("Error inesperado en la interfaz:", error, info.componentStack);
+    reportarErrorCliente(
+      "react",
+      error.message || "Error inesperado en pantalla",
+      info.componentStack ?? error.stack,
+    );
   }
 
   render() {
@@ -78,6 +84,20 @@ class LimiteErrores extends Component<{ children: ReactNode }, { error: Error | 
 }
 
 async function iniciar() {
+  window.addEventListener("error", (ev) => {
+    const msg = ev.message || (ev.error instanceof Error ? ev.error.message : "Error de script");
+    const det =
+      ev.error instanceof Error ? ev.error.stack : `${ev.filename ?? ""}:${ev.lineno ?? ""}`;
+    reportarErrorCliente("window.error", msg, det);
+  });
+  window.addEventListener("unhandledrejection", (ev) => {
+    const razon = ev.reason;
+    const msg =
+      razon instanceof Error ? razon.message : String(razon ?? "Promesa rechazada sin capturar");
+    const det = razon instanceof Error ? razon.stack : undefined;
+    reportarErrorCliente("promesa", msg, det);
+  });
+
   try {
     await asegurarSesion();
   } catch {

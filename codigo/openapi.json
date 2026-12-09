@@ -3254,6 +3254,28 @@
         "additionalProperties": false,
         "description": "Respuesta de `GET /api/v1/ia/proveedores/{proveedor}/modelos`.",
         "properties": {
+          "modelo_actualizado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Actualizado"
+          },
+          "modelo_anterior": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Anterior"
+          },
           "modelos": {
             "items": {
               "$ref": "#/components/schemas/ModeloDisponible"
@@ -4320,6 +4342,63 @@
           "riesgos"
         ],
         "title": "RecomendacionAPI",
+        "type": "object"
+      },
+      "RegistroClienteEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "detalle": {
+            "anyOf": [
+              {
+                "maxLength": 1500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
+          "mensaje": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "nivel": {
+            "default": "ERROR",
+            "enum": [
+              "ERROR",
+              "WARNING",
+              "INFO"
+            ],
+            "title": "Nivel",
+            "type": "string"
+          },
+          "origen": {
+            "default": "interfaz",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Origen",
+            "type": "string"
+          },
+          "ruta": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruta"
+          }
+        },
+        "required": [
+          "mensaje"
+        ],
+        "title": "RegistroClienteEntrada",
         "type": "object"
       },
       "RegistroEntradaAPI": {
@@ -5732,7 +5811,7 @@
   },
   "info": {
     "title": "Inversor API",
-    "version": "3.0.6"
+    "version": "3.0.7"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8593,6 +8672,40 @@
           }
         },
         "summary": "Listar Registros",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/api/v1/sistema/registros/cliente": {
+      "post": {
+        "operationId": "registrar_error_cliente_api_v1_sistema_registros_cliente_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroClienteEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registrar Error Cliente",
         "tags": [
           "sistema"
         ]

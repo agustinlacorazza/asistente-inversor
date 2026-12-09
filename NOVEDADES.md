@@ -1,5 +1,17 @@
 # Novedades de Inversor
 
+## 3.0.7 · 09/12/2026
+
+- **Corrección de `Probar generación` y excepciones tipadas en todos los proveedores IA:**
+  - Resuelve el error `"exceptions must derive from BaseException"` encapsulando `ErrorLLM` en `ExcepcionLLM(Exception)` en Gemini, Claude, OpenAI, OpenRouter y Ollama/Local ante cortes por `MAX_TOKENS`/`length`/`incomplete`, `SAFETY`/`refusal`, respuesta vacía o JSON inválido.
+  - `PasarelaUnificada.probar(generar=True)` ahora usa `esfuerzo="bajo"` y `max_tokens_salida=256` (considerando tokens internos de razonamiento) para evitar cortes falsos al probar generación.
+- **Descubrimiento y actualización automática de modelos vigentes:**
+  - Nuevo ordenamiento dinámico por versión y estabilidad (`modelos_orden.py`, priorizando series vigentes sobre versiones previas y `-preview`), resolución de precios para snapshots versionados (`buscar_modelo_config`) y precios oficiales citados (`ai.google.dev/gemini-api/docs/pricing`) en `codigo/config/ia.json` para series Gemini `2.5-flash-lite`, `3-flash-preview`, `3.5-flash`, `3.6-flash`, `3.8-flash` y `gemini-4-*`.
+  - Cuando el modelo configurado no está disponible o falla por deprecación/retiro (`404` / `400 deprecated` / `no longer available`), el sistema elige el modelo vigente más reciente, lo persiste automáticamente en `ia_usuario.json`, deja auditoría (`ia.modelo_actualizado_auto`) y muestra el aviso junto al botón **Actualizar modelos** en **Sistema → Configuración → IA**.
+- **Captura integral de errores en `Sistema → Registros`:**
+  - `api/errores.py`, `PasarelaUnificada.probar()` y `rutas/ia.py` registran todos los fallos `4xx`/`5xx`, errores de validación y fallos de prueba de conexión/generación/listado con redacción automática.
+  - Nuevo endpoint autenticado `POST /api/v1/sistema/registros/cliente` conectado a `LimiteErrores`, `window.onerror`, `unhandledrejection` y `avisar.error()`, más corrección del orden cronológico en `leer_registros_recientes()` para mostrar siempre los eventos más nuevos arriba.
+
 ## 3.0.6 · 09/12/2026
 
 - **Listado completo de modelos IA al abrir Configuración:**

@@ -136,6 +136,7 @@ def construir_pasarela(
     trabajo_id: str | None = None,
     sesion_ant_disponible: bool = False,
     clientes_fabrica: dict[str, Callable[..., Any]] | None = None,
+    on_modelo_actualizado: Callable[[ProveedorId, str, str], None] | None = None,
 ) -> PasarelaUnificada:
     """Construye la `PasarelaUnificada` lista para generar, transmitir, estimar y probar."""
     proveedores, claves, origenes = crear_proveedores_disponibles(
@@ -154,4 +155,5 @@ def construir_pasarela(
         on_aviso=on_aviso,
         cancelado_fn=cancelado_fn,
         trabajo_id=trabajo_id,
+        on_modelo_actualizado=on_modelo_actualizado,
     )

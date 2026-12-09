@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 
 from inversor import __version__
 from inversor.api import dependencias as deps
@@ -19,6 +20,7 @@ from inversor.api.esquemas.sistema import (
     PreferenciaPedido,
     PreferenciaResp,
     PreferenciasAPI,
+    RegistroClienteEntrada,
     RegistroEntradaAPI,
     RespaldoCreadoAPI,
 )
@@ -29,9 +31,10 @@ from inversor.config.validacion import validar_perfil
 from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import ahora_utc
-from inversor.nucleo.registro import leer_registros_recientes
+from inversor.nucleo.registro import leer_registros_recientes, redactar_texto
 
 router = APIRouter(tags=["sistema"])
+log_interfaz = logging.getLogger("inversor.interfaz")
 
 
 @router.get("/api/v1/perfil")
@@ -180,3 +183,19 @@ def listar_registros(
     )
     items = [RegistroEntradaAPI(**entrada) for entrada in entradas]
     return ListaRegistrosAPI(items=items, archivo=archivo)
+
+
+@router.post("/api/v1/sistema/registros/cliente", status_code=204)
+def registrar_error_cliente(pedido: RegistroClienteEntrada) -> Response:
+    origen = redactar_texto(pedido.origen.strip())
+    ruta_txt = f" ({redactar_texto(pedido.ruta.strip())})" if pedido.ruta else ""
+    mensaje = redactar_texto(pedido.mensaje.strip())
+    detalle = f" | {redactar_texto(pedido.detalle.strip())}" if pedido.detalle else ""
+    texto = f"[{origen}]{ruta_txt} {mensaje}{detalle}"
+    if pedido.nivel == "INFO":
+        log_interfaz.info("%s", texto)
+    elif pedido.nivel == "WARNING":
+        log_interfaz.warning("%s", texto)
+    else:
+        log_interfaz.error("%s", texto)
+    return Response(status_code=204)

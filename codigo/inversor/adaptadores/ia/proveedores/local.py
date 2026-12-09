@@ -6,6 +6,7 @@ import time
 from typing import Any, Callable, Iterator
 
 from inversor.adaptadores.ia.proveedores.comun import (
+    ExcepcionLLM,
     adaptar_mensajes,
     clasificar_excepcion_http_generica,
     extraer_json_texto,
@@ -81,7 +82,9 @@ class AdaptadorLocal:
         resp = cliente.chat.completions.create(**kwargs)
         eleccion = (getattr(resp, "choices", None) or [None])[0]
         if eleccion is None:
-            raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="El modelo local devolvió respuesta vacía.")
+            raise ExcepcionLLM(
+                ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="El modelo local devolvió respuesta vacía.")
+            )
         msg = getattr(eleccion, "message", None)
         texto_bruto = str(getattr(msg, "content", None) or "")
         usage = getattr(resp, "usage", None)
@@ -93,7 +96,7 @@ class AdaptadorLocal:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_bruto)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None
@@ -140,7 +143,7 @@ class AdaptadorLocal:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_total)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None

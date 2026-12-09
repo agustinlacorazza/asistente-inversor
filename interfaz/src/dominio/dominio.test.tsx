@@ -66,6 +66,38 @@ describe("componentes de dominio y gráficos D3", () => {
     expect(input.getAttribute("value")).toBe("");
   });
 
+  it("EstadoProveedorIA expone botón Actualizar modelos cuando tiene callback y clave", async () => {
+    const user = userEvent.setup();
+    const alActualizarModelos = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EstadoProveedorIA
+        proveedor={{
+          proveedor: "gemini",
+          activo: true,
+          nivel: "paid_tier",
+          estado: "listo",
+          texto: "Listo",
+          origen_clave: "almacen",
+          modelo_principal: "gemini-3.8-flash",
+          modelo_economico: null,
+          cuota_hoy_usados: 0,
+          limites_verificados: false,
+        }}
+        modelosDisponibles={["gemini-3.8-flash", "gemini-3.5-flash"]}
+        alGuardarConfig={vi.fn().mockResolvedValue(undefined)}
+        alGuardarClave={vi.fn().mockResolvedValue(undefined)}
+        alProbarConexion={vi.fn().mockResolvedValue(undefined)}
+        alProbarGeneracion={vi.fn().mockResolvedValue(undefined)}
+        alBorrarClave={vi.fn().mockResolvedValue(undefined)}
+        alActualizarModelos={alActualizarModelos}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Actualizar modelos" }));
+    expect(alActualizarModelos).toHaveBeenCalledTimes(1);
+  });
+
   it("Cifra expone procedencia accesible y BarraAsignacion muestra pesos", () => {
     render(
       <>

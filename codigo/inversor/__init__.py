@@ -1,3 +1,3 @@
 """Inversor: análisis de inversiones a demanda (Argentina + mundo)."""
 
-__version__ = "3.0.6"
+__version__ = "3.0.7"

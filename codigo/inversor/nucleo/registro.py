@@ -255,13 +255,28 @@ def leer_registros_recientes(
                     _normalizar_entrada_registro({"momento": "", "nivel": "INFO", "modulo": "inversor", "mensaje": txt})
                 )
 
-    vistas = {(e.get("momento"), e.get("nivel"), e.get("modulo"), e.get("mensaje")) for e in entradas}
+    combinadas: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    for ent in entradas:
+        clave = (
+            str(ent.get("momento") or ""),
+            str(ent.get("nivel") or ""),
+            str(ent.get("modulo") or ""),
+            str(ent.get("mensaje") or ""),
+        )
+        combinadas[clave] = ent
+
     for mem in _MANEJADOR_MEMORIA.recientes():
         norm = _normalizar_entrada_registro(mem)
-        clave = (norm.get("momento"), norm.get("nivel"), norm.get("modulo"), norm.get("mensaje"))
-        if clave not in vistas:
-            vistas.add(clave)
-            entradas.append(norm)
+        clave = (
+            str(norm.get("momento") or ""),
+            str(norm.get("nivel") or ""),
+            str(norm.get("modulo") or ""),
+            str(norm.get("mensaje") or ""),
+        )
+        combinadas.pop(clave, None)
+        combinadas[clave] = norm
+
+    entradas = sorted(combinadas.values(), key=lambda e: str(e.get("momento") or ""))
 
     nivel_norm = (nivel or "").strip().upper()
     if nivel_norm in ("ALL", "TODOS", ""):

@@ -15,6 +15,7 @@ from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.registro import redactar_texto
 
 log = logging.getLogger("inversor")
+log_api = logging.getLogger("inversor.api")
 
 CodigoError = Literal[
     "sesion_requerida",
@@ -114,15 +115,23 @@ def respuesta_problema(err: ErrorAPI) -> JSONResponse:
 
 def registrar_manejadores(app: Any) -> None:
     @app.exception_handler(ErrorAPI)
-    async def _manejar_error_api(_req: Request, exc: ErrorAPI) -> JSONResponse:
+    async def _manejar_error_api(req: Request, exc: ErrorAPI) -> JSONResponse:
+        detalle = redactar_texto(exc.detail)
+        if exc.status >= 500:
+            log_api.error("API %s %s -> %s [%s]: %s", req.method, req.url.path, exc.status, exc.codigo, detalle)
+        elif exc.status == 404 and exc.codigo in ("no_encontrado", "sin_informe"):
+            log_api.debug("API %s %s -> 404 [%s]: %s", req.method, req.url.path, exc.codigo, detalle)
+        else:
+            log_api.warning("API %s %s -> %s [%s]: %s", req.method, req.url.path, exc.status, exc.codigo, detalle)
         return respuesta_problema(exc)
 
     @app.exception_handler(RequestValidationError)
-    async def _manejar_validacion(_req: Request, exc: RequestValidationError) -> JSONResponse:
+    async def _manejar_validacion(req: Request, exc: RequestValidationError) -> JSONResponse:
         campos: dict[str, str] = {}
         for item in exc.errors():
             loc = ".".join(str(x) for x in item.get("loc", ()) if x != "body") or "cuerpo"
             campos[loc] = str(item.get("msg", "Valor inválido"))
+        log_api.warning("Validación %s %s -> 422: %s", req.method, req.url.path, redactar_texto(str(campos)))
         return respuesta_problema(
             ErrorAPI(
                 "validacion",
@@ -146,10 +155,16 @@ def registrar_manejadores(app: Any) -> None:
         )
 
     @app.exception_handler(StarletteHTTPException)
-    async def _manejar_http(_req: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def _manejar_http(req: Request, exc: StarletteHTTPException) -> JSONResponse:
         if exc.status_code == 404:
+            log_api.debug("HTTP %s %s -> 404", req.method, req.url.path)
             return respuesta_problema(ErrorAPI("no_encontrado", 404, "No encontrado", "El recurso pedido no existe."))
-        return respuesta_problema(ErrorAPI("interno", exc.status_code, "Error HTTP", redactar_texto(str(exc.detail))))
+        detalle = redactar_texto(str(exc.detail))
+        if exc.status_code >= 500:
+            log_api.error("HTTP %s %s -> %s: %s", req.method, req.url.path, exc.status_code, detalle)
+        else:
+            log_api.warning("HTTP %s %s -> %s: %s", req.method, req.url.path, exc.status_code, detalle)
+        return respuesta_problema(ErrorAPI("interno", exc.status_code, "Error HTTP", detalle))
 
     @app.exception_handler(Exception)
     async def _manejar_inesperado(req: Request, _exc: Exception) -> JSONResponse:

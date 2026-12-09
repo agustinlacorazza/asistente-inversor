@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, extraerDatos } from "../../api/cliente";
 import { EstadoProveedorIA, nombreProveedor, type ProveedorApi } from "../../dominio";
 import { useEstadoIA } from "../../funciones/informe";
@@ -48,10 +48,37 @@ function TarjetaProveedorConModelos({
     new Set([...(modelosQuery.data?.modelos.map((m) => m.id) ?? []), ...modelosExtra]),
   );
 
+  const ultimoAvisoAutoRef = useRef<string | null>(null);
+  useEffect(() => {
+    const nuevo = modelosQuery.data?.modelo_actualizado;
+    if (nuevo && ultimoAvisoAutoRef.current !== nuevo) {
+      ultimoAvisoAutoRef.current = nuevo;
+      alInvalidar(prov.proveedor);
+      avisar.info(`Modelo de ${nombre} actualizado automáticamente a ${nuevo}.`);
+    }
+  }, [modelosQuery.data?.modelo_actualizado, nombre, prov.proveedor, alInvalidar]);
+
   return (
     <EstadoProveedorIA
       proveedor={prov}
       modelosDisponibles={modelosDisponibles}
+      cargandoModelos={modelosQuery.isFetching}
+      alActualizarModelos={async () => {
+        const res = await modelosQuery.refetch();
+        if (res.data?.modelos?.length) {
+          onModelos(
+            prov.proveedor,
+            res.data.modelos.map((m) => m.id),
+          );
+        }
+        alInvalidar(prov.proveedor);
+        if (res.data?.modelo_actualizado) {
+          ultimoAvisoAutoRef.current = res.data.modelo_actualizado;
+          avisar.exito(`Modelo de ${nombre} actualizado a ${res.data.modelo_actualizado}.`);
+        } else if (res.data?.modelos?.length) {
+          avisar.info(`Lista de modelos de ${nombre} actualizada (${res.data.modelos.length}).`);
+        }
+      }}
       alGuardarConfig={async (cambios) => {
         extraerDatos(
           await api.PUT("/api/v1/ia/proveedores/{proveedor}", {
@@ -94,6 +121,10 @@ function TarjetaProveedorConModelos({
             params: { path: { proveedor: prov.proveedor as IdProv } },
           }),
         );
+        if (res.modelos_texto?.length) {
+          onModelos(prov.proveedor, res.modelos_texto);
+        }
+        alInvalidar(prov.proveedor);
         const texto = res.aviso ?? (res.ok ? "Generación verificada." : `Estado: ${res.estado}`);
         if (res.ok) avisar.exito(texto);
         else avisar.error(texto);

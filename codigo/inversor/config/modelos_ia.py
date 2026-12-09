@@ -123,6 +123,20 @@ class ConfigIA(_ModeloConfig):
         return self
 
 
+def buscar_modelo_config(modelos: dict[str, ModeloConfig], modelo_id: str | None) -> ModeloConfig | None:
+    """Busca un modelo por ID exacto o por prefijo catalogado (p. ej. snapshot `-001`), sin inventar."""
+    if not modelo_id:
+        return None
+    exacto = modelos.get(modelo_id)
+    if exacto is not None:
+        return exacto
+    prefijos = [k for k in modelos if modelo_id.startswith(f"{k}-")]
+    if not prefijos:
+        return None
+    mejor = max(prefijos, key=len)
+    return modelos[mejor]
+
+
 def valores_arranque_nivel(nivel: Nivel, rpm: int | None = None) -> tuple[int, float]:
     """Valores prudentes de arranque `(concurrencia, espaciado_min_s)` cuando faltan límites verificados."""
     if nivel == Nivel.GRATUITO:

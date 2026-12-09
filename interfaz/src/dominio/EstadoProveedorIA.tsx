@@ -29,6 +29,8 @@ export interface PropiedadesEstadoProveedorIA {
   alProbarConexion: () => Promise<void>;
   alProbarGeneracion: () => Promise<void>;
   alBorrarClave: () => Promise<void>;
+  alActualizarModelos?: () => Promise<void>;
+  cargandoModelos?: boolean;
 }
 
 const ETIQUETA_ESTADO: Record<
@@ -55,6 +57,8 @@ export function EstadoProveedorIA({
   alProbarConexion,
   alProbarGeneracion,
   alBorrarClave,
+  alActualizarModelos,
+  cargandoModelos = false,
 }: PropiedadesEstadoProveedorIA) {
   const [claveBorrador, setClaveBorrador] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -94,6 +98,16 @@ export function EstadoProveedorIA({
       }`}
       accion={
         <div className="flex items-center gap-2">
+          {alActualizarModelos && (tieneClave || proveedor.proveedor === "local") ? (
+            <Boton
+              variante="fantasma"
+              tamano="sm"
+              cargando={cargandoModelos}
+              onClick={() => void alActualizarModelos()}
+            >
+              Actualizar modelos
+            </Boton>
+          ) : null}
           <Chip tono={metaEstado.tono} conIcono>
             {metaEstado.texto}
           </Chip>

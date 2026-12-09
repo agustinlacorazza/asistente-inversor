@@ -48,27 +48,89 @@ router = APIRouter(tags=["ia"])
 log_ia = logging.getLogger("inversor.ia")
 
 
+def _sincronizar_modelos_vivos(
+    proveedor: ProveedorId,
+    vivos_ids: list[str],
+) -> tuple[str | None, str | None]:
+    """Si `modelo_principal` no figura entre los modelos vivos, actualiza y persiste al más vigente."""
+    if not vivos_ids:
+        return None, None
+    cfg = deps.cargar_ia_config()
+    cfg_p = cfg.proveedores.get(proveedor)
+    if cfg_p is None:
+        return None, None
+    actual = cfg_p.modelo_principal
+    vivos_set = set(vivos_ids)
+    eco_malo = bool(cfg_p.modelo_economico and cfg_p.modelo_economico not in vivos_set)
+    principal_malo = not actual or actual not in vivos_set
+    if not principal_malo and not eco_malo:
+        return None, None
+
+    elegido = actual
+    anterior: str | None = None
+    if principal_malo:
+        candidato = deps.elegir_modelo_ia(
+            proveedor,
+            None,
+            vivos_ids,
+            preferidos_con_precio=deps.preferidos_con_precio_ia(cfg_p),
+        )
+        if candidato and candidato != actual:
+            anterior = actual
+            elegido = candidato
+        else:
+            principal_malo = False
+
+    if not principal_malo and not eco_malo:
+        return None, None
+
+    import json
+
+    ruta_usr = deps.carpeta_datos() / "ia_usuario.json"
+    datos: dict = {}
+    if ruta_usr.is_file():
+        try:
+            leido = json.loads(ruta_usr.read_text(encoding="utf-8-sig"))
+            if isinstance(leido, dict):
+                datos = leido
+        except (OSError, ValueError):
+            datos = {}
+    provs = dict(datos.get("proveedores") or {})
+    prov_act = dict(provs.get(proveedor) or {})
+    if principal_malo and elegido:
+        prov_act["modelo_principal"] = elegido
+    if eco_malo:
+        usa_eco = any(
+            d.proveedor == proveedor and d.modelo == "economico" for r in cfg.rutas.values() for d in r.destinos
+        )
+        prov_act["modelo_economico"] = elegido if usa_eco else None
+    provs[proveedor] = prov_act
+    datos["proveedores"] = provs
+    try:
+        deps.guardar_ia_config(datos)
+        if principal_malo and elegido:
+            log_ia.info("Modelo principal de %s ajustado automáticamente: %s -> %s", proveedor, anterior, elegido)
+            repo = deps.abrir_repositorio()
+            try:
+                repo.registrar_auditoria(
+                    "ia.modelo_actualizado_auto",
+                    proveedor,
+                    {"anterior": anterior, "nuevo": elegido},
+                )
+            finally:
+                repo.cerrar()
+    except Exception as exc:
+        log_ia.warning("No se pudo guardar ajuste automático de modelo en %s: %s", proveedor, exc)
+        return None, None
+    return (elegido if principal_malo else None), anterior
+
+
 def _auto_ajustar_modelo_si_falta(proveedor: ProveedorId, res: ResultadoPrueba) -> ResultadoPrueba:
     """Si el modelo configurado no existe entre los disponibles en vivo, guarda el mejor real en ia_usuario.json."""
     if not getattr(res, "ok", False) or not getattr(res, "modelos_texto", None):
         return res
-    cfg = deps.cargar_ia_config()
-    cfg_p = cfg.proveedores.get(proveedor)
-    if cfg_p is None:
-        return res
-    actual = cfg_p.modelo_principal
-    if actual and actual in res.modelos_texto:
-        return res
-    elegido = deps.elegir_modelo_ia(proveedor, actual, list(res.modelos_texto))
-    if not elegido or elegido == actual:
-        return res
-    crudo = cfg.model_dump(mode="json")
-    crudo["proveedores"][proveedor]["modelo_principal"] = elegido
-    try:
-        deps.guardar_ia_config(crudo)
-        log_ia.info("Modelo principal de %s ajustado automáticamente: %s -> %s", proveedor, actual, elegido)
-    except Exception as exc:
-        log_ia.warning("No se pudo guardar ajuste automático de modelo en %s: %s", proveedor, exc)
+    elegido, _anterior = _sincronizar_modelos_vivos(proveedor, list(res.modelos_texto))
+    if not elegido:
         return res
     aviso_nuevo = f"Conexión verificada. Modelo principal ajustado a {elegido}."
     if getattr(res, "aviso", None):
@@ -238,15 +300,25 @@ def listar_modelos_proveedor(proveedor: ProveedorId) -> ModelosProveedorResp:
         raise ErrorAPI("proveedor_no_instalado", 422, "Paquete faltante", f"Falta el SDK de {proveedor}.")
     try:
         vivos = adaptador.listar_modelos()
-        vistos = {m["id"] if isinstance(m, dict) else m.id for m in vivos}
-        combinados = [*vivos, *[m for m in modelos_cat if m.id not in vistos]]
+        vivos_ids = [m["id"] if isinstance(m, dict) else m.id for m in vivos]
+        modelo_nuevo, modelo_prev = _sincronizar_modelos_vivos(proveedor, vivos_ids)
         return ModelosProveedorResp(
             proveedor=proveedor,
-            modelos=combinados or modelos_cat,
+            modelos=vivos or modelos_cat,
             verificado_en_vivo=bool(vivos),
+            modelo_actualizado=modelo_nuevo,
+            modelo_anterior=modelo_prev,
         )
     except Exception as exc:
         err = adaptador.clasificar_error(exc)
+        log_ia.warning(
+            "IA: error al listar modelos de %s (%s, tipo=%s, http=%s): %s",
+            proveedor,
+            type(exc).__name__,
+            err.tipo.value,
+            err.http_estado,
+            err.mensaje_publico,
+        )
         if err.tipo == TipoError.CLAVE:
             raise ErrorAPI("clave_rechazada", 400, "Clave rechazada", err.mensaje_publico) from exc
         if modelos_cat:
@@ -274,6 +346,14 @@ def guardar_clave_ia(proveedor: ProveedorId, pedido: ClaveEntrada) -> ResultadoP
             res: ResultadoPrueba = adaptador.probar_conexion()
         except Exception as exc:
             err = adaptador.clasificar_error(exc)
+            log_ia.warning(
+                "IA: fallo al validar clave de %s (%s, tipo=%s, http=%s): %s",
+                proveedor,
+                type(exc).__name__,
+                err.tipo.value,
+                err.http_estado,
+                err.mensaje_publico,
+            )
             if err.tipo == TipoError.CLAVE:
                 raise ErrorAPI("clave_rechazada", 400, "La clave fue rechazada", err.mensaje_publico) from exc
             raise ErrorAPI("proveedor_no_disponible", 503, "No se pudo validar la clave", err.mensaje_publico) from exc
@@ -314,7 +394,10 @@ def probar_conexion_ia(proveedor: ProveedorId) -> ResultadoPrueba:
     _verificar_throttle_prueba(proveedor)
     pasarela = deps.crear_pasarela_ia(proveedor=proveedor)
     res = pasarela.probar(proveedor, generar=False)
-    return _auto_ajustar_modelo_si_falta(proveedor, res)
+    res = _auto_ajustar_modelo_si_falta(proveedor, res)
+    if not res.ok:
+        log_ia.warning("IA: prueba de conexión fallida para %s (%s): %s", proveedor, res.estado, res.aviso)
+    return res
 
 
 @router.post("/api/v1/ia/proveedores/{proveedor}/prueba-generacion", response_model=ResultadoPrueba)
@@ -323,7 +406,10 @@ def probar_generacion_ia(proveedor: ProveedorId) -> ResultadoPrueba:
         raise ErrorAPI("no_encontrado", 404, "Proveedor no encontrado", f"Proveedor desconocido: {proveedor}.")
     _verificar_throttle_prueba(f"gen:{proveedor}")
     pasarela = deps.crear_pasarela_ia(proveedor=proveedor)
-    return pasarela.probar(proveedor, generar=True)
+    res = pasarela.probar(proveedor, generar=True)
+    if not res.ok:
+        log_ia.warning("IA: prueba de generación fallida para %s (%s): %s", proveedor, res.estado, res.aviso)
+    return res
 
 
 @router.put("/api/v1/ia/rutas", response_model=EstadoIAAPI)

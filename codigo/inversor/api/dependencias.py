@@ -1,5 +1,7 @@
 """Único punto de la capa API que conecta adaptadores con la aplicación."""
 
+import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -38,7 +40,7 @@ from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registr
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import config, guardar_ia_usuario, ia_config, migrar_perfil_ia_si_aplica
 from inversor.config.carga import perfil as cargar_perfil
-from inversor.config.modelos_ia import Destino
+from inversor.config.modelos_ia import Destino, Nivel, buscar_modelo_config
 from inversor.nucleo import rutas
 from inversor.nucleo.fechas import hoy as hoy_actual
 
@@ -77,6 +79,54 @@ def guardar_ia_config(datos: dict):
     return guardar_ia_usuario(datos)
 
 
+def preferidos_con_precio_ia(cfg_p) -> set[str] | None:
+    if cfg_p is None or cfg_p.nivel != Nivel.PAGO:
+        return None
+    con_precio = {mid for mid, mcfg in cfg_p.modelos.items() if mcfg.precios.get(Nivel.PAGO) is not None}
+    return con_precio or None
+
+
+def tiene_precio_modelo_ia(cfg_p, modelo_id: str | None) -> bool:
+    if cfg_p is None or not modelo_id:
+        return False
+    mcfg = buscar_modelo_config(cfg_p.modelos, modelo_id)
+    return bool(mcfg and mcfg.precios.get(cfg_p.nivel) is not None)
+
+
+def _persistir_modelo_actualizado(proveedor: str, anterior: str, nuevo: str) -> None:
+    """Persiste un cambio automático de modelo en `ia_usuario.json` y deja constancia en auditoría."""
+    ruta_usr = rutas.DATOS / "ia_usuario.json"
+    datos: dict = {}
+    if ruta_usr.is_file():
+        try:
+            leido = json.loads(ruta_usr.read_text(encoding="utf-8-sig"))
+            if isinstance(leido, dict):
+                datos = leido
+        except (OSError, ValueError):
+            datos = {}
+    provs = dict(datos.get("proveedores") or {})
+    prov_act = dict(provs.get(proveedor) or {})
+    prov_act["modelo_principal"] = nuevo
+    provs[proveedor] = prov_act
+    datos["proveedores"] = provs
+    guardar_ia_config(datos)
+    logging.getLogger("inversor.ia").info(
+        "IA: modelo principal de %s actualizado automáticamente: %s -> %s",
+        proveedor,
+        anterior,
+        nuevo,
+    )
+    repo = abrir_repositorio()
+    try:
+        repo.registrar_auditoria(
+            "ia.modelo_actualizado_auto",
+            proveedor,
+            {"anterior": anterior, "nuevo": nuevo},
+        )
+    finally:
+        repo.cerrar()
+
+
 def servicio_pin() -> ServicioPIN:
     return ServicioPIN(almacen=almacen_credenciales(), repo_factory=abrir_repositorio)
 
@@ -106,6 +156,7 @@ def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_
         on_aviso=on_aviso,
         cancelado_fn=cancelado_fn,
         trabajo_id=trabajo_id,
+        on_modelo_actualizado=_persistir_modelo_actualizado,
     )
 
 
@@ -259,8 +310,19 @@ def agregar_telemetria_ia(periodo: str = "24h", proveedor: str | None = None):
     return filas
 
 
-def elegir_modelo_ia(proveedor: str, modelo_actual: str | None, disponibles: list[str]) -> str | None:
-    return elegir_modelo_disponible(proveedor, modelo_actual, disponibles)
+def elegir_modelo_ia(
+    proveedor: str,
+    modelo_actual: str | None,
+    disponibles: list[str],
+    *,
+    preferidos_con_precio: set[str] | None = None,
+) -> str | None:
+    return elegir_modelo_disponible(
+        proveedor,
+        modelo_actual,
+        disponibles,
+        preferidos_con_precio=preferidos_con_precio,
+    )
 
 
 def boveda_ia():

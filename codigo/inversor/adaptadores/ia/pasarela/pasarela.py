@@ -13,11 +13,13 @@ from inversor.adaptadores.ia.pasarela.cache import CacheIA, clave_cache
 from inversor.adaptadores.ia.pasarela.circuito import CortacircuitoProveedor
 from inversor.adaptadores.ia.pasarela.enrutador import CandidatoDestino, seleccionar_candidatos
 from inversor.adaptadores.ia.pasarela.limitador import LimitadorIA, RelojSistema, TurnoNoDisponible
+from inversor.adaptadores.ia.pasarela.modelos_orden import elegir_modelo_disponible
 from inversor.adaptadores.ia.pasarela.reintentos import calcular_espera_s
 from inversor.adaptadores.ia.pasarela.telemetria import gasto_mes_actual_usd, registrar_intento_telemetria
 from inversor.adaptadores.secretos.almacen_windows import huella_clave
 from inversor.aplicacion.modelos_ia import (
     ErrorIA,
+    ErrorLLM,
     EstadoProveedor,
     EstadoProveedorTipo,
     Estimacion,
@@ -31,7 +33,14 @@ from inversor.aplicacion.modelos_ia import (
     TipoError,
     Uso,
 )
-from inversor.config.modelos_ia import ConfigIA, Limites, Precios, valores_arranque_nivel
+from inversor.config.modelos_ia import (
+    ConfigIA,
+    Limites,
+    Precios,
+    ProveedorConfig,
+    buscar_modelo_config,
+    valores_arranque_nivel,
+)
 
 _TEXTOS_ESTADO: dict[EstadoProveedorTipo, str] = {
     "listo": "Listo",
@@ -48,32 +57,38 @@ _TEXTOS_ESTADO: dict[EstadoProveedorTipo, str] = {
 
 log = logging.getLogger("inversor.ia")
 
-_PREFERIDOS_POR_PROVEEDOR: dict[str, tuple[str, ...]] = {
-    "gemini": ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-"),
-    "claude": ("claude-sonnet-4", "claude-3-7-sonnet", "claude-3-5-sonnet", "claude-"),
-    "openai": ("gpt-4.1", "gpt-4o", "gpt-4", "gpt-"),
-}
-_DESCARTAR_MODELOS = ("embedding", "imagen", "veo", "tts", "audio", "aqa")
+_elegir_modelo_disponible = elegir_modelo_disponible
+
+_FRASES_MODELO_INVALIDO = (
+    "not found",
+    "not_found",
+    "model_not_found",
+    "not supported",
+    "no longer available",
+    "deprecated",
+    "retired",
+    "discontinued",
+    "shut down",
+    "does not exist",
+    "unknown model",
+    "invalid model",
+)
 
 
-def _elegir_modelo_disponible(proveedor: str, modelo_actual: str | None, disponibles: list[str]) -> str | None:
-    """Devuelve `modelo_actual` si está disponible, o el mejor modelo generativo real de `disponibles`."""
-    limpios = [str(m).strip() for m in disponibles if str(m).strip()]
-    if not limpios:
-        return modelo_actual
-    if modelo_actual and modelo_actual in limpios:
-        return modelo_actual
-    generativos = [m for m in limpios if not any(tok in m.lower() for tok in _DESCARTAR_MODELOS)]
-    candidatos = generativos or limpios
-    for prefijo in _PREFERIDOS_POR_PROVEEDOR.get(proveedor, ()):
-        for cand in candidatos:
-            low = cand.lower()
-            if low == prefijo or low.startswith(prefijo):
-                return cand
-    return candidatos[0]
+def _es_error_modelo_invalido(err_llm: ErrorLLM) -> bool:
+    if err_llm.http_estado == 404:
+        return True
+    if err_llm.tipo != TipoError.PEDIDO and err_llm.http_estado != 400:
+        return False
+    low = (err_llm.mensaje_publico or "").lower()
+    return any(frase in low for frase in _FRASES_MODELO_INVALIDO)
 
 
-elegir_modelo_disponible = _elegir_modelo_disponible
+def _preferidos_con_precio(cfg_p: ProveedorConfig | None) -> set[str] | None:
+    if cfg_p is None or cfg_p.nivel != Nivel.PAGO:
+        return None
+    con_precio = {mid for mid, mcfg in cfg_p.modelos.items() if mcfg.precios.get(Nivel.PAGO) is not None}
+    return con_precio or None
 
 
 def _costo_real_usd(uso: Uso, precios: Precios | None) -> Decimal:
@@ -108,6 +123,7 @@ class PasarelaUnificada:
         cancelado_fn: Callable[[], bool] | None = None,
         trabajo_id: str | None = None,
         rng: random.Random | None = None,
+        on_modelo_actualizado: Callable[[ProveedorId, str, str], None] | None = None,
     ) -> None:
         self._config = config
         self._proveedores = dict(proveedores)
@@ -119,6 +135,7 @@ class PasarelaUnificada:
         self._cancelado_fn = cancelado_fn
         self._trabajo_id = trabajo_id
         self._rng = rng
+        self._on_modelo_actualizado = on_modelo_actualizado
 
         self._limitador = LimitadorIA(
             repo_factory=repo_factory,
@@ -479,29 +496,41 @@ class PasarelaUnificada:
                         break
 
                     if err_llm.tipo == TipoError.PEDIDO:
-                        es_modelo_faltante = (
-                            err_llm.http_estado == 404 or "not found" in err_llm.mensaje_publico.lower()
-                        )
-                        if es_modelo_faltante and not recuperado_modelo_usado:
+                        if _es_error_modelo_invalido(err_llm) and not recuperado_modelo_usado:
                             recuperado_modelo_usado = True
                             try:
-                                disponibles = [m.id for m in adaptador.listar_modelos()]
+                                disponibles = [m.id for m in adaptador.listar_modelos() if m.id != modelo_activo]
                             except Exception as exc_list:
-                                log.warning("IA: no pudo listar modelos de %s tras 404: %s", cand.proveedor, exc_list)
-                                disponibles = []
-                            nuevo_mod = _elegir_modelo_disponible(cand.proveedor, None, disponibles)
-                            if nuevo_mod and nuevo_mod != modelo_activo:
                                 log.warning(
-                                    "Modelo %s no existe en %s (404); reintentando con %s",
-                                    modelo_activo,
+                                    "IA: no pudo listar modelos de %s tras error de modelo: %s",
+                                    cand.proveedor,
+                                    exc_list,
+                                )
+                                disponibles = []
+                            cfg_p_mem = self._config.proveedores.get(cand.proveedor)
+                            nuevo_mod = elegir_modelo_disponible(
+                                cand.proveedor,
+                                None,
+                                disponibles,
+                                preferidos_con_precio=_preferidos_con_precio(cfg_p_mem),
+                            )
+                            if nuevo_mod and nuevo_mod != modelo_activo:
+                                modelo_viejo = modelo_activo
+                                log.warning(
+                                    "Modelo %s no existe o venció en %s; reintentando con %s",
+                                    modelo_viejo,
                                     cand.proveedor,
                                     nuevo_mod,
                                 )
                                 modelo_activo = nuevo_mod
                                 destino_llave = f"{cand.proveedor}/{modelo_activo}"
-                                cfg_p_mem = self._config.proveedores.get(cand.proveedor)
                                 if cfg_p_mem is not None:
                                     cfg_p_mem.modelo_principal = nuevo_mod
+                                if self._on_modelo_actualizado is not None:
+                                    try:
+                                        self._on_modelo_actualizado(cand.proveedor, modelo_viejo, nuevo_mod)
+                                    except Exception as exc_cb:
+                                        log.warning("IA: no se pudo persistir el modelo actualizado: %s", exc_cb)
                                 intento = max(0, intento - 1)
                                 continue
                         ultimo_motivo_respaldo = err_llm.mensaje_publico
@@ -608,7 +637,7 @@ class PasarelaUnificada:
             cfg_p = self._config.proveedores[pid]  # type: ignore[index]
             adaptador = self._proveedores.get(pid)  # type: ignore[arg-type]
             modelo_princ = cfg_p.modelo_principal
-            modelo_cfg = cfg_p.modelos.get(modelo_princ) if modelo_princ else None
+            modelo_cfg = buscar_modelo_config(cfg_p.modelos, modelo_princ)
             concurrencia_arr, esp_arr = valores_arranque_nivel(cfg_p.nivel)
             limites_cfg = (
                 modelo_cfg.limites.get(cfg_p.nivel) if (modelo_cfg and modelo_cfg.limites) else None
@@ -742,7 +771,35 @@ class PasarelaUnificada:
             if not generar and prev is not None and (ahora - prev[0]) < 10.0:
                 return prev[1]
 
-        res = adaptador.probar_conexion()
+        try:
+            res = adaptador.probar_conexion()
+        except Exception as exc:
+            err = adaptador.clasificar_error(exc)
+            log.warning(
+                "IA: fallo probar_conexion %s (%s, tipo=%s, http=%s): %s",
+                pid,
+                type(exc).__name__,
+                err.tipo.value,
+                err.http_estado,
+                err.mensaje_publico,
+            )
+            if err.tipo == TipoError.CLAVE:
+                self._claves_rechazadas.add(pid)
+                estado_err: EstadoProveedorTipo = "clave_rechazada"
+            elif pid == "local" and err.tipo == TipoError.TRANSITORIO:
+                self._sin_conexion.add(pid)
+                estado_err = "sin_conexion"
+            elif err.tipo == TipoError.CUOTA_AGOTADA:
+                estado_err = "cuota_agotada"
+            else:
+                estado_err = "limitado"
+            return ResultadoPrueba(
+                proveedor=pid,
+                ok=False,
+                estado=estado_err,
+                aviso=err.mensaje_publico,
+                genero=False,
+            )
         if res.estado == "listo":
             self._claves_rechazadas.discard(pid)
             self._sin_conexion.discard(pid)
@@ -755,24 +812,53 @@ class PasarelaUnificada:
 
         if not generar:
             res_final = res.model_copy(update={"faltan": faltan, "genero": False})
+            log.info(
+                "IA: probar_conexion %s -> ok=%s estado=%s modelos=%d",
+                pid,
+                res_final.ok,
+                res_final.estado,
+                len(res_final.modelos_texto),
+            )
             with self._lock:
                 self._ultima_prueba[pid] = (ahora, res_final)
             return res_final
 
-        # "Probar generación" explícito con 1 pedido mínimo (`max_tokens_salida=1`, sin búsqueda)
+        # "Probar generación" explícito con presupuesto acotado (256 tokens incluye razonamiento)
         from inversor.aplicacion.modelos_ia import Mensaje, TipoTarea
 
-        modelo_prueba = (
-            cfg_p.modelo_economico or cfg_p.modelo_principal or (res.modelos_texto[0] if res.modelos_texto else None)
-        )
+        modelo_configurado = cfg_p.modelo_economico or cfg_p.modelo_principal
+        modelo_prueba = modelo_configurado or (res.modelos_texto[0] if res.modelos_texto else None)
+        pref_precio = _preferidos_con_precio(cfg_p)
+        aviso_actualizacion: str | None = None
+        if modelo_prueba and res.modelos_texto and modelo_prueba not in disponibles:
+            reemplazo = elegir_modelo_disponible(pid, None, list(res.modelos_texto), preferidos_con_precio=pref_precio)
+            if reemplazo and reemplazo != modelo_prueba:
+                anterior = modelo_prueba
+                log.info(
+                    "IA: modelo %s no figura disponible en %s; probando y actualizando a %s",
+                    anterior,
+                    pid,
+                    reemplazo,
+                )
+                modelo_prueba = reemplazo
+                cfg_p.modelo_principal = reemplazo
+                if self._on_modelo_actualizado is not None:
+                    try:
+                        self._on_modelo_actualizado(pid, anterior, reemplazo)
+                    except Exception as exc_cb:
+                        log.warning("IA: no se pudo persistir actualización de modelo %s: %s", pid, exc_cb)
+                aviso_actualizacion = f"Modelo actualizado automáticamente de {anterior} a {reemplazo}."
+
         if not modelo_prueba:
+            log.warning("IA: probar_generacion %s sin modelo configurado ni disponible", pid)
             return res.model_copy(
                 update={"ok": False, "aviso": "No hay modelo configurado ni disponible.", "genero": True}
             )
         pedido_prueba = PedidoLLM(
             tarea=TipoTarea.PRUEBA,
             mensajes=[Mensaje(rol="usuario", texto="Respondé únicamente: ok")],
-            max_tokens_salida=1,
+            esfuerzo="bajo",
+            max_tokens_salida=256,
             buscar=False,
             plazo_s=20.0,
             sin_cache=True,
@@ -780,19 +866,80 @@ class PasarelaUnificada:
         t0 = self._reloj.monotonic()
         try:
             resp = adaptador.generar(modelo_prueba, pedido_prueba, 20.0)
+            aviso_ok = "Generación de prueba correcta (consumió 1 pedido de cuota)."
+            if aviso_actualizacion:
+                aviso_ok = f"{aviso_ok} {aviso_actualizacion}"
+            log.info(
+                "IA: probar_generacion %s/%s -> ok (tokens=%d+%d)",
+                pid,
+                modelo_prueba,
+                resp.uso.entrada,
+                resp.uso.salida,
+            )
             return ResultadoPrueba(
                 proveedor=pid,
                 ok=True,
                 estado="listo",
                 modelos_texto=res.modelos_texto,
-                faltan=faltan,
-                aviso="Generación de prueba correcta (consumió 1 pedido de cuota).",
+                faltan=[m for m in faltan if m != modelo_prueba],
+                aviso=aviso_ok,
                 latencia_ms=max(1, int((self._reloj.monotonic() - t0) * 1000)),
                 genero=True,
                 uso=resp.uso,
             )
         except Exception as exc:
             err = adaptador.clasificar_error(exc)
+            log.warning(
+                "IA: fallo probar_generacion %s/%s (%s, tipo=%s, http=%s): %s",
+                pid,
+                modelo_prueba,
+                type(exc).__name__,
+                err.tipo.value,
+                err.http_estado,
+                err.mensaje_publico,
+            )
+            if _es_error_modelo_invalido(err) and res.modelos_texto:
+                alternativos = [m for m in res.modelos_texto if m != modelo_prueba]
+                reemplazo_vivo = elegir_modelo_disponible(pid, None, alternativos, preferidos_con_precio=pref_precio)
+                if reemplazo_vivo:
+                    try:
+                        resp_alt = adaptador.generar(reemplazo_vivo, pedido_prueba, 20.0)
+                        anterior_mod = modelo_prueba
+                        cfg_p.modelo_principal = reemplazo_vivo
+                        if self._on_modelo_actualizado is not None:
+                            try:
+                                self._on_modelo_actualizado(pid, anterior_mod, reemplazo_vivo)
+                            except Exception as exc_cb:
+                                log.warning("IA: no se pudo persistir modelo actualizado %s: %s", pid, exc_cb)
+                        log.info(
+                            "IA: probar_generacion recuperó %s: %s -> %s",
+                            pid,
+                            anterior_mod,
+                            reemplazo_vivo,
+                        )
+                        return ResultadoPrueba(
+                            proveedor=pid,
+                            ok=True,
+                            estado="listo",
+                            modelos_texto=res.modelos_texto,
+                            faltan=[],
+                            aviso=(
+                                f"El modelo {anterior_mod} ya no funciona; actualizamos automáticamente a "
+                                f"{reemplazo_vivo} y la generación funcionó."
+                            ),
+                            latencia_ms=max(1, int((self._reloj.monotonic() - t0) * 1000)),
+                            genero=True,
+                            uso=resp_alt.uso,
+                        )
+                    except Exception as exc_alt:
+                        err_alt = adaptador.clasificar_error(exc_alt)
+                        log.warning(
+                            "IA: también falló probar_generacion alternativo %s/%s (%s): %s",
+                            pid,
+                            reemplazo_vivo,
+                            type(exc_alt).__name__,
+                            err_alt.mensaje_publico,
+                        )
             return ResultadoPrueba(
                 proveedor=pid,
                 ok=False,

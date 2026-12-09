@@ -1,6 +1,6 @@
-# Informe final · Inversor 3 (`3.0.6`)
+# Informe final · Inversor 3 (`3.0.7`)
 
-**Estado:** Terminado, actualizado con parches `3.0.1` a `3.0.6`, y publicado en `D:\trading\publicaciones\Inversor-estable-Setup.exe`.  
+**Estado:** Terminado, actualizado con parches `3.0.1` a `3.0.7`, y publicado en `D:\trading\publicaciones\Inversor-estable-Setup.exe`.  
 **Orden ejecutado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (**E13 excluida**).
 
 ---
@@ -34,8 +34,8 @@
    - Valuación con procedencia (señalando instrumentos fuera del universo sin análisis), gráfico divergente en `pp`, **Aporte inteligente** con interruptor **Rebalancear también vendiendo** (apagado por defecto) y resultados históricos a 1, 3, 6 y 12 meses.
    - Verificado con Hypothesis (`500` ejemplos) que el aporte nunca aumenta el desvío de clases sobreponderadas, y verificado en prueba de seguridad que tenencias/montos nunca salen hacia la IA ni a registros.
 
-6. **Documentación y publicación `3.0.0` + parches `3.0.1` a `3.0.6` (`E14`)**
-   - Manual de uso en [`instrucciones/07_manual_de_uso.md`](../07_manual_de_uso.md), documento técnico en [`instrucciones/14_como_quedo_v3.md`](../14_como_quedo_v3.md), `NOVEDADES.md`, `README.md` y `ESTADO.md` actualizados a `3.0.6`.
+6. **Documentación y publicación `3.0.0` + parches `3.0.1` a `3.0.7` (`E14`)**
+   - Manual de uso en [`instrucciones/07_manual_de_uso.md`](../07_manual_de_uso.md), documento técnico en [`instrucciones/14_como_quedo_v3.md`](../14_como_quedo_v3.md), `NOVEDADES.md`, `README.md` y `ESTADO.md` actualizados a `3.0.7`.
    - Publicado con `scripts\publicar.ps1` (incluyendo paquetes delta) e instalado en `%LOCALAPPDATA%\Inversor\current\Inversor.exe` (`ExitCode = 0`), sin completar la bienvenida ni tocar datos reales.
    - El parche `3.0.1` corrigió la pantalla negra al iniciar una corrida/análisis con IA (causa raíz: `TarjetaProgreso` usaba `<Link>` fuera de `RouterProvider` al lanzarse un trabajo) y sumó seguimiento encadenado a la IA, reconexión ante trabajos en curso y `LimiteErrores`.
    - El parche `3.0.2` blindó `GET /api/v1/informes/ultimo` ante corridas vacías (`{}`), fechas legadas, listas nulas o `NaN`/`Inf`; agregó la vista en vivo **Sistema → Registros** respaldada por `GET /api/v1/sistema/registros` con redacción automática; y pasó la interfaz visible de enfoque mensual a ejecución a demanda (**Resumen actual**, **Informe completo**, **Generar informe a demanda**).
@@ -43,6 +43,7 @@
    - El parche `3.0.4` corrigió la ejecución real de Gemini (`GoogleSearch` separado de `response_mime_type="application/json"`, `ThinkingConfig` solo en `gemini-3`/`4`, autoajuste y recuperación `404` hacia modelos reales, logs detallados en `inversor.ia` y motivo real en `ErrorIA`) y quitó el spinner giratorio infinito de pasos interactivos en **Importar CSV** y **Bienvenida**.
    - El parche `3.0.5` cargó precios oficiales de Google AI en `codigo/config/ia.json` para los modelos Gemini en `paid_tier`, priorizó `gemini-2.5-flash` en `listar_modelos()` con tope `[:30]`, registró el detalle de `motivos_descarte` en `PasarelaUnificada` y priorizó el proveedor pedido en `crear_pasarela_ia` propagando el modelo efectivo a `Sesion`.
    - El parche `3.0.6` automatizó la carga de modelos en `IaTab.tsx` (`GET /api/v1/ia/proveedores/{proveedor}/modelos`) y combinó modelos en vivo con los del catálogo de `ia.json`.
+   - El parche `3.0.7` corrigió `exceptions must derive from BaseException` en los 5 adaptadores (`ExcepcionLLM`) y `probar(generar=True)`, sumó descubrimiento y persistencia automática de modelos vigentes con precios citados de Google AI en `codigo/config/ia.json` + botón **Actualizar modelos**, y habilitó la captura completa de errores HTTP/IA/frontend (`POST /api/v1/sistema/registros/cliente`) ordenada cronológicamente en **Sistema → Registros**.
 
 ---
 

@@ -1,4 +1,5 @@
 import { Toaster as SonnerToaster, toast } from "sonner";
+import { reportarErrorCliente } from "../api/registroCliente";
 
 export function ContenedorAvisos() {
   return (
@@ -14,6 +15,9 @@ export function ContenedorAvisos() {
 
 export const avisar = {
   exito: (mensaje: string) => toast.success(mensaje),
-  error: (mensaje: string) => toast.error(mensaje),
+  error: (mensaje: string) => {
+    reportarErrorCliente("aviso", mensaje);
+    return toast.error(mensaje);
+  },
   info: (mensaje: string) => toast.info(mensaje),
 };

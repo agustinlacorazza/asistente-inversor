@@ -155,3 +155,11 @@ class RegistroEntradaAPI(Modelo):
 class ListaRegistrosAPI(Modelo):
     items: list[RegistroEntradaAPI]
     archivo: str | None = None
+
+
+class RegistroClienteEntrada(Modelo):
+    nivel: Literal["ERROR", "WARNING", "INFO"] = "ERROR"
+    origen: str = Field(default="interfaz", min_length=1, max_length=64)
+    mensaje: str = Field(min_length=1, max_length=600)
+    detalle: str | None = Field(default=None, max_length=1500)
+    ruta: str | None = Field(default=None, max_length=200)

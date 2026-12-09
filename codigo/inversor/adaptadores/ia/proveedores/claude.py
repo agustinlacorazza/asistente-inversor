@@ -7,6 +7,7 @@ import time
 from typing import Any, Callable, Iterator, Literal
 
 from inversor.adaptadores.ia.proveedores.comun import (
+    ExcepcionLLM,
     adaptar_mensajes,
     clasificar_excepcion_http_generica,
     extraer_json_texto,
@@ -111,9 +112,11 @@ class AdaptadorClaude:
     ) -> tuple[dict[str, Any] | None, str | None, Uso, dict[str, str]]:
         stop = getattr(resp, "stop_reason", None)
         if stop == "refusal":
-            raise ErrorLLM(tipo=TipoError.RECHAZO, mensaje_publico="Claude rechazó el pedido.")
+            raise ExcepcionLLM(ErrorLLM(tipo=TipoError.RECHAZO, mensaje_publico="Claude rechazó el pedido."))
         if stop == "max_tokens":
-            raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="La respuesta de Claude se cortó por largo.")
+            raise ExcepcionLLM(
+                ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="La respuesta de Claude se cortó por largo.")
+            )
 
         usage = getattr(resp, "usage", None)
         srv_usage = getattr(usage, "server_tool_use", None) if usage else None
@@ -158,7 +161,7 @@ class AdaptadorClaude:
                 try:
                     datos_tool = extraer_json_texto(texto_unido)
                 except ValueError as err:
-                    raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                    raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             return datos_tool, None, uso, fuentes
         return None, texto_unido, uso, fuentes
 

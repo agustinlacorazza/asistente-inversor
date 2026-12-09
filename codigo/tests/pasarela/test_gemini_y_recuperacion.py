@@ -10,8 +10,14 @@ from unittest import mock
 
 import pytest
 from inversor.adaptadores.base import RepositorioSQLite
+from inversor.adaptadores.ia.pasarela.modelos_orden import ordenar_modelos_proveedor
 from inversor.adaptadores.ia.pasarela.pasarela import PasarelaUnificada
+from inversor.adaptadores.ia.proveedores.claude import AdaptadorClaude
+from inversor.adaptadores.ia.proveedores.comun import ExcepcionLLM
 from inversor.adaptadores.ia.proveedores.gemini import AdaptadorGemini
+from inversor.adaptadores.ia.proveedores.local import AdaptadorLocal
+from inversor.adaptadores.ia.proveedores.openai import AdaptadorOpenAI
+from inversor.adaptadores.ia.proveedores.openrouter import AdaptadorOpenRouter
 from inversor.api import dependencias as deps
 from inversor.api import servidor
 from inversor.aplicacion.modelos_ia import (
@@ -27,7 +33,7 @@ from inversor.aplicacion.modelos_ia import (
     TipoTarea,
 )
 from inversor.config.carga import config as cargar_config
-from inversor.config.modelos_ia import ConfigIA
+from inversor.config.modelos_ia import ConfigIA, buscar_modelo_config
 from inversor.nucleo import rutas
 from tests import base_de_prueba
 from tests.pasarela.test_pasarela_nucleo import RelojFalso
@@ -360,5 +366,260 @@ def test_endpoint_modelos_gemini_devuelve_catalogo_sin_clave_y_combina_vivos(tmp
             ids = [m["id"] for m in json.loads(body)["modelos"]]
             assert "gemini-2.5-flash" in ids
             assert "gemini-pro-latest" in ids
+        finally:
+            srv.apagar()
+
+
+def test_adaptadores_lanzan_excepcion_llm_nunca_baseexception_error() -> None:
+    pedido_json = PedidoLLM(
+        tarea=TipoTarea.PRUEBA,
+        mensajes=[Mensaje(rol="usuario", texto="Respondé ok")],
+        esquema={"type": "object", "properties": {"ok": {"type": "boolean"}}},
+    )
+
+    # 1. Gemini MAX_TOKENS y SAFETY
+    for finish in ("MAX_TOKENS", "SAFETY"):
+
+        class _GemFake:
+            def __init__(self, fr: str) -> None:
+                self._fr = fr
+
+            def generate_content(self, **kwargs):
+                return SimpleNamespace(
+                    text="parcial",
+                    parsed=None,
+                    prompt_feedback=None,
+                    candidates=[SimpleNamespace(finish_reason=self._fr, grounding_metadata=None)],
+                    usage_metadata=None,
+                )
+
+        gem = AdaptadorGemini(
+            "AIzaTest123456",
+            cliente_fabrica=lambda f=finish, **kw: SimpleNamespace(models=_GemFake(f)),
+        )
+        with pytest.raises(ExcepcionLLM) as exc_g:
+            gem.generar("gemini-3.8-flash", pedido_json, 20.0)
+        assert isinstance(exc_g.value.error, ErrorLLM)
+        assert gem.clasificar_error(exc_g.value) == exc_g.value.error
+
+    # 2. Claude max_tokens y refusal
+    for stop, tipo_esp in (("max_tokens", TipoError.SALIDA_INVALIDA), ("refusal", TipoError.RECHAZO)):
+
+        class _ClauFake:
+            def __init__(self, sr: str) -> None:
+                self._sr = sr
+
+            def create(self, **kwargs):
+                return SimpleNamespace(stop_reason=self._sr, usage=None, content=[])
+
+        clau = AdaptadorClaude(
+            "sk-ant-test-123456",
+            cliente_fabrica=lambda s=stop, **kw: SimpleNamespace(messages=_ClauFake(s)),
+        )
+        with pytest.raises(ExcepcionLLM) as exc_c:
+            clau.generar("claude-sonnet-4-6", pedido_json, 20.0)
+        assert clau.clasificar_error(exc_c.value).tipo == tipo_esp
+
+    # 3. OpenAI incomplete / refusal
+    class _OpenAIFake:
+        def create(self, **kwargs):
+            return SimpleNamespace(status="incomplete", output=[], output_text="", usage=None)
+
+    oai = AdaptadorOpenAI("sk-test-123456", cliente_fabrica=lambda **kw: SimpleNamespace(responses=_OpenAIFake()))
+    with pytest.raises(ExcepcionLLM) as exc_o:
+        oai.generar("gpt-5", pedido_json, 20.0)
+    assert oai.clasificar_error(exc_o.value).tipo == TipoError.SALIDA_INVALIDA
+
+    # 4. OpenRouter length / vacío
+    class _ORFake:
+        def create(self, **kwargs):
+            return SimpleNamespace(choices=[SimpleNamespace(finish_reason="length", message=None)], usage=None)
+
+    orr = AdaptadorOpenRouter(
+        "sk-or-test-123456",
+        cliente_fabrica=lambda **kw: SimpleNamespace(chat=SimpleNamespace(completions=_ORFake())),
+    )
+    with pytest.raises(ExcepcionLLM) as exc_or:
+        orr.generar("openrouter/free", pedido_json, 20.0)
+    assert orr.clasificar_error(exc_or.value).tipo == TipoError.SALIDA_INVALIDA
+
+    # 5. Local respuesta vacía
+    class _LocFake:
+        def create(self, **kwargs):
+            return SimpleNamespace(choices=[], usage=None)
+
+    loc = AdaptadorLocal(
+        cliente_fabrica=lambda **kw: SimpleNamespace(chat=SimpleNamespace(completions=_LocFake())),
+    )
+    with pytest.raises(ExcepcionLLM) as exc_loc:
+        loc.generar("llama3.2", pedido_json, 20.0)
+    assert loc.clasificar_error(exc_loc.value).tipo == TipoError.SALIDA_INVALIDA
+
+
+def test_orden_dinamico_precios_y_probar_generacion_recupera_modelo(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    base_de_prueba.crear(tmp_path / "inversor.db").close()
+    reloj = RelojFalso()
+
+    orden = ordenar_modelos_proveedor(
+        "gemini",
+        [
+            "gemini-2.5-flash",
+            "gemini-3.8-flash-preview",
+            "gemini-3.5-flash",
+            "gemini-3.8-flash",
+            "gemini-pro-latest",
+        ],
+    )
+    assert orden[:4] == ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-3.8-flash-preview"]
+
+    crudo = cargar_config("ia")
+    cfg_gem = ConfigIA.model_validate(crudo).proveedores["gemini"]
+    assert buscar_modelo_config(cfg_gem.modelos, "gemini-3.5-flash") is not None
+    assert buscar_modelo_config(cfg_gem.modelos, "gemini-3.8-flash") is not None
+    assert buscar_modelo_config(cfg_gem.modelos, "gemini-3.8-flash-001") is not None
+    assert buscar_modelo_config(cfg_gem.modelos, "gemini-sin-precio-inventado") is None
+
+    actualizaciones: list[tuple[str, str, str]] = []
+    pedidos_recibidos: list[tuple[str, PedidoLLM]] = []
+
+    class _ProvGeneracionRecupera:
+        def probar_conexion(self) -> ResultadoPrueba:
+            return ResultadoPrueba(
+                proveedor="gemini",
+                ok=True,
+                estado="listo",
+                modelos_texto=["gemini-2.5-flash", "gemini-3.8-flash"],
+                genero=False,
+            )
+
+        def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float):
+            from inversor.aplicacion.modelos_ia import RespuestaLLM, Uso
+
+            pedidos_recibidos.append((modelo, pedido))
+            if modelo == "gemini-2.5-flash":
+                raise RuntimeError("404 gemini-2.5-flash is no longer available")
+            return RespuestaLLM(
+                datos=None,
+                texto="ok",
+                uso=Uso(entrada=5, salida=1),
+                fuentes={},
+                proveedor="gemini",
+                modelo=modelo,
+                nivel=Nivel.PAGO,
+                latencia_ms=30,
+            )
+
+        def clasificar_error(self, exc: Exception) -> ErrorLLM:
+            return ErrorLLM(tipo=TipoError.PEDIDO, http_estado=404, mensaje_publico=str(exc))
+
+    cfg = _config_solo_gemini("gemini-2.5-flash")
+    pasarela = PasarelaUnificada(
+        config=cfg,
+        proveedores={"gemini": _ProvGeneracionRecupera()},
+        claves={"gemini": "AIzaClavePrueba123"},
+        origenes_claves={"gemini": "almacen"},
+        repo_factory=lambda: RepositorioSQLite.abrir(tmp_path / "inversor.db"),
+        reloj=reloj,
+        on_modelo_actualizado=lambda p, a, n: actualizaciones.append((p, a, n)),
+    )
+    with caplog.at_level(logging.INFO, logger="inversor.ia"):
+        res = pasarela.probar("gemini", generar=True)
+    assert res.ok is True
+    assert pedidos_recibidos[0][1].max_tokens_salida >= 64
+    assert pedidos_recibidos[0][1].esfuerzo == "bajo"
+    assert [m for m, _ in pedidos_recibidos] == ["gemini-2.5-flash", "gemini-3.8-flash"]
+    assert actualizaciones == [("gemini", "gemini-2.5-flash", "gemini-3.8-flash")]
+    assert "gemini-3.8-flash" in (res.aviso or "")
+
+
+def test_api_modelos_sincroniza_modelo_y_registros_capturan_errores_y_redacta(tmp_path: Path) -> None:
+    datos = tmp_path / "datos"
+    inf = tmp_path / "informes"
+    base_de_prueba.crear(datos / "inversor.db").close()
+
+    class _AlmacenFake:
+        def resolver_clave_ia(self, prov: str):
+            if prov == "gemini":
+                return "AIzaTestSync1234567890", "almacen"
+            return None, None
+
+    class _AdaptadorVivosFake:
+        def listar_modelos(self):
+            return [
+                ModeloDisponible(id="gemini-3.8-flash", nombre="Gemini 3.8 Flash"),
+                ModeloDisponible(id="gemini-3.5-flash", nombre="Gemini 3.5 Flash"),
+            ]
+
+        def clasificar_error(self, exc: Exception) -> ErrorLLM:
+            return ErrorLLM(tipo=TipoError.TRANSITORIO, mensaje_publico=str(exc))
+
+    with (
+        mock.patch.object(rutas, "DATOS", datos),
+        mock.patch.object(rutas, "INFORMES", inf),
+        mock.patch.object(deps, "almacen_credenciales", return_value=_AlmacenFake()),
+        mock.patch.object(deps, "crear_adaptador_proveedor", return_value=_AdaptadorVivosFake()),
+    ):
+        srv = servidor.servir(puerto=0, abrir_navegador=False)
+        puerto = srv.server_address[1]
+        try:
+            cookie = canjear_sesion(puerto, srv.secreto_arranque)
+
+            # 1. GET /modelos detecta que gemini-4-hydrogen no está en vivo y actualiza ia_usuario.json a 3.8-flash
+            st, _, body = pedir_http(puerto, "GET", "/api/v1/ia/proveedores/gemini/modelos", cookie=cookie)
+            assert st == 200, body.decode("utf-8", errors="replace")
+            payload = json.loads(body)
+            assert payload["verificado_en_vivo"] is True
+            assert payload["modelo_actualizado"] == "gemini-3.8-flash"
+            assert payload["modelo_anterior"] == "gemini-4-hydrogen"
+            guardado = json.loads((datos / "ia_usuario.json").read_text(encoding="utf-8"))
+            assert guardado["proveedores"]["gemini"]["modelo_principal"] == "gemini-3.8-flash"
+
+            # 2. POST /api/v1/sistema/registros/cliente sin auth -> 401/403
+            st_unauth, _, _ = pedir_http(
+                puerto,
+                "POST",
+                "/api/v1/sistema/registros/cliente",
+                cuerpo={"nivel": "ERROR", "origen": "ui", "mensaje": "sin sesion"},
+                cabeceras={"X-Inversor": "1"},
+            )
+            assert st_unauth in (401, 403)
+
+            # 3. POST /api/v1/sistema/registros/cliente redacta secretos y aparece en /sistema/registros
+            st_cli, _, _ = pedir_http(
+                puerto,
+                "POST",
+                "/api/v1/sistema/registros/cliente",
+                cookie=cookie,
+                cuerpo={
+                    "nivel": "ERROR",
+                    "origen": "aviso",
+                    "mensaje": "Fallo con clave AIzaSecretKey1234567890123456",
+                    "detalle": "stack test",
+                    "ruta": "/sistema/ia",
+                },
+                cabeceras={"X-Inversor": "1"},
+            )
+            assert st_cli == 204
+
+            # 4. Un ErrorAPI 422 también se registra en el log
+            st_422, _, _ = pedir_http(
+                puerto,
+                "PUT",
+                "/api/v1/ia/proveedores/gemini",
+                cookie=cookie,
+                cuerpo={"activo": True, "nivel": "free_tier", "url_base": "https://evil.example"},
+                cabeceras={"X-Inversor": "1"},
+            )
+            assert st_422 == 422
+
+            st_reg, _, body_reg = pedir_http(puerto, "GET", "/api/v1/sistema/registros?limite=100", cookie=cookie)
+            assert st_reg == 200
+            items = json.loads(body_reg)["items"]
+            mensajes = "\n".join(str(it.get("mensaje", "")) for it in items)
+            assert "AIzaSecretKey" not in mensajes
+            assert "[oculto]" in mensajes
+            assert "API PUT /api/v1/ia/proveedores/gemini -> 422" in mensajes
         finally:
             srv.apagar()

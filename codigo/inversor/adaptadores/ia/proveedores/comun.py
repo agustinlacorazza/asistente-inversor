@@ -155,6 +155,14 @@ def construir_error_salida(mensaje: str, *, tipo: TipoError = TipoError.SALIDA_I
     return ErrorLLM(tipo=tipo, http_estado=None, mensaje_publico=mensaje)
 
 
+class ExcepcionLLM(Exception):
+    """Envoltorio de `Exception` para poder lanzar un `ErrorLLM` tipado sin TypeError."""
+
+    def __init__(self, error: ErrorLLM) -> None:
+        super().__init__(error.mensaje_publico)
+        self.error = error
+
+
 def clasificar_excepcion_http_generica(
     error: Exception,
     *,
@@ -162,6 +170,8 @@ def clasificar_excepcion_http_generica(
     es_openrouter: bool = False,
 ) -> ErrorLLM:
     """Clasifica excepciones de SDKs `openai` / `anthropic` / `httpx` sin filtrar claves."""
+    if isinstance(error, ExcepcionLLM):
+        return error.error
     if isinstance(error, ErrorLLM):
         return error
     status = getattr(error, "status_code", None) or getattr(error, "code", None)

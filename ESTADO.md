@@ -241,3 +241,9 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - `IaTab.tsx`: carga automática de `GET /api/v1/ia/proveedores/{proveedor}/modelos` mediante `TarjetaProveedorConModelos` al abrir **Sistema → Configuración → IA**.
 - `api/rutas/ia.py`: `listar_modelos_proveedor` combina modelos en vivo + modelos de catálogo de `ia.json` y respalda con catálogo ante fallos temporales.
 
+### Parche 3.0.7 (09/12/2026)
+
+- `ExcepcionLLM(Exception)` en `adaptadores/ia/proveedores/comun.py` y los 5 adaptadores (`gemini`, `claude`, `openai`, `openrouter`, `local`) para evitar `TypeError: exceptions must derive from BaseException`; `PasarelaUnificada.probar(generar=True)` con `esfuerzo="bajo"` y `max_tokens_salida=256`.
+- `modelos_orden.py`, `buscar_modelo_config` y precios citados en `codigo/config/ia.json` para series Gemini vigentes; sincronización y persistencia automática en `ia_usuario.json` desde `/modelos`, `probar()` y recuperación en caliente, más botón **Actualizar modelos** en `EstadoProveedorIA.tsx`/`IaTab.tsx`.
+- Registro integral de errores `4xx`/`5xx` en `api/errores.py`, fallos de IA en `pasarela.py`/`rutas/ia.py`, endpoint autenticado `POST /api/v1/sistema/registros/cliente` con hooks frontend (`registroCliente.ts`, `main.tsx`, `Aviso.tsx`) y orden cronológico en `leer_registros_recientes()`.
+

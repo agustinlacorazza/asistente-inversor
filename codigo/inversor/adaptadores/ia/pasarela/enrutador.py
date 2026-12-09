@@ -7,7 +7,14 @@ from decimal import Decimal
 from typing import Any
 
 from inversor.aplicacion.modelos_ia import Capacidades, Nivel, PedidoLLM, ProveedorId
-from inversor.config.modelos_ia import ConfigIA, Destino, Limites, Precios, valores_arranque_nivel
+from inversor.config.modelos_ia import (
+    ConfigIA,
+    Destino,
+    Limites,
+    Precios,
+    buscar_modelo_config,
+    valores_arranque_nivel,
+)
 
 
 @dataclass(frozen=True)
@@ -92,7 +99,7 @@ def seleccionar_candidatos(
             if not modelo_id:
                 continue
 
-            modelo_cfg = cfg_p.modelos.get(modelo_id)
+            modelo_cfg = buscar_modelo_config(cfg_p.modelos, modelo_id)
             caps: Capacidades | None = (modelo_cfg.capacidades if modelo_cfg else None) or adaptador.capacidades(
                 modelo_id
             )

@@ -6,6 +6,7 @@ import time
 from typing import Any, Callable, Iterator
 
 from inversor.adaptadores.ia.proveedores.comun import (
+    ExcepcionLLM,
     adaptar_mensajes,
     asegurar_schema_estricto,
     clasificar_excepcion_http_generica,
@@ -86,11 +87,15 @@ class AdaptadorOpenRouter:
         resp = cliente.chat.completions.create(**kwargs)
         eleccion = (getattr(resp, "choices", None) or [None])[0]
         if eleccion is None:
-            raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="OpenRouter devolvió respuesta vacía.")
+            raise ExcepcionLLM(
+                ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="OpenRouter devolvió respuesta vacía.")
+            )
         if getattr(eleccion, "finish_reason", None) == "length":
-            raise ErrorLLM(
-                tipo=TipoError.SALIDA_INVALIDA,
-                mensaje_publico="La respuesta de OpenRouter se cortó por largo.",
+            raise ExcepcionLLM(
+                ErrorLLM(
+                    tipo=TipoError.SALIDA_INVALIDA,
+                    mensaje_publico="La respuesta de OpenRouter se cortó por largo.",
+                )
             )
         msg = getattr(eleccion, "message", None)
         texto_bruto = str(getattr(msg, "content", None) or "")
@@ -103,7 +108,7 @@ class AdaptadorOpenRouter:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_bruto)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None
@@ -157,7 +162,7 @@ class AdaptadorOpenRouter:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_total)
             except ValueError as err:
-                raise ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err)) from err
+                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None
