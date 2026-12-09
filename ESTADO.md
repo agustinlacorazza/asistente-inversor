@@ -162,6 +162,9 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Versión subida a `3.0.0` en `codigo/inversor/__init__.py` (`pyproject.toml` dinámico + `uv.lock`), `NOVEDADES.md` encabezada por `## 3.0.0 · 08/12/2026`, `codigo/openapi.json` e `interfaz/src/api/esquema.d.ts` actualizados.
   - Documentación final reescrita para la versión 3 en español rioplatense: `instrucciones/07_manual_de_uso.md`, `instrucciones/14_como_quedo_v3.md` y `README.md`.
   - Verificación integral (`scripts\verificar.ps1`) y prueba de instalación/actualización diferencial (`scripts\probar_actualizacion.ps1`) en verde antes de publicar `3.0.0`.
+- **Parche `3.0.1` (09/12/2026): hecho** en `main`.
+  - Causa raíz resuelta (`a6dbe20`): `TarjetaProgreso` montaba `<Link>` fuera de `<RouterProvider>` al iniciar un trabajo, provocando `TypeError: Cannot read properties of null (reading 'stores')` (pantalla negra al pulsar "Generar informe").
+  - Se movió `TarjetaProgreso` dentro de `__raiz.tsx`, se agregó seguimiento encadenado cálculo → IA y reconexión en `trabajos.tsx`, corrección de proveedor en `"Solo el análisis con IA"`, `LimiteErrores` en `main.tsx` y prueba E2E `recorrido 13b` en `interfaz/e2e/e2e.spec.ts`.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

@@ -1,5 +1,11 @@
 # Novedades de Inversor
 
+## 3.0.1 · 09/12/2026
+
+- **Corrección crítica al generar informes:** la tarjeta de progreso flotante (`TarjetaProgreso`) dejó de romper el árbol de navegación al iniciarse una corrida o análisis con IA, evitando la pantalla negra.
+- **Seguimiento en vivo mejorado:** al pedir informe completo con IA, el panel pasa automáticamente al progreso por secciones de la IA (`ia_avance` y `seccion_lista`) y reconecta si abrís la aplicación con una tarea ya en curso.
+- **"Solo el análisis con IA":** ahora respeta correctamente el proveedor seleccionado desde el panel lateral y suma un límite de errores (`LimiteErrores`) para mostrar avisos claros en lugar de cerrar la vista.
+
 ## 3.0.0 · 08/12/2026
 
 - **Interfaz completamente renovada:** diseño claro y oscuro, tablas con procedencia de cada cifra, gráficos interactivos con "Ver como tabla", exportación a CSV en español, hoja lista para imprimir y paleta validada para daltonismo.
