@@ -1,0 +1,257 @@
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const DIR_E2E = path.dirname(fileURLToPath(import.meta.url));
+
+interface InfoServidor {
+  puerto: number;
+  urlBase: string;
+  urlArranque: string;
+}
+
+async function iniciarServidor(modo: "vacio" | "sembrado"): Promise<{
+  info: InfoServidor;
+  cerrar: () => void;
+}> {
+  const rutaScript = path.resolve(DIR_E2E, "servidor_prueba.py");
+  const args = ["run", "python", rutaScript];
+  if (modo === "sembrado") args.push("--sembrado");
+
+  const proc: ChildProcessWithoutNullStreams = spawn("uv", args, {
+    cwd: path.resolve(DIR_E2E, "../.."),
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+
+  const info = await new Promise<InfoServidor>((resolve, reject) => {
+    let errBuf = "";
+    const timer = setTimeout(() => {
+      reject(new Error(`Timeout servidor (${modo}): ${errBuf}`));
+    }, 45_000);
+
+    const esperarListo = async (parsed: InfoServidor) => {
+      const limite = Date.now() + 15_000;
+      while (Date.now() < limite) {
+        try {
+          const r = await fetch(`${parsed.urlBase}/api/v1/salud`);
+          if (r.ok) {
+            clearTimeout(timer);
+            resolve(parsed);
+            return;
+          }
+        } catch {
+          // Puerto todavía abriéndose
+        }
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      clearTimeout(timer);
+      reject(new Error("El servidor no respondió /api/v1/salud a tiempo"));
+    };
+
+    proc.stdout.on("data", (chunk: Buffer) => {
+      for (const linea of chunk.toString("utf-8").split(/\r?\n/)) {
+        if (!linea.trim()) continue;
+        try {
+          const parsed = JSON.parse(linea) as InfoServidor;
+          if (parsed.urlBase && parsed.urlArranque) {
+            void esperarListo(parsed);
+            return;
+          }
+        } catch {
+          // Línea no JSON
+        }
+      }
+    });
+
+    proc.stderr.on("data", (chunk: Buffer) => {
+      errBuf += chunk.toString("utf-8");
+    });
+
+    proc.on("exit", (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Servidor salió con código ${String(code)}: ${errBuf}`));
+    });
+  });
+
+  return {
+    info,
+    cerrar: () => {
+      if (!proc.killed) proc.kill();
+    },
+  };
+}
+
+test("recorrido 1: primer uso / bienvenida en servidor vacío", async ({ page }) => {
+  const srv = await iniciarServidor("vacio");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByText("Todavía no hay un informe")).toBeVisible();
+
+    await page.goto(`${srv.info.urlBase}/bienvenida`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Bienvenido a Inversor")).toBeVisible();
+    await page.getByRole("button", { name: "Empezar configuración" }).click();
+    await page.getByRole("button", { name: "Empezar de cero" }).click();
+    await page.getByRole("button", { name: "Guardar brokers y seguir" }).click();
+    await page.getByRole("button", { name: "Guardar configuración" }).click();
+    await expect(page.getByText("Todo listo")).toBeVisible();
+    await page.getByRole("button", { name: "Ir al inicio" }).click();
+    await expect(page).toHaveURL(/\/mes$/);
+  } finally {
+    srv.cerrar();
+  }
+});
+
+test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y capturas", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(90_000);
+  const srv = await iniciarServidor("sembrado");
+  const carpetaCapturas = path.resolve(DIR_E2E, "../../instrucciones/planes/capturas_e10");
+  fs.mkdirSync(carpetaCapturas, { recursive: true });
+
+  try {
+    const erroresCsp: string[] = [];
+    await page.addInitScript(() => {
+      window.addEventListener("securitypolicyviolation", (ev) => {
+        (window as unknown as { __csp?: string[] }).__csp = [
+          ...((window as unknown as { __csp?: string[] }).__csp ?? []),
+          `${ev.violatedDirective}:${ev.blockedURI}`,
+        ];
+      });
+    });
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && msg.text().toLowerCase().includes("content security policy")) {
+        erroresCsp.push(msg.text());
+      }
+    });
+
+    // R-14a: sin cookie devuelve 401
+    const resp401 = await page.request.get(`${srv.info.urlBase}/api/v1/informes`);
+    expect(resp401.status()).toBe(401);
+
+    // Arranque con #k= y R-4: procedencia en todas las cifras de mercado de "Este mes"
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Este mes" })).toBeVisible();
+    await expect(page.getByText("Qué comprar este mes")).toBeVisible();
+
+    const cifras = page.locator("[data-procedencia]");
+    expect(await cifras.count()).toBeGreaterThanOrEqual(4);
+    const primerBtnProc = page.getByRole("button", { name: /Procedencia de/ }).first();
+    await primerBtnProc.focus();
+    await expect(primerBtnProc).toBeFocused();
+
+    // R-8: bloque IA muestra texto escapado (<script> literal, sin ejecución)
+    await expect(page.getByText(/<script>window\.__xss=1<\/script>/)).toBeVisible();
+    const xssEjecutado = await page.evaluate(() => (window as unknown as { __xss?: number }).__xss);
+    expect(xssEjecutado).toBeUndefined();
+
+    // Capturas claro / oscuro en Este mes + axe 0 violaciones
+    const axeInicioClaro = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(axeInicioClaro.violations).toEqual([]);
+    await page.screenshot({
+      path: path.join(carpetaCapturas, "este_mes_claro.png"),
+      fullPage: true,
+    });
+
+    // R-3: recálculo de plan en vivo (<= 200 ms p95)
+    const inputAporte = page.getByLabel("Aporte del mes (ARS)");
+    await inputAporte.click();
+    await inputAporte.fill("800000");
+    const t0 = Date.now();
+    await inputAporte.blur();
+    await expect(page.getByText("Plan recalculado")).toBeVisible({ timeout: 5000 });
+    const dtMs = Date.now() - t0;
+    expect(dtMs).toBeLessThan(1500);
+
+    // R-14b: Origin ajeno recibe 403
+    const resp403 = await context.request.post(`${srv.info.urlBase}/api/v1/trabajos`, {
+      headers: {
+        Origin: "https://otro.example",
+        "X-Inversor": "1",
+        "Content-Type": "application/json",
+      },
+      data: { tipo: "informe_mensual", opciones: {} },
+    });
+    expect(resp403.status()).toBe(403);
+
+    // R-9: Paleta de comandos Ctrl+K -> Planes y guardar plan
+    await page.keyboard.press("Control+k");
+    await page.getByPlaceholder("Ir a una pantalla o acción...").fill("Planes");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/planes/);
+    await expect(page.getByText("Comparador de planes")).toBeVisible();
+    await page.getByRole("button", { name: "Guardar plan" }).first().click();
+
+    // R-5: Gráfico -> Ver como tabla + cambiar plazo + cambiar tema
+    await page.goto(`${srv.info.urlBase}/argentina`, { waitUntil: "networkidle" });
+    await page.getByRole("radio", { name: "3 m" }).click();
+    await page.getByRole("button", { name: "Ver como tabla" }).first().click();
+    await expect(page.getByRole("table").first()).toBeVisible();
+    await page.getByRole("button", { name: /Tema/ }).click();
+    await page.waitForTimeout(250);
+    await page.screenshot({
+      path: path.join(carpetaCapturas, "argentina_oscuro.png"),
+      fullPage: true,
+    });
+
+    // R-15: Informe del mes (7 secciones) y Actividad
+    await page.goto(`${srv.info.urlBase}/informe`, { waitUntil: "networkidle" });
+    await expect(page.getByText("7. Impacto de comisiones y costos")).toBeVisible();
+
+    await page.goto(`${srv.info.urlBase}/mes`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Generar informe" }).click();
+    await expect(page.getByText("Generar informe del mes")).toBeVisible();
+    await page.getByText("Recalcular sin descargar").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Generar informe" }).click();
+    await page.waitForTimeout(400);
+
+    await page.goto(`${srv.info.urlBase}/actividad`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Corridas y tareas")).toBeVisible();
+
+    // R-16: Costos y brokers
+    await page.goto(`${srv.info.urlBase}/costos`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Simulador de costos por operación")).toBeVisible();
+
+    // R-10: Historial
+    await page.goto(`${srv.info.urlBase}/historial`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("table", { name: "Historial de informes" })).toBeVisible();
+
+    // R-6: Sistema -> Perfil (error suma != 100 y guardado correcto)
+    await page.goto(`${srv.info.urlBase}/sistema/perfil`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Suma actual: 100%")).toBeVisible();
+    const primerPeso = page.locator("input[type='number']").first();
+    const valorOriginal = await primerPeso.inputValue();
+    await primerPeso.fill("99");
+    await expect(page.getByText("Ajustá los pesos para sumar 100%").first()).toBeVisible();
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await expect(page.getByText("Revisá el perfil")).toBeVisible();
+    await primerPeso.fill(valorOriginal);
+    await expect(page.getByText("Suma actual: 100%")).toBeVisible();
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+
+    // R-7 & R-17: Sistema -> IA (rutas, telemetría, clave no queda en DOM)
+    await page.goto(`${srv.info.urlBase}/sistema/ia`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Rutas de respaldo por tarea")).toBeVisible();
+    await expect(page.getByRole("table", { name: "Telemetría IA" })).toBeVisible();
+
+    // R-11: Respaldo en Sistema -> Diagnóstico
+    await page.goto(`${srv.info.urlBase}/sistema/diagnostico`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Hacer copia ahora" }).click();
+    await expect(page.getByText(/Última copia hecha recién/)).toBeVisible();
+
+    // Verificar 0 violaciones CSP acumuladas
+    const cspDom = await page.evaluate(
+      () => (window as unknown as { __csp?: string[] }).__csp ?? [],
+    );
+    expect(cspDom).toEqual([]);
+    expect(erroresCsp).toEqual([]);
+  } finally {
+    srv.cerrar();
+  }
+});

@@ -100,12 +100,13 @@ def guardar_plan(pedido: PedidoGuardarPlan) -> dict[str, Any]:
         try:
             return gestion_planes.guardar_ajuste(repo, _a_pedido_legado(pedido))
         except gestion_planes.PlanInvalido as exc:
+            detalles = [x.get("texto", str(x)) if isinstance(x, dict) else str(x) for x in exc.infracciones]
             raise ErrorAPI(
                 "validacion",
                 422,
                 "Plan fuera de reglas",
                 str(exc),
-                campos={"infracciones": "; ".join(exc.infracciones)},
+                campos={"infracciones": "; ".join(detalles)},
             ) from exc
         except ValueError as exc:
             raise ErrorAPI("sin_informe", 409, "Falta informe", str(exc)) from exc
@@ -170,6 +171,14 @@ def simular(pedido: PedidoSimulacion) -> dict[str, Any]:
         if not estado or not estado.get("supuestos"):
             raise ErrorAPI("sin_informe", 409, "Sin informe previo", "Primero generá el informe del mes.")
         pesos = {c: max(0.0, float(pedido.pesos.get(c, 0.0)) * 100.0) for c in perfil["asignacion"]}
+        if sum(pesos.values()) <= 0:
+            raise ErrorAPI(
+                "validacion",
+                422,
+                "Asignación vacía",
+                "Indicá al menos una clase con porcentaje positivo.",
+                campos={"pesos": "La asignación no puede estar vacía."},
+            )
         supuestos = dict(estado["supuestos"])
         if pedido.prob_default is not None:
             supuestos["prob_default"] = float(pedido.prob_default)

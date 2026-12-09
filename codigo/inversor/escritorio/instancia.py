@@ -169,14 +169,13 @@ def pedir(
 
 
 def salud(puerto: int) -> dict[str, Any] | None:
-    """Consulta `/api/v1/salud` (con fallback a `/api/salud`) en `127.0.0.1:<puerto>`."""
-    for ruta in ("/api/v1/salud", "/api/salud"):
-        try:
-            codigo, datos = pedir(puerto, "GET", ruta, espera=1.5)
-        except (OSError, ValueError, http.client.HTTPException):
-            continue
-        if codigo == 200 and isinstance(datos, dict) and datos.get("app") == "inversor":
-            return datos
+    """Consulta `/api/v1/salud` en `127.0.0.1:<puerto>`."""
+    try:
+        codigo, datos = pedir(puerto, "GET", "/api/v1/salud", espera=1.5)
+    except (OSError, ValueError, http.client.HTTPException):
+        return None
+    if codigo == 200 and isinstance(datos, dict) and datos.get("app") == "inversor":
+        return datos
     return None
 
 

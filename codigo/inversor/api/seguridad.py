@@ -30,7 +30,7 @@ CABECERAS_SEGURIDAD_BASE: tuple[tuple[bytes, bytes], ...] = (
     (b"permissions-policy", PERMISSIONS_POLICY.encode("ascii")),
 )
 
-_RUTAS_SIN_COOKIE = frozenset(("/api/v1/salud", "/api/salud"))
+_RUTAS_SIN_COOKIE = frozenset(("/api/v1/salud",))
 _RUTAS_CONTROL = frozenset(("/api/v1/app/mostrar", "/api/v1/app/cierre"))
 
 

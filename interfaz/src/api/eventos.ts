@@ -2,15 +2,14 @@ import type { components } from "./esquema";
 
 export type EventoTrabajo = components["schemas"]["EventoAPI"];
 
-const TIPOS_CONOCIDOS = [
-  "inicio",
+const TIPOS_SSE = [
   "paso",
-  "progreso",
-  "metrica",
-  "reintento",
-  "advertencia",
-  "error",
+  "detalle",
+  "aviso",
+  "seccion_lista",
   "fin",
+  "latido",
+  "ia_avance",
 ] as const;
 
 export interface OpcionesSuscripcionSSE {
@@ -40,11 +39,11 @@ export function suscribirEventosTrabajo(
         opciones.alTerminar?.(dato);
       }
     } catch {
-      // Ignoramos líneas malformadas sin romper la transmisión
+      // Ignoramos líneas malformadas sin cortar la transmisión
     }
   };
 
-  for (const tipo of TIPOS_CONOCIDOS) {
+  for (const tipo of TIPOS_SSE) {
     fuente.addEventListener(tipo, manejar as EventListener);
   }
 

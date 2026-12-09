@@ -1,0 +1,193 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, extraerDatos } from "../api/cliente";
+import { BarraAsignacion } from "../dominio";
+import { fechaCorta, pesos, porcentaje } from "../formato";
+import { normalizarClases, useListaPlanes } from "../funciones/informe";
+import {
+  avisar,
+  Boton,
+  Chip,
+  Esqueleto,
+  EstadoError,
+  EstadoVacio,
+  Tabla,
+  Tarjeta,
+  type ColumnaTabla,
+} from "../ui";
+
+interface PlanPaquete {
+  id?: string;
+  plan: string;
+  horizonte: number;
+  esperado?: number | null;
+  p10?: number | null;
+  p90?: number | null;
+  cvar?: number | null;
+  clases?: Array<{ clase: string; peso: number }>;
+}
+
+export default function Planes() {
+  const qc = useQueryClient();
+  const guardadosQuery = useListaPlanes();
+  const paqueteQuery = useQuery({
+    queryKey: ["planes", "paquete"],
+    queryFn: async () => extraerDatos(await api.GET("/api/v1/planes/paquete")),
+    retry: false,
+  });
+
+  const guardarPlan = useMutation({
+    mutationFn: async (p: PlanPaquete) => {
+      const planNorm =
+        p.plan === "moderado" || p.plan === "alto" || p.plan === "largo" ? p.plan : "moderado";
+      const horNorm =
+        p.horizonte === 3 || p.horizonte === 6 || p.horizonte === 12 ? p.horizonte : 6;
+      return extraerDatos(
+        await api.POST("/api/v1/planes", {
+          body: {
+            plan: planNorm,
+            horizonte: horNorm,
+            monto: "500000",
+            confirmacion: "CONFIRMAR",
+          },
+        }),
+      );
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["planes"] });
+      avisar.exito("Plan guardado para seguimiento.");
+    },
+    onError: (err) => {
+      avisar.error(err instanceof Error ? err.message : "No pudimos guardar el plan.");
+    },
+  });
+
+  if (paqueteQuery.isLoading || guardadosQuery.isLoading) {
+    return <Esqueleto className="h-64 w-full" />;
+  }
+  if (paqueteQuery.isError) {
+    return (
+      <EstadoError error={paqueteQuery.error} alReintentar={() => void paqueteQuery.refetch()} />
+    );
+  }
+
+  const raw = (paqueteQuery.data ?? {}) as Record<string, unknown>;
+  const planesListaCruda = Array.isArray(raw.planes) ? (raw.planes as PlanPaquete[]) : [];
+  const planObj = (raw.plan ?? {}) as Record<string, Record<string, Record<string, unknown>>>;
+  const derivados: PlanPaquete[] = [];
+  for (const tipo of ["moderado", "alto"] as const) {
+    for (const h of ["3", "6"] as const) {
+      const nodo = planObj[tipo]?.[h];
+      if (!nodo) continue;
+      const met = (nodo.metricas ?? {}) as Record<string, number>;
+      derivados.push({
+        plan: tipo,
+        horizonte: Number(h),
+        esperado: typeof met.esperado === "number" ? met.esperado : null,
+        p10: typeof met.p10 === "number" ? met.p10 : null,
+        p90: typeof met.p90 === "number" ? met.p90 : null,
+        clases: normalizarClases(nodo.clases) ?? undefined,
+      });
+    }
+  }
+  const paquetes: PlanPaquete[] =
+    planesListaCruda.length > 0
+      ? planesListaCruda.map((p) => ({
+          ...p,
+          clases: normalizarClases(p.clases) ?? undefined,
+        }))
+      : derivados;
+  const guardados = (guardadosQuery.data?.planes ?? []) as Array<Record<string, unknown>>;
+
+  const colsGuardados: ColumnaTabla<Record<string, unknown>>[] = [
+    {
+      clave: "plan",
+      titulo: "Plan",
+      renderizar: (g) => String(g.plan ?? "s/d"),
+      textoCsv: (g) => String(g.plan ?? ""),
+    },
+    {
+      clave: "fecha",
+      titulo: "Inicio",
+      renderizar: (g) => fechaCorta(String(g.fecha ?? "")),
+      textoCsv: (g) => String(g.fecha ?? ""),
+    },
+    {
+      clave: "monto",
+      titulo: "Monto",
+      alineacion: "derecha",
+      renderizar: (g) => pesos(Number(g.monto ?? 0)),
+      textoCsv: (g) => String(g.monto ?? ""),
+    },
+    {
+      clave: "estado",
+      titulo: "Estado",
+      renderizar: (g) => (
+        <Chip tono={g.estado === "vigente" ? "positivo" : "neutral"}>
+          {String(g.estado ?? "s/d")}
+        </Chip>
+      ),
+      textoCsv: (g) => String(g.estado ?? ""),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Tarjeta
+        titulo="Comparador de planes"
+        subtitulo="Elegí plazo y perfil de riesgo para guardar o seguir"
+      >
+        {paquetes.length === 0 ? (
+          <EstadoVacio
+            titulo="Sin planes calculados todavía"
+            descripcion="Generá un informe del mes para calcular las alternativas a 3 y 6 meses."
+          />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {paquetes.map((p, idx) => (
+              <Tarjeta
+                key={`${p.plan}-${p.horizonte}-${idx}`}
+                titulo={`${p.plan.toUpperCase()} · ${p.horizonte} meses`}
+                accion={
+                  <Boton
+                    variante="secundario"
+                    tamano="sm"
+                    cargando={guardarPlan.isPending}
+                    onClick={() => guardarPlan.mutate(p)}
+                  >
+                    Guardar plan
+                  </Boton>
+                }
+              >
+                <p className="tabular-nums m-0 text-sm text-texto">
+                  {`Esperado: ${porcentaje(p.esperado ?? null, 1)} · Banda ${porcentaje(p.p10 ?? null, 1)} a ${porcentaje(p.p90 ?? null, 1)}`}
+                </p>
+                {p.clases ? (
+                  <div className="mt-2">
+                    <BarraAsignacion segmentos={p.clases} compacta />
+                  </div>
+                ) : null}
+              </Tarjeta>
+            ))}
+          </div>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo="Planes guardados en seguimiento">
+        {guardados.length === 0 ? (
+          <EstadoVacio
+            titulo="Todavía no guardaste ningún plan"
+            descripcion="Podés guardar cualquiera de las opciones de arriba para seguir su avance mes a mes."
+          />
+        ) : (
+          <Tabla
+            filas={guardados}
+            columnas={colsGuardados}
+            claveFila={(g) => String(g.id ?? Math.random())}
+            nombreArchivoCsv="planes_guardados.csv"
+            etiquetaTabla="Planes guardados"
+          />
+        )}
+      </Tarjeta>
+    </div>
+  );
+}

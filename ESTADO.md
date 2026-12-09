@@ -142,6 +142,11 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - Proyecto `interfaz/` con dependencias cerradas (`07` §2), ESLint estricto (prohibido `innerHTML`, `dangerouslySetInnerHTML`, `eval`, hex en `.tsx`), Prettier, Vitest + MSW y Playwright sobre Edge headless (`software/web3/` con `INVERSOR_INTERFAZ=3`).
   - Tokens claro/oscuro (`08` §2), formato es-AR (`9/9` contra `formato_casos.json`), capa `api/` (`openapi-fetch`, `#k=`, `X-Inversor: 1`, `ErrorApi`, `EventSource`), 25 componentes base en `ui/`, marco `__raiz.tsx` accesible con `Ctrl+K`, preferencias locales/API y `/sistema/muestrario` solo con `INVERSOR_DEPURAR=1`.
   - Verificación integral en `verificar.ps1` (`18/18` Vitest, bundle inicial `193,66 KB` gzip `<= 250 KB`, `a11y.spec.ts` con **0** violaciones WCAG 2.2 AA en claro/oscuro y **0** CSP, `npm audit 0`, `392` pytest y OpenAPI OK).
+- **E10 · Pantallas nuevas y retiro de la interfaz vieja: hecha** y unida a `main`.
+  - Componentes de dominio (`Cifra` con procedencia, `Mosaico`, `ListaCompras`, `RegistroActividad` virtualizado a 10.000 eventos, `TarjetaProgreso`, `EstadoProveedorIA`, `SelectorBrokers`, `DesgloseCosto`, `AvisoActualizacion`) y gráficos SVG D3 con "Ver como tabla" y CSV BOM.
+  - Todas las pantallas v3 (`EsteMes`, `InformeMes`, `Actividad`, `CostosBrokers`, `ArgentinaMundo`, `Acciones`, `Bonos`, `Pesos`, `Fondos`, `Planes`, `Proyecciones`, `Estrategias`, `Historial`, `Bienvenida` y `Sistema` en 6 pestañas) compilando a `software/web/` en `200,12 KB` gzip iniciales (`<= 250 KB`).
+  - Retirados `software/web/motor.js`, archivos web anteriores, `INVERSOR_INTERFAZ` y `api/rutas/legado.py`; corregidos 2 HTTP 500 -> 422 en `api/rutas/planes.py`; migrados todos los tests a `/api/v1/*` (`8/8` golden con cambio autorizado en `07_api_actual.json`).
+  - Verificación en verde: `scripts\verificar.ps1` (`391` pytest, `22/22` Vitest, `3/3` Playwright `a11y` + `e2e` cubriendo recorridos 1–11 y 14–17, `npm audit 0`), `0` ocurrencias de `innerHTML`/`dangerouslySetInnerHTML` y `Test-Path software/web/motor.js` == `False`.
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

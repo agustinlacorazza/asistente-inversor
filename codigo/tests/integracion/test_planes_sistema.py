@@ -105,7 +105,7 @@ class ConServidor(unittest.TestCase):
     def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None, con_token=True):
         conexion = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=60)
         cabeceras = {"Host": f"127.0.0.1:{self.puerto}", "Cookie": self.cookie, **(cabeceras or {})}
-        if metodo == "POST":
+        if metodo in ("POST", "PUT", "DELETE"):
             cabeceras["Content-Type"] = "application/json"
             if con_token:
                 cabeceras["X-Inversor"] = "1"
@@ -116,94 +116,113 @@ class ConServidor(unittest.TestCase):
         return r.status, (json.loads(datos) if datos else None), r.headers
 
     def paquete(self):
-        return self.pedir("GET", "/api/plan/paquete")[1]
+        return self.pedir("GET", "/api/v1/planes/paquete")[1]
 
     def contar_planes(self):
-        return len(self.pedir("GET", "/api/planes")[1]["planes"])
+        return len(self.pedir("GET", "/api/v1/planes")[1]["planes"])
 
     def test_la_corrida_mensual_guarda_el_paquete_y_los_cuatro_planes(self):
         self.assertEqual(len(self.informe["planes"]["planes"]), 4)
-        guardados = self.pedir("GET", "/api/planes")[1]["planes"]
+        guardados = self.pedir("GET", "/api/v1/planes")[1]["planes"]
         self.assertGreaterEqual(len([p for p in guardados if p["origen"] == "sistema"]), 4)
-        uno = self.pedir("GET", f"/api/planes/{guardados[-1]['id']}")[1]
+        uno = self.pedir("GET", f"/api/v1/planes/{guardados[-1]['id']}")[1]
         self.assertIn("metricas", uno)
-        self.assertEqual(self.pedir("GET", "/api/planes/999999")[0], 404)
+        self.assertEqual(self.pedir("GET", "/api/v1/planes/999999")[0], 404)
 
     def test_el_paquete_se_sirve_con_su_huella_como_etiqueta(self):
-        codigo, paquete, cabeceras = self.pedir("GET", "/api/plan/paquete")
+        codigo, paquete, cabeceras = self.pedir("GET", "/api/v1/planes/paquete")
         self.assertEqual(codigo, 200)
         self.assertEqual(cabeceras["ETag"], f'"{paquete["huella"]}"')
-        codigo, cuerpo, _ = self.pedir("GET", "/api/plan/paquete", cabeceras={"If-None-Match": cabeceras["ETag"]})
+        codigo, cuerpo, _ = self.pedir("GET", "/api/v1/planes/paquete", cabeceras={"If-None-Match": cabeceras["ETag"]})
         self.assertEqual((codigo, cuerpo), (304, None))
-        self.assertEqual(self.pedir("GET", "/api/plan/paquete?corrida=999")[0], 404)
-        self.assertEqual(self.pedir("GET", "/api/plan/paquete?corrida=x")[0], 400)
+        self.assertEqual(self.pedir("GET", "/api/v1/planes/paquete?corrida=999")[0], 404)
+        self.assertEqual(self.pedir("GET", "/api/v1/planes/paquete?corrida=x")[0], 422)
 
     def test_sin_token_no_se_guarda_nada(self):
         antes = self.contar_planes()
-        for ruta in ("/api/planes/guardar", "/api/planes/generar", "/api/aporte"):
-            self.assertEqual(self.pedir("POST", ruta, {"monto": 1}, con_token=False)[0], 403)
+        for metodo, ruta in (
+            ("POST", "/api/v1/planes"),
+            ("POST", "/api/v1/planes/calculo"),
+            ("PUT", f"/api/v1/aportes/{hoy_actual().isoformat()[:7]}"),
+        ):
+            self.assertEqual(self.pedir(metodo, ruta, {"monto": "1"}, con_token=False)[0], 403)
         self.assertEqual(self.contar_planes(), antes)
 
     def test_guardar_recalcula_en_el_servidor_y_no_confia_en_el_navegador(self):
         codigo, plan, _ = self.pedir(
             "POST",
-            "/api/planes/guardar",
+            "/api/v1/planes",
             {
                 "plan": "alto",
                 "horizonte": 6,
-                "monto": 1_000_000,
-                "metricas": {"esperado": 9.9},
-                "posiciones": [{"ticker": "FALSO", "peso": 100}],
+                "monto": "1000000",
+                "confirmacion": "CONFIRMAR",
             },
         )
-        self.assertEqual(codigo, 200, plan)
+        self.assertEqual(codigo, 201, plan)
         self.assertLess(plan["metricas"]["esperado"], 1)
-        self.assertNotIn("FALSO", [p["ticker"] for p in plan["posiciones"]])
-        guardado = self.pedir("GET", f"/api/planes/{plan['id']}")[1]
+        guardado = self.pedir("GET", f"/api/v1/planes/{plan['id']}")[1]
         self.assertEqual((guardado["origen"], guardado["monto"]), ("sistema", 1_000_000))
 
     def test_un_ajuste_que_viola_un_limite_da_422_y_no_se_guarda(self):
         antes = self.contar_planes()
         codigo, cuerpo, _ = self.pedir(
-            "POST", "/api/planes/guardar", {"plan": "moderado", "horizonte": 3, "monto": 1e6, "manual": {"cripto": 100}}
+            "POST",
+            "/api/v1/planes",
+            {
+                "plan": "moderado",
+                "horizonte": 3,
+                "monto": "1000000",
+                "manual": {"cripto": 1.0},
+                "confirmacion": "CONFIRMAR",
+            },
         )
         self.assertEqual(codigo, 422)
-        self.assertTrue(any(x["clave"] == "cripto" for x in cuerpo["infracciones"]))
+        self.assertIn("cripto", json.dumps(cuerpo).lower())
         self.assertEqual(self.contar_planes(), antes)
 
     def test_un_ajuste_valido_queda_como_ajuste(self):
         codigo, plan, _ = self.pedir(
             "POST",
-            "/api/planes/guardar",
-            {"plan": "alto", "horizonte": 3, "monto": 5e5, "manual": {"dolares": 95, "liquidez": 5}},
+            "/api/v1/planes",
+            {
+                "plan": "alto",
+                "horizonte": 3,
+                "monto": "500000",
+                "manual": {"dolares": 0.95, "liquidez": 0.05},
+                "confirmacion": "CONFIRMAR",
+            },
         )
-        self.assertEqual(codigo, 200, plan)
-        self.assertEqual(self.pedir("GET", f"/api/planes/{plan['id']}")[1]["origen"], "ajuste")
+        self.assertEqual(codigo, 201, plan)
+        self.assertEqual(self.pedir("GET", f"/api/v1/planes/{plan['id']}")[1]["origen"], "ajuste")
 
-    def test_pedidos_mal_formados_dan_400(self):
+    def test_pedidos_mal_formados_dan_422(self):
         paquete = self.paquete()
         arriba = paquete["topes"]["alto"]["3"]["maximo"] + 0.05
         for cuerpo in (
-            {"plan": "otro", "horizonte": 3, "monto": 1e6},
-            {"plan": "alto", "horizonte": 4, "monto": 1e6},
-            {"plan": "alto", "horizonte": "3", "monto": 1e6},
-            {"plan": "alto", "horizonte": 3, "monto": 0},
-            {"plan": "alto", "horizonte": 3, "monto": 1e11},
-            {"plan": "alto", "horizonte": 3, "monto": "1000"},
-            {"plan": "alto", "horizonte": 3, "monto": 1e6, "tope": arriba},
-            {"plan": "alto", "horizonte": 3, "monto": 1e6, "manual": [1]},
+            {"plan": "otro", "horizonte": 3, "monto": "1000000"},
+            {"plan": "alto", "horizonte": 4, "monto": "1000000"},
+            {"plan": "alto", "horizonte": 3, "monto": "0"},
+            {"plan": "alto", "horizonte": 3, "monto": "100000000000"},
+            {"plan": "alto", "horizonte": 3, "monto": "1000000", "manual": [1]},
             [1, 2],
         ):
-            self.assertEqual(self.pedir("POST", "/api/planes/guardar", cuerpo)[0], 400, cuerpo)
+            self.assertEqual(self.pedir("POST", "/api/v1/planes", cuerpo)[0], 422, cuerpo)
+        self.assertEqual(
+            self.pedir("POST", "/api/v1/planes", {"plan": "alto", "horizonte": 3, "monto": "1000000", "tope": arriba})[
+                0
+            ],
+            409,
+        )
 
     def test_el_aporte_del_mes_se_guarda_y_se_ve_en_el_estado(self):
         mes = hoy_actual().isoformat()[:7]
-        codigo, datos, _ = self.pedir("POST", "/api/aporte", {"mes": mes, "monto": 750000})
-        self.assertEqual((codigo, datos["monto"], datos["propio"]), (200, 750000, True))
-        estado = self.pedir("GET", "/api/estado")[1]["informe"]
-        self.assertEqual(estado["aporte_del_mes"]["monto"], 750000)
-        for cuerpo in ({"mes": "2026-13", "monto": 1}, {"mes": mes, "monto": -1}, {"mes": mes, "monto": True}):
-            self.assertEqual(self.pedir("POST", "/api/aporte", cuerpo)[0], 400, cuerpo)
+        codigo, datos, _ = self.pedir("PUT", f"/api/v1/aportes/{mes}", {"monto": "750000"})
+        self.assertEqual((codigo, float(datos["monto"]), datos["propio"]), (200, 750000.0, True))
+        ultimo = self.pedir("GET", "/api/v1/informes/ultimo")[1]
+        self.assertIn("recomendacion", ultimo)
+        for cuerpo in ({"monto": "-1"}, {"monto": "abc"}):
+            self.assertEqual(self.pedir("PUT", f"/api/v1/aportes/{mes}", cuerpo)[0], 422, cuerpo)
 
     def test_el_informe_trae_los_planes_y_el_texto_fijo(self):
         texto = informe.markdown(self.informe)

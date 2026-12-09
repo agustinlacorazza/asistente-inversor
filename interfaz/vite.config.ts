@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "../software/web3",
+    outDir: "../software/web",
     emptyOutDir: true,
     sourcemap: false,
     rollupOptions: {

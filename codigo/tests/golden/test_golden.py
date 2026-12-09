@@ -99,13 +99,11 @@ def _normalizar_corrida(datos: dict) -> dict:
     return copia
 
 
-def _normalizar_api_estado(estado_api: dict) -> dict:
-    copia = json.loads(json.dumps(estado_api, ensure_ascii=False))
-    if isinstance(copia.get("informe"), dict):
-        copia["informe"].pop("generado", None)
-        copia["informe"].pop("archivos", None)
-        if copia["informe"].get("version") == __version__:
-            copia["informe"]["version"] = "0.1.0"
+def _normalizar_api_ultimo(informe_api: dict) -> dict:
+    copia = json.loads(json.dumps(informe_api, ensure_ascii=False))
+    copia.pop("generado", None)
+    if copia.get("version") == __version__:
+        copia["version"] = "0.1.0"
     return copia
 
 
@@ -327,14 +325,14 @@ def test_07_api_actual(request, entorno_golden):
             con.close()
 
             respuestas = {}
-            for nombre, ruta in (("estado", "/api/estado"), ("paquete", "/api/plan/paquete")):
+            for nombre, ruta in (("ultimo", "/api/v1/informes/ultimo"), ("paquete", "/api/v1/planes/paquete")):
                 con = http.client.HTTPConnection("127.0.0.1", puerto, timeout=15)
                 con.request("GET", ruta, headers={"Host": f"127.0.0.1:{puerto}", "Cookie": cookie})
                 r = con.getresponse()
                 cuerpo = json.loads(r.read().decode("utf-8"))
                 con.close()
                 assert r.status == 200
-                respuestas[nombre] = _normalizar_api_estado(cuerpo) if nombre == "estado" else cuerpo
+                respuestas[nombre] = _normalizar_api_ultimo(cuerpo) if nombre == "ultimo" else cuerpo
         finally:
             srv.apagar()
     _verificar_o_actualizar(request, "07_api_actual.json", respuestas)

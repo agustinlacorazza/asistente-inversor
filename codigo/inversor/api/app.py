@@ -18,7 +18,6 @@ from inversor.api.rutas import (
     estaticos,
     ia,
     informes,
-    legado,
     mercado,
     planes,
     sesion,
@@ -142,7 +141,6 @@ def crear_app(
         ia,
         sistema,
         rutas_actualizaciones,
-        legado,
         estaticos,
     ):
         app.include_router(modulo.router)

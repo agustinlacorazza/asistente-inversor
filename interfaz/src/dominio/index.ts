@@ -1,0 +1,21 @@
+export { AvisoActualizacion } from "./AvisoActualizacion";
+export { BarraAsignacion, nombreClase, type SegmentoAsignacion } from "./BarraAsignacion";
+export { BloqueIA, type PropiedadesBloqueIA } from "./BloqueIA";
+export {
+  Cifra,
+  formatearCifra,
+  textoProcedencia,
+  type FormatoCifra,
+  type Procedencia,
+} from "./Cifra";
+export { BrutoNeto, DesgloseCosto, type DesgloseCostoApi } from "./DesgloseCosto";
+export { EstadoProveedorIA, nombreProveedor, type ProveedorApi } from "./EstadoProveedorIA";
+export { FrescuraDatos } from "./FrescuraDatos";
+export { ListaCompras, type CompraApi } from "./ListaCompras";
+export { Mosaico, type PropiedadesMosaico } from "./Mosaico";
+export { RegistroActividad, type LineaActividad } from "./RegistroActividad";
+export { ResumenRiesgo } from "./ResumenRiesgo";
+export { SeccionInforme, type SeccionApi } from "./SeccionInforme";
+export { Monograma, SelectorBrokers, type BrokerResumen } from "./SelectorBrokers";
+export { TarjetaProgreso, type EstadoProgresoTrabajo } from "./TarjetaProgreso";
+export { Variacion } from "./Variacion";

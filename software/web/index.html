@@ -1,98 +1,18 @@
 <!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inversor · análisis mensual</title>
-  <link rel="icon" href="iconos/inversor.svg" type="image/svg+xml">
-  <link rel="icon" href="iconos/inversor.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="estilo.css">
-  <script src="tema.js"></script>
-</head>
-<body>
-  <div class="app">
-    <aside class="lateral">
-      <a class="marca" href="#mes">
-        <img src="iconos/inversor.svg" alt="" width="30" height="30">
-        <span><b>Inversor</b><small>análisis mensual</small></span>
-      </a>
-      <nav id="menu" aria-label="Secciones"></nav>
-      <button class="boton fantasma" id="tema" type="button">Cambiar tema</button>
-    </aside>
-
-    <div class="principal">
-      <header class="cabecera">
-        <div>
-          <h1 id="titulo">Cargando…</h1>
-          <p id="subtitulo" class="suave"></p>
-        </div>
-        <div class="acciones">
-          <span id="estado-chip"></span>
-          <button class="boton primario" id="actualizar" type="button">Actualizar informe</button>
-        </div>
-      </header>
-      <div id="aviso-actualizacion" class="tarjeta" hidden></div>
-      <div id="aviso-bienvenida" class="tarjeta" hidden></div>
-      <main id="contenido" tabindex="-1"></main>
-      <footer class="pie">
-        Información automática con fines educativos. No es asesoramiento financiero. Las proyecciones son escenarios,
-        no promesas. Este programa no envía órdenes.
-      </footer>
-    </div>
-  </div>
-
-  <dialog id="dialogo">
-    <form method="dialog">
-      <h2>Actualizar informe</h2>
-      <label class="opcion">
-        <input type="checkbox" id="op-datos" checked>
-        <span><b>Descargar datos nuevos</b><small>Precios, dólar, BCRA, bonos, letras y fondos. Tarda 1 a 2 minutos.</small></span>
-      </label>
-      <label class="opcion">
-        <input type="checkbox" id="op-ia">
-        <span><b>Sumar análisis con IA</b><small>Lee noticias y redacta el contexto. Usa la API de la IA elegida (tiene costo).</small></span>
-      </label>
-      <div class="eleccion-ia" id="eleccion-ia" hidden>
-        <label for="op-proveedor">IA a usar</label>
-        <select id="op-proveedor" aria-describedby="ia-aviso"></select>
-        <small id="ia-aviso" aria-live="polite"></small>
-        <div id="ia-panel" class="ia-panel"></div>
-      </div>
-      <div class="botones">
-        <button class="boton" type="submit" value="cancelar">Cancelar</button>
-        <button class="boton primario" id="op-generar" type="submit" value="ok">Generar</button>
-      </div>
-    </form>
-  </dialog>
-
-  <div id="progreso" class="progreso" hidden>
-    <div class="girador" aria-hidden="true"></div>
-    <div class="progreso-cuerpo">
-      <div class="progreso-cab">
-        <b>Generando el informe…</b>
-        <small id="progreso-paso" class="suave"></small>
-      </div>
-      <p id="progreso-texto" class="suave" aria-live="polite"></p>
-      <div class="progreso-pie">
-        <small id="progreso-latido" class="suave">Último movimiento: hace 0 s</small>
-        <button class="boton chico fantasma" id="ver-actividad" type="button">Ver actividad</button>
-      </div>
-    </div>
-  </div>
-  <dialog id="dialogo-actividad">
-    <h2>Actividad del trabajo</h2>
-    <p id="actividad-estado" class="suave"></p>
-    <ul id="actividad-lista" class="actividad-lista" role="log"></ul>
-    <div class="botones">
-      <button class="boton" id="cerrar-actividad" type="button">Cerrar</button>
-    </div>
-  </dialog>
-  <div id="globo" class="globo" role="tooltip" hidden></div>
-
-  <script src="graficos.js"></script>
-  <script src="motor.js"></script>
-  <script src="planes.js"></script>
-  <script src="app.js"></script>
-</body>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inversor · análisis mensual</title>
+    <link rel="icon" href="/iconos/inversor.svg" type="image/svg+xml" />
+    <link rel="icon" href="/iconos/inversor.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script type="module" crossorigin src="/assets/index-BUCL3Y_w.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/router-DpTqG2T0.js">
+    <link rel="modulepreload" crossorigin href="/assets/radix-DvKB6lN9.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CwLQPkPN.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>

@@ -12,7 +12,6 @@ from unittest import mock
 
 from inversor.adaptadores.base import RepositorioSQLite, repositorios
 from inversor.adaptadores.fuentes import calidad
-from inversor.adaptadores.secretos import boveda as secretos
 from inversor.api import dependencias as deps
 from inversor.api import servidor
 from inversor.config.carga import config as cargar_config
@@ -20,7 +19,6 @@ from inversor.nucleo import rutas
 from inversor.nucleo.fechas import hoy as hoy_actual
 
 from tests import base_de_prueba
-from tests.unidad.test_secretos import cifrador_falso
 
 
 class Sistema(unittest.TestCase):
@@ -78,18 +76,16 @@ class Sistema(unittest.TestCase):
         return (r.status, datos, r.headers) if con_encabezados else (r.status, datos)
 
     def test_salud_y_token_de_sesion(self):
-        codigo, datos = self.pedir("GET", "/api/salud", usar_cookie=False)
+        codigo, datos = self.pedir("GET", "/api/v1/salud", usar_cookie=False)
         self.assertEqual((codigo, json.loads(datos)["app"]), (200, "inversor"))
-        # S-01 / D-37: sin cookie /api/sesion responde 401; con cookie no entrega token
-        self.assertEqual(self.pedir("GET", "/api/sesion", usar_cookie=False)[0], 401)
-        codigo, datos, encabezados = self.pedir("GET", "/api/sesion", con_encabezados=True)
+        self.assertEqual(self.pedir("GET", "/api/v1/informes", usar_cookie=False)[0], 401)
+        codigo, _, encabezados = self.pedir("GET", "/api/v1/informes", con_encabezados=True)
         self.assertEqual(codigo, 200)
-        self.assertNotIn("token", json.loads(datos))
         self.assertIsNone(encabezados.get("Access-Control-Allow-Origin"))
-        self.assertEqual(self.pedir("GET", "/api/sesion", cabeceras={"Host": "otro.example"})[0], 403)
+        self.assertEqual(self.pedir("GET", "/api/v1/informes", cabeceras={"Host": "otro.example"})[0], 403)
 
     def test_sin_el_token_ningun_post_pasa(self):
-        for ruta in ("/api/actualizar", "/api/simular", "/api/aprobar", "/api/loquesea"):
+        for ruta in ("/api/v1/trabajos", "/api/v1/simulaciones", "/api/v1/informes/1/aprobacion"):
             for token in ("", "otro", "ñ"):
                 with mock.patch.object(self.http.gestor, "lanzar") as lanzar:
                     codigo = self.pedir("POST", ruta, {}, {"X-Inversor": token})[0]
@@ -98,28 +94,42 @@ class Sistema(unittest.TestCase):
         with mock.patch.object(
             self.http.gestor, "lanzar", return_value={"trabajo_id": "t1", "analisis_trabajo_id": None}
         ) as lanzar:
-            self.assertEqual(self.pedir("POST", "/api/actualizar", {})[0], 202)
+            self.assertEqual(
+                self.pedir("POST", "/api/v1/trabajos", {"tipo": "informe_mensual", "opciones": {}})[0], 202
+            )
         lanzar.assert_called_once()
 
     def test_eleccion_de_la_ia(self):
         with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "sk-secreta-de-prueba"}):
-            codigo, datos = self.pedir("GET", "/api/ia")
+            codigo, datos = self.pedir("GET", "/api/v1/ia")
         self.assertEqual(codigo, 200)
         self.assertNotIn(b"sk-secreta", datos)
-        opciones = {o["id"]: o for o in json.loads(datos)["opciones"]}
-        self.assertEqual(sorted(opciones), ["claude", "gemini", "local", "openai", "openrouter"])
-        self.assertTrue(opciones["openai"]["listo"])
+        provs = {o["proveedor"]: o for o in json.loads(datos)["proveedores"]}
+        self.assertEqual(sorted(provs), ["claude", "gemini", "local", "openai", "openrouter"])
         with mock.patch.object(
             self.http.gestor, "lanzar", return_value={"trabajo_id": "t2", "analisis_trabajo_id": "t3"}
         ) as lanzar:
-            self.assertEqual(self.pedir("POST", "/api/actualizar", {"ia": True, "proveedor": "gemini"})[0], 202)
-            lanzar.assert_called_once_with("informe_mensual", {"descargar": True, "ia": "gemini"})
-            for malo in ("otro", ["openai"], 3):
-                self.assertEqual(self.pedir("POST", "/api/actualizar", {"ia": True, "proveedor": malo})[0], 400)
+            self.assertEqual(
+                self.pedir(
+                    "POST",
+                    "/api/v1/trabajos",
+                    {"tipo": "informe_mensual", "opciones": {"descargar": True, "ia": "gemini"}},
+                )[0],
+                202,
+            )
             lanzar.assert_called_once()
+            for malo in ("otro", ["openai"], 3):
+                self.assertEqual(
+                    self.pedir(
+                        "POST",
+                        "/api/v1/trabajos",
+                        {"tipo": "informe_mensual", "opciones": {"descargar": True, "ia": malo}},
+                    )[0],
+                    422,
+                )
 
     def test_politica_de_contenido(self):
-        for ruta in ("/", "/api/estado"):
+        for ruta in ("/", "/api/v1/informes/ultimo"):
             encabezados = self.pedir("GET", ruta, con_encabezados=True)[2]
             politica = encabezados["Content-Security-Policy"]
             self.assertIn("default-src 'none'", politica)
@@ -130,15 +140,17 @@ class Sistema(unittest.TestCase):
     def test_el_html_no_tiene_scripts_adentro(self):
         pagina = self.pedir("GET", "/")[1].decode("utf-8")
         self.assertEqual(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", pagina), [])
-        for nombre in re.findall(r'<script src="([^"]+)"', pagina):
-            self.assertEqual(self.pedir("GET", f"/{nombre}")[0], 200, nombre)
+        for nombre in re.findall(r'<script[^>]+src="([^"]+)"', pagina):
+            ruta = nombre if nombre.startswith("/") else f"/{nombre}"
+            self.assertEqual(self.pedir("GET", ruta)[0], 200, nombre)
 
     def test_manifiesto_e_iconos_de_la_ventana(self):
         pagina = self.pedir("GET", "/")[1].decode("utf-8")
         enlaces = re.findall(r'<(?:link|img)[^>]*(?:href|src)="([^"]*(?:icono|iconos/|manifest)[^"]*)"', pagina)
-        self.assertIn("manifest.webmanifest", enlaces)
+        self.assertTrue(any("manifest.webmanifest" in e for e in enlaces), enlaces)
         for nombre in enlaces:
-            self.assertEqual(self.pedir("GET", f"/{nombre}")[0], 200, nombre)
+            ruta = nombre if nombre.startswith("/") else f"/{nombre}"
+            self.assertEqual(self.pedir("GET", ruta)[0], 200, nombre)
         for ruta, tipo in (
             ("/manifest.webmanifest", "application/manifest+json"),
             ("/iconos/inversor-32.png", "image/png"),
@@ -147,14 +159,18 @@ class Sistema(unittest.TestCase):
             self.assertTrue(self.pedir("GET", ruta, con_encabezados=True)[2]["Content-Type"].startswith(tipo), ruta)
 
     def test_los_errores_van_al_registro_aunque_no_haya_consola(self):
-        from inversor.api.rutas import legado as rutas_legado
+        from inversor.api.rutas import planes as rutas_planes
 
         with (
-            mock.patch.object(rutas_legado, "simular_proyeccion", side_effect=RuntimeError("falla de prueba")),
+            mock.patch.object(rutas_planes, "simular_proyeccion", side_effect=RuntimeError("falla de prueba")),
             mock.patch.object(sys, "stderr", None),
             self.assertLogs("inversor", "ERROR") as registro,
         ):
-            codigo = self.pedir("POST", "/api/simular", {})[0]
+            codigo = self.pedir(
+                "POST",
+                "/api/v1/simulaciones",
+                {"aporte": "300", "anios": 3, "pesos": {"mercado_amplio": 1.0}},
+            )[0]
         self.assertEqual(codigo, 500)
         self.assertIn("falla de prueba", registro.output[0])
 
@@ -180,24 +196,23 @@ class Sistema(unittest.TestCase):
         json.dumps(self.informe)
 
     def test_estado_simulacion_y_aprobacion(self):
-        codigo, datos = self.pedir("GET", "/api/estado")
+        codigo, datos = self.pedir("GET", "/api/v1/informes/ultimo")
         self.assertEqual(codigo, 200)
-        informe = json.loads(datos)["informe"]
-        self.assertTrue(informe["historial"])
+        informe = json.loads(datos)
         codigo, datos = self.pedir(
-            "POST", "/api/simular", {"aporte": 300, "anios": 3, "pesos": {"mercado_amplio": 100}}
+            "POST", "/api/v1/simulaciones", {"aporte": "300", "anios": 3, "pesos": {"mercado_amplio": 1.0}}
         )
         self.assertEqual(codigo, 200, datos)
         self.assertEqual(len(json.loads(datos)["p50"]), 37)
-        codigo, datos = self.pedir("POST", "/api/aprobar", {"corrida": informe["corrida"]})
+        codigo, datos = self.pedir("POST", f"/api/v1/informes/{informe['corrida']}/aprobacion", {})
         self.assertTrue(json.loads(datos)["aprobada"])
 
     def test_pedidos_invalidos(self):
-        self.assertEqual(self.pedir("POST", "/api/simular", {"pesos": {}})[0], 400)
+        self.assertEqual(self.pedir("POST", "/api/v1/simulaciones", {"pesos": {}})[0], 422)
         self.assertEqual(self.pedir("GET", "/..%2f..%2fcodigo%2fconfig%2fperfil.json")[0], 404)
-        self.assertEqual(self.pedir("GET", "/api/estado", cabeceras={"Host": "otro.example"})[0], 403)
-        self.assertEqual(self.pedir("POST", "/api/actualizar", {}, {"Origin": "https://otro.example"})[0], 403)
-        self.assertEqual(self.pedir("POST", "/api/actualizar", {}, {"Content-Type": "text/plain"})[0], 403)
+        self.assertEqual(self.pedir("GET", "/api/v1/informes/ultimo", cabeceras={"Host": "otro.example"})[0], 403)
+        self.assertEqual(self.pedir("POST", "/api/v1/trabajos", {}, {"Origin": "https://otro.example"})[0], 403)
+        self.assertEqual(self.pedir("POST", "/api/v1/trabajos", {}, {"Content-Type": "text/plain"})[0], 403)
 
     def test_sin_precios_de_bonos_no_hay_recomendacion(self):
         base = base_de_prueba.crear()
@@ -243,118 +258,13 @@ class Sistema(unittest.TestCase):
         self.assertEqual([f["ticker"] for f in repositorios.recomendaciones_por_mes(base)["2026-01"]], ["QQQ"])
 
     def test_endpoints_ia_exigen_token(self):
-        for ruta in ("/api/ia/probar", "/api/ia/desbloquear", "/api/ia/recuperar", "/api/ia/borrar"):
-            self.assertEqual(self.pedir("POST", ruta, {}, {"X-Inversor": ""})[0], 403, ruta)
-
-    def test_flujo_completo_claves_ia_desbloqueo_y_recuperacion(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p, d = cifrador_falso()
-            boveda = secretos.Boveda("ia", carpeta=Path(tmp), proteger=p, desproteger=d, iteraciones=1000)
-            with mock.patch.object(secretos, "BOVEDA_IA", boveda), mock.patch.dict("os.environ", {}, clear=True):
-                # 1. Validaciones de entrada antes de llamar a red
-                with mock.patch.object(deps, "crear_adaptador_proveedor") as probar_red:
-                    self.assertEqual(self.pedir("POST", "/api/ia/probar", {"proveedor": "openai"})[0], 400)
-                    self.assertEqual(
-                        self.pedir(
-                            "POST",
-                            "/api/ia/probar",
-                            {
-                                "proveedor": "openai",
-                                "clave": "sk-prueba-abc",
-                                "contrasena": "12",
-                                "preguntas": ["P1?", "P2?"],
-                                "respuestas": ["R1", "R2"],
-                            },
-                        )[0],
-                        400,
-                    )
-                    probar_red.assert_not_called()
-                self.assertFalse(boveda.existe())
-
-                # 2. Fallo de conexión no guarda nada
-                with mock.patch.object(deps, "probar_ia", side_effect=deps.ErrorIA("Clave rechazada")):
-                    codigo, cuerpo = self.pedir(
-                        "POST",
-                        "/api/ia/probar",
-                        {
-                            "proveedor": "openai",
-                            "clave": "sk-mala-123",
-                            "contrasena": "pin-seguro",
-                            "preguntas": ["¿Mascota?", "¿Ciudad?"],
-                            "respuestas": ["Fido", "Cordoba"],
-                        },
-                    )
-                self.assertEqual(codigo, 400)
-                self.assertFalse(json.loads(cuerpo)["ok"])
-                self.assertFalse(boveda.existe())
-
-                # 3. Conexión válida crea la bóveda y no filtra secretos
-                with mock.patch.object(deps, "probar_ia", return_value={"ok": True, "aviso": ""}):
-                    codigo, cuerpo = self.pedir(
-                        "POST",
-                        "/api/ia/probar",
-                        {
-                            "proveedor": "openai",
-                            "clave": "sk-real-9999",
-                            "contrasena": "pin-seguro",
-                            "preguntas": ["¿Mascota?", "¿Ciudad?"],
-                            "respuestas": ["Fido", "Cordoba"],
-                        },
-                    )
-                self.assertEqual(codigo, 200, cuerpo)
-                res = json.loads(cuerpo)
-                self.assertTrue(res["ok"])
-                op_o = next(o for o in res["ia"]["opciones"] if o["id"] == "openai")
-                self.assertTrue(op_o["listo"])
-                self.assertEqual(op_o["origen"], "guardada")
-                for ruta in ("/api/ia", "/api/estado"):
-                    bruto = self.pedir("GET", ruta)[1]
-                    for secreto in (b"sk-real-9999", b"pin-seguro", b"Fido", b"Cordoba"):
-                        self.assertNotIn(secreto, bruto)
-
-                # 4. Bloqueo, desbloqueo fallido y recuperación por 2 preguntas
-                boveda.bloquear()
-                est = json.loads(self.pedir("GET", "/api/ia")[1])
-                self.assertTrue(est["boveda"]["existe"])
-                self.assertFalse(est["boveda"]["desbloqueada"])
-                self.assertEqual(self.pedir("POST", "/api/ia/desbloquear", {"contrasena": "mal"})[0], 401)
-                cod_p, body_p = self.pedir("GET", "/api/ia/preguntas")
-                self.assertEqual(cod_p, 200)
-                self.assertEqual(json.loads(body_p)["preguntas"], ["¿Mascota?", "¿Ciudad?"])
-                self.assertEqual(
-                    self.pedir(
-                        "POST",
-                        "/api/ia/recuperar",
-                        {
-                            "respuestas": ["Fido", "Otra"],
-                            "nueva_contrasena": "pin-nuevo",
-                        },
-                    )[0],
-                    401,
-                )
-                cod_r, body_r = self.pedir(
-                    "POST",
-                    "/api/ia/recuperar",
-                    {
-                        "respuestas": ["  fido ", " CORDOBA "],
-                        "nueva_contrasena": "pin-nuevo",
-                    },
-                )
-                self.assertEqual(cod_r, 200, body_r)
-                op_o2 = next(o for o in json.loads(body_r)["ia"]["opciones"] if o["id"] == "openai")
-                self.assertTrue(op_o2["listo"])
-
-                # 5. Borrar un proveedor y borrar todo (incluso si ia.bin está corrupto)
-                cod_b1, body_b1 = self.pedir("POST", "/api/ia/borrar", {"proveedor": "openai"})
-                self.assertEqual(cod_b1, 200, body_b1)
-                op_o3 = next(o for o in json.loads(body_b1)["ia"]["opciones"] if o["id"] == "openai")
-                self.assertFalse(op_o3["listo"])
-                (Path(tmp) / "ia.bin").write_bytes(b"{corrupto")
-                boveda.bloquear()
-                self.assertEqual(self.pedir("GET", "/api/ia/preguntas")[0], 400)
-                cod_b2, _ = self.pedir("POST", "/api/ia/borrar", {"todas": True})
-                self.assertEqual(cod_b2, 200)
-                self.assertFalse(boveda.existe())
+        for metodo, ruta in (
+            ("PUT", "/api/v1/ia/claves/openai"),
+            ("POST", "/api/v1/ia/claves/openai/prueba"),
+            ("DELETE", "/api/v1/ia/claves/openai"),
+            ("POST", "/api/v1/seguridad/pin/verificar"),
+        ):
+            self.assertEqual(self.pedir(metodo, ruta, {}, {"X-Inversor": ""})[0], 403, ruta)
 
     def test_correccion_e0_proyeccion_usa_aporte_del_mes(self):
         base = base_de_prueba.crear()

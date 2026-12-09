@@ -6,6 +6,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { asegurarSesion } from "./api/sesion";
+import { TrabajoEnCursoProvider } from "./funciones/trabajos";
 import { enrutador } from "./rutas/enrutador";
 
 const clienteConsultas = new QueryClient({
@@ -30,7 +31,9 @@ async function iniciar() {
   createRoot(raiz).render(
     <StrictMode>
       <QueryClientProvider client={clienteConsultas}>
-        <RouterProvider router={enrutador} />
+        <TrabajoEnCursoProvider>
+          <RouterProvider router={enrutador} />
+        </TrabajoEnCursoProvider>
       </QueryClientProvider>
     </StrictMode>,
   );

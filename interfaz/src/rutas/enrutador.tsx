@@ -1,12 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Navigate } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { Esqueleto, EstadoVacio } from "../ui";
 import { MarcoAplicacion } from "./__raiz";
 import { EnConstruccion } from "./EnConstruccion";
 
+const EsteMesLazy = lazy(() => import("../pantallas/EsteMes"));
+const InformeMesLazy = lazy(() => import("../pantallas/InformeMes"));
+const ActividadLazy = lazy(() => import("../pantallas/Actividad"));
+const CostosBrokersLazy = lazy(() => import("../pantallas/CostosBrokers"));
+const RegionLazy = lazy(() => import("../pantallas/ArgentinaMundo"));
+const AccionesLazy = lazy(() => import("../pantallas/Acciones"));
+const BonosLazy = lazy(() => import("../pantallas/Bonos"));
+const PesosLazy = lazy(() => import("../pantallas/Pesos"));
+const FondosLazy = lazy(() => import("../pantallas/Fondos"));
+const PlanesLazy = lazy(() => import("../pantallas/Planes"));
+const ProyeccionesLazy = lazy(() => import("../pantallas/Proyecciones"));
+const EstrategiasLazy = lazy(() => import("../pantallas/Estrategias"));
+const HistorialLazy = lazy(() => import("../pantallas/Historial"));
+const SistemaLazy = lazy(() => import("../pantallas/sistema/Sistema"));
+const BienvenidaLazy = lazy(() => import("../pantallas/Bienvenida"));
 const MuestrarioLazy = lazy(() => import("./Muestrario"));
+
+function ConSuspense({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<Esqueleto className="h-64 w-full" />}>{children}</Suspense>;
+}
 
 function MuestrarioCondicional() {
   const { data, isLoading } = useQuery({
@@ -29,9 +48,9 @@ function MuestrarioCondicional() {
     );
   }
   return (
-    <Suspense fallback={<Esqueleto className="h-40 w-full" />}>
+    <ConSuspense>
       <MuestrarioLazy />
-    </Suspense>
+    </ConSuspense>
   );
 }
 
@@ -48,102 +67,178 @@ const rutasPantalla = [
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/mes",
-    component: () => <EnConstruccion nombre="Este mes" />,
+    component: () => (
+      <ConSuspense>
+        <EsteMesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/informe",
-    component: () => <EnConstruccion nombre="Informe del mes" />,
+    component: () => (
+      <ConSuspense>
+        <InformeMesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/informe/$corrida",
-    component: () => <EnConstruccion nombre="Informe de corrida" />,
+    component: () => (
+      <ConSuspense>
+        <InformeMesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/actividad",
-    component: () => <EnConstruccion nombre="Actividad" />,
+    component: () => (
+      <ConSuspense>
+        <ActividadLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/actividad/$trabajo",
-    component: () => <EnConstruccion nombre="Detalle de actividad" />,
+    component: () => (
+      <ConSuspense>
+        <ActividadLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/costos",
-    component: () => <EnConstruccion nombre="Costos y brokers" />,
+    component: () => (
+      <ConSuspense>
+        <CostosBrokersLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/argentina",
-    component: () => <EnConstruccion nombre="Argentina" />,
+    component: () => (
+      <ConSuspense>
+        <RegionLazy region="argentina" />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/mundo",
-    component: () => <EnConstruccion nombre="Mundo" />,
+    component: () => (
+      <ConSuspense>
+        <RegionLazy region="mundo" />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/acciones",
-    component: () => <EnConstruccion nombre="Acciones y CEDEARs" />,
+    component: () => (
+      <ConSuspense>
+        <AccionesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/bonos",
-    component: () => <EnConstruccion nombre="Bonos soberanos" />,
+    component: () => (
+      <ConSuspense>
+        <BonosLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/pesos",
-    component: () => <EnConstruccion nombre="Pesos y tasas" />,
+    component: () => (
+      <ConSuspense>
+        <PesosLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/fondos",
-    component: () => <EnConstruccion nombre="Fondos" />,
+    component: () => (
+      <ConSuspense>
+        <FondosLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/planes",
-    component: () => <EnConstruccion nombre="Planes 3 y 6 meses" />,
+    component: () => (
+      <ConSuspense>
+        <PlanesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/planes/$id",
-    component: () => <EnConstruccion nombre="Detalle del plan" />,
+    component: () => (
+      <ConSuspense>
+        <PlanesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/proyecciones",
-    component: () => <EnConstruccion nombre="Proyecciones" />,
+    component: () => (
+      <ConSuspense>
+        <ProyeccionesLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/estrategias",
-    component: () => <EnConstruccion nombre="Reglas y pruebas" />,
+    component: () => (
+      <ConSuspense>
+        <EstrategiasLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/historial",
-    component: () => <EnConstruccion nombre="Historial" />,
+    component: () => (
+      <ConSuspense>
+        <HistorialLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/historial/$corrida",
-    component: () => <EnConstruccion nombre="Detalle de corrida" />,
+    component: () => (
+      <ConSuspense>
+        <HistorialLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/cartera",
-    component: () => <EnConstruccion nombre="Tenencias" />,
+    component: () => <EnConstruccion nombre="Tenencias (E12)" />,
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/sistema",
-    component: () => <EnConstruccion nombre="Configuración" />,
+    component: () => (
+      <ConSuspense>
+        <SistemaLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
@@ -153,12 +248,20 @@ const rutasPantalla = [
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/sistema/$seccion",
-    component: () => <EnConstruccion nombre="Configuración" />,
+    component: () => (
+      <ConSuspense>
+        <SistemaLazy />
+      </ConSuspense>
+    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/bienvenida",
-    component: () => <EnConstruccion nombre="Bienvenida" />,
+    component: () => (
+      <ConSuspense>
+        <BienvenidaLazy />
+      </ConSuspense>
+    ),
   }),
 ];
 

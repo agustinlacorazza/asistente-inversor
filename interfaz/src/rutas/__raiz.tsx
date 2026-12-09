@@ -2,12 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
+import { AvisoActualizacion, FrescuraDatos } from "../dominio";
+import { useActualizacionEstado, useUltimoInforme } from "../funciones/informe";
 import { buscarMetaRuta, GRUPOS_NAVEGACION } from "../funciones/navegacion";
 import {
   aplicarPreferenciasIniciales,
   guardarPreferencia,
   type TemaPreferencia,
 } from "../funciones/preferencias";
+import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { TEXTOS } from "../textos";
 import {
   Boton,
@@ -36,8 +39,12 @@ export function MarcoAplicacion() {
     staleTime: 60_000,
     retry: false,
   });
+  const actQuery = useActualizacionEstado();
+  const ultimoQuery = useUltimoInforme();
+  const { estado: estadoTrabajo } = useTrabajoEnCurso();
 
   const esDepuracion = Boolean(saludQuery.data?.depurar);
+  const esBienvenida = pathname.startsWith("/bienvenida");
   const meta = buscarMetaRuta(pathname);
 
   const comandos: ComandoItem[] = useMemo(
@@ -138,34 +145,38 @@ export function MarcoAplicacion() {
     </nav>
   );
 
+  const act = actQuery.data;
+
   return (
     <div className="flex min-h-screen bg-plano text-texto">
       <a href="#contenido-principal" className="saltar-contenido">
         {TEXTOS.app.saltarContenido}
       </a>
 
-      <aside
-        className={cn(
-          "hidden md:flex shrink-0 flex-col border-r border-borde bg-superficie transition-[width] duration-150",
-          colapsada ? "w-16" : "w-60",
-        )}
-      >
-        <div className="flex h-14 items-center justify-between border-b border-borde px-3">
-          {!colapsada ? (
-            <Link to="/mes" className="text-base font-bold text-texto no-underline">
-              {TEXTOS.app.nombre}
-            </Link>
-          ) : null}
-          <BotonIcono
-            icono={colapsada ? "PanelLeftOpen" : "PanelLeftClose"}
-            etiqueta={colapsada ? TEXTOS.navegacion.expandirMenu : TEXTOS.navegacion.colapsarMenu}
-            onClick={() => setColapsada((c) => !c)}
-          />
-        </div>
-        {renderNavegacion()}
-      </aside>
+      {!esBienvenida ? (
+        <aside
+          className={cn(
+            "hidden md:flex shrink-0 flex-col border-r border-borde bg-superficie transition-[width] duration-150",
+            colapsada ? "w-16" : "w-60",
+          )}
+        >
+          <div className="flex h-14 items-center justify-between border-b border-borde px-3">
+            {!colapsada ? (
+              <Link to="/mes" className="text-base font-bold text-texto no-underline">
+                {TEXTOS.app.nombre}
+              </Link>
+            ) : null}
+            <BotonIcono
+              icono={colapsada ? "PanelLeftOpen" : "PanelLeftClose"}
+              etiqueta={colapsada ? TEXTOS.navegacion.expandirMenu : TEXTOS.navegacion.colapsarMenu}
+              onClick={() => setColapsada((c) => !c)}
+            />
+          </div>
+          {renderNavegacion()}
+        </aside>
+      ) : null}
 
-      {menuMovil ? (
+      {menuMovil && !esBienvenida ? (
         <div className="fixed inset-0 z-[var(--z-panel)] flex md:hidden">
           <div className="flex w-64 flex-col border-r border-borde bg-superficie shadow-[var(--sombra-2)]">
             <div className="flex h-14 items-center justify-between border-b border-borde px-3">
@@ -190,19 +201,30 @@ export function MarcoAplicacion() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-[var(--z-cabecera)] flex flex-wrap items-center justify-between gap-3 border-b border-borde bg-superficie/95 px-4 py-3 backdrop-blur-xs">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BotonIcono
-              icono="Menu"
-              etiqueta={TEXTOS.navegacion.abrirMenu}
-              className="md:hidden"
-              onClick={() => setMenuMovil(true)}
-            />
+            {!esBienvenida ? (
+              <BotonIcono
+                icono="Menu"
+                etiqueta={TEXTOS.navegacion.abrirMenu}
+                className="md:hidden"
+                onClick={() => setMenuMovil(true)}
+              />
+            ) : null}
             <div className="min-w-0">
               <h1 className="m-0 truncate text-lg font-semibold text-texto">{meta.titulo}</h1>
               <p className="m-0 truncate text-xs text-texto-2">{meta.subtitulo}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {estadoTrabajo?.enCurso ? (
+              <Chip tono="info">{`Generando… ${estadoTrabajo.hechos} de ${estadoTrabajo.total}`}</Chip>
+            ) : null}
+            {!esBienvenida ? (
+              <FrescuraDatos
+                fecha={ultimoQuery.data?.fecha}
+                avisosCount={ultimoQuery.data?.avisos.length ?? 0}
+              />
+            ) : null}
             {saludQuery.data ? <Chip tono="neutral">{`v${saludQuery.data.version}`}</Chip> : null}
             <Boton
               variante="secundario"
@@ -215,6 +237,20 @@ export function MarcoAplicacion() {
             <BotonIcono icono="SunMoon" etiqueta={etiquetaTema} onClick={rotarTema} />
           </div>
         </header>
+
+        {act?.disponible && act.estado === "lista" ? (
+          <AvisoActualizacion
+            version={act.disponible}
+            listaParaInstalar={true}
+            ocupado={Boolean(estadoTrabajo?.enCurso)}
+            notas={act.notas}
+            alReiniciarYActualizar={() =>
+              void api.POST("/api/v1/app/actualizacion/aplicacion", {
+                body: { momento: "ahora" },
+              })
+            }
+          />
+        ) : null}
 
         <main
           id="contenido-principal"
