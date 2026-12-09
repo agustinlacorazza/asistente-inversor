@@ -819,6 +819,7 @@ dependencies = [
     { name = "httpx2" },
     { name = "numpy" },
     { name = "pydantic" },
+    { name = "pywebview" },
     { name = "scipy" },
     { name = "tzdata" },
     { name = "uvicorn" },
@@ -841,7 +842,6 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-timeout" },
-    { name = "pywebview" },
     { name = "ruff" },
     { name = "time-machine" },
 ]
@@ -853,6 +853,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.12,<3" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "pydantic", specifier = ">=2.10" },
+    { name = "pywebview", specifier = ">=5.3" },
     { name = "scipy", specifier = ">=1.14" },
     { name = "tzdata", specifier = ">=2024.1" },
     { name = "uvicorn", specifier = ">=0.32,<1" },
@@ -871,7 +872,6 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-cov", specifier = ">=6" },
     { name = "pytest-timeout", specifier = ">=2.3" },
-    { name = "pywebview", specifier = ">=5.3" },
     { name = "ruff", specifier = ">=0.8" },
     { name = "time-machine", specifier = ">=2.16" },
 ]
