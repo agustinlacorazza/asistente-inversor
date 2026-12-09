@@ -5,8 +5,8 @@
 - **Orden configurado:** `E0, E1, E2, E3, E4, E5, E5b, E6, E7a, E7b, E8a, E8b, E9, E10, E11, E12, E14` (`E13` excluida)
 
 ## Estado actual
-- **Etapa en curso:** `E7b` · Instalador, actualizaciones y datos fuera del repositorio
-- **Última etapa completada:** `E7a` (lista para `main` `--ff-only`)
+- **Etapa en curso:** `E8a` · Secretos en Windows y pasarela de IA multiproveedor
+- **Última etapa completada:** `E7b` (lista para `main` `--ff-only`)
 - **Pendientes para la persona:**
   - (E0/E2) Probar manualmente doble clic en el ícono **Inversor** del escritorio y confirmar en "Actualizar informe" que Claude figura listo si tenés sesión `ant` o clave cargada.
   - (E3) Al abrir la app con tus archivos reales (`perfil_usuario.json` / `planes_usuario.json`), validar si tienen alguna clave mal escrita o sección nueva (`bonos`, `pesos`, `backtest`, `proyecciones`): ahora se reportan explícitamente con archivo y campo.
@@ -15,6 +15,7 @@
   - (E5b) Revisar y confirmar en `codigo/config/comisiones.json` (o en tus comisiones propias) las alícuotas vigentes de derechos BYMA y de tus brokers elegidos (`balanz`, `cocos`, `iol`, `bull`, `ppi`, `ieb`), y definir tus brokers en `perfil_usuario.json` (o desde la pantalla en E10).
   - (E6) Opcional en modo desarrollo: recorrido manual de la interfaz actual sobre FastAPI para inspeccionar visualmente el panel "Ver actividad" en vivo.
   - (E7a) Revisión visual manual de `11` §10.1 (ícono en barra de tareas/Alt+Tab sin agrupar con Python/Edge, DWM tema oscuro, enlace externo en navegador, exportar CSV y "Abrir carpeta").
+  - (E7b) Escanear `dist\Inversor` / el instalador final manualmente con **Bitdefender Antivirus** (`WinDefend` está detenido por su presencia). Al finalizar E14 (`3.0.0`), completar bienvenida/importación desde el instalador real y revisar `11` §10.1 ("Desde E7b").
 
 ## Registro de etapas
 | Etapa | Rama | Commit final | Pruebas | Estado |
@@ -27,4 +28,5 @@
 | E5 | `v3/e05-motor` | `6506efe` | `317` pytest (`8` propiedades `500` ej., `2` rendimiento `<=300ms`/`<=50ms`, `1` skip broker, `8/8` golden autorizado) + `7/7` JS | Hecha |
 | E5b | `v3/e05b-brokers-costos` | `ca45984` | `329` pytest (`6` prop. costos `500` ej., `4` ejemplos/catálogo, `1` minimización IA, `8/8` golden 0 diffs) + `inversor costos` + `7/7` JS | Hecha |
 | E6 | `v3/e06-api-fastapi` | `9547cc4` | `374` pytest (`45` seguridad + API, `8/8` golden autorizado, migraciones 6-7, trabajos/SSE) + OpenAPI OK + `lint-imports` `6/6` + `7/7` JS | Hecha |
-| E7a | `v3/e07a-escritorio-ventana` | pendiente-merge-ff | `31/31` escritorio (`arranque_ms <= 2500` real, mutex, reemplazo, modo seguro) + `363` pytest en `verificar.ps1` + OpenAPI OK + `7/7` JS | Hecha |
+| E7a | `v3/e07a-escritorio-ventana` | `f7de34f` | `31/31` escritorio (`arranque_ms <= 2500` real, mutex, reemplazo, modo seguro) + `363` pytest en `verificar.ps1` + OpenAPI OK + `7/7` JS | Hecha |
+| E7b | `v3/e07b-empaquetado-velopack` | pendiente-merge-ff | `empaquetar.ps1` (`1.372 s`) + `probar_actualizacion.ps1` (`8/8` pasos, delta `0.57 MB`, esquema futuro) + `372` pytest en `verificar.ps1` + OpenAPI OK + `7/7` JS | Hecha |

@@ -127,6 +127,10 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
   - `Rutas` + detección de modos (`desarrollo`, `instalado`, `prueba`), mutex `CreateMutexW` por huella de carpeta `datos` + `local/instancia.json`, `faulthandler` -> `registro/fallos.log` y modo seguro tras 3 fallos consecutivos.
   - Eliminación completa de `vigia.py`, `/api/latido`, `/api/adios` y `/api/abrir`; endpoints `POST /api/v1/app/abrir-descargas` y `abrir-datos`; lanzador de desarrollo `software/Inversor.pyw` + `scripts/abrir_desarrollo.ps1`.
   - `31/31` pruebas de escritorio (`test_escritorio.py`, `test_reemplazo.py`, `test_procesos_reales.py` con `arranque_ms <= 2500`) y `verificar.ps1` en verde (`363 passed`, `6/6` `import-linter`, `14/14` `mypy`, `pip-audit` `0`, OpenAPI OK, `7/7` JS).
+- **E7b · Instalador, actualizaciones y datos fuera del repositorio: hecha** y unida a `main`.
+  - `velopack==1.2.161` en runtime + `vpk 1.2.161` fijado en `.config/dotnet-tools.json` + PyInstaller one-dir sin consola ni UPX (`empaquetado/inversor.spec`, `entrada.py`, `TERCEROS.txt`, `NOVEDADES.md` en `2.7.0`). Validado R-3 desde carpeta local.
+  - Protección de esquema futuro (`ErrorEsquemaFuturo`), `ServicioActualizaciones` + `AdaptadorVelopack` con respaldo verificado (`antes-de-actualizar-a-<ver>`), importación por copia sin modificar el origen, `borrar_datos_y_claves` con confirmación `"BORRAR"`, rutas API `/api/v1/app/actualizacion*`, `/api/v1/importacion*`, `/api/v1/sistema/borrado-total`, OpenAPI verificado e interfaz mínima segura.
+  - `scripts\empaquetar.ps1` (`156.73 MB`, `--autoprueba` en `1.372 s`), `scripts\probar_actualizacion.ps1` completo en verde (`InversorPrueba` `2.7.0-prueba.1 -> 2.7.0-prueba.2`, Setup `83.34 MB`, delta `0.57 MB`, esquema futuro `rc=2` y desinstalación preservando datos) y `verificar.ps1` (`372 passed`, `8/8` golden, `pip-audit` `0`, OpenAPI OK, `7/7` JS).
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

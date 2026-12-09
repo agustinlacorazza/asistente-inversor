@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 import time_machine
+from inversor import __version__
 from inversor.api import dependencias as deps
 from inversor.api import servidor
 from inversor.aplicacion import mercado
@@ -91,6 +92,8 @@ def _normalizar_corrida(datos: dict) -> dict:
     copia = json.loads(json.dumps(datos, ensure_ascii=False))
     copia.pop("generado", None)
     copia.pop("archivos", None)
+    if copia.get("version") == __version__:
+        copia["version"] = "0.1.0"
     if "analisis_ia" in copia:
         copia["analisis_ia"] = _normalizar_analisis_ia(copia["analisis_ia"])
     return copia
@@ -101,6 +104,8 @@ def _normalizar_api_estado(estado_api: dict) -> dict:
     if isinstance(copia.get("informe"), dict):
         copia["informe"].pop("generado", None)
         copia["informe"].pop("archivos", None)
+        if copia["informe"].get("version") == __version__:
+            copia["informe"]["version"] = "0.1.0"
     return copia
 
 
