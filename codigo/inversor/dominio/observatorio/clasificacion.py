@@ -67,25 +67,47 @@ def _extraer_tickers_universo(
     universo: Mapping[str, Any] | None,
     bonos: Mapping[str, Any] | None,
 ) -> dict[str, list[str]]:
-    """Mapa `ticker -> [alias opcionales]` manteniendo compatibilidad con estructura simple de `universo.json`."""
+    """Mapa `ticker -> [alias opcionales]` leyendo `universo.json`, `bonos.json` o estructura de prueba."""
     mapa: dict[str, list[str]] = {}
-    vehiculos = (universo or {}).get("vehiculos") or {}
-    if isinstance(vehiculos, Mapping):
-        for grupo in vehiculos.values():
-            if not isinstance(grupo, Mapping):
+    if isinstance(universo, Mapping):
+        vehiculos = universo.get("vehiculos")
+        if isinstance(vehiculos, Mapping):
+            for grupo in vehiculos.values():
+                if not isinstance(grupo, Mapping):
+                    continue
+                for ticker, meta in grupo.items():
+                    tk = str(ticker).strip()
+                    if not tk:
+                        continue
+                    alias: list[str] = []
+                    if isinstance(meta, Mapping) and isinstance(meta.get("alias"), list):
+                        alias = [str(a).strip() for a in meta["alias"] if str(a).strip()]
+                    mapa[tk] = alias
+        for seccion in ("renta_variable", "acciones_ar", "adr_usd"):
+            bloque = universo.get(seccion)
+            if not isinstance(bloque, Mapping):
                 continue
-            for ticker, meta in grupo.items():
+            for ticker, meta in bloque.items():
                 tk = str(ticker).strip()
                 if not tk:
                     continue
-                alias: list[str] = []
-                if isinstance(meta, Mapping) and isinstance(meta.get("alias"), list):
-                    alias = [str(a).strip() for a in meta["alias"] if str(a).strip()]
+                alias = list(mapa.get(tk, []))
+                if isinstance(meta, list) and meta:
+                    nom = str(meta[0]).strip()
+                    if nom and nom.lower() != tk.lower() and nom not in alias:
+                        alias.append(nom)
+                elif isinstance(meta, str) and meta.strip() and meta.strip().lower() != tk.lower():
+                    alias.append(meta.strip())
                 mapa[tk] = alias
+
     if isinstance(bonos, Mapping):
-        for ticker in bonos:
+        sub_bonos = bonos.get("bonos")
+        bloque_bonos: Mapping[str, Any] = sub_bonos if isinstance(sub_bonos, Mapping) else bonos
+        for ticker in bloque_bonos:
             tk = str(ticker).strip()
-            if tk and tk not in mapa:
+            if not tk or tk.startswith("_") or tk == "cronogramas":
+                continue
+            if tk not in mapa:
                 mapa[tk] = []
     return mapa
 

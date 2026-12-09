@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any, Literal
 
+from inversor.adaptadores.base import observatorio_repo
 from inversor.nucleo.fechas import a_fecha, dias_habiles
 from inversor.nucleo.formato import pct
 
@@ -275,3 +277,73 @@ def chequeos(repo: Any, universo: dict[str, Any], hoy: date) -> tuple[list[str],
             if abs(implicito / mep[1] - 1) > 0.05:
                 avisos.append(f"AL30/AL30D da un MEP de ${implicito:.0f}, lejos del publicado (${mep[1]:.0f}).")
     return criticos, avisos
+
+
+def evaluar_calidad_noticias(
+    base: Any,
+    fuentes: Sequence[Any],
+    *,
+    ahora_dt: datetime | None = None,
+) -> list[Hallazgo]:
+    """Controles no bloqueantes de calidad y vigencia del Observatorio (`15/01` §8)."""
+    ref = ahora_dt or datetime.now(timezone.utc)
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=timezone.utc)
+    else:
+        ref = ref.astimezone(timezone.utc)
+
+    ultimos = observatorio_repo.ultimo_documento_por_fuente(base)
+    salud = observatorio_repo.salud_reciente_noticias(base)
+    hallazgos: list[Hallazgo] = []
+
+    for f in fuentes:
+        fid = str(f["id"] if isinstance(f, dict) else getattr(f, "id"))
+        nombre = str(f.get("nombre", fid) if isinstance(f, dict) else getattr(f, "nombre", fid))
+        activa = bool(f.get("activa", False) if isinstance(f, dict) else getattr(f, "activa", False))
+        if not activa:
+            continue
+
+        reg_salud = salud.get(fid)
+        if reg_salud is not None and not reg_salud.get("ok", True):
+            detalle = reg_salud.get("detalle") or "sin detalle"
+            hallazgos.append(
+                Hallazgo(
+                    severidad="aviso",
+                    serie=f"noticias:{fid}",
+                    mensaje=f"{nombre}: falló la última descarga ({detalle}).",
+                    efecto="Se usan los documentos guardados",
+                )
+            )
+
+        vacios = observatorio_repo.feeds_vacios_consecutivos(base, fid)
+        if vacios >= 3:
+            hallazgos.append(
+                Hallazgo(
+                    severidad="aviso",
+                    serie=f"noticias:{fid}",
+                    mensaje=f"{nombre}: devolvió feed vacío {vacios} veces seguidas.",
+                    efecto="Se informa",
+                )
+            )
+
+        ult_iso = ultimos.get(fid)
+        if ult_iso:
+            try:
+                dt_ult = datetime.fromisoformat(ult_iso.replace("Z", "+00:00"))
+                if dt_ult.tzinfo is None:
+                    dt_ult = dt_ult.replace(tzinfo=timezone.utc)
+                else:
+                    dt_ult = dt_ult.astimezone(timezone.utc)
+                if (ref - dt_ult).days > 30:
+                    hallazgos.append(
+                        Hallazgo(
+                            severidad="aviso",
+                            serie=f"noticias:{fid}",
+                            mensaje=f"{nombre}: sin documentos nuevos hace más de 30 días ({dt_ult:%d/%m/%Y}).",
+                            efecto="Se informa",
+                        )
+                    )
+            except ValueError:
+                pass
+
+    return hallazgos
