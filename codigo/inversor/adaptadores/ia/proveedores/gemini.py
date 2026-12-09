@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import Any, Callable, Iterator
 
@@ -26,10 +27,12 @@ from inversor.aplicacion.modelos_ia import (
     RespuestaLLM,
     ResultadoPrueba,
     TipoError,
+    TipoTarea,
     Uso,
 )
 
-_ESFUERZO_A_NIVEL = {"bajo": "LOW", "medio": "MEDIUM", "alto": "HIGH"}
+_ESFUERZO_A_NIVEL = {"bajo": "LOW", "medio": "LOW", "alto": "MEDIUM"}
+log = logging.getLogger("inversor.ia")
 
 
 class AdaptadorGemini:
@@ -73,8 +76,13 @@ class AdaptadorGemini:
             tools.append(types.Tool(google_search=types.GoogleSearch()))
 
         sistema_final = sistema
+        mod_low = str(modelo or "").lower()
+        max_out = int(pedido.max_tokens_salida)
+        if pedido.tarea != TipoTarea.PRUEBA and mod_low.startswith(("gemini-2.5", "gemini-3", "gemini-4")):
+            # En Gemini con razonamiento interno, `max_output_tokens` abarca pensamientos + salida.
+            max_out = max(max_out, 24576 if pedido.esfuerzo == "alto" else 16384)
         kwargs: dict[str, Any] = {
-            "max_output_tokens": int(pedido.max_tokens_salida),
+            "max_output_tokens": max_out,
         }
         if tools:
             kwargs["tools"] = tools
@@ -136,7 +144,12 @@ class AdaptadorGemini:
         return uso, fuentes
 
     @staticmethod
-    def _verificar_motivo_corte(resp: Any) -> None:
+    def _verificar_motivo_corte(
+        resp: Any,
+        *,
+        modelo: str = "",
+        max_output_tokens: int | None = None,
+    ) -> None:
         pf = getattr(resp, "prompt_feedback", None)
         if pf and getattr(pf, "block_reason", None):
             raise ExcepcionLLM(
@@ -157,11 +170,28 @@ class AdaptadorGemini:
                     )
                 )
             if "MAX_TOKENS" in fr:
+                um = getattr(resp, "usage_metadata", None)
+                ent = int(getattr(um, "prompt_token_count", 0) or 0)
+                sal = int(getattr(um, "candidates_token_count", 0) or 0)
+                pens = int(getattr(um, "thoughts_token_count", 0) or 0)
+                log.warning(
+                    "Gemini MAX_TOKENS en %s: entrada=%d, salida=%d, pensamiento=%d, tope=%s",
+                    modelo or "?",
+                    ent,
+                    sal,
+                    pens,
+                    max_output_tokens,
+                )
+                det_tok = (
+                    f" (salida={sal}, pensamiento={pens}, tope={max_output_tokens})"
+                    if (um is not None or max_output_tokens is not None)
+                    else ""
+                )
                 raise ExcepcionLLM(
                     ErrorLLM(
                         tipo=TipoError.SALIDA_INVALIDA,
                         http_estado=None,
-                        mensaje_publico="La respuesta de Gemini se cortó por largo.",
+                        mensaje_publico=f"La respuesta de Gemini se cortó por largo{det_tok}.",
                     )
                 )
 
@@ -175,7 +205,11 @@ class AdaptadorGemini:
             contents=self._a_contenidos(dialogo),
             config=cfg,
         )
-        self._verificar_motivo_corte(resp)
+        self._verificar_motivo_corte(
+            resp,
+            modelo=modelo,
+            max_output_tokens=getattr(cfg, "max_output_tokens", None),
+        )
         uso, fuentes = self._extraer_uso_y_fuentes(resp)
         texto_bruto = getattr(resp, "text", None) or ""
         if pedido.esquema is not None:
@@ -231,7 +265,11 @@ class AdaptadorGemini:
                     transcurrido_ms=latencia_desde_ms(t0),
                 )
         if ultimo_chunk is not None:
-            self._verificar_motivo_corte(ultimo_chunk)
+            self._verificar_motivo_corte(
+                ultimo_chunk,
+                modelo=modelo,
+                max_output_tokens=getattr(cfg, "max_output_tokens", None),
+            )
         texto_total = "".join(partes)
         uso, fuentes = self._extraer_uso_y_fuentes(ultimo_chunk) if ultimo_chunk else (Uso(), {})
         if pedido.esquema is not None:

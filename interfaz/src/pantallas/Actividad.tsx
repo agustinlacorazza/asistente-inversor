@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { RegistroActividad, type LineaActividad } from "../dominio";
@@ -34,9 +34,20 @@ export default function Actividad() {
     const evs = detalleQuery.data?.eventos ?? [];
     return evs.map((ev, i) => {
       const d = ev.datos as Record<string, unknown>;
-      const nivel = d.nivel === "error" ? "error" : d.nivel === "aviso" ? "aviso" : "info";
+      const nivel =
+        d.nivel === "error" || d.estado === "fallida"
+          ? "error"
+          : d.nivel === "aviso"
+            ? "aviso"
+            : "info";
       const mensaje = String(
-        d.texto ?? d.resumen ?? (d.estado ? `Estado: ${String(d.estado)}` : ev.tipo),
+        d.texto ??
+          d.resumen ??
+          (d.motivo
+            ? `Estado: ${String(d.estado ?? "fallida")} — ${String(d.motivo)}`
+            : d.estado
+              ? `Estado: ${String(d.estado)}`
+              : ev.tipo),
       );
       return {
         id: `${ev.orden ?? i}`,
@@ -101,16 +112,23 @@ export default function Actividad() {
         <Tarjeta
           titulo={detalleQuery.data ? `Trabajo ${detalleQuery.data.id.slice(0, 8)}` : "Detalle"}
           accion={
-            trabajoId ? (
-              <a
-                href={`/api/v1/trabajos/${encodeURIComponent(trabajoId)}/exportacion`}
-                className="text-xs font-medium text-acento no-underline hover:underline"
-              >
-                <Boton variante="fantasma" tamano="sm" icono="Download">
-                  Exportar registro
+            <div className="flex items-center gap-2">
+              <Link to="/registros" className="no-underline">
+                <Boton variante="secundario" tamano="sm" icono="ScrollText">
+                  Ver registros técnicos
                 </Boton>
-              </a>
-            ) : null
+              </Link>
+              {trabajoId ? (
+                <a
+                  href={`/api/v1/trabajos/${encodeURIComponent(trabajoId)}/exportacion`}
+                  className="text-xs font-medium text-acento no-underline hover:underline"
+                >
+                  <Boton variante="fantasma" tamano="sm" icono="Download">
+                    Exportar registro
+                  </Boton>
+                </a>
+              ) : null}
+            </div>
           }
         >
           <RegistroActividad lineas={lineas} />

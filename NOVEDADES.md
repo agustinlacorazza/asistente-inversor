@@ -1,5 +1,13 @@
 # Novedades de Inversor
 
+## 3.0.8 · 09/12/2026
+
+- **Análisis completo con Gemini sin cortes por `MAX_TOKENS`:**
+  - `AdaptadorGemini` ahora reserva al menos `16.384` tokens de salida (`24.576` en esfuerzo alto) para series Gemini `2.5` / `3.x` / `4.x` porque Google comparte `max_output_tokens` entre pensamientos internos y JSON final, y mapea el esfuerzo medio a `thinking_level="LOW"` (y alto a `"MEDIUM"`) para acelerar respuestas y evitar consumo excesivo de créditos pensando.
+  - Cuando aun así ocurre un corte `MAX_TOKENS`, `AdaptadorGemini` registra el desglose exacto (`entrada`, `salida`, `pensamiento`, `tope`) en `inversor.ia` (**Sistema → Registros**) y `PasarelaUnificada` duplica automáticamente el `max_tokens_salida` en el reintento.
+- **Motivo real y acceso directo a Registros desde Actividad:**
+  - Los eventos de sección fallida en `analisis_ia` incluyen `nivel="error"`, el motivo del fallo y texto descriptivo visible en **Actividad**, junto con un botón directo **Ver registros técnicos** (`/registros`).
+
 ## 3.0.7 · 09/12/2026
 
 - **Corrección de `Probar generación` y excepciones tipadas en todos los proveedores IA:**

@@ -623,3 +623,183 @@ def test_api_modelos_sincroniza_modelo_y_registros_capturan_errores_y_redacta(tm
             assert "API PUT /api/v1/ia/proveedores/gemini -> 422" in mensajes
         finally:
             srv.apagar()
+
+
+def test_gemini_margen_tokens_pensamiento_diagnostico_y_reintento_pasarela(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    gem = AdaptadorGemini("AIzaTest123456")
+
+    pedido_medio = PedidoLLM(
+        tarea=TipoTarea.ANALISTA_ARGENTINA,
+        mensajes=[Mensaje(rol="usuario", texto="Analizá Argentina")],
+        max_tokens_salida=2000,
+        esfuerzo="medio",
+        buscar=True,
+    )
+    cfg_medio = gem._construir_config("gemini-3.5-flash", pedido_medio, "Sistema")
+    assert getattr(cfg_medio, "max_output_tokens", 0) >= 16384
+    assert getattr(getattr(cfg_medio, "thinking_config", None), "thinking_level", None) == "LOW"
+
+    pedido_alto = pedido_medio.model_copy(update={"esfuerzo": "alto"})
+    cfg_alto = gem._construir_config("gemini-3.5-flash", pedido_alto, "Sistema")
+    assert getattr(cfg_alto, "max_output_tokens", 0) >= 24576
+    assert getattr(getattr(cfg_alto, "thinking_config", None), "thinking_level", None) == "MEDIUM"
+
+    pedido_prueba = PedidoLLM(
+        tarea=TipoTarea.PRUEBA,
+        mensajes=[Mensaje(rol="usuario", texto="ok")],
+        max_tokens_salida=256,
+        esfuerzo="bajo",
+        buscar=False,
+    )
+    cfg_prueba = gem._construir_config("gemini-3.5-flash", pedido_prueba, None)
+    assert getattr(cfg_prueba, "max_output_tokens", 0) == 256
+
+    class _MaxTokensConUso:
+        def generate_content(self, **kwargs):
+            return SimpleNamespace(
+                text='{"ultimo_mes": "inc',
+                parsed=None,
+                prompt_feedback=None,
+                candidates=[SimpleNamespace(finish_reason="MAX_TOKENS", grounding_metadata=None)],
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=100,
+                    candidates_token_count=120,
+                    thoughts_token_count=1880,
+                ),
+            )
+
+    gem_corte = AdaptadorGemini(
+        "AIzaTest123456",
+        cliente_fabrica=lambda **kw: SimpleNamespace(models=_MaxTokensConUso()),
+    )
+    with caplog.at_level(logging.WARNING, logger="inversor.ia"):
+        with pytest.raises(Exception) as exc_corte:
+            gem_corte.generar("gemini-3.5-flash", pedido_medio, 20.0)
+    err_corte = gem_corte.clasificar_error(exc_corte.value)
+    assert "salida=120" in err_corte.mensaje_publico
+    assert "pensamiento=1880" in err_corte.mensaje_publico
+    assert any(
+        "Gemini MAX_TOKENS en gemini-3.5-flash" in rec.message and "pensamiento=1880" in rec.message
+        for rec in caplog.records
+    )
+
+    # Pasarela duplica max_tokens_salida en el reintento tras un corte por largo
+    base_de_prueba.crear(tmp_path / "inversor.db").close()
+    topes_vistos: list[int] = []
+
+    class _ProvDuplicaTope:
+        def capacidades(self, m: str) -> Capacidades:
+            return Capacidades(
+                busqueda_web=True,
+                salida_estructurada=True,
+                transmision=False,
+                cache_prompt=False,
+                razonamiento=True,
+            )
+
+        def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float):
+            from inversor.adaptadores.ia.proveedores.comun import ExcepcionLLM
+            from inversor.aplicacion.modelos_ia import RespuestaLLM, Uso
+
+            topes_vistos.append(pedido.max_tokens_salida)
+            if len(topes_vistos) == 1:
+                raise ExcepcionLLM(
+                    ErrorLLM(
+                        tipo=TipoError.SALIDA_INVALIDA,
+                        mensaje_publico=(
+                            "La respuesta de Gemini se cortó por largo (salida=120, pensamiento=1880, tope=3000)."
+                        ),
+                    )
+                )
+            return RespuestaLLM(
+                datos={"ultimo_mes": "Completado"},
+                texto=None,
+                uso=Uso(entrada=100, salida=300),
+                fuentes={},
+                proveedor="gemini",
+                modelo=modelo,
+                nivel=Nivel.GRATUITO,
+                latencia_ms=40,
+            )
+
+        def clasificar_error(self, exc: Exception) -> ErrorLLM:
+            from inversor.adaptadores.ia.proveedores.comun import ExcepcionLLM
+
+            if isinstance(exc, ExcepcionLLM):
+                return exc.error
+            return ErrorLLM(tipo=TipoError.TRANSITORIO, mensaje_publico=str(exc))
+
+        def limites_informados(self, respuesta_cruda):
+            return None
+
+    pasarela = PasarelaUnificada(
+        config=_config_solo_gemini("gemini-3.5-flash"),
+        proveedores={"gemini": _ProvDuplicaTope()},
+        claves={"gemini": "AIzaClavePrueba123"},
+        origenes_claves={"gemini": "almacen"},
+        repo_factory=lambda: RepositorioSQLite.abrir(tmp_path / "inversor.db"),
+        reloj=RelojFalso(),
+    )
+    resp = pasarela.generar(
+        _pedido_analista(buscar=False).model_copy(update={"max_tokens_salida": 3000, "sin_cache": True})
+    )
+    assert resp.datos == {"ultimo_mes": "Completado"}
+    assert topes_vistos[0] == 3000
+    assert topes_vistos[1] >= 16384
+
+
+def test_analisis_ia_notifica_motivo_y_nivel_error_cuando_falla_seccion(tmp_path: Path) -> None:
+    from inversor.aplicacion import analisis_ia
+    from inversor.config.carga import perfil as cargar_perfil
+
+    bd = tmp_path / "actividad_error.db"
+    repo = RepositorioSQLite.abrir(bd)
+    eventos_sec: list[dict] = []
+    try:
+        caso = {
+            "fecha": "2026-12-09",
+            "tipo_cambio": {"ccl": 1200.0},
+            "ccl": 1200.0,
+            "inflacion": {"mensual": 3.0, "anual": 40.0},
+            "riesgo_pais": 700,
+            "tasa_politica": 30.0,
+            "renta_variable": [],
+            "bonos": [],
+            "pesos": {"letras": []},
+            "recomendacion": {"filas": [], "aporte": 100000},
+            "planes": None,
+            "supuestos": {},
+            "backtests": {"estrategias": []},
+            "costos": None,
+        }
+        cid = repo.guardar_corrida({"fecha": "2026-12-09", "estado": "ok"}, [])
+
+        class _PasFallaTodo:
+            proveedor_id = "gemini"
+
+            def generar(self, pedido: PedidoLLM):
+                raise ErrorIA("La respuesta de Gemini se cortó por largo.", codigo="sin_destino")
+
+        def _avisar(*, tipo: str, paso: str, datos: dict):
+            if tipo == "seccion_lista":
+                eventos_sec.append(datos)
+
+        res = analisis_ia.ejecutar(
+            repo,
+            cid,
+            caso,
+            cargar_perfil(),
+            _PasFallaTodo(),
+            avisar=_avisar,
+            log=lambda _: None,
+        )
+        assert res["estado"] == "fallido"
+        fallidas = [e for e in eventos_sec if e.get("estado") == "fallida"]
+        assert fallidas
+        assert all(e.get("nivel") == "error" for e in fallidas)
+        assert any("cortó por largo" in str(e.get("motivo") or "") for e in fallidas)
+        assert any("Sección " in str(e.get("texto") or "") for e in fallidas)
+    finally:
+        repo.cerrar()

@@ -247,3 +247,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - `modelos_orden.py`, `buscar_modelo_config` y precios citados en `codigo/config/ia.json` para series Gemini vigentes; sincronización y persistencia automática en `ia_usuario.json` desde `/modelos`, `probar()` y recuperación en caliente, más botón **Actualizar modelos** en `EstadoProveedorIA.tsx`/`IaTab.tsx`.
 - Registro integral de errores `4xx`/`5xx` en `api/errores.py`, fallos de IA en `pasarela.py`/`rutas/ia.py`, endpoint autenticado `POST /api/v1/sistema/registros/cliente` con hooks frontend (`registroCliente.ts`, `main.tsx`, `Aviso.tsx`) y orden cronológico en `leer_registros_recientes()`.
 
+### Parche 3.0.8 (09/12/2026)
+
+- `AdaptadorGemini`: piso de `max_output_tokens` (`16384` / `24576`) para modelos con razonamiento (`gemini-2.5`/`3`/`4`), `_ESFUERZO_A_NIVEL` acotado (`LOW`/`MEDIUM`) y logging de uso/pensamiento ante `MAX_TOKENS`; `PasarelaUnificada` duplica `max_tokens_salida` si reintenta tras corte por largo.
+- `analisis_ia.py` y `Actividad.tsx`: eventos `seccion_lista` con `nivel="error"`, `motivo` y texto legible ante fallos, más enlace directo **Ver registros técnicos**.
+

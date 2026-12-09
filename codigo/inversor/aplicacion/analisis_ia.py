@@ -156,7 +156,7 @@ def _registrar_y_notificar(
     tokens_salida: int | None = None,
     costo_usd: str | None = None,
     quitadas: int = 0,
-    notificar_fn: Callable[[str, str], None] | None = None,
+    notificar_fn: Callable[[str, str, str | None], None] | None = None,
 ) -> None:
     repo.registrar_seccion_ia(
         analisis_id,
@@ -174,7 +174,7 @@ def _registrar_y_notificar(
         quitadas=quitadas,
     )
     if notificar_fn is not None:
-        notificar_fn(sec, estado_s)
+        notificar_fn(sec, estado_s, motivo)
 
 
 def _redactar_y_verificar_seccion(
@@ -349,12 +349,20 @@ def ejecutar(
     analisis_id = analisis["id"]
     version = analisis["version"]
 
-    def notificar_seccion(sec: str, estado_sec: str) -> None:
+    def notificar_seccion(sec: str, estado_sec: str, motivo_sec: str | None = None) -> None:
         if avisar is not None:
+            datos_ev: dict[str, Any] = {"seccion": sec, "version": version, "estado": estado_sec}
+            if estado_sec == "fallida":
+                datos_ev["nivel"] = "error"
+                if motivo_sec:
+                    datos_ev["motivo"] = motivo_sec
+                    datos_ev["texto"] = f"Sección {sec} fallida: {motivo_sec}"
+                else:
+                    datos_ev["texto"] = f"Sección {sec} fallida"
             avisar(
                 tipo="seccion_lista",
                 paso=f"seccion:{sec}",
-                datos={"seccion": sec, "version": version, "estado": estado_sec},
+                datos=datos_ev,
             )
 
     if cancelado and cancelado():

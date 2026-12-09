@@ -263,6 +263,7 @@ class PasarelaUnificada:
             recuperado_modelo_usado = False
             cuatro_29_seguidos = 0
             ultimo_motivo_respaldo: str | None = None
+            pedido_efectivo = pedido
 
             while intento < reintentos_pol.max_intentos:
                 if self._cancelado_fn is not None and self._cancelado_fn():
@@ -313,7 +314,7 @@ class PasarelaUnificada:
                         limite_llamada = min(60.0, max(1.0, plazo_fin - self._reloj.monotonic()))
                         if modo_stream and cand.capacidades and cand.capacidades.transmision:
                             resp_final: RespuestaLLM | None = None
-                            for ev in adaptador.transmitir(modelo_activo, pedido, limite_llamada):
+                            for ev in adaptador.transmitir(modelo_activo, pedido_efectivo, limite_llamada):
                                 if isinstance(ev, Fragmento):
                                     emitio_fragmento = True
                                     yield ev
@@ -323,7 +324,7 @@ class PasarelaUnificada:
                                 raise RuntimeError("El proveedor terminó la transmisión sin respuesta final.")
                             resp = resp_final
                         else:
-                            resp = adaptador.generar(modelo_activo, pedido, limite_llamada)
+                            resp = adaptador.generar(modelo_activo, pedido_efectivo, limite_llamada)
 
                         if (pedido.esquema is not None and (resp.datos is None or resp.texto is not None)) or (
                             pedido.esquema is None and (resp.texto is None or resp.datos is not None)
@@ -539,6 +540,9 @@ class PasarelaUnificada:
                     if err_llm.tipo == TipoError.SALIDA_INVALIDA:
                         if not reintento_esquema_usado:
                             reintento_esquema_usado = True
+                            if "cortó por largo" in (err_llm.mensaje_publico or "").lower():
+                                nuevo_max = min(65536, max(pedido_efectivo.max_tokens_salida * 2, 16384))
+                                pedido_efectivo = pedido_efectivo.model_copy(update={"max_tokens_salida": nuevo_max})
                             continue
                         ultimo_motivo_respaldo = err_llm.mensaje_publico
                         break
