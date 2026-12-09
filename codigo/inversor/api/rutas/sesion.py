@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 
 from fastapi import APIRouter, Body, Request, Response
@@ -25,7 +26,13 @@ class PedidoMostrarApp(Modelo):
 @router.get("/api/v1/salud", response_model=SaludAPI)
 def salud(request: Request) -> SaludAPI:
     est = obtener_estado(request)
-    return SaludAPI(app="inversor", version=__version__, huella=est.huella, modo=est.modo)
+    return SaludAPI(
+        app="inversor",
+        version=__version__,
+        huella=est.huella,
+        modo=est.modo,
+        depurar=os.environ.get("INVERSOR_DEPURAR") == "1",
+    )
 
 
 @router.post("/api/v1/sesion", status_code=204)

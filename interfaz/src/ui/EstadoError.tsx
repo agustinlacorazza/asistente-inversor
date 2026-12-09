@@ -1,0 +1,35 @@
+import { ErrorApi } from "../api/errores";
+import { TEXTOS } from "../textos";
+import { Boton } from "./Boton";
+import { Icono } from "./Icono";
+
+export interface PropiedadesEstadoError {
+  error: unknown;
+  alReintentar?: () => void;
+}
+
+export function EstadoError({ error, alReintentar }: PropiedadesEstadoError) {
+  const titulo = error instanceof ErrorApi ? error.titulo : "No pudimos cargar esta información";
+  const detalle =
+    error instanceof Error ? error.message : "Ocurrió un problema al consultar el servidor local.";
+
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-start gap-3 rounded-[var(--radio-lg)] border border-negativo-borde bg-negativo-fondo/40 p-4"
+    >
+      <div className="flex items-start gap-2.5">
+        <Icono nombre="OctagonAlert" size={18} className="mt-0.5 shrink-0 text-negativo" />
+        <div>
+          <h2 className="m-0 text-sm font-semibold text-texto">{titulo}</h2>
+          <p className="m-0 mt-1 text-xs text-texto-2">{detalle}</p>
+        </div>
+      </div>
+      {alReintentar ? (
+        <Boton variante="secundario" tamano="sm" icono="RefreshCw" onClick={alReintentar}>
+          {TEXTOS.estados.reintentar}
+        </Boton>
+      ) : null}
+    </div>
+  );
+}

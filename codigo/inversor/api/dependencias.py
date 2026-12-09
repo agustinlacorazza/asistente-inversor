@@ -269,6 +269,8 @@ def carpeta_informes():
 
 
 def carpeta_web():
+    if os.environ.get("INVERSOR_INTERFAZ") == "3":
+        return rutas.SOFTWARE / "web3"
     return rutas.WEB
 
 

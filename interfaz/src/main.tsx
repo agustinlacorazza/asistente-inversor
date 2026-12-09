@@ -1,0 +1,39 @@
+import "./estilos/tokens.css";
+import "./estilos/base.css";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "@tanstack/react-router";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { asegurarSesion } from "./api/sesion";
+import { enrutador } from "./rutas/enrutador";
+
+const clienteConsultas = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+async function iniciar() {
+  try {
+    await asegurarSesion();
+  } catch {
+    // Si falla el canje inicial, las consultas reflejan el estado de sesión en la UI
+  }
+
+  const raiz = document.getElementById("root");
+  if (!raiz) return;
+
+  createRoot(raiz).render(
+    <StrictMode>
+      <QueryClientProvider client={clienteConsultas}>
+        <RouterProvider router={enrutador} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+void iniciar();

@@ -22,3 +22,9 @@ software/informes/
 .env
 .env.*
 .claude/settings.local.json
+
+# Interfaz frontend (dependencias y reportes de prueba)
+interfaz/node_modules/
+interfaz/test-results/
+interfaz/playwright-report/
+software/web3/

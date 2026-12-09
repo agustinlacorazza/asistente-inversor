@@ -96,7 +96,14 @@ if (Test-Path "interfaz/package.json") {
     }
     if (-not $Rapido) {
         Ejecutar-Paso "9" "interfaz build" { npm --prefix interfaz run build }
-        Ejecutar-Paso "10" "Playwright" { npx --prefix interfaz playwright test }
+        Ejecutar-Paso "10" "Playwright" {
+            Push-Location interfaz
+            try {
+                npx playwright test
+            } finally {
+                Pop-Location
+            }
+        }
         Ejecutar-Paso "11" "npm audit" { npm --prefix interfaz audit --omit=dev --audit-level=high }
     } else {
         Omitir-Paso "9" "interfaz build" "modo -Rapido"

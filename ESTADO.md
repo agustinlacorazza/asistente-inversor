@@ -138,6 +138,10 @@ Protocolo técnico completo en `instrucciones/13_estado_del_arte/` con etapas `E
 - **E8b · Análisis con IA rápido, por secciones y medido: hecha** y unida a `main`.
   - Migración `9` (`huella_foto`, `huella_config`, `huella_textos`, `analistas_de`, índice y tabla inmutable `resultados_analistas` `STRICT`), grafo paralelo en `aplicacion/ia.py` + `analisis_ia.py` (`explicar_planes` desde `t=0`, analistas en paralelo, estratega → variante → revisor, 5 redactores/verificadores por sección en paralelo incluyendo 7ma sección `costos`), foto compacta (`<= 8000` tokens + `prefijo_comun=1`), reutilización por huella (`0` llamadas) y `reutilizar_analistas`.
   - Subcomando `inversor evaluar-ia [--simulada]` (`14` §5.4) con 10 fotos sintéticas fijas (`10/10` aprobadas, `adoptar=SI`), `5/5` en `codigo/tests/ia_grafo`, golden `08` actualizado solo en las secciones IA autorizadas (`01`–`07` con `0` diferencias) y `verificar.ps1` en verde (`392 passed`, `OpenAPI OK`, `6/6 lint-imports`, `pip-audit 0`).
+- **E9 · Base de la interfaz nueva (React 19 + TypeScript + Vite): hecha** y unida a `main`.
+  - Proyecto `interfaz/` con dependencias cerradas (`07` §2), ESLint estricto (prohibido `innerHTML`, `dangerouslySetInnerHTML`, `eval`, hex en `.tsx`), Prettier, Vitest + MSW y Playwright sobre Edge headless (`software/web3/` con `INVERSOR_INTERFAZ=3`).
+  - Tokens claro/oscuro (`08` §2), formato es-AR (`9/9` contra `formato_casos.json`), capa `api/` (`openapi-fetch`, `#k=`, `X-Inversor: 1`, `ErrorApi`, `EventSource`), 25 componentes base en `ui/`, marco `__raiz.tsx` accesible con `Ctrl+K`, preferencias locales/API y `/sistema/muestrario` solo con `INVERSOR_DEPURAR=1`.
+  - Verificación integral en `verificar.ps1` (`18/18` Vitest, bundle inicial `193,66 KB` gzip `<= 250 KB`, `a11y.spec.ts` con **0** violaciones WCAG 2.2 AA en claro/oscuro y **0** CSP, `npm audit 0`, `392` pytest y OpenAPI OK).
 
 Sumado el mismo día, a pedido tuyo (dónde está cada cosa):
 

@@ -17,6 +17,7 @@ class SaludAPI(Modelo):
     version: str
     huella: str
     modo: Literal["instalado", "desarrollo", "prueba"] = "desarrollo"
+    depurar: bool = False
 
 
 class PedidoSesion(Modelo):

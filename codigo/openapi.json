@@ -3943,6 +3943,11 @@
             "title": "App",
             "type": "string"
           },
+          "depurar": {
+            "default": false,
+            "title": "Depurar",
+            "type": "boolean"
+          },
           "huella": {
             "title": "Huella",
             "type": "string"
