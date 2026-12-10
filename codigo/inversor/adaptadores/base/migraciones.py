@@ -339,6 +339,27 @@ MIGRACIONES = [
             "CREATE INDEX trabajos_por_carril ON trabajos (carril, creado)",
         ],
     ),
+    (
+        13,
+        [
+            """CREATE TABLE dossiers (
+            id INTEGER PRIMARY KEY,
+            corrida_id INTEGER REFERENCES corridas(id),
+            desde TEXT NOT NULL,
+            hasta TEXT NOT NULL,
+            version_clasificador TEXT NOT NULL,
+            version_dossier TEXT NOT NULL,
+            perfil TEXT NOT NULL CHECK (perfil IN ('normal','compacto')),
+            contenido_json TEXT NOT NULL,
+            documentos INTEGER NOT NULL,
+            fuentes INTEGER NOT NULL,
+            huella TEXT NOT NULL,
+            creado TEXT NOT NULL,
+            UNIQUE (corrida_id, perfil, huella)) STRICT""",
+            "CREATE INDEX dossiers_por_corrida ON dossiers (corrida_id, perfil, id DESC)",
+            *_triggers_inmutable("dossiers", "dossiers"),
+        ],
+    ),
 ]
 
 

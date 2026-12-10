@@ -278,3 +278,202 @@ def purgar_textos_antiguos(
                 {"purgados": purgados, "corte": corte},
             )
     return purgados
+
+
+def _fila_a_doc(f: Sequence[Any]) -> dict[str, Any]:
+    return {
+        "id": int(f[0]),
+        "fuente": f[1],
+        "origen": f[2],
+        "url": f[3],
+        "url_segura": bool(f[4]),
+        "huella_url": f[5],
+        "titulo": f[6],
+        "resumen": f[7],
+        "texto": f[8],
+        "texto_purgado": f[9],
+        "idioma": f[10],
+        "ambito": f[11],
+        "oficial": bool(f[12]),
+        "publicado": f[13],
+        "obtenido": f[14],
+        "marcas": json.loads(f[15] or "[]"),
+        "huella_contenido": f[16],
+        "reemplaza_a": f[17],
+        "ejes": json.loads(f[18] or "[]"),
+        "instrumentos": json.loads(f[19] or "[]"),
+        "entidades": json.loads(f[20] or "[]"),
+        "version_clasificador": f[21],
+    }
+
+
+def buscar_documentos(
+    base: Any,
+    *,
+    eje: str | None = None,
+    fuente: str | None = None,
+    instrumento: str | None = None,
+    desde_iso: str | None = None,
+    hasta_iso: str | None = None,
+    texto: str | None = None,
+    cursor: int | None = None,
+    limite: int = 50,
+) -> tuple[list[dict[str, Any]], int | None]:
+    """Consulta paginada (`15/02` §7) sobre documentos vigentes con filtros combinables."""
+    conds = ["d.id NOT IN (SELECT reemplaza_a FROM documentos WHERE reemplaza_a IS NOT NULL)"]
+    params: list[Any] = []
+    if fuente:
+        conds.append("d.fuente = ?")
+        params.append(fuente)
+    if desde_iso:
+        conds.append("COALESCE(d.publicado, d.obtenido) >= ?")
+        params.append(desde_iso)
+    if hasta_iso:
+        conds.append("COALESCE(d.publicado, d.obtenido) <= ? AND d.obtenido <= ?")
+        params.extend((hasta_iso, hasta_iso))
+    if eje:
+        conds.append("c.ejes_json LIKE ?")
+        params.append(f'%"{eje}"%')
+    if instrumento:
+        conds.append("c.instrumentos_json LIKE ?")
+        params.append(f'%"{instrumento}"%')
+    if texto and texto.strip():
+        q = f"%{texto.strip().lower()}%"
+        conds.append("(LOWER(d.titulo) LIKE ? OR LOWER(COALESCE(d.resumen,'')) LIKE ?)")
+        params.extend((q, q))
+    if cursor is not None:
+        conds.append("d.id < ?")
+        params.append(int(cursor))
+
+    where = " WHERE " + " AND ".join(conds)
+    tope = max(1, min(int(limite), 50))
+    params.append(tope + 1)
+    filas = base.execute(
+        f"""SELECT d.id, d.fuente, d.origen, d.url, d.url_segura, d.huella_url, d.titulo, d.resumen,
+                   d.texto, d.texto_purgado, d.idioma, d.ambito, d.oficial, d.publicado, d.obtenido,
+                   d.marcas_json, d.huella_contenido, d.reemplaza_a,
+                   c.ejes_json, c.instrumentos_json, c.entidades_json, c.version_clasificador
+            FROM documentos d
+            LEFT JOIN clasificaciones c ON c.documento_id = d.id
+            {where}
+            ORDER BY d.id DESC
+            LIMIT ?""",  # noqa: S608
+        params,
+    ).fetchall()
+
+    docs = [_fila_a_doc(f) for f in filas]
+    if eje:
+        docs = [d for d in docs if any(isinstance(ej, dict) and ej.get("eje") == eje for ej in d["ejes"])]
+    if instrumento:
+        docs = [d for d in docs if instrumento in d["instrumentos"]]
+
+    sig_cursor = int(docs[tope - 1]["id"]) if len(docs) > tope else None
+    return docs[:tope], sig_cursor
+
+
+def documentos_de_instrumento(
+    base: Any,
+    ticker: str,
+    *,
+    dias: int = 90,
+    ahora_dt: datetime | None = None,
+    limite: int = 20,
+) -> list[dict[str, Any]]:
+    """Lista menciones recientes de un instrumento sin incluir documentos posteriores a `ahora_dt`."""
+    ref = ahora_dt or datetime.now(timezone.utc)
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=timezone.utc)
+    desde = (ref - timedelta(days=max(1, int(dias)))).astimezone(timezone.utc).isoformat(timespec="seconds")
+    hasta = ref.astimezone(timezone.utc).isoformat(timespec="seconds")
+    docs, _ = buscar_documentos(base, instrumento=ticker, desde_iso=desde, hasta_iso=hasta, limite=limite)
+    return docs
+
+
+def guardar_dossier(
+    base: Any,
+    dossier_dict: dict[str, Any],
+    *,
+    corrida_id: int | None,
+    ahora_iso: str | None = None,
+) -> int:
+    """Guarda un dossier en `dossiers` de forma idempotente y devuelve su id."""
+    perfil = str(dossier_dict["perfil"])
+    huella = str(dossier_dict["huella"])
+    with base:
+        if corrida_id is None:
+            ya = base.execute(
+                "SELECT id FROM dossiers WHERE corrida_id IS NULL AND perfil=? AND huella=?",
+                (perfil, huella),
+            ).fetchone()
+        else:
+            ya = base.execute(
+                "SELECT id FROM dossiers WHERE corrida_id=? AND perfil=? AND huella=?",
+                (int(corrida_id), perfil, huella),
+            ).fetchone()
+        if ya is not None:
+            return int(ya[0])
+
+        cur = base.execute(
+            """INSERT INTO dossiers (
+                corrida_id, desde, hasta, version_clasificador, version_dossier, perfil,
+                contenido_json, documentos, fuentes, huella, creado
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                int(corrida_id) if corrida_id is not None else None,
+                str(dossier_dict["desde"]),
+                str(dossier_dict["hasta"]),
+                str(dossier_dict["version_clasificador"]),
+                str(dossier_dict["version_dossier"]),
+                perfil,
+                json.dumps(dossier_dict, sort_keys=True, ensure_ascii=False),
+                int(dossier_dict["documentos"]),
+                int(dossier_dict["fuentes"]),
+                huella,
+                ahora_iso or ahora(),
+            ),
+        )
+        return int(cur.lastrowid)
+
+
+def _fila_a_dossier(fila: Sequence[Any] | None) -> dict[str, Any] | None:
+    if fila is None:
+        return None
+    contenido = json.loads(fila[7])
+    return {
+        "id": int(fila[0]),
+        "corrida_id": fila[1],
+        "desde": fila[2],
+        "hasta": fila[3],
+        "version_clasificador": fila[4],
+        "version_dossier": fila[5],
+        "perfil": fila[6],
+        "contenido": contenido,
+        "documentos": int(fila[8]),
+        "fuentes": int(fila[9]),
+        "huella": fila[10],
+        "creado": fila[11],
+    }
+
+
+def leer_dossier(base: Any, corrida_id: int, *, perfil: str = "normal") -> dict[str, Any] | None:
+    fila = base.execute(
+        """SELECT id, corrida_id, desde, hasta, version_clasificador, version_dossier, perfil,
+                  contenido_json, documentos, fuentes, huella, creado
+           FROM dossiers
+           WHERE corrida_id=? AND perfil=?
+           ORDER BY id DESC LIMIT 1""",
+        (int(corrida_id), perfil),
+    ).fetchone()
+    return _fila_a_dossier(fila)
+
+
+def leer_dossier_por_huella(base: Any, huella: str, *, perfil: str = "normal") -> dict[str, Any] | None:
+    fila = base.execute(
+        """SELECT id, corrida_id, desde, hasta, version_clasificador, version_dossier, perfil,
+                  contenido_json, documentos, fuentes, huella, creado
+           FROM dossiers
+           WHERE huella=? AND perfil=?
+           ORDER BY id DESC LIMIT 1""",
+        (huella, perfil),
+    ).fetchone()
+    return _fila_a_dossier(fila)
