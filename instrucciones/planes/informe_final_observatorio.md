@@ -84,9 +84,10 @@ las de mayor impacto:
   llamada al proveedor) tardó entre 0 y 16 milisegundos por paso con clientes simulados, así que toda
   la latencia que importa es la del proveedor de IA elegido.
 - **Revisar manualmente** si una fuente RSS marcada `activa: false` en E24 (`ambito`, `iprofesional`,
-  `cnbc`) se puede activar, y si hay rutas alternativas para las fuentes oficiales que quedaron en
-  `url: null` (`bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma`,
-  `fmi`).
+  `cnbc`) se puede activar — tienen feed RSS válido, solo falta revisar sus términos de uso.
+- ~~Revisar rutas alternativas para las fuentes oficiales en `url: null`~~ — **resuelto el 10/12/2026**:
+  se volvió a investigar `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`,
+  `byma` y `fmi` y se sacaron del catálogo (ninguna tiene un RSS oficial verificable hoy).
 - **Las 9 integraciones de `04 §6.3`** en pantallas existentes (ver arriba), si se quieren implementar,
   requieren primero diseñar la capacidad de consulta por instrumento en el backend.
 - **Revisión legal/profesional** del aviso legal del repositorio (`14_perfil_y_gestion/08...md`, fuera

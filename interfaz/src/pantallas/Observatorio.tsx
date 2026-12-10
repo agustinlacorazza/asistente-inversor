@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
+import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { fechaCorta } from "../formato";
 import {
   avisar,
@@ -93,12 +94,13 @@ function TabHoy() {
       extraerDatos(await api.GET("/api/v1/observatorio/historias", { params: { query: {} } })),
   });
   const qc = useQueryClient();
+  const { seguirTrabajo } = useTrabajoEnCurso();
 
   const actualizar = useMutation({
     mutationFn: async () =>
       extraerDatos(await api.POST("/api/v1/observatorio/ingesta", { body: { completo: false } })),
-    onSuccess: () => {
-      avisar.info("Actualización de noticias en curso.");
+    onSuccess: (resp) => {
+      seguirTrabajo(resp.trabajo_id, { titulo: "Actualizando noticias" });
       void qc.invalidateQueries({ queryKey: ["observatorio"] });
     },
     onError: (err) =>

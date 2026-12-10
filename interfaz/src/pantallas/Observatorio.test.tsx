@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
+import { TrabajoEnCursoProvider } from "../funciones/trabajos";
 import { servidorMsw } from "../pruebas/msw";
 import Observatorio from "./Observatorio";
 
@@ -12,7 +13,9 @@ function renderObservatorio() {
   });
   return render(
     <QueryClientProvider client={qc}>
-      <Observatorio />
+      <TrabajoEnCursoProvider>
+        <Observatorio />
+      </TrabajoEnCursoProvider>
     </QueryClientProvider>,
   );
 }

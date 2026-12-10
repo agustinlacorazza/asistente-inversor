@@ -2,28 +2,6 @@
   "version": 1,
   "fuentes": [
     {
-      "id": "bcra_prensa",
-      "nombre": "BCRA · Comunicados de prensa",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.bcra.gob.ar"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": true,
-      "texto_completo": true,
-      "ejes_sugeridos": [
-        "AR-MON",
-        "AR-CAM",
-        "AR-EXT"
-      ],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
-      "max_items": 200
-    },
-    {
       "id": "bcra_comunicaciones_a",
       "nombre": "BCRA · Comunicaciones A",
       "tipo": "pagina_oficial",
@@ -42,111 +20,6 @@
       ],
       "activa": true,
       "nota_terminos": "Página oficial pública del BCRA verificada (HTTP 200 el 09/12/2026).",
-      "max_items": 200
-    },
-    {
-      "id": "indec_informes",
-      "nombre": "INDEC · Informes técnicos",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.indec.gob.ar"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": true,
-      "texto_completo": true,
-      "ejes_sugeridos": [
-        "AR-INF",
-        "AR-ACT",
-        "AR-EXT"
-      ],
-      "activa": false,
-      "nota_terminos": "Sin feed RSS verificado (devolvió HTML el 09/12/2026); s/d",
-      "max_items": 200
-    },
-    {
-      "id": "mecon_finanzas",
-      "nombre": "Ministerio de Economía · Finanzas",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.argentina.gob.ar"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": true,
-      "texto_completo": true,
-      "ejes_sugeridos": [
-        "AR-FIS",
-        "AR-DEU",
-        "AR-MON"
-      ],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
-      "max_items": 200
-    },
-    {
-      "id": "boletin_oficial",
-      "nombre": "Boletín Oficial · Primera sección",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.boletinoficial.gob.ar"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": true,
-      "texto_completo": false,
-      "ejes_sugeridos": [
-        "AR-POL"
-      ],
-      "activa": false,
-      "nota_terminos": "Sin feed RSS verificado (redirige a HTML el 09/12/2026); s/d",
-      "max_items": 200
-    },
-    {
-      "id": "cnv",
-      "nombre": "CNV · Comunicados y normativa",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.argentina.gob.ar"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": true,
-      "texto_completo": true,
-      "ejes_sugeridos": [
-        "AR-POL",
-        "AR-EMP"
-      ],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
-      "max_items": 200
-    },
-    {
-      "id": "byma",
-      "nombre": "BYMA · Hechos relevantes",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.byma.com.ar"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": true,
-      "texto_completo": false,
-      "ejes_sugeridos": [
-        "AR-EMP"
-      ],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
@@ -338,27 +211,6 @@
       ],
       "activa": true,
       "nota_terminos": "Feed RSS oficial de EIA (EE.UU., dominio público). Verificado 09/12/2026.",
-      "max_items": 200
-    },
-    {
-      "id": "fmi",
-      "nombre": "FMI · Comunicados",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.imf.org"
-      ],
-      "ambito": "internacional",
-      "idioma": "en",
-      "oficial": true,
-      "texto_completo": true,
-      "ejes_sugeridos": [
-        "AR-DEU",
-        "MU-CRE"
-      ],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 403 el 09/12/2026; s/d",
       "max_items": 200
     },
     {

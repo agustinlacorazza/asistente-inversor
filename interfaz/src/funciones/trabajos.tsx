@@ -29,6 +29,7 @@ interface ValorContextoTrabajo {
       forzar?: boolean;
     },
   ) => Promise<void>;
+  seguirTrabajo: (trabajoId: string, opciones: { titulo: string; total?: number }) => void;
   cancelarTrabajo: (trabajoId: string) => Promise<void>;
 }
 
@@ -57,10 +58,12 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
                 ? "Análisis con IA"
                 : activo.tipo === "actualizar_datos"
                   ? "Actualizando datos"
-                  : "Generando informe",
+                  : activo.tipo === "ingesta_noticias"
+                    ? "Actualizando noticias"
+                    : "Generando informe",
             pasoActual: "reconectado",
             hechos: 0,
-            total: activo.tipo === "analisis_ia" ? 7 : 9,
+            total: activo.tipo === "analisis_ia" ? 7 : activo.tipo === "ingesta_noticias" ? 100 : 9,
             ultimaLinea: "Reconectado al trabajo en curso...",
             ultimoLatidoMs: Date.now(),
             seccionesListas: activo.tipo === "analisis_ia" ? 0 : undefined,
@@ -128,9 +131,11 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
           };
         }
         if (ev.tipo === "detalle") {
+          const avance = typeof d.avance === "number" ? d.avance : null;
           return {
             ...base,
             pasoActual: ev.paso,
+            hechos: avance !== null ? Math.round(avance * base.total) : base.hechos,
             ultimaLinea: String(d.texto ?? ""),
             ultimoLatidoMs: Date.now(),
           };
@@ -267,6 +272,24 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
     [qc],
   );
 
+  const seguirTrabajo = useCallback<ValorContextoTrabajo["seguirTrabajo"]>(
+    (id, opciones) => {
+      setEstado({
+        trabajoId: id,
+        titulo: opciones.titulo,
+        pasoActual: "inicio",
+        hechos: 0,
+        total: opciones.total ?? 100,
+        ultimaLinea: "Iniciando...",
+        ultimoLatidoMs: Date.now(),
+        enCurso: true,
+      });
+      setTrabajoId(id);
+      void qc.invalidateQueries({ queryKey: ["actividad"] });
+    },
+    [qc],
+  );
+
   const cancelarTrabajo = useCallback(async (id: string) => {
     await api.POST("/api/v1/trabajos/{trabajo_id}/cancelacion", {
       params: { path: { trabajo_id: id } },
@@ -275,7 +298,9 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ContextoTrabajo.Provider value={{ estado, lanzarTrabajo, lanzarAnalisisIA, cancelarTrabajo }}>
+    <ContextoTrabajo.Provider
+      value={{ estado, lanzarTrabajo, lanzarAnalisisIA, seguirTrabajo, cancelarTrabajo }}
+    >
       {children}
     </ContextoTrabajo.Provider>
   );

@@ -68,7 +68,7 @@ def test_catalogo_de_fuentes_del_repositorio_valida_y_tiene_las_fuentes_candidat
     assert isinstance(catalogo, CatalogoFuentes)
     ids = [f.id for f in catalogo.fuentes]
     assert len(ids) == len(set(ids))
-    for esperado in ("bcra_prensa", "indec_informes", "fed_prensa", "ambito", "cnbc"):
+    for esperado in ("bcra_comunicaciones_a", "fed_prensa", "ambito", "cnbc"):
         assert esperado in ids
 
 

@@ -60,7 +60,8 @@
 
 - **Estado:** `E30 cerrada y unida a main` — ampliación «Observatorio económico» completa (`E24`–`E30`).
 - **Pendientes para la persona (Observatorio):**
-  - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
+  - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`).
+  - **(post-E30, 10/12/2026) Resuelto:** se investigaron de nuevo `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (pedido directo de la persona) y se sacaron del catálogo: ninguna tiene hoy un RSS oficial verificable (siguen en `403`/`404`/HTML, y el único candidato para `fmi`, `mediacenter.imf.org/rss`, es un agregador de video de un tercero —`thenewsmarket.com`— y no comunicados oficiales de `imf.org`). Catálogo: `22` → `15` fuentes. Detalle en `decisiones_autonomas.md`.
   - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
   - (E25) Inspeccionar el dossier armado (`uv run inversor noticias dossier`) tras una corrida con noticias reales; opcionalmente agregar fechas verificadas (FOMC/INDEC/BCRA) en `codigo/config/agenda.json`.
   - (E26) Opcional al conectar IA real: revisar la calidad de hechos y citas textuales extraídas por `lector_noticias` sobre documentos reales.
