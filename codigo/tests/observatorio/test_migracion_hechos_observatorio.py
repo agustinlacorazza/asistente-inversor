@@ -57,7 +57,7 @@ def test_migracion_13_a_14_crea_hechos_inmutable_y_reutilizacion(tmp_path: Path)
 
     b14 = conexion.abrir(bd)
     try:
-        assert migraciones.version(b14) == 14
+        assert migraciones.version(b14) >= 14
         a1, a2, dos_id = _preparar_padres(b14)
 
         registros = [

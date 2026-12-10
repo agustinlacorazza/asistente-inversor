@@ -260,4 +260,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 
 - **Base de conocimiento y dossier (sin IA):** `agenda.json` y `construir_agenda()` combinando eventos oficiales y pagos derivados de `bonos.json`, agrupación determinista de historias (`72 h` / Jaccard `>= 0.5` invariante a permutaciones), intensidad sin lookahead, armado de `dossier` para perfiles `normal` (`1800` tok) y `compacto` (`1000` tok) con neutralización S-35 ampliada (`<sistema`/`</sistema`), descarte de medios `sin_eje`, migración `13` (`dossiers` + consultas de búsqueda y menciones por ticker), gancho no bloqueante en corrida mensual, CLI `inversor noticias dossier` y nuevo grupo golden `09_observatorio.json` (sin modificar `01..08`).
 
+### Observatorio económico · E26 (10/12/2026)
+
+- **Lector de noticias y cifras citadas (IA simulada):** `TipoTarea.LECTOR_NOTICIAS` y ruta `lector_noticias`, modelos Pydantic estrictos y esquema `entregar_hechos`, verificación textual pura en `dominio/observatorio/citas.py` (citas literales normalizadas, excepción de cifras citadas literales con descarte `cifra_sin_cita`, degradación de confianza/tipo), extensión de `completar()` para referencias `[[...]]`, migración `14` (`hechos` + índice `hechos_por_bloque`), `aplicacion/observatorio_ia.py` con reutilización por bloque sin re-llamar al proveedor y reparación única vía `reparar_salida`, más evaluación del lector integrada en `inversor evaluar-ia --simulada`.
+
 

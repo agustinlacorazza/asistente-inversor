@@ -395,7 +395,7 @@ def calcular_huellas_analisis(datos: dict, perfil: dict, proveedor_id: str, mode
     textos_puros = {
         "comun": COMUN,
         "analistas": ANALISTAS,
-        "herramientas": sorted(HERRAMIENTAS.keys()),
+        "herramientas": sorted(k for k in HERRAMIENTAS if k != "entregar_hechos"),
     }
     return (
         huella_json(foto_pura),

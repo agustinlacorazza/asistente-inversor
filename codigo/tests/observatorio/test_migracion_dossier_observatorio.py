@@ -45,7 +45,7 @@ def test_migracion_12_a_13_crea_dossiers_inmutable(tmp_path: Path):
 
     b13 = conexion.abrir(bd)
     try:
-        assert migraciones.version(b13) == 13
+        assert migraciones.version(b13) >= 13
         dossier = {
             "version_dossier": "1",
             "version_clasificador": "vc1",
