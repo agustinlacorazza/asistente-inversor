@@ -16,6 +16,7 @@ from inversor.nucleo.formato import num, pct
 from inversor.nucleo.huella import huella_json
 
 MARCA = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
+REF_HECHO = re.compile(r"\[\[([^\[\]\s]+)\]\]")
 CIFRA_SUELTA = re.compile(r"\d+[.,]\d+|\d+\s?%|(?:US)?\$\s?\d")
 PROVEEDORES = ("claude", "openai", "gemini", "openrouter", "local")
 
@@ -193,19 +194,68 @@ def marcas(datos):
     return salida
 
 
-def completar(texto, disponibles):
-    """Reemplaza marcas y elimina las frases con marcas desconocidas o cifras sueltas."""
+def completar_con_notas(texto, disponibles, hechos_validos=None):
+    """Reemplaza `{{...}}` y `[[...]]`; descarta frases con referencias/marcas inválidas o cifras sueltas."""
+    hechos_map = hechos_validos if isinstance(hechos_validos, dict) else {}
     buenas, malas = [], []
+    notas: list[dict] = []
+    indice_por_codigo: dict[str, int] = {}
+
     for frase in re.split(r"(?<=[.!?])\s+", str(texto or "").strip()):
         if not frase:
             continue
         ids = MARCA.findall(frase)
-        resto = MARCA.sub("", frase)
-        if any(i not in disponibles for i in ids) or CIFRA_SUELTA.search(resto):
+        refs = REF_HECHO.findall(frase)
+        if refs and hechos_validos is None:
             malas.append(frase)
-        else:
-            buenas.append(MARCA.sub(lambda m: disponibles[m.group(1)][0], frase))
-    return " ".join(buenas), malas
+            continue
+        if any(i not in disponibles for i in ids) or any(r not in hechos_map for r in refs):
+            malas.append(frase)
+            continue
+        resto = REF_HECHO.sub("", MARCA.sub("", frase))
+        if CIFRA_SUELTA.search(resto):
+            malas.append(frase)
+            continue
+        txt_frase = MARCA.sub(lambda m: disponibles[m.group(1)][0], frase)
+        if refs:
+
+            def _sub_ref(m):
+                cod = m.group(1)
+                if cod not in indice_por_codigo:
+                    n = len(notas) + 1
+                    indice_por_codigo[cod] = n
+                    hecho_obj = hechos_map[cod]
+                    notas.append(
+                        {
+                            "numero": n,
+                            "codigo": cod,
+                            "afirmacion": hecho_obj.get("afirmacion") if isinstance(hecho_obj, dict) else "",
+                            "citas": list(hecho_obj.get("citas") or ()) if isinstance(hecho_obj, dict) else [],
+                        }
+                    )
+                return f"[{indice_por_codigo[cod]}]"
+
+            txt_frase = REF_HECHO.sub(_sub_ref, txt_frase)
+        buenas.append(txt_frase)
+    return " ".join(buenas), malas, notas
+
+
+def completar(texto, disponibles, hechos_validos=None):
+    """Reemplaza marcas (y opcionalmente referencias `[[id]]`) eliminando frases inválidas."""
+    if hechos_validos is None:
+        buenas, malas = [], []
+        for frase in re.split(r"(?<=[.!?])\s+", str(texto or "").strip()):
+            if not frase:
+                continue
+            ids = MARCA.findall(frase)
+            resto = MARCA.sub("", frase)
+            if any(i not in disponibles for i in ids) or CIFRA_SUELTA.search(resto):
+                malas.append(frase)
+            else:
+                buenas.append(MARCA.sub(lambda m: disponibles[m.group(1)][0], frase))
+        return " ".join(buenas), malas
+    buenas_txt, malas, _ = completar_con_notas(texto, disponibles, hechos_validos=hechos_validos)
+    return buenas_txt, malas
 
 
 def _validar(entrada, esquema):
