@@ -158,6 +158,34 @@ def main(argumentos=None):
                     datos_resp = {"que_vigilar": ["Seguir de cerca el nivel de {{ar.riesgo.valor}}."]}
                 elif h == "redactar_costos":
                     datos_resp = {"parrafos": ["Los costos totales de compra y venta se mantienen acotados."]}
+                elif h == "entregar_hechos":
+                    import re as _re
+
+                    usuario_txt = str(pedido.mensajes[-1].texto if pedido.mensajes else "")
+                    m_doc = _re.search(r'<documento id="(D[^"]+)"', usuario_txt)
+                    doc_id = m_doc.group(1) if m_doc else "D1"
+                    datos_resp = {
+                        "eje": "AR-MON",
+                        "hechos": [
+                            {
+                                "afirmacion": "ejemplo inventado el BCRA ajusto la tasa de referencia al 35%.",
+                                "tipo": "dato_oficial",
+                                "actores": ["BCRA"],
+                                "efecto": {"direccion": "neutral", "sobre": "AR-MON"},
+                                "citas": [{"doc": doc_id, "texto": "tasa de referencia en 35% nominal anual"}],
+                                "confianza": "alta",
+                            },
+                            {
+                                "afirmacion": "La tasa paralela trepo a 99% segun rumor no citado.",
+                                "tipo": "rumor",
+                                "actores": ["Mercado"],
+                                "efecto": {"direccion": "negativo", "sobre": "AR-MON"},
+                                "citas": [{"doc": doc_id, "texto": "tasa queda en 35% nominal"}],
+                                "confianza": "baja",
+                            },
+                        ],
+                        "sin_novedades": False,
+                    }
                 else:
                     datos_resp = {}
                 _ = Mensaje
@@ -189,6 +217,10 @@ def main(argumentos=None):
             print(
                 f"  - {fila['caso']}: {estado_c} ({fila['secciones_listas']}/7 secciones, {fila['quitadas']} quitadas)"
             )
+        lec = res.get("lector")
+        if lec is not None:
+            est_l = "OK" if lec["ok"] else f"FALLO ({'; '.join(lec['errores'])})"
+            print(f"  - lector_observatorio: {est_l} ({lec['validos']} válidos, {lec['descartados']} descartados)")
         if not res["adoptar"]:
             sys.exit(1)
         return

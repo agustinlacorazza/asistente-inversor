@@ -5,10 +5,14 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
-from inversor.aplicacion import analisis_ia
+from inversor.aplicacion import analisis_ia, observatorio_ia
+from inversor.config.carga import cargar_ejes, cargar_observatorio
 from inversor.dominio.cartera.asignacion import construir
+from inversor.dominio.observatorio.dossier import armar_dossier
+from inversor.dominio.observatorio.texto import huella_texto
 from inversor.nucleo.formato import num
 
 SECCIONES_ESPERADAS = ("planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta")
@@ -236,6 +240,67 @@ def controlar_analisis_automatico(analisis: dict[str, Any]) -> ResultadoCasoEval
     )
 
 
+def evaluar_lectores_simulado(pasarela: Any) -> dict[str, Any]:
+    """Evalúa los lectores por eje del Observatorio verificando citas literales y descarte de cifras sin cita."""
+    t0 = datetime(2026, 10, 15, 12, 0, tzinfo=timezone.utc)
+    titulo = "ejemplo inventado el BCRA ajusto la tasa de referencia al 35%"
+    resumen = "Comunicado monetario: la tasa queda en 35% nominal anual."
+    doc_tag = "D101"
+    docs_synth = [
+        {
+            "id": 101,
+            "fuente": "bcra_comunicaciones_a",
+            "origen": "pagina_oficial",
+            "url": "https://www.bcra.gob.ar/eval-101",
+            "url_segura": True,
+            "huella_url": "1010101010" + "0" * 54,
+            "titulo": titulo,
+            "resumen": resumen,
+            "texto": "Comunicado oficial de evaluacion con tasa de referencia en 35% nominal anual.",
+            "idioma": "es",
+            "ambito": "nacional",
+            "oficial": True,
+            "publicado": (t0 - timedelta(hours=3)).isoformat(timespec="seconds"),
+            "obtenido": t0.isoformat(timespec="seconds"),
+            "marcas": [],
+            "huella_contenido": huella_texto(titulo, resumen, ""),
+            "ejes": [{"eje": "AR-MON", "puntaje": 9}],
+            "instrumentos": [],
+            "entidades": ["BCRA"],
+        }
+    ]
+    ejes = cargar_ejes()
+    cfg = cargar_observatorio()
+    dos = armar_dossier(
+        docs_synth,
+        ejes=ejes.ejes,
+        observatorio_cfg=cfg,
+        desde_dt=t0 - timedelta(days=7),
+        hasta_dt=t0,
+        version_clasificador="eval",
+    )
+    doc_meta = dos["ejes"]["AR-MON"]["historias"][0]["documentos"][0]
+    doc_tag = str(doc_meta["doc"])
+    res = observatorio_ia.leer_dossier_con_lectores(
+        dos,
+        pasarela,
+        documentos_por_tag={doc_tag: docs_synth[0]},
+    )
+    errores: list[str] = []
+    if not res["hechos_validos"]:
+        errores.append("El lector no devolvió hechos válidos.")
+    if any("99%" in str(h.get("afirmacion", "")) for h in res["hechos_validos"]):
+        errores.append("Pasó un hecho con cifra sin cita (99%).")
+    if not any(d.get("motivo") == "cifra_sin_cita" for d in res["hechos_descartados"]):
+        errores.append("No se registró descarte cifra_sin_cita en evaluación del lector.")
+    return {
+        "ok": not errores,
+        "validos": len(res["hechos_validos"]),
+        "descartados": len(res["hechos_descartados"]),
+        "errores": errores,
+    }
+
+
 def evaluar_comparativa_simulada(
     repo_factory: Callable[[], Any],
     pasarela_factory: Callable[[], Any],
@@ -285,10 +350,12 @@ def evaluar_comparativa_simulada(
         finally:
             repo.cerrar()
 
+    evaluacion_lector = evaluar_lectores_simulado(pasarela_factory())
     return {
         "modo": "simulada",
         "casos": len(casos),
         "aprobados": sum(1 for r in resultados if r["ok"]),
-        "adoptar": todos_ok,
+        "adoptar": todos_ok and evaluacion_lector["ok"],
         "detalle": resultados,
+        "lector": evaluacion_lector,
     }

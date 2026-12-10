@@ -3103,7 +3103,8 @@ export interface components {
       | "explicar_planes"
       | "reparar_salida"
       | "resumen_corto"
-      | "prueba";
+      | "prueba"
+      | "lector_noticias";
     /**
      * TipoTrabajo
      * @enum {string}
