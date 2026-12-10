@@ -199,3 +199,24 @@ class ConfigObservatorio(_ModeloObservatorio):
     intensidad: IntensidadConfig
     dossier: DossierConfig
     seguimiento: SeguimientoConfig
+
+
+TipoEventoAgenda = Literal["dato_publicado", "reunion_banco_central", "licitacion", "otro"]
+
+
+class EventoAgenda(_ModeloObservatorio):
+    """Evento macroeconómico oficial con fuente verificada (`15/06` §2.5)."""
+
+    fecha: date
+    tipo: TipoEventoAgenda
+    titulo: str = Field(max_length=120)
+    eje: str = Field(pattern=r"^(AR|MU)-[A-Z]{3}$")
+    fuente: str = Field(max_length=80)
+    referencia: HttpsUrl
+
+
+class CatalogoAgenda(_ModeloObservatorio):
+    """Catálogo de eventos oficiales próximos (`agenda.json`)."""
+
+    version: int = Field(ge=1)
+    eventos: list[EventoAgenda]

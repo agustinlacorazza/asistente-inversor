@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "EventoAgenda": {
+      "additionalProperties": false,
+      "description": "Evento macroeconómico oficial con fuente verificada (`15/06` §2.5).",
+      "properties": {
+        "fecha": {
+          "format": "date",
+          "title": "Fecha",
+          "type": "string"
+        },
+        "tipo": {
+          "enum": [
+            "dato_publicado",
+            "reunion_banco_central",
+            "licitacion",
+            "otro"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "titulo": {
+          "maxLength": 120,
+          "title": "Titulo",
+          "type": "string"
+        },
+        "eje": {
+          "pattern": "^(AR|MU)-[A-Z]{3}$",
+          "title": "Eje",
+          "type": "string"
+        },
+        "fuente": {
+          "maxLength": 80,
+          "title": "Fuente",
+          "type": "string"
+        },
+        "referencia": {
+          "title": "Referencia",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fecha",
+        "tipo",
+        "titulo",
+        "eje",
+        "fuente",
+        "referencia"
+      ],
+      "title": "EventoAgenda",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Catálogo de eventos oficiales próximos (`agenda.json`).",
+  "properties": {
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "eventos": {
+      "items": {
+        "$ref": "#/$defs/EventoAgenda"
+      },
+      "title": "Eventos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "eventos"
+  ],
+  "title": "CatalogoAgenda",
+  "type": "object"
+}

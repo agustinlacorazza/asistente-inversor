@@ -21,7 +21,7 @@ from .modelos import (
     Universo,
     formatear_errores_pydantic,
 )
-from .modelos_observatorio import CatalogoEjes, CatalogoFuentes, ConfigObservatorio
+from .modelos_observatorio import CatalogoAgenda, CatalogoEjes, CatalogoFuentes, ConfigObservatorio
 
 CLASES_PERFIL: dict[str, str] = {
     "mercado_amplio": "Mercado amplio",
@@ -281,14 +281,28 @@ def cargar_observatorio() -> ConfigObservatorio:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="observatorio.json"))) from exc
 
 
+def cargar_agenda() -> CatalogoAgenda:
+    """Carga y valida `agenda.json` comprobando ejes existentes (`15/06` §2.5)."""
+    try:
+        agenda = CatalogoAgenda.model_validate(config("agenda"))
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="agenda.json"))) from exc
+    ejes_validos = {e.id for e in cargar_ejes().ejes}
+    for ev in agenda.eventos:
+        if ev.eje not in ejes_validos:
+            raise ErrorConfiguracion(f"agenda.json: el evento '{ev.titulo}' refiere a eje desconocido '{ev.eje}'.")
+    return agenda
+
+
 def exportar_esquemas_observatorio(carpeta: Path | None = None) -> list[Path]:
-    """Exporta los JSON Schema de los tres archivos de configuración del Observatorio."""
+    """Exporta los JSON Schema de los archivos de configuración del Observatorio."""
     destino = carpeta or (rutas.CONFIG / "esquemas")
     destino.mkdir(parents=True, exist_ok=True)
-    modelos: list[tuple[str, type[CatalogoFuentes | CatalogoEjes | ConfigObservatorio]]] = [
+    modelos: list[tuple[str, type[CatalogoFuentes | CatalogoEjes | ConfigObservatorio | CatalogoAgenda]]] = [
         ("fuentes_noticias.schema.json", CatalogoFuentes),
         ("ejes_economicos.schema.json", CatalogoEjes),
         ("observatorio.schema.json", ConfigObservatorio),
+        ("agenda.schema.json", CatalogoAgenda),
     ]
     escritos: list[Path] = []
     for nombre_archivo, modelo in modelos:
@@ -326,6 +340,7 @@ __all__ = [
     "_superponer",
     "cargar_bonos",
     "cargar_comisiones",
+    "cargar_agenda",
     "cargar_ejes",
     "cargar_fuentes_noticias",
     "cargar_observatorio",
