@@ -84,7 +84,9 @@ def test_migracion_14_a_15_crea_tesis_inmutable_y_amplia_secciones_ia(tmp_path: 
         with pytest.raises(sqlite3.IntegrityError):
             b15.execute("DELETE FROM secciones_ia WHERE analisis_id=?", (analisis_id,))
         with pytest.raises(sqlite3.IntegrityError):
-            b15.execute("UPDATE secciones_ia SET estado='fallida' WHERE analisis_id=? AND seccion='resumen'", (analisis_id,))
+            b15.execute(
+                "UPDATE secciones_ia SET estado='fallida' WHERE analisis_id=? AND seccion='resumen'", (analisis_id,)
+            )
 
         # Tabla `tesis` nueva, STRICT y solo-agregar.
         cur_t = b15.execute(

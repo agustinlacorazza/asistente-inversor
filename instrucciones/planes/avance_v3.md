@@ -58,7 +58,7 @@
 
 ## Ampliación «Observatorio económico» (E24–E30)
 
-- **Estado:** `Detenida en E27` — ver "Punto de retomada" más abajo: el código y las pruebas de E27 están completos y en verde, pero falta una actualización de archivos de referencia (golden `08`, capturas visuales) que el clasificador de modo automático bloqueó ("Undermining Oversight"); corresponde que la persona la revise y la corra.
+- **Estado:** `E27 cerrada y unida a main` — continuando con `E28`.
 - **Pendientes para la persona (Observatorio):**
   - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
   - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
@@ -70,26 +70,22 @@
 | E24 | `v3/e24-fuentes-noticias` | Hecha | Migración `12` (`M-O1`), `xml_seguro` + `solicitar_bytes`, 7 fuentes oficiales verificadas y activadas, CLI `inversor noticias`, trabajo `ingesta_noticias`, guardia ampliada, `scripts\verificar.ps1` y filtro de etapa en verde (`96c6ea3`) |
 | E25 | `v3/e25-base-conocimiento` | Hecha | Agenda + pagos `bonos.json`, `historias`/`intensidad`/`dossier` deterministas con Hypothesis completo, Migración `13` (`dossiers`), CLI `dossier`, grupo golden `09_observatorio.json` (2x `pytest -m golden` `9/9`, `01..08` intactos) y `scripts\verificar.ps1` en verde (`7aa4b25`) |
 | E26 | `v3/e26-lectores-ia` | Hecha | `TipoTarea.LECTOR_NOTICIAS`, `citas.py` textual + cifras citadas, `completar()` con `[[...]]`, Migración `14` (`hechos` + reuso sin re-llamada), `reparar_salida` 1x, `evaluar-ia --simulada` (`10/10` + `lector_observatorio OK`) y `scripts\verificar.ps1` en verde (golden intacto) (`f14c597`) |
-| E27 | `v3/e27-pensador-critico-grafo` | Detenida (ver traspaso) | Pensador, crítico, tesis (`migración 15`) y grafo integrado; falta actualizar el golden `08` y las capturas visuales |
+| E27 | `v3/e27-pensador-critico-grafo` | Hecha | Pensador, crítico, tesis (`migración 15`) y grafo integrado; `568` pytest (`8/8` golden, solo `08` con diff autorizado) + `verificar.ps1` completo en verde (`12/12`, `359.78s`) + `6/6` Playwright (`839db28`) |
 | E28 | `v3/e28-seguimiento-senales` | Pendiente | Seguimiento de señales y tablero de aciertos (`migración 16`) |
 | E29 | `v3/e29-api-e-interfaz` | Pendiente | API `/api/v1/observatorio/*` y pantallas React + Playwright/Vitest |
 | E30 | `v3/e30-modelo-local-y-cierre` | Pendiente | Modelo local 16k, rendimiento, 6 casos de evaluación y cierre final |
 
-### Punto de retomada para continuar desde E27 (traspaso)
+### Cierre de E27
 
-- **Estado git:** rama `v3/e27-pensador-critico-grafo` abierta desde `main` (`f14c597`), con todo el código y las pruebas de E27 escritos y en verde, **sin commitear todavía** en el momento de este traspaso. `main` sigue limpio en `f14c597` (E24–E26).
-- **Qué quedó implementado y probado en E27 (todo verde salvo lo anotado en "Bloqueo"):**
-  1. Migración `15` (`tesis` + ensanche de `secciones_ia` a `'vision'`/`'parcial'`) — `codigo/inversor/adaptadores/base/migraciones.py`, probada en `test_migracion_tesis_observatorio.py`.
-  2. `dominio/observatorio/tesis.py` (`validar_estructura_tesis`, puro) — probado en `test_tesis_dominio_noticias.py` (9 casos).
-  3. `observatorio_repo.guardar_tesis`/`leer_tesis_de_analisis`/`leer_ultima_tesis` — probados en `test_tesis_repo_observatorio.py` (3 casos).
-  4. `aplicacion/observatorio_ia.py`: `SISTEMA_PENSADOR`/`SISTEMA_CRITICO` versionados, huellas de texto, `pensar_sobre_dossier()` (pensador → controles de `03`§10 → reparación dedicada de escenarios → crítico → 1 corrección si `observar` → `limpiar_textos_tesis()` con `completar_con_notas` y descarte de argumentos sin evidencia) — probado en `test_pensador_critico_noticias.py` (11 casos: tesis válida, JSON inválido con reparación, 2/4 escenarios, `base` que no es `mas_probable`, señal/implicancia inválida, crítico que observa y corrige, crítico que aprueba, crítico que falla sin romper el flujo, tesis anterior compactada).
-  5. `aplicacion/analisis_ia.py`: grafo reescrito — `_correr_observatorio()` (lectores → pensador → crítico) corre en el mismo `ThreadPoolExecutor` que los 4 analistas y `explicar_planes` (paralelo, `15/04`§2); sección `vision` siempre se registra (`no_disponible` si el Observatorio está apagado, sin dossier, sin hechos válidos, o si el pensador falló; `lista`/`parcial` con la tesis limpia si no); la tesis se persiste con `repo_obs.guardar_tesis`; el estratega recibe la tesis compacta y **descarta** (no recorta) cualquier ajuste sin `[[hecho]]`/`{{marca}}`/eje citado cuando hay tesis (`04`§2.2.1); cada ajuste lleva `contradice_tesis: bool` informativo si sube una clase que el escenario `base` marca `perjudica` o baja una que marca `favorece` (`04`§2.2.2, nunca bloqueante); el revisor de riesgo recibe el escenario adverso cuando existe (`04`§2.3).
-  6. `analisis_repo.SECCIONES_FIJAS` (8, con `vision`), `"secciones_total"` → `8` (dos lugares), `AjusteAPI.contradice_tesis`, `SeccionAPI.estado` admite `'parcial'`, `AnalisisResumenAPI.secciones_total: Literal[8]` — `codigo/openapi.json` regenerado y en sync (`scripts/exportar_openapi.py --verificar` pasa).
-  7. `api/dependencias.py::correr_analisis_ia` pasa `repo_obs=observatorio_repo` a `analisis_ia.ejecutar()`: la sección `vision` queda conectada de punta a punta en la app real (no solo en pruebas).
-  8. Pruebas no-golden corregidas por el cambio de 7→8 secciones: `test_api_v1.py::test_informes_analisis_variante_aprobacion_y_archivo`, `test_agentes.py::FlujoCompleto::test_informe_con_ia_simulada`.
-  9. `uv run pytest codigo/tests -q -k "not golden"` → verde completo (incluye `ia_grafo`, `observatorio`, `integracion/api`, `unidad`). `uv run pytest -m golden` → **solo** `08_corrida_ia_simulada.json` difiere, y únicamente en los 6 campos autorizados (`huella_foto`, `huella_textos`, `secciones.len` 7→8, `secciones_total` 7→8, y `contradice_tesis: false` nuevo en dos ajustes); `01..07` y `09` en `0` diferencias.
-- **Bloqueo (por qué E27 no se cerró ni se unió a `main`):** el clasificador de modo automático de la sesión **denegó** `uv run pytest codigo/tests/golden -q --actualizar-golden` con el motivo `"Undermining Oversight"` — es decir, actualizar autónomamente el archivo de referencia (golden) quedó fuera de lo que el modo automático permite, aunque `AGENTS.md`/`15/05`§6 lo autoricen para esta etapa. Las instrucciones del propio bloqueo indican no intentar otra vía para lograr lo mismo (por ejemplo editar el JSON a mano) y en cambio parar y que la persona decida. Esto coincide con una de las condiciones de parada de `AGENTS.md` ("si continuar exige romper un límite anterior"), aplicada aquí a un límite puesto por la propia sesión en modo automático, no por el protocolo del proyecto.
-  - **Para retomar:** la persona (o una sesión sin esa restricción) corre `uv run pytest codigo/tests/golden -q --actualizar-golden`, revisa que el diff de `08_corrida_ia_simulada.json` sea exactamente el de arriba (nada en `01..07`/`09`), y confirma.
-  - **Todavía no verificado tras eso:** Playwright/Vitest completos (en particular `interfaz/e2e/visual.spec.ts-snapshots/sistema-ia-*.png`, que casi seguro cambian por las 2 filas nuevas que `pensador`/`critico_tesis` agregan a "Rutas de respaldo por tarea" en `IaTab.tsx` — mismo patrón que en E26 §86 de este archivo, antes de reescribirse), `scripts\verificar.ps1` completo, el informe de cierre de la etapa, y el commit + `git merge --ff-only` a `main`.
-- **Migraciones ya aplicadas:** `12` (E24), `13` (E25), `14` (E26) y ahora **`15`** (`tesis` — E27, código listo, pendiente de cerrar la etapa). Próxima: **`16`** en E28.
-- **Etapas restantes:** cerrar `E27` (golden + visual + `verificar.ps1` + commit + merge) → `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre` + `instrucciones/planes/informe_final_observatorio.md`).
+E27 quedó cerrada y unida a `main` con `git merge --ff-only`. Detalle completo en
+[`2026-12-09-v3-e27-pensador-critico-grafo.md`](2026-12-09-v3-e27-pensador-critico-grafo.md).
+Resumen: migración `15` (`tesis`), dominio de validación, pensador/crítico con orquestación
+completa, grafo integrado en `analisis_ia.py` (sección `vision` siempre presente, estratega con
+evidencia obligatoria y `contradice_tesis` informativo, revisor con escenario adverso), API
+conectada de punta a punta vía `repo_obs=observatorio_repo`. El bloqueo que detuvo la etapa (el
+clasificador de modo automático de la sesión denegó `--actualizar-golden` con "Undermining
+Oversight") se resolvió con autorización explícita de la persona ("Seguí y cerrá E27"); el diff
+de golden resultante fue exactamente el previsto (6 campos, solo en `08_corrida_ia_simulada.json`).
+
+- **Migraciones ya aplicadas:** `12` (E24), `13` (E25), `14` (E26), `15` (`tesis` — E27). Próxima: **`16`** en E28.
+- **Etapas restantes:** `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre` + `instrucciones/planes/informe_final_observatorio.md`).

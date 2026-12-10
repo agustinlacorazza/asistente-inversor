@@ -11,8 +11,7 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from inversor.aplicacion import ia as agentes
-from inversor.aplicacion import mercado
-from inversor.aplicacion import observatorio_ia
+from inversor.aplicacion import mercado, observatorio_ia
 from inversor.aplicacion.modelos_ia import SeccionIA
 from inversor.config.carga import config
 from inversor.dominio.cartera.asignacion import compras, construir
@@ -758,7 +757,7 @@ def ejecutar(
     recortes_evidencia: list[str] = []
 
     def _filtrar_con_evidencia(ajustes_crudos: list[dict]) -> list[dict]:
-        """Sin tesis, no se exige nada nuevo. Con tesis, un ajuste sin [[hecho]]/{{marca}} se descarta (`15/04` §2.2)."""
+        """Sin tesis no exige nada nuevo; con tesis, un ajuste sin [[hecho]]/{{marca}} se descarta (`15/04` §2.2)."""
         if tesis_compacta_estratega is None:
             return ajustes_crudos
         salida: list[dict] = []

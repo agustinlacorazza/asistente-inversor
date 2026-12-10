@@ -187,8 +187,8 @@
     "costo_usd": "0.2066",
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
-    "huella_foto": "9f4d33092c6b43c50e0cbfb26002d7bc63b37e7171bb45d84f189149f68ceb1a",
-    "huella_textos": "9846d65e10f2233912491f914381a170b4d7b652bc03542d2950d5632491fb8a",
+    "huella_foto": "0c118c6e15a19544987ffad6b5fd195bae30fc4ba95df5d5d3bf44fda4d63f97",
+    "huella_textos": "db10aac73f7e2500ec298dfb120ac32b65eb624d54fdeb450c967d32737e2d96",
     "id": 1,
     "modelo": "claude-opus-5-5",
     "proveedor": "claude",
@@ -318,6 +318,7 @@
         "contenido": {
           "ajustes": [
             {
+              "contradice_tesis": false,
               "delta_pp_aplicado": 2.0,
               "delta_pp_pedido": 2.0,
               "motivo": "Mejor spread por duración.",
@@ -348,13 +349,29 @@
         "seccion": "propuesta",
         "tokens_entrada": 2400,
         "tokens_salida": 500
+      },
+      {
+        "contenido": null,
+        "costo_usd": "0.0",
+        "estado": "no_disponible",
+        "fuentes": {},
+        "intento": 1,
+        "modelo": "claude-opus-5-5",
+        "motivo": "Sin hechos verificados en los documentos de este período.",
+        "proveedor": "claude",
+        "quitadas": 0,
+        "respaldo_de": null,
+        "seccion": "vision",
+        "tokens_entrada": 0,
+        "tokens_salida": 0
       }
     ],
     "secciones_listas": 7,
-    "secciones_total": 7,
+    "secciones_total": 8,
     "variante": {
       "ajustes": [
         {
+          "contradice_tesis": false,
           "delta_pp_aplicado": 2.0,
           "delta_pp_pedido": 2.0,
           "motivo": "Mejor spread por duración.",

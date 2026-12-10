@@ -213,6 +213,11 @@
       "AjusteAPI": {
         "additionalProperties": false,
         "properties": {
+          "contradice_tesis": {
+            "default": false,
+            "title": "Contradice Tesis",
+            "type": "boolean"
+          },
           "delta_pp_aplicado": {
             "maximum": 1000000.0,
             "minimum": -1000000.0,

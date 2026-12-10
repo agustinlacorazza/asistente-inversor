@@ -12,6 +12,7 @@ const TITULO_SECCION: Record<string, string> = {
   planes: "5. Explicación de los planes",
   que_vigilar: "6. Qué vigilar el próximo mes",
   costos: "7. Impacto de comisiones y costos",
+  vision: "8. Visión económica",
 };
 
 function cuerpoSeccion(sec: SeccionApi) {

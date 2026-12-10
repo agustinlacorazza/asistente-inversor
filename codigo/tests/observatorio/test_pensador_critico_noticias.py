@@ -174,7 +174,10 @@ def test_json_invalido_repara_una_vez_y_despues_sigue(request=None):
 
 
 def test_dos_escenarios_se_rechaza_tras_un_intento_de_reparar():
-    invalida = {**_tesis_valida(), "escenarios": [_escenario("base", "mas_probable"), _escenario("favorable", "posible")]}
+    invalida = {
+        **_tesis_valida(),
+        "escenarios": [_escenario("base", "mas_probable"), _escenario("favorable", "posible")],
+    }
     pas = _PasarelaFija([invalida, invalida])
     salida = observatorio_ia.pensar_sobre_dossier(
         hechos_validos=[_hecho()],
