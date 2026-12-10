@@ -1,6 +1,10 @@
 import { useState } from "react";
 import type { components } from "../api/esquema";
-import { Boton, Campo, Chip, Interruptor, Selector, Tarjeta } from "../ui";
+import { Alerta, Boton, Campo, Chip, Interruptor, Selector, Tarjeta } from "../ui";
+
+const AVISO_CONTEXTO_OLLAMA =
+  "Ollama usa por defecto un contexto corto. Para el Observatorio configurá OLLAMA_CONTEXT_LENGTH " +
+  "en 16384 o más y reiniciá Ollama.";
 
 export type ProveedorApi = components["schemas"]["EstadoProveedor"];
 
@@ -205,10 +209,15 @@ export function EstadoProveedorIA({
           ) : null}
         </div>
       ) : (
-        <div className="mt-3 flex gap-2">
-          <Boton variante="secundario" onClick={() => void alProbarConexion()}>
+        <div className="mt-3 flex flex-col gap-2">
+          <Boton
+            variante="secundario"
+            className="self-start"
+            onClick={() => void alProbarConexion()}
+          >
             Probar servidor local
           </Boton>
+          {proveedor.activo ? <Alerta variante="info">{AVISO_CONTEXTO_OLLAMA}</Alerta> : null}
         </div>
       )}
     </Tarjeta>

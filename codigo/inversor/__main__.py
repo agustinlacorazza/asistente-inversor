@@ -224,7 +224,22 @@ def main(argumentos=None):
         if lec is not None:
             est_l = "OK" if lec["ok"] else f"FALLO ({'; '.join(lec['errores'])})"
             print(f"  - lector_observatorio: {est_l} ({lec['validos']} válidos, {lec['descartados']} descartados)")
-        if not res["adoptar"]:
+
+        from inversor.aplicacion.evaluacion_observatorio import evaluar_observatorio_simulado
+
+        res_obs = evaluar_observatorio_simulado()
+        print(
+            f"Evaluación Observatorio ({res_obs['modo']}): {res_obs['aprobados']}/{res_obs['casos']} casos "
+            f"aprobados · adoptar={'SI' if res_obs['adoptar'] else 'NO'}"
+        )
+        for fila in res_obs["detalle"]:
+            estado_c = "OK" if fila["ok"] else f"FALLO ({'; '.join(fila['errores'])})"
+            print(f"  - {fila['caso']}: {estado_c}")
+        tesis_c = res_obs["tesis"]
+        est_t = "OK" if tesis_c["ok"] else f"FALLO ({'; '.join(tesis_c['errores'])})"
+        print(f"  - tesis: {est_t}")
+
+        if not res["adoptar"] or not res_obs["adoptar"]:
             sys.exit(1)
         return
 

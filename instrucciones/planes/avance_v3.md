@@ -58,7 +58,7 @@
 
 ## Ampliación «Observatorio económico» (E24–E30)
 
-- **Estado:** `E29 cerrada y unida a main` — continuando con `E30`.
+- **Estado:** `E30 cerrada y unida a main` — ampliación «Observatorio económico» completa (`E24`–`E30`).
 - **Pendientes para la persona (Observatorio):**
   - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
   - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
@@ -73,7 +73,7 @@
 | E27 | `v3/e27-pensador-critico-grafo` | Hecha | Pensador, crítico, tesis (`migración 15`) y grafo integrado; `568` pytest (`8/8` golden, solo `08` con diff autorizado) + `verificar.ps1` completo en verde (`12/12`, `359.78s`) + `6/6` Playwright (`839db28`) |
 | E28 | `v3/e28-seguimiento-senales` | Hecha | Seguimiento de señales sin IA y sin mirar el futuro (`migración 16`), tablero de aciertos, gancho en la corrida mensual, CLI `noticias seguimiento` y marcas `{{seg.*.cambio}}` para el pensador; `589` pytest (golden sin cambios) + `verificar.ps1` completo en verde (`12/12`, `367.31s`) — detalle en [`2026-12-10-v3-e28-seguimiento-senales.md`](2026-12-10-v3-e28-seguimiento-senales.md) |
 | E29 | `v3/e29-api-e-interfaz` | Hecha | API `/api/v1/observatorio/*` (12 rutas, S-38) y pantalla `Observatorio.tsx` (6 pestañas); `622` pytest (golden intacto) + `verificar.ps1` completo en verde (`12/12`, `383.14s`) + `9/9` Playwright (a11y, e2e recorrido 18, 8 instantáneas nuevas) + `26/26` Vitest — detalle en [`2026-12-10-v3-e29-api-e-interfaz.md`](2026-12-10-v3-e29-api-e-interfaz.md) |
-| E30 | `v3/e30-modelo-local-y-cierre` | Pendiente | Modelo local 16k, rendimiento, 6 casos de evaluación y cierre final |
+| E30 | `v3/e30-modelo-local-y-cierre` | Hecha | Modelo local 16k y corte de contexto, 6 casos de evaluación del Observatorio, medición de tiempos con IA simulada, documentación y cierre final; `627` pytest (golden intacto) + `verificar.ps1` completo en verde (`12/12`, `420.67s`) + `evaluar-ia --simulada` (`10/10` + `6/6` Observatorio) — detalle en [`2026-12-10-v3-e30-modelo-local-y-cierre.md`](2026-12-10-v3-e30-modelo-local-y-cierre.md) |
 
 ### Cierre de E27 y E28
 
@@ -111,8 +111,21 @@ InformeMes, Historial, Actividad, PanelGenerarInforme, Sistema→IA) quedan pend
 varias requieren una capacidad de consulta nueva en el backend que esta etapa no improvisó.
 
 - **Migraciones ya aplicadas:** `12` (E24), `13` (E25), `14` (E26), `15` (`tesis` — E27), `16`
-  (`senales`/`evaluaciones_senal` — E28). E29 no agregó migraciones (solo API + interfaz).
-- **Etapa restante:** `E30` (`v3/e30-modelo-local-y-cierre` +
-  `instrucciones/planes/informe_final_observatorio.md`).
+  (`senales`/`evaluaciones_senal` — E28). E29 y E30 no agregaron migraciones.
+- **Etapas:** ninguna restante. Ampliación «Observatorio económico» (`E24`–`E30`) completa; cierre
+  final en [`informe_final_observatorio.md`](informe_final_observatorio.md).
 - **Pendiente para después de E30 (fuera del modo autónomo salvo indicación en contrario):** las 9
-  integraciones de `04 §6.3` en pantallas existentes (ver «Cierre de E29» arriba).
+  integraciones de `04 §6.3` en pantallas existentes (ver «Cierre de E29» arriba) y los pendientes
+  humanos listados en `informe_final_observatorio.md` (Ollama real, medición de latencia real, E13).
+
+### Cierre de E30
+
+E30 quedó cerrada y unida a `main` con `git merge --ff-only`. Detalle completo en
+[`2026-12-10-v3-e30-modelo-local-y-cierre.md`](2026-12-10-v3-e30-modelo-local-y-cierre.md). Resumen:
+aviso fijo de `OLLAMA_CONTEXT_LENGTH` en `Sistema → IA → Local`, dos pruebas de modelo local (perfil
+compacto de 16k completa sin errores de contexto; un corte de contexto agrega el aviso), 6 casos de
+evaluación del Observatorio (inyección, cifras, rumor, contradictorio entre fuentes, vacío, largo)
+sumados a `inversor evaluar-ia --simulada`, medición de tiempos del pipeline con IA simulada
+(despreciable frente a los presupuestos de `15/03`§8 — la latencia real del proveedor queda como
+pendiente humano), sección nueva "7. Observatorio económico" en el manual de uso y cierre de toda la
+ampliación en `informe_final_observatorio.md`.

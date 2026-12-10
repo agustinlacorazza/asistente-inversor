@@ -279,10 +279,15 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - **API e interfaz:** API REST `/api/v1/observatorio/*` (estado, historias, documento, tesis + historial, señales, aciertos, agenda, fuentes con alta/baja y validación S-38 de URL pública https), capa `deps.*` sin importar adaptadores directo (`lint-imports` 6/6). Pantalla `Observatorio.tsx` con 6 pestañas (Hoy, Visión de la IA, Escenarios y señales, Agenda, Historial, Fuentes), nota de hecho con cita y enlace externo seguro, grupo de navegación nuevo en la barra lateral.
 - **Cerrada y unida a `main`:** `622` pytest (golden intacto), `scripts\verificar.ps1` completo en verde (`12/12`), `9/9` Playwright (a11y WCAG 2.2 AA, recorrido e2e nuevo, 8 instantáneas de pestañas), `26/26` Vitest. Las 9 integraciones de `04 §6.3` en pantallas existentes quedan documentadas como pendientes (requieren una capacidad de consulta nueva en el backend). Detalle en `instrucciones/planes/2026-12-10-v3-e29-api-e-interfaz.md`.
 
+### Observatorio económico · E30 (10/12/2026)
+
+- **Modelo local y cierre:** aviso fijo de `OLLAMA_CONTEXT_LENGTH` en `Sistema → IA → Local` (solo con el proveedor local activo); pruebas de perfil compacto (16k de entrada) y de corte de contexto con clientes simulados; 6 casos de evaluación del Observatorio (inyección, cifras, rumor, contradictorio entre fuentes, vacío, largo) sumados a `inversor evaluar-ia --simulada`; medición de tiempos del pipeline con IA simulada (despreciable frente a los presupuestos de `15/03`§8, la latencia real del proveedor queda pendiente de medir con una llamada paga); sección nueva "7. Observatorio económico" en el manual de uso.
+- **Cerrada y unida a `main`:** `scripts\verificar.ps1` completo en verde y `inversor evaluar-ia --simulada` con los 6 casos aprobados. Detalle en `instrucciones/planes/2026-12-10-v3-e30-modelo-local-y-cierre.md`. Cierre de toda la ampliación en `instrucciones/planes/informe_final_observatorio.md`.
+
 ### Punto de retomada (10/12/2026)
 
-- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27`, `E28` y `E29` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde.
-- **Siguiente:** `E30` (`v3/e30-modelo-local-y-cierre`), última etapa de la ampliación.
+- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27`, `E28`, `E29` y `E30` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde. **Ampliación "Observatorio económico" completa.**
+- **Siguiente:** sin etapas pendientes de esta ampliación; quedan los pendientes humanos listados en `informe_final_observatorio.md` (instalar Ollama y medir con IA real, las 9 integraciones de `04 §6.3`, E13 - órdenes a PPI - excluida del modo autónomo).
 - **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/avance_v3.md` y `instrucciones/planes/decisiones_autonomas.md`.
 
 

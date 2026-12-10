@@ -77,3 +77,52 @@ Entrá a **Sistema → Configuración**:
 Atajos útiles: `Ctrl+K` abre la paleta rápida para ir a cualquier pantalla o ejecutar acciones; `Esc` cierra paneles y diálogos.
 
 Lámina de íconos verificados en [`instrucciones/planes/iconos-revision.png`](planes/iconos-revision.png).
+
+---
+
+## 7. Observatorio económico
+
+El Observatorio lee noticias y comunicados oficiales de fuentes públicas (BCRA, Fed, BLS, BEA, EIA, BCE,
+Banco Central de Brasil y, si vos agregás una, cualquier otro RSS público que cumpla el chequeo de
+seguridad), los agrupa por 17 ejes económicos y, con IA, arma una lectura propia de la situación: qué
+está pasando, por qué, y qué escenarios y señales conviene vigilar. Vive en la pantalla **Observatorio**
+de la barra lateral, con 6 pestañas:
+
+- **Hoy**: estado de la última actualización (cuántas fuentes activas, cuántos documentos del período) y
+  las historias más recientes agrupadas. El botón **Actualizar noticias** dispara una nueva descarga.
+- **Visión de la IA**: el panorama nacional e internacional, una lectura por eje (con su estado y
+  convicción), los hechos citados que la sostienen —tocá uno para ver la cita textual y su fuente, con un
+  enlace que abre afuera de la app— y la autocrítica de la IA sobre su lectura anterior.
+- **Escenarios y señales**: los tres escenarios (base, favorable, adverso) con lo que implican para cada
+  clase de activo, y las señales numéricas concretas que la IA propuso vigilar (por ejemplo, "el dólar CCL
+  sube más de lo esperado en 30 días").
+- **Agenda**: próximos eventos relevantes (vencimientos de bonos, decisiones de tasas, publicaciones de
+  datos oficiales).
+- **Historial**: las lecturas de meses anteriores, para ver cómo cambió la Visión con el tiempo.
+- **Fuentes**: qué fuentes están activas, y un formulario para agregar una fuente propia (solo RSS
+  público por https; una dirección privada o insegura se rechaza con un mensaje claro).
+
+### Qué significa el tablero de aciertos
+
+Cada señal que la IA propuso tiene una fecha de vencimiento. Cuando se cumple, el código (sin IA)
+compara lo que pasó realmente contra lo que la señal esperaba y la marca `cumplida`, `no_cumplida` o
+`sin_datos` (si faltó el dato de mercado para evaluarla). El tablero muestra, por escenario, cuántas
+señales se cumplieron sobre cuántas se evaluaron. Con menos de 20 señales evaluadas el tablero avisa
+"pocas observaciones": todavía no hay suficiente historia para sacar conclusiones confiables sobre qué
+tan bien acierta la IA.
+
+### Cómo activar el modelo local para el lector
+
+Si tenés una placa de video con 16 GB de VRAM o más, podés correr el lector de noticias (y el resto del
+Observatorio) sin costo con un modelo local vía [Ollama](https://ollama.com):
+
+1. Instalá Ollama y bajá un modelo de 12 a 20 mil millones de parámetros (por ejemplo `qwen3:14b`).
+2. **Importante:** Ollama arranca por defecto con un contexto corto. Para el Observatorio necesitás más
+   espacio: configurá la variable de entorno `OLLAMA_CONTEXT_LENGTH` en `16384` o más y reiniciá Ollama.
+   Si te olvidás de este paso, Sistema → IA → Local te lo recuerda con un aviso fijo mientras el proveedor
+   local esté activo.
+3. En **Sistema → Configuración → IA**, activá el proveedor **Local**, dejá la URL por defecto (o la que
+   uses) y probá la conexión.
+4. Con el local activo y configurado, el Observatorio funciona completo y sin costo; la calidad de la
+   lectura depende del modelo que elijas, y puede ser más floja que con un proveedor pago. Podés dejar el
+   lector de noticias en local y el resto (pensador, crítico) en un proveedor pago, o todo en local.

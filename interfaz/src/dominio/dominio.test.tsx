@@ -98,6 +98,73 @@ describe("componentes de dominio y gráficos D3", () => {
     expect(alActualizarModelos).toHaveBeenCalledTimes(1);
   });
 
+  it("EstadoProveedorIA muestra el aviso de contexto de Ollama solo con el proveedor local activo", () => {
+    const props = {
+      alGuardarConfig: vi.fn().mockResolvedValue(undefined),
+      alGuardarClave: vi.fn().mockResolvedValue(undefined),
+      alProbarConexion: vi.fn().mockResolvedValue(undefined),
+      alProbarGeneracion: vi.fn().mockResolvedValue(undefined),
+      alBorrarClave: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const { rerender } = render(
+      <EstadoProveedorIA
+        proveedor={{
+          proveedor: "local",
+          activo: true,
+          nivel: "free_tier",
+          estado: "listo",
+          texto: "Listo",
+          origen_clave: null,
+          modelo_principal: "qwen3:14b",
+          modelo_economico: null,
+          cuota_hoy_usados: 0,
+          limites_verificados: false,
+        }}
+        {...props}
+      />,
+    );
+    expect(screen.getByText(/OLLAMA_CONTEXT_LENGTH/)).toBeTruthy();
+
+    rerender(
+      <EstadoProveedorIA
+        proveedor={{
+          proveedor: "local",
+          activo: false,
+          nivel: "free_tier",
+          estado: "desactivado",
+          texto: "Desactivado",
+          origen_clave: null,
+          modelo_principal: "qwen3:14b",
+          modelo_economico: null,
+          cuota_hoy_usados: 0,
+          limites_verificados: false,
+        }}
+        {...props}
+      />,
+    );
+    expect(screen.queryByText(/OLLAMA_CONTEXT_LENGTH/)).toBeNull();
+
+    rerender(
+      <EstadoProveedorIA
+        proveedor={{
+          proveedor: "gemini",
+          activo: true,
+          nivel: "free_tier",
+          estado: "sin_clave",
+          texto: "Sin clave",
+          origen_clave: null,
+          modelo_principal: "gemini-2.5-flash",
+          modelo_economico: null,
+          cuota_hoy_usados: 0,
+          limites_verificados: false,
+        }}
+        {...props}
+      />,
+    );
+    expect(screen.queryByText(/OLLAMA_CONTEXT_LENGTH/)).toBeNull();
+  });
+
   it("Cifra expone procedencia accesible y BarraAsignacion muestra pesos", () => {
     render(
       <>
