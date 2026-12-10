@@ -1,0 +1,449 @@
+{
+  "agenda": [
+    {
+      "eje": "AR-DEU",
+      "fecha": "2027-01-09",
+      "fuente": "bonos.json (prospecto)",
+      "referencia": "https://www.sec.gov/Archives/edgar/data/914021/000119312520221606/d68512d424b5.htm",
+      "tipo": "pago_bono",
+      "titulo": "Pago de renta/amortización bonos (AE38, AL29, AL30, AL35 (+7))"
+    }
+  ],
+  "desde": "2026-11-08T18:00:00+00:00",
+  "documentos": 3,
+  "ejes": {
+    "AR-ACT": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "mercado_amplio",
+        "pesos"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Actividad, empleo y salarios",
+      "series": {},
+      "tokens_estimados": 0
+    },
+    "AR-CAM": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "pesos",
+        "bonos_usd",
+        "mercado_amplio"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Tipo de cambio, brecha y régimen cambiario",
+      "series": {
+        "ar.ccl": null,
+        "ar.mep": null,
+        "ar.oficial": null
+      },
+      "tokens_estimados": 0
+    },
+    "AR-DEU": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "bonos_usd"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Deuda soberana, licitaciones y riesgo país",
+      "series": {
+        "ar.riesgo": null
+      },
+      "tokens_estimados": 0
+    },
+    "AR-EMP": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "mercado_amplio",
+        "energia"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Empresas y acciones argentinas",
+      "series": {
+        "ar.acciones": null
+      },
+      "tokens_estimados": 0
+    },
+    "AR-EXT": {
+      "ambito": "nacional",
+      "bloque_texto": "## ejemplo inventado bcra tasa badlar y reservas internacionales (relevancia=5.775, fuentes=1)\n<documento id=\"D877ddb66d3\" fuente=\"bcra_comunicaciones_a\" oficial=\"si\" fecha=\"2026-12-07\" titulo=\"ejemplo inventado bcra tasa badlar y reservas internacionales\">\nResumen: Comunicado monetario oficial sobre tasa badlar y politica monetaria.\nTexto: Texto completo oficial inventado sobre encajes, tasa badlar y reservas del BCRA.\n</documento>",
+      "clases": [
+        "bonos_usd",
+        "pesos"
+      ],
+      "historias": [
+        {
+          "documentos": [
+            {
+              "doc": "D877ddb66d3",
+              "fecha": "2026-12-07",
+              "fuente": "bcra_comunicaciones_a",
+              "huella_url": "877ddb66d30968ba856ac1320f130716a08c74901f108482573755badee69d3a",
+              "oficial": true,
+              "titulo": "ejemplo inventado bcra tasa badlar y reservas internacionales",
+              "url": "https://oficial.test/c1"
+            }
+          ],
+          "fuentes_unicas": 1,
+          "instrumentos": [],
+          "oficial": true,
+          "relevancia": 5.775,
+          "titulo": "ejemplo inventado bcra tasa badlar y reservas internacionales",
+          "ultima_fecha": "2026-12-07T15:00:00+00:00"
+        }
+      ],
+      "intensidad": {
+        "actual": 1,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Sector externo y reservas (comercio, energía, agro, FMI)",
+      "series": {
+        "ar.reservas": null
+      },
+      "tokens_estimados": 109
+    },
+    "AR-FIS": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "bonos_usd",
+        "pesos"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Cuentas fiscales",
+      "series": {},
+      "tokens_estimados": 0
+    },
+    "AR-INF": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "pesos",
+        "bonos_usd"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Inflación y precios",
+      "series": {
+        "ar.inflacion": null,
+        "ar.inflacion_anual": null,
+        "ar.rem": null
+      },
+      "tokens_estimados": 0
+    },
+    "AR-MON": {
+      "ambito": "nacional",
+      "bloque_texto": "## ejemplo inventado bcra tasa badlar y reservas internacionales (relevancia=5.775, fuentes=1)\n<documento id=\"D877ddb66d3\" fuente=\"bcra_comunicaciones_a\" oficial=\"si\" fecha=\"2026-12-07\" titulo=\"ejemplo inventado bcra tasa badlar y reservas internacionales\">\nResumen: Comunicado monetario oficial sobre tasa badlar y politica monetaria.\nTexto: Texto completo oficial inventado sobre encajes, tasa badlar y reservas del BCRA.\n</documento>",
+      "clases": [
+        "pesos"
+      ],
+      "historias": [
+        {
+          "documentos": [
+            {
+              "doc": "D877ddb66d3",
+              "fecha": "2026-12-07",
+              "fuente": "bcra_comunicaciones_a",
+              "huella_url": "877ddb66d30968ba856ac1320f130716a08c74901f108482573755badee69d3a",
+              "oficial": true,
+              "titulo": "ejemplo inventado bcra tasa badlar y reservas internacionales",
+              "url": "https://oficial.test/c1"
+            }
+          ],
+          "fuentes_unicas": 1,
+          "instrumentos": [],
+          "oficial": true,
+          "relevancia": 5.775,
+          "titulo": "ejemplo inventado bcra tasa badlar y reservas internacionales",
+          "ultima_fecha": "2026-12-07T15:00:00+00:00"
+        }
+      ],
+      "intensidad": {
+        "actual": 1,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Política monetaria, tasas en pesos y liquidez",
+      "series": {
+        "ar.badlar": null
+      },
+      "tokens_estimados": 109
+    },
+    "AR-POL": {
+      "ambito": "nacional",
+      "bloque_texto": "",
+      "clases": [
+        "mercado_amplio",
+        "tecnologia_ia",
+        "energia",
+        "refugio",
+        "bonos_usd",
+        "pesos"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Política económica, regulación y reformas (incluye mercado de capitales)",
+      "series": {},
+      "tokens_estimados": 0
+    },
+    "MU-BRA": {
+      "ambito": "internacional",
+      "bloque_texto": "",
+      "clases": [
+        "mercado_amplio",
+        "bonos_usd"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Brasil y región",
+      "series": {
+        "mundo.brasil": null
+      },
+      "tokens_estimados": 0
+    },
+    "MU-CHI": {
+      "ambito": "internacional",
+      "bloque_texto": "",
+      "clases": [
+        "mercado_amplio",
+        "energia"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "China",
+      "series": {},
+      "tokens_estimados": 0
+    },
+    "MU-COM": {
+      "ambito": "internacional",
+      "bloque_texto": "## ejemplo inventado petroleo brent wti opep energia (relevancia=5.8728, fuentes=1)\n<documento id=\"D46285417e0\" fuente=\"eia\" oficial=\"si\" fecha=\"2026-12-08\" titulo=\"ejemplo inventado petroleo brent wti opep energia\">\nResumen: Oil and crude inventories update affecting WTI and Brent.\n</documento>",
+      "clases": [
+        "energia",
+        "refugio"
+      ],
+      "historias": [
+        {
+          "documentos": [
+            {
+              "doc": "D46285417e0",
+              "fecha": "2026-12-08",
+              "fuente": "eia",
+              "huella_url": "46285417e0520d987c0341d79f71fedabf05646fd81d5f26f7fe29c69807eaf4",
+              "oficial": true,
+              "titulo": "ejemplo inventado petroleo brent wti opep energia",
+              "url": "https://eia.test/e1"
+            }
+          ],
+          "fuentes_unicas": 1,
+          "instrumentos": [],
+          "oficial": true,
+          "relevancia": 5.8728,
+          "titulo": "ejemplo inventado petroleo brent wti opep energia",
+          "ultima_fecha": "2026-12-08T03:00:00+00:00"
+        }
+      ],
+      "intensidad": {
+        "actual": 1,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Materias primas (petróleo, oro, agro, litio)",
+      "series": {
+        "mundo.brent": null,
+        "mundo.oro": null,
+        "mundo.wti": null
+      },
+      "tokens_estimados": 74
+    },
+    "MU-CRE": {
+      "ambito": "internacional",
+      "bloque_texto": "",
+      "clases": [
+        "mercado_amplio"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Crecimiento y ciclo global (EE.UU., Europa)",
+      "series": {
+        "mundo.sp500": null,
+        "mundo.vix": null
+      },
+      "tokens_estimados": 0
+    },
+    "MU-DOL": {
+      "ambito": "internacional",
+      "bloque_texto": "",
+      "clases": [
+        "bonos_usd",
+        "mercado_amplio"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Dólar global y flujos a emergentes",
+      "series": {
+        "mundo.dxy": null,
+        "mundo.emergentes": null
+      },
+      "tokens_estimados": 0
+    },
+    "MU-FED": {
+      "ambito": "internacional",
+      "bloque_texto": "## ejemplo inventado reserva federal fomc federal reserve inflation (relevancia=5.5891, fuentes=1)\n<documento id=\"Df90ec34333\" fuente=\"fed_prensa\" oficial=\"si\" fecha=\"2026-12-06\" titulo=\"ejemplo inventado reserva federal fomc federal reserve inflation\">\nResumen: FOMC statement on federal funds rate and inflation outlook.\nTexto: Full official FOMC release invented on treasury yields and rate policy.\n</documento>",
+      "clases": [
+        "mercado_amplio",
+        "tecnologia_ia",
+        "bonos_usd",
+        "refugio"
+      ],
+      "historias": [
+        {
+          "documentos": [
+            {
+              "doc": "Df90ec34333",
+              "fecha": "2026-12-06",
+              "fuente": "fed_prensa",
+              "huella_url": "f90ec34333bdd81e0e6ba6576bb304c9b268821803e1ca43a34d970b932e8f83",
+              "oficial": true,
+              "titulo": "ejemplo inventado reserva federal fomc federal reserve inflation",
+              "url": "https://fed.test/f1"
+            }
+          ],
+          "fuentes_unicas": 1,
+          "instrumentos": [],
+          "oficial": true,
+          "relevancia": 5.5891,
+          "titulo": "ejemplo inventado reserva federal fomc federal reserve inflation",
+          "ultima_fecha": "2026-12-06T15:00:00+00:00"
+        }
+      ],
+      "intensidad": {
+        "actual": 1,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Tasas e inflación de EE.UU. (Reserva Federal)",
+      "series": {
+        "mundo.t10": null,
+        "mundo.t3m": null
+      },
+      "tokens_estimados": 103
+    },
+    "MU-GEO": {
+      "ambito": "internacional",
+      "bloque_texto": "",
+      "clases": [
+        "refugio",
+        "energia"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Geopolítica y conflictos",
+      "series": {
+        "mundo.oro": null,
+        "mundo.vix": null
+      },
+      "tokens_estimados": 0
+    },
+    "MU-TEC": {
+      "ambito": "internacional",
+      "bloque_texto": "",
+      "clases": [
+        "tecnologia_ia"
+      ],
+      "historias": [],
+      "intensidad": {
+        "actual": 0,
+        "nivel": "sin_referencia",
+        "promedio_semanal": null,
+        "ratio": null
+      },
+      "nombre": "Tecnología, IA y semiconductores",
+      "series": {
+        "mundo.chips": null,
+        "mundo.ia": null,
+        "mundo.nasdaq": null
+      },
+      "tokens_estimados": 0
+    }
+  },
+  "fuentes": 3,
+  "hasta": "2026-12-08T18:00:00+00:00",
+  "huella": "6d6c0c5c414ac2b67a6ee99224a8ec9cc0bc346c7fd9631d0e9d07aea4adf156",
+  "perfil": "normal",
+  "version_clasificador": "71f6a57ccb4fa0f6",
+  "version_dossier": "1"
+}

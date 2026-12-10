@@ -343,3 +343,120 @@ def test_08_corrida_ia_simulada(request, entorno_golden):
     _verificar_o_actualizar(
         request, "08_corrida_ia_simulada.json", _normalizar_corrida(entorno_golden["corrida_con_ia"])
     )
+
+
+@pytest.mark.golden
+def test_09_observatorio(request, tmp_path):
+    """Grupo golden `observatorio`: feeds inventados y orden de inserción inverso -> misma huella (`15/05` §6)."""
+    import hashlib
+    from datetime import datetime, timedelta, timezone
+
+    from inversor.adaptadores.base import observatorio_repo
+    from inversor.config.carga import cargar_ejes
+    from inversor.dominio.observatorio.clasificacion import clasificar, version_clasificador
+    from inversor.dominio.observatorio.documento import DocumentoNormalizado, construir_huella_contenido
+    from inversor.nucleo.fechas import ZONA
+
+    ejes = cargar_ejes()
+    ver_c = version_clasificador(ejes.ejes)
+    t_ref = datetime(2026, 12, 8, 12, 0, tzinfo=ZONA)
+    docs_seed = [
+        DocumentoNormalizado(
+            fuente="bcra_comunicaciones_a",
+            origen="pagina_oficial",
+            url="https://oficial.test/c1",
+            url_segura=True,
+            huella_url=hashlib.sha256(b"https://oficial.test/c1").hexdigest(),
+            titulo="ejemplo inventado bcra tasa badlar y reservas internacionales",
+            resumen="Comunicado monetario oficial sobre tasa badlar y politica monetaria.",
+            texto="Texto completo oficial inventado sobre encajes, tasa badlar y reservas del BCRA.",
+            idioma="es",
+            ambito="nacional",
+            oficial=True,
+            publicado=t_ref - timedelta(days=1),
+            marcas=(),
+            huella_contenido=construir_huella_contenido(
+                "ejemplo inventado bcra tasa badlar y reservas internacionales",
+                "Comunicado monetario oficial sobre tasa badlar y politica monetaria.",
+                "Texto completo oficial inventado sobre encajes, tasa badlar y reservas del BCRA.",
+            ),
+        ),
+        DocumentoNormalizado(
+            fuente="fed_prensa",
+            origen="feed",
+            url="https://fed.test/f1",
+            url_segura=True,
+            huella_url=hashlib.sha256(b"https://fed.test/f1").hexdigest(),
+            titulo="ejemplo inventado reserva federal fomc federal reserve inflation",
+            resumen="FOMC statement on federal funds rate and inflation outlook.",
+            texto="Full official FOMC release invented on treasury yields and rate policy.",
+            idioma="en",
+            ambito="internacional",
+            oficial=True,
+            publicado=t_ref - timedelta(days=2),
+            marcas=(),
+            huella_contenido=construir_huella_contenido(
+                "ejemplo inventado reserva federal fomc federal reserve inflation",
+                "FOMC statement on federal funds rate and inflation outlook.",
+                "Full official FOMC release invented on treasury yields and rate policy.",
+            ),
+        ),
+        DocumentoNormalizado(
+            fuente="eia",
+            origen="feed",
+            url="https://eia.test/e1",
+            url_segura=True,
+            huella_url=hashlib.sha256(b"https://eia.test/e1").hexdigest(),
+            titulo="ejemplo inventado petroleo brent wti opep energia",
+            resumen="Oil and crude inventories update affecting WTI and Brent.",
+            texto=None,
+            idioma="en",
+            ambito="internacional",
+            oficial=True,
+            publicado=t_ref - timedelta(hours=12),
+            marcas=(),
+            huella_contenido=construir_huella_contenido(
+                "ejemplo inventado petroleo brent wti opep energia",
+                "Oil and crude inventories update affecting WTI and Brent.",
+                None,
+            ),
+        ),
+    ]
+    universo = cargar_config("universo")
+    bonos = cargar_config("bonos")
+
+    def _correr_con_orden(nombre_db: str, lista_docs: list[DocumentoNormalizado]) -> dict:
+        repo = deps.abrir_repositorio(tmp_path / nombre_db)
+        try:
+            pares = [
+                (
+                    d,
+                    clasificar(d, ejes.ejes, universo=universo, bonos=bonos),
+                )
+                for d in lista_docs
+            ]
+            observatorio_repo.guardar_lote_fuente(
+                repo.conexion,
+                pares,
+                version_clasificador=ver_c,
+                obtenido_iso="2026-12-08T15:00:00+00:00",
+            )
+            with time_machine.travel(RELOJ_CONGELADO, tick=False):
+                hasta = datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc)
+                return deps.preparar_dossier_ahora(
+                    repo,
+                    corrida_id=None,
+                    perfil="normal",
+                    desde_dt=hasta - timedelta(days=30),
+                    hasta_dt=hasta,
+                    guardar=True,
+                )
+        finally:
+            repo.cerrar()
+
+    d_directo = _correr_con_orden("obs_a.db", docs_seed)
+    d_inverso = _correr_con_orden("obs_b.db", list(reversed(docs_seed)))
+    assert d_directo["huella"] == d_inverso["huella"]
+    d_norm = dict(d_directo)
+    d_norm.pop("id", None)
+    _verificar_o_actualizar(request, "09_observatorio.json", d_norm)

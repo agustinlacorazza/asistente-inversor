@@ -256,4 +256,8 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 
 - **Fuentes e ingesta de noticias (sin IA):** catálogo de 17 ejes (`codigo/config/ejes_economicos.json`), parámetros (`observatorio.json`), `fuentes_noticias.json` con 7 fuentes oficiales verificadas activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`), saneamiento de texto (`S-35`), lector XML endurecido (`xml_seguro`), `ClienteHttp.solicitar_bytes` sin cookies ni redirecciones fuera de `host_permitidos`, `robots.txt` con caché 24 h, extractores HTML, migración `12` (`M-O1`: `documentos`, `clasificaciones` y `trabajos` con `ingesta_noticias`), clasificador determinista por 17 ejes + tickers, controles de calidad, purga tras 36 meses, CLI `inversor noticias actualizar|estado` y actualización de `codigo/openapi.json` e `interfaz/src/api/esquema.d.ts`.
 
+### Observatorio económico · E25 (10/12/2026)
+
+- **Base de conocimiento y dossier (sin IA):** `agenda.json` y `construir_agenda()` combinando eventos oficiales y pagos derivados de `bonos.json`, agrupación determinista de historias (`72 h` / Jaccard `>= 0.5` invariante a permutaciones), intensidad sin lookahead, armado de `dossier` para perfiles `normal` (`1800` tok) y `compacto` (`1000` tok) con neutralización S-35 ampliada (`<sistema`/`</sistema`), descarte de medios `sin_eje`, migración `13` (`dossiers` + consultas de búsqueda y menciones por ticker), gancho no bloqueante en corrida mensual, CLI `inversor noticias dossier` y nuevo grupo golden `09_observatorio.json` (sin modificar `01..08`).
+
 

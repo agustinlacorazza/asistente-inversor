@@ -58,11 +58,13 @@
 
 ## Ampliación «Observatorio económico» (E24–E30)
 
-- **Estado:** `En curso` — **E24** completada; continúa secuencialmente **E25 → E26 → E27 → E28 → E29 → E30**.
+- **Estado:** `En curso` — **E25** completada; continúa secuencialmente **E26 → E27 → E28 → E29 → E30**.
 - **Pendientes para la persona (Observatorio):**
   - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
   - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
+  - (E25) Inspeccionar el dossier armado (`uv run inversor noticias dossier`) tras una corrida con noticias reales; opcionalmente agregar fechas verificadas (FOMC/INDEC/BCRA) en `codigo/config/agenda.json`.
 
 | Etapa | Rama | Estado | Resumen verificaciones |
 |---|---|---|---|
-| E24 | `v3/e24-fuentes-noticias` | Hecha | Migración `12` (`M-O1`), `xml_seguro` + `solicitar_bytes`, 7 fuentes oficiales verificadas y activadas, CLI `inversor noticias`, trabajo `ingesta_noticias`, guardia ampliada, `scripts\verificar.ps1` y filtro de etapa en verde |
+| E24 | `v3/e24-fuentes-noticias` | Hecha | Migración `12` (`M-O1`), `xml_seguro` + `solicitar_bytes`, 7 fuentes oficiales verificadas y activadas, CLI `inversor noticias`, trabajo `ingesta_noticias`, guardia ampliada, `scripts\verificar.ps1` y filtro de etapa en verde (`96c6ea3`) |
+| E25 | `v3/e25-base-conocimiento` | Hecha | Agenda + pagos `bonos.json`, `historias`/`intensidad`/`dossier` deterministas con Hypothesis completo, Migración `13` (`dossiers`), CLI `dossier`, grupo golden `09_observatorio.json` (2x `pytest -m golden` `9/9`, `01..08` intactos) y `scripts\verificar.ps1` en verde |
