@@ -66,13 +66,20 @@ def _solo_en_ventana(
     return salida
 
 
+def _doc_tag(doc: Mapping[str, Any]) -> str:
+    h_url = str(doc.get("huella_url") or "").strip()
+    if h_url:
+        return f"D{h_url[:10]}"
+    return f"D{doc.get('id') or '0'}"
+
+
 def _formatear_doc_xml(
     doc: Mapping[str, Any],
     *,
     resumen_max: int,
     texto_max: int,
 ) -> str:
-    did = doc.get("id") or str(doc.get("huella_url") or "")[:8]
+    doc_tag = _doc_tag(doc)
     fuente = neutralizar_delimitadores(str(doc.get("fuente") or "s/d")).replace('"', "'")
     oficial = "si" if doc.get("oficial") else "no"
     fecha = str(doc.get("publicado") or doc.get("obtenido") or "s/d")[:10]
@@ -92,7 +99,7 @@ def _formatear_doc_xml(
                 partes.append(f"Texto: {txt_rec}")
 
     cuerpo = "\n".join(partes) if partes else "Sin detalle adicional."
-    cab = f'<documento id="D{did}" fuente="{fuente}" oficial="{oficial}" fecha="{fecha}" titulo="{titulo}">'
+    cab = f'<documento id="{doc_tag}" fuente="{fuente}" oficial="{oficial}" fecha="{fecha}" titulo="{titulo}">'
     return f"{cab}\n{cuerpo}\n</documento>"
 
 
@@ -120,7 +127,8 @@ def _renderizar_historias_en_presupuesto(
                 docs_xml.append(_formatear_doc_xml(d, resumen_max=res_lim, texto_max=txt_lim))
                 docs_meta.append(
                     {
-                        "id": d.get("id"),
+                        "doc": _doc_tag(d),
+                        "huella_url": d.get("huella_url"),
                         "fuente": d.get("fuente"),
                         "oficial": bool(d.get("oficial")),
                         "fecha": str(d.get("publicado") or d.get("obtenido") or "")[:10] or None,
@@ -258,7 +266,7 @@ def armar_dossier(
         )
         for h in elegidas:
             for d in h["documentos"]:
-                ids_docs_usados.add(d.get("id") or d.get("url"))
+                ids_docs_usados.add(d.get("doc") or d.get("url"))
                 if d.get("fuente"):
                     fuentes_usadas.add(str(d["fuente"]))
 

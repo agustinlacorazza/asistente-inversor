@@ -92,7 +92,7 @@ def test_dossier_neutraliza_delimitadores_y_filtra_documento_trampa():
     assert "{{" not in bloque
     assert "}}" not in bloque
     assert "documento futuro trampa" not in bloque
-    assert "D2" not in bloque
+    assert "D" + docs[1]["huella_url"][:10] not in bloque
     # Solo debe existir un par balanceado <documento ...>...</documento> para D1
     assert bloque.count("<documento ") == 1
     assert bloque.count("</documento>") == 1
