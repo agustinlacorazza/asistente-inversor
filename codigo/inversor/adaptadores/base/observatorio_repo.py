@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -477,3 +477,114 @@ def leer_dossier_por_huella(base: Any, huella: str, *, perfil: str = "normal") -
         (huella, perfil),
     ).fetchone()
     return _fila_a_dossier(fila)
+
+
+def _fila_a_hecho(f: Sequence[Any]) -> dict[str, Any]:
+    return {
+        "id": int(f[0]),
+        "analisis_id": int(f[1]),
+        "dossier_id": int(f[2]),
+        "eje": f[3],
+        "codigo": f[4],
+        "estado": f[5],
+        "motivo": f[6],
+        "contenido": json.loads(f[7]),
+        "huella_bloque": f[8],
+        "huella_textos": f[9],
+        "proveedor": f[10],
+        "modelo": f[11],
+        "reutilizado_de": f[12],
+        "creado": f[13],
+    }
+
+
+def guardar_lote_hechos(
+    base: Any,
+    *,
+    analisis_id: int,
+    dossier_id: int,
+    registros: Sequence[Mapping[str, Any]],
+    creado_iso: str | None = None,
+) -> list[int]:
+    """Inserta hechos válidos y descartados en una transacción."""
+    ts = creado_iso or ahora()
+    ids: list[int] = []
+    with base:
+        for reg in registros:
+            cur = base.execute(
+                """INSERT INTO hechos (
+                    analisis_id, dossier_id, eje, codigo, estado, motivo, contenido_json,
+                    huella_bloque, huella_textos, proveedor, modelo, reutilizado_de, creado
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    int(analisis_id),
+                    int(dossier_id),
+                    str(reg["eje"]),
+                    reg.get("codigo"),
+                    str(reg["estado"]),
+                    reg.get("motivo"),
+                    json.dumps(reg["contenido"], ensure_ascii=False, sort_keys=True),
+                    str(reg["huella_bloque"]),
+                    str(reg["huella_textos"]),
+                    reg.get("proveedor"),
+                    reg.get("modelo"),
+                    reg.get("reutilizado_de"),
+                    ts,
+                ),
+            )
+            ids.append(int(cur.lastrowid))
+    return ids
+
+
+def buscar_hechos_reutilizables(
+    base: Any,
+    *,
+    huella_bloque: str,
+    huella_textos: str,
+    modelo: str | None = None,
+) -> list[dict[str, Any]]:
+    """Devuelve los hechos del último análisis con el mismo bloque, texto del sistema y modelo."""
+    if modelo is not None:
+        ref = base.execute(
+            """SELECT analisis_id FROM hechos
+               WHERE huella_bloque=? AND huella_textos=? AND modelo=?
+               ORDER BY id DESC LIMIT 1""",
+            (huella_bloque, huella_textos, modelo),
+        ).fetchone()
+    else:
+        ref = base.execute(
+            """SELECT analisis_id FROM hechos
+               WHERE huella_bloque=? AND huella_textos=?
+               ORDER BY id DESC LIMIT 1""",
+            (huella_bloque, huella_textos),
+        ).fetchone()
+    if ref is None:
+        return []
+    filas = base.execute(
+        """SELECT id, analisis_id, dossier_id, eje, codigo, estado, motivo, contenido_json,
+                  huella_bloque, huella_textos, proveedor, modelo, reutilizado_de, creado
+           FROM hechos
+           WHERE analisis_id=? AND huella_bloque=? AND huella_textos=?
+           ORDER BY id ASC""",
+        (int(ref[0]), huella_bloque, huella_textos),
+    ).fetchall()
+    return [_fila_a_hecho(f) for f in filas]
+
+
+def listar_hechos_analisis(
+    base: Any,
+    analisis_id: int,
+    *,
+    incluir_descartados: bool = False,
+) -> list[dict[str, Any]]:
+    """Lista los hechos asociados a un `analisis_id`, excluyendo descartados salvo pedido explícito."""
+    cond_estado = "" if incluir_descartados else " AND estado='valido'"
+    filas = base.execute(
+        f"""SELECT id, analisis_id, dossier_id, eje, codigo, estado, motivo, contenido_json,
+                   huella_bloque, huella_textos, proveedor, modelo, reutilizado_de, creado
+            FROM hechos
+            WHERE analisis_id=?{cond_estado}
+            ORDER BY eje ASC, id ASC""",  # noqa: S608
+        (int(analisis_id),),
+    ).fetchall()
+    return [_fila_a_hecho(f) for f in filas]

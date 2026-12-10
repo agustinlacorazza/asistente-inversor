@@ -360,6 +360,30 @@ MIGRACIONES = [
             *_triggers_inmutable("dossiers", "dossiers"),
         ],
     ),
+    (
+        14,
+        [
+            """CREATE TABLE hechos (
+            id INTEGER PRIMARY KEY,
+            analisis_id INTEGER NOT NULL REFERENCES analisis_ia(id),
+            dossier_id INTEGER NOT NULL REFERENCES dossiers(id),
+            eje TEXT NOT NULL,
+            codigo TEXT,
+            estado TEXT NOT NULL CHECK (estado IN ('valido','descartado')),
+            motivo TEXT,
+            contenido_json TEXT NOT NULL,
+            huella_bloque TEXT NOT NULL,
+            huella_textos TEXT NOT NULL,
+            proveedor TEXT,
+            modelo TEXT,
+            reutilizado_de INTEGER REFERENCES hechos(id),
+            creado TEXT NOT NULL,
+            UNIQUE (analisis_id, codigo)) STRICT""",
+            "CREATE INDEX hechos_por_bloque ON hechos (huella_bloque, modelo, huella_textos)",
+            "CREATE INDEX hechos_por_analisis ON hechos (analisis_id, eje, id)",
+            *_triggers_inmutable("hechos", "hechos"),
+        ],
+    ),
 ]
 
 
