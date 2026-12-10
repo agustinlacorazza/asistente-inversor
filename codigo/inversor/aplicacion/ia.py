@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from inversor.aplicacion.modelos_ia import Mensaje, PedidoLLM, SeccionIA, TipoTarea
 from inversor.dominio.costos import resumen_costos_para_ia
 from inversor.dominio.mercado.situacion import cambio_texto, valor_texto
+from inversor.dominio.observatorio.modelos import HechosEje, esquema_strict_de_modelo
 from inversor.nucleo.formato import num, pct
 from inversor.nucleo.huella import huella_json
 
@@ -53,6 +54,7 @@ HERRAMIENTAS = {
     "redactar_costos": _objeto(parrafos=LISTA),
     "verificar": _objeto(correcto={"type": "boolean"}, problemas=LISTA),
     "explicar": _objeto(parrafos=LISTA),
+    "entregar_hechos": esquema_strict_de_modelo(HechosEje),
 }
 
 PLAZOS_TAREA_S = {
@@ -72,6 +74,7 @@ PLAZOS_TAREA_S = {
     "redactor_costos": 90.0,
     "redactor_correccion": 90.0,
     "verificador": 60.0,
+    "lector_noticias": 90.0,
 }
 
 ESPERADOS_TAREA_S = {
@@ -90,6 +93,7 @@ ESPERADOS_TAREA_S = {
     "redactor_que_vigilar": 30.0,
     "redactor_costos": 30.0,
     "verificador": 15.0,
+    "lector_noticias": 30.0,
 }
 
 MAX_TOKENS_SALIDA_TAREA = {
@@ -108,6 +112,7 @@ MAX_TOKENS_SALIDA_TAREA = {
     "redactor_que_vigilar": 1500,
     "redactor_costos": 1500,
     "verificador": 1000,
+    "lector_noticias": 1500,
 }
 
 COMUN = """Trabajas dentro de un sistema que ayuda a una persona en Argentina que ahorra e invierte una vez
@@ -206,12 +211,38 @@ def completar(texto, disponibles):
 def _validar(entrada, esquema):
     if not isinstance(entrada, dict):
         raise ErrorIA("La respuesta no tiene el formato pedido.")
-    tipos = {"string": str, "array": list, "number": (int, float), "boolean": bool}
-    for campo, regla in esquema["properties"].items():
-        if campo not in entrada or not isinstance(entrada[campo], tipos[regla["type"]]):
+    tipos = {
+        "string": str,
+        "array": list,
+        "number": (int, float),
+        "integer": int,
+        "boolean": bool,
+        "object": dict,
+    }
+    for campo, regla in esquema.get("properties", {}).items():
+        if campo not in entrada:
             raise ErrorIA(f"Falta o está mal el campo '{campo}'.")
-        if regla["type"] == "array" and regla["items"]["type"] == "object":
-            for item in entrada[campo]:
+        valor = entrada[campo]
+        if "anyOf" in regla:
+            permitidos = tuple(
+                type(None) if r.get("type") == "null" else tipos[r["type"]]
+                for r in regla["anyOf"]
+                if r.get("type") == "null" or r.get("type") in tipos
+            )
+            if not isinstance(valor, permitidos):
+                raise ErrorIA(f"Falta o está mal el campo '{campo}'.")
+            continue
+        tipo_r = regla.get("type")
+        if tipo_r in tipos and not isinstance(valor, tipos[tipo_r]):
+            raise ErrorIA(f"Falta o está mal el campo '{campo}'.")
+        if tipo_r == "boolean":
+            continue
+        if tipo_r == "integer" and isinstance(valor, bool):
+            raise ErrorIA(f"Falta o está mal el campo '{campo}'.")
+        if tipo_r == "object" and isinstance(regla.get("properties"), dict):
+            _validar(valor, regla)
+        elif tipo_r == "array" and isinstance(regla.get("items"), dict) and regla["items"].get("type") == "object":
+            for item in valor:
                 _validar(item, regla["items"])
     return entrada
 
@@ -233,6 +264,7 @@ _TAREA_POR_ROL = {
     "redactor_correccion": TipoTarea.REDACTOR,
     "verificador": TipoTarea.VERIFICADOR,
     "planes": TipoTarea.EXPLICAR_PLANES,
+    "lector_noticias": TipoTarea.LECTOR_NOTICIAS,
 }
 _ESFUERZO_A_PASARELA = {"low": "bajo", "medium": "medio", "alto": "alto", "high": "alto"}
 _SECCION_POR_ROL = {

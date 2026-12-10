@@ -46,6 +46,7 @@ class TipoTarea(StrEnum):
     REPARAR_SALIDA = "reparar_salida"
     RESUMEN_CORTO = "resumen_corto"
     PRUEBA = "prueba"
+    LECTOR_NOTICIAS = "lector_noticias"
 
 
 class SeccionIA(StrEnum):

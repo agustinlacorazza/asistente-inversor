@@ -343,6 +343,14 @@
     "prueba": {
       "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
       "requiere": []
+    },
+    "lector_noticias": {
+      "destinos": [
+        {"proveedor": "local", "modelo": "principal"},
+        {"proveedor": "claude", "modelo": "principal"},
+        {"proveedor": "gemini", "modelo": "principal"}
+      ],
+      "requiere": ["salida_estructurada"]
     }
   },
   "respaldo_general": ["claude", "gemini", "openai", "openrouter", "local"],
