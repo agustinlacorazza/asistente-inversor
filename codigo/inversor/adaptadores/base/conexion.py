@@ -8,6 +8,7 @@ from pathlib import Path
 from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorEsquemaFuturo
 
+from . import observatorio_repo
 from .migraciones import MIGRACIONES, ahora, version
 from .respaldos import copiar
 
@@ -77,6 +78,8 @@ def _migrar(base, ruta):
                         base.execute(sentencia)
                     if numero == 4 and ruta != ":memory:":
                         _migrar_cache_archivos(base, Path(ruta).parent / "cache")
+                    if numero == 16:
+                        observatorio_repo.migrar_senales_desde_tesis(base)
                     base.execute("INSERT INTO version_esquema VALUES (?,?)", (numero, ahora()))
             base.commit()
         except BaseException:

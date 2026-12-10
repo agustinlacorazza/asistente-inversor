@@ -7,8 +7,8 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
-from inversor.dominio.observatorio import clasificacion, dossier
-from inversor.nucleo.fechas import ahora_utc
+from inversor.dominio.observatorio import clasificacion, dossier, seguimiento
+from inversor.nucleo.fechas import a_fecha, ahora_utc
 
 log = logging.getLogger("inversor.observatorio")
 
@@ -273,6 +273,70 @@ def preparar_dossier(
             ahora_iso=hasta_iso,
         )
     return res
+
+
+def _seguimiento_cfg_a_dict(cfg_seg: Any) -> dict[str, Any]:
+    if cfg_seg is None:
+        return {}
+    if hasattr(cfg_seg, "model_dump"):
+        return cfg_seg.model_dump(mode="json")
+    if isinstance(cfg_seg, Mapping):
+        return dict(cfg_seg)
+    return {
+        "meses_sigma": _campo(cfg_seg, "meses_sigma"),
+        "ventanas_minimas": _campo(cfg_seg, "ventanas_minimas"),
+        "k": _campo(cfg_seg, "k"),
+        "observaciones_minimas": _campo(cfg_seg, "observaciones_minimas"),
+    }
+
+
+def evaluar_senales_vencidas(
+    base: Any,
+    *,
+    repo_obs: Any,
+    repo_mercado: Any,
+    observatorio_cfg: Any,
+    reglas_publicacion: Mapping[str, Any] | None = None,
+    feriados: frozenset = frozenset(),
+    fecha_corrida: str,
+) -> dict[str, Any]:
+    """Evalúa sin IA las señales ya vencidas y guarda el resultado (`15/04` §5, S-45)."""
+    cfg_seg = _seguimiento_cfg_a_dict(_campo(observatorio_cfg, "seguimiento"))
+    k = {str(n): float(v) for n, v in dict(cfg_seg.get("k") or {}).items()}
+    vm = seguimiento.version_metodo(cfg_seg)
+    pendientes = repo_obs.listar_senales_pendientes(base, fecha_corrida=fecha_corrida, version_metodo=vm)
+    evaluadas = 0
+    for pend in pendientes:
+        resuelto = seguimiento.serie_real_de_clave_tesis(pend["serie"])
+        if resuelto is None:
+            log.warning("Aviso: señal %s con serie no evaluable %s", pend["codigo"], pend["serie"])
+            continue
+        serie_real, tipo = resuelto
+        puntos = repo_mercado.leer_serie(serie_real)
+        resultado = seguimiento.evaluar_senal(
+            serie=serie_real,
+            tipo=tipo,
+            condicion=pend["condicion"],
+            magnitud=pend["magnitud"],
+            puntos=puntos,
+            regla_publicacion=reglas_publicacion or {},
+            feriados=feriados,
+            fecha_tesis=a_fecha(pend["fecha_tesis"]),
+            plazo_dias=int(pend["plazo_dias"]),
+            meses_sigma=int(cfg_seg.get("meses_sigma", 36)),
+            ventanas_minimas=int(cfg_seg.get("ventanas_minimas", 24)),
+            k=k,
+        )
+        repo_obs.guardar_evaluacion_senal(
+            base,
+            senal_id=pend["id"],
+            corrida_id=pend["corrida_id"],
+            version_metodo=vm,
+            procedencia={"serie_real": serie_real, "clave": pend["serie"], "tipo": tipo},
+            **resultado,
+        )
+        evaluadas += 1
+    return {"version_metodo": vm, "evaluadas": evaluadas, "pendientes": len(pendientes)}
 
 
 def estado_noticias(base: Any, *, repo_obs: Any, fuentes: Any) -> dict[str, Any]:

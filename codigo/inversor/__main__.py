@@ -71,6 +71,9 @@ def main(argumentos=None):
     n_dos.add_argument("--corrida", type=int, default=None, help="id de corrida asociada")
     n_dos.add_argument("--perfil", choices=["normal", "compacto"], default="normal")
     n_dos.add_argument("--json", action="store_true")
+    n_seg = noticias_sub.add_parser("seguimiento", help="evalúa señales vencidas sin IA")
+    n_seg.add_argument("--corrida", type=str, default=None, help="fecha de corrida (AAAA-MM-DD); por defecto, hoy")
+    n_seg.add_argument("--json", action="store_true")
     args = parser.parse_args(argumentos)
 
     if args.orden == "app":
@@ -398,6 +401,15 @@ def main(argumentos=None):
                                 print(
                                     f"  - {eid} [{niv}]: {len(hists)} historias · {info['tokens_estimados']} tok est."
                                 )
+                elif args.noticias_orden == "seguimiento":
+                    resumen = deps.evaluar_seguimiento_ahora(repo, fecha_corrida=args.corrida)
+                    if args.json:
+                        print(json.dumps(resumen, ensure_ascii=False, indent=2))
+                    else:
+                        print(
+                            f"Señales evaluadas: {resumen['evaluadas']}/{resumen['pendientes']} "
+                            f"(versión del método {resumen['version_metodo']})"
+                        )
         except ErrorConfiguracion as err:
             print(f"Error de configuración: {err}", file=sys.stderr)
             sys.exit(2)

@@ -95,3 +95,25 @@ def test_cli_noticias_dossier_json_y_texto(tmp_path: Path, monkeypatch, capsys):
     salida_txt = capsys.readouterr().out
     assert "Dossier (normal)" in salida_txt
     assert "Huella:" in salida_txt
+
+
+def test_cli_noticias_seguimiento_json_y_texto(tmp_path: Path, monkeypatch, capsys):
+    bd = tmp_path / "cli_seg.db"
+    RepositorioSQLite.abrir(bd).cerrar()
+
+    def fake_abrir_repo(ruta=None):
+        return RepositorioSQLite.abrir(ruta or bd)
+
+    def fake_evaluar(_repo, *, fecha_corrida=None):
+        return {"version_metodo": "abc123", "evaluadas": 2, "pendientes": 3}
+
+    monkeypatch.setattr(deps, "abrir_repositorio", fake_abrir_repo)
+    monkeypatch.setattr(deps, "evaluar_seguimiento_ahora", fake_evaluar)
+
+    cli.main(["noticias", "seguimiento", "--json"])
+    salida_json = capsys.readouterr().out
+    assert '"evaluadas": 2' in salida_json
+
+    cli.main(["noticias", "seguimiento"])
+    salida_txt = capsys.readouterr().out
+    assert "Señales evaluadas: 2/3" in salida_txt

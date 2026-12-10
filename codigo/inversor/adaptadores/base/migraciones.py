@@ -426,6 +426,38 @@ MIGRACIONES = [
             *_triggers_inmutable("secciones_ia", "secciones de análisis de IA"),
         ],
     ),
+    (
+        16,
+        [
+            """CREATE TABLE senales (
+            id INTEGER PRIMARY KEY,
+            tesis_id INTEGER NOT NULL REFERENCES tesis(id),
+            codigo TEXT NOT NULL,
+            serie TEXT NOT NULL,
+            condicion TEXT NOT NULL CHECK (condicion IN ('sube','baja')),
+            magnitud TEXT NOT NULL CHECK (magnitud IN ('leve','moderada','fuerte')),
+            plazo_dias INTEGER NOT NULL,
+            escenario TEXT NOT NULL CHECK (escenario IN ('base','favorable','adverso')),
+            descripcion TEXT NOT NULL,
+            vence TEXT NOT NULL,
+            creado TEXT NOT NULL,
+            UNIQUE (tesis_id, codigo)) STRICT""",
+            "CREATE INDEX senales_por_vencimiento ON senales (vence)",
+            *_triggers_inmutable("senales", "señales"),
+            """CREATE TABLE evaluaciones_senal (
+            id INTEGER PRIMARY KEY,
+            senal_id INTEGER NOT NULL REFERENCES senales(id),
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            version_metodo TEXT NOT NULL,
+            valor_inicio TEXT, valor_fin TEXT, cambio TEXT, sigma TEXT, cambio_en_sigmas TEXT,
+            ventanas INTEGER,
+            resultado TEXT NOT NULL CHECK (resultado IN ('cumplida','no_cumplida','sin_datos')),
+            procedencia_json TEXT NOT NULL,
+            creado TEXT NOT NULL,
+            UNIQUE (senal_id, version_metodo)) STRICT""",
+            *_triggers_inmutable("evaluaciones_senal", "evaluaciones de señales"),
+        ],
+    ),
 ]
 
 

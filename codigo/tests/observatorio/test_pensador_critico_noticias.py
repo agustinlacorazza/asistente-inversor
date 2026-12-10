@@ -1,9 +1,26 @@
-"""Pruebas del pensador, el crítico y sus controles (`15/03` §7-§10, E27)."""
+"""Pruebas del pensador, el crítico y sus controles (`15/03` §7-§10, E27; marcas de seguimiento, E28)."""
 
 from __future__ import annotations
 
 from inversor.aplicacion import observatorio_ia
+from inversor.aplicacion.analisis_ia import _marcas_seguimiento
 from inversor.aplicacion.modelos_ia import RespuestaLLM, TipoTarea, Uso
+
+
+def test_marcas_seguimiento_formatea_resultado_y_sigmas():
+    evaluaciones = [
+        {"codigo": "S1", "serie": "riesgo_pais", "resultado": "cumplida", "cambio_en_sigmas": "2.345"},
+        {"codigo": "S2", "serie": "dolar:ccl", "resultado": "sin_datos", "cambio_en_sigmas": None},
+    ]
+    marcas = _marcas_seguimiento(evaluaciones)
+    assert marcas["seg.S1.cambio"][0] == "cumplida (+2.3σ)"
+    assert "riesgo_pais" in marcas["seg.S1.cambio"][1]
+    assert marcas["seg.S2.cambio"][0] == "sin_datos"
+
+
+def test_marcas_seguimiento_sin_evaluaciones_da_vacio():
+    assert _marcas_seguimiento(()) == {}
+    assert _marcas_seguimiento(None) == {}
 
 
 def _hecho(codigo="AR-MON.1", fuente="bcra_comunicaciones_a"):

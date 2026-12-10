@@ -58,7 +58,7 @@
 
 ## Ampliación «Observatorio económico» (E24–E30)
 
-- **Estado:** `E27 cerrada y unida a main` — continuando con `E28`.
+- **Estado:** `E28 cerrada y unida a main` — continuando con `E29`.
 - **Pendientes para la persona (Observatorio):**
   - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
   - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
@@ -71,11 +71,11 @@
 | E25 | `v3/e25-base-conocimiento` | Hecha | Agenda + pagos `bonos.json`, `historias`/`intensidad`/`dossier` deterministas con Hypothesis completo, Migración `13` (`dossiers`), CLI `dossier`, grupo golden `09_observatorio.json` (2x `pytest -m golden` `9/9`, `01..08` intactos) y `scripts\verificar.ps1` en verde (`7aa4b25`) |
 | E26 | `v3/e26-lectores-ia` | Hecha | `TipoTarea.LECTOR_NOTICIAS`, `citas.py` textual + cifras citadas, `completar()` con `[[...]]`, Migración `14` (`hechos` + reuso sin re-llamada), `reparar_salida` 1x, `evaluar-ia --simulada` (`10/10` + `lector_observatorio OK`) y `scripts\verificar.ps1` en verde (golden intacto) (`f14c597`) |
 | E27 | `v3/e27-pensador-critico-grafo` | Hecha | Pensador, crítico, tesis (`migración 15`) y grafo integrado; `568` pytest (`8/8` golden, solo `08` con diff autorizado) + `verificar.ps1` completo en verde (`12/12`, `359.78s`) + `6/6` Playwright (`839db28`) |
-| E28 | `v3/e28-seguimiento-senales` | Pendiente | Seguimiento de señales y tablero de aciertos (`migración 16`) |
+| E28 | `v3/e28-seguimiento-senales` | Hecha | Seguimiento de señales sin IA y sin mirar el futuro (`migración 16`), tablero de aciertos, gancho en la corrida mensual, CLI `noticias seguimiento` y marcas `{{seg.*.cambio}}` para el pensador; `589` pytest (golden sin cambios) + `verificar.ps1` completo en verde (`12/12`, `367.31s`) — detalle en [`2026-12-10-v3-e28-seguimiento-senales.md`](2026-12-10-v3-e28-seguimiento-senales.md) |
 | E29 | `v3/e29-api-e-interfaz` | Pendiente | API `/api/v1/observatorio/*` y pantallas React + Playwright/Vitest |
 | E30 | `v3/e30-modelo-local-y-cierre` | Pendiente | Modelo local 16k, rendimiento, 6 casos de evaluación y cierre final |
 
-### Cierre de E27
+### Cierre de E27 y E28
 
 E27 quedó cerrada y unida a `main` con `git merge --ff-only`. Detalle completo en
 [`2026-12-09-v3-e27-pensador-critico-grafo.md`](2026-12-09-v3-e27-pensador-critico-grafo.md).
@@ -87,5 +87,16 @@ clasificador de modo automático de la sesión denegó `--actualizar-golden` con
 Oversight") se resolvió con autorización explícita de la persona ("Seguí y cerrá E27"); el diff
 de golden resultante fue exactamente el previsto (6 campos, solo en `08_corrida_ia_simulada.json`).
 
-- **Migraciones ya aplicadas:** `12` (E24), `13` (E25), `14` (E26), `15` (`tesis` — E27). Próxima: **`16`** en E28.
-- **Etapas restantes:** `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre` + `instrucciones/planes/informe_final_observatorio.md`).
+E28 quedó cerrada y unida a `main` con `git merge --ff-only`, sin ningún bloqueo. Detalle completo
+en [`2026-12-10-v3-e28-seguimiento-senales.md`](2026-12-10-v3-e28-seguimiento-senales.md). Resumen:
+`dominio/observatorio/seguimiento.py` (puro, sin mirar el futuro vía `disponible_en()` y ventanas
+de σ anteriores a `fecha_tesis`), migración `16` (`senales`, `evaluaciones_senal`) con copia
+idempotente desde `tesis.contenido_json`, `evaluar_senales_vencidas()` en `aplicacion/observatorio.py`,
+gancho `evaluar_seguimiento_fn` en la corrida mensual (antes del análisis con IA), CLI
+`inversor noticias seguimiento` y marcas `{{seg.<codigo>.cambio}}` para el pensador. Código de
+backend/CLI puro: sin cambios de golden, de OpenAPI ni de capturas visuales.
+
+- **Migraciones ya aplicadas:** `12` (E24), `13` (E25), `14` (E26), `15` (`tesis` — E27), `16`
+  (`senales`/`evaluaciones_senal` — E28).
+- **Etapas restantes:** `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre` +
+  `instrucciones/planes/informe_final_observatorio.md`).

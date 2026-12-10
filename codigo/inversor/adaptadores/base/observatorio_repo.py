@@ -10,6 +10,7 @@ from typing import Any
 from inversor.adaptadores.base import auditoria
 from inversor.adaptadores.base.migraciones import ahora
 from inversor.dominio.observatorio.documento import DocumentoNormalizado
+from inversor.nucleo.fechas import a_fecha
 
 
 def guardar_lote_fuente(
@@ -611,6 +612,62 @@ def _fila_a_tesis(f: Sequence[Any] | None) -> dict[str, Any] | None:
     }
 
 
+def _insertar_senales(
+    base: Any,
+    *,
+    tesis_id: int,
+    fecha_tesis: str,
+    senales: Sequence[Mapping[str, Any]],
+    creado_iso: str,
+) -> int:
+    """Inserta las señales de una tesis en `senales` (M-O3, `15/06` §3), idempotente por `(tesis_id, codigo)`."""
+    if not fecha_tesis:
+        return 0
+    fecha_dt = a_fecha(fecha_tesis)
+    insertadas = 0
+    for i, sen in enumerate(senales, start=1):
+        plazo = int(sen["plazo_dias"])
+        vence = (fecha_dt + timedelta(days=plazo)).isoformat()
+        cur = base.execute(
+            """INSERT OR IGNORE INTO senales (
+                tesis_id, codigo, serie, condicion, magnitud, plazo_dias, escenario, descripcion, vence, creado
+            ) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (
+                int(tesis_id),
+                f"S{i}",
+                str(sen["serie"]),
+                str(sen["condicion"]),
+                str(sen["magnitud"]),
+                plazo,
+                str(sen["escenario"]),
+                str(sen["descripcion"]),
+                vence,
+                creado_iso,
+            ),
+        )
+        if cur.rowcount:
+            insertadas += 1
+    return insertadas
+
+
+def migrar_senales_desde_tesis(base: Any, *, creado_iso: str | None = None) -> int:
+    """Copia idempotente de `tesis.contenido_json.senales` a la tabla `senales` (M-O3, `15/06` §3).
+
+    Se usa para poblar `senales` a partir de tesis guardadas antes de que esta tabla existiera
+    (E27 solo escribía en `tesis.contenido_json`); no modifica `tesis`.
+    """
+    momento = creado_iso or ahora()
+    total = 0
+    filas = base.execute("SELECT id, fecha, contenido_json FROM tesis").fetchall()
+    for tesis_id, fecha, contenido_json in filas:
+        contenido = json.loads(contenido_json)
+        senales = contenido.get("senales") or []
+        total += _insertar_senales(
+            base, tesis_id=int(tesis_id), fecha_tesis=str(fecha), senales=senales, creado_iso=momento
+        )
+    return total
+
+
 def guardar_tesis(
     base: Any,
     tesis_dict: dict[str, Any],
@@ -629,6 +686,7 @@ def guardar_tesis(
     creado_iso: str | None = None,
 ) -> int:
     """Guarda la tesis del pensador para un análisis (una por `analisis_id`, solo agregar)."""
+    momento = creado_iso or ahora()
     with base:
         cur = base.execute(
             """INSERT INTO tesis (
@@ -648,10 +706,20 @@ def guardar_tesis(
                 proveedor,
                 modelo,
                 str(huella),
-                creado_iso or ahora(),
+                momento,
             ),
         )
-        return int(cur.lastrowid)
+        tesis_id = int(cur.lastrowid)
+        tabla_senales = base.execute("SELECT 1 FROM sqlite_master WHERE name='senales'").fetchone()
+        if tabla_senales is not None:
+            _insertar_senales(
+                base,
+                tesis_id=tesis_id,
+                fecha_tesis=str(fecha),
+                senales=tesis_dict.get("senales") or (),
+                creado_iso=momento,
+            )
+        return tesis_id
 
 
 def leer_tesis_de_analisis(base: Any, analisis_id: int) -> dict[str, Any] | None:
@@ -677,3 +745,113 @@ def leer_ultima_tesis(base: Any, corrida_id: int) -> dict[str, Any] | None:
         (int(corrida_id),),
     ).fetchone()
     return _fila_a_tesis(fila)
+
+
+def listar_senales_pendientes(base: Any, *, fecha_corrida: str, version_metodo: str) -> list[dict[str, Any]]:
+    """Señales vencidas (`vence <= fecha_corrida`) sin evaluación con `version_metodo` (`15/04` §5)."""
+    filas = base.execute(
+        """SELECT s.id, s.tesis_id, s.codigo, s.serie, s.condicion, s.magnitud, s.plazo_dias, s.escenario,
+                  s.descripcion, s.vence, t.fecha AS fecha_tesis, t.corrida_id
+           FROM senales s
+           JOIN tesis t ON t.id = s.tesis_id
+           WHERE s.vence <= ?
+             AND NOT EXISTS (
+                 SELECT 1 FROM evaluaciones_senal e WHERE e.senal_id = s.id AND e.version_metodo = ?
+             )
+           ORDER BY s.vence ASC, s.id ASC""",
+        (str(fecha_corrida), str(version_metodo)),
+    ).fetchall()
+    return [
+        {
+            "id": int(f[0]),
+            "tesis_id": int(f[1]),
+            "codigo": f[2],
+            "serie": f[3],
+            "condicion": f[4],
+            "magnitud": f[5],
+            "plazo_dias": int(f[6]),
+            "escenario": f[7],
+            "descripcion": f[8],
+            "vence": f[9],
+            "fecha_tesis": f[10],
+            "corrida_id": int(f[11]),
+        }
+        for f in filas
+    ]
+
+
+def guardar_evaluacion_senal(
+    base: Any,
+    *,
+    senal_id: int,
+    corrida_id: int,
+    version_metodo: str,
+    valor_inicio: float | None,
+    valor_fin: float | None,
+    cambio: float | None,
+    sigma: float | None,
+    cambio_en_sigmas: float | None,
+    ventanas: int | None,
+    resultado: str,
+    procedencia: Mapping[str, Any],
+    creado_iso: str | None = None,
+) -> int:
+    """Guarda la evaluación de una señal, idempotente por `(senal_id, version_metodo)` (M-O3)."""
+    with base:
+        ya = base.execute(
+            "SELECT id FROM evaluaciones_senal WHERE senal_id=? AND version_metodo=?",
+            (int(senal_id), str(version_metodo)),
+        ).fetchone()
+        if ya is not None:
+            return int(ya[0])
+        cur = base.execute(
+            """INSERT INTO evaluaciones_senal (
+                senal_id, corrida_id, version_metodo, valor_inicio, valor_fin, cambio, sigma,
+                cambio_en_sigmas, ventanas, resultado, procedencia_json, creado
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                int(senal_id),
+                int(corrida_id),
+                str(version_metodo),
+                str(valor_inicio) if valor_inicio is not None else None,
+                str(valor_fin) if valor_fin is not None else None,
+                str(cambio) if cambio is not None else None,
+                str(sigma) if sigma is not None else None,
+                str(cambio_en_sigmas) if cambio_en_sigmas is not None else None,
+                int(ventanas) if ventanas is not None else None,
+                str(resultado),
+                json.dumps(dict(procedencia), ensure_ascii=False, sort_keys=True),
+                creado_iso or ahora(),
+            ),
+        )
+        return int(cur.lastrowid)
+
+
+def listar_evaluaciones_con_senal(base: Any, *, tesis_id: int | None = None) -> list[dict[str, Any]]:
+    """Evaluaciones con los datos de su señal (escenario incluido), para el tablero de aciertos."""
+    cond = " WHERE s.tesis_id = ?" if tesis_id is not None else ""
+    params: tuple[Any, ...] = (int(tesis_id),) if tesis_id is not None else ()
+    filas = base.execute(
+        f"""SELECT e.id, e.senal_id, s.tesis_id, s.codigo, s.serie, s.escenario, e.version_metodo,
+                   e.cambio_en_sigmas, e.resultado, e.creado
+            FROM evaluaciones_senal e
+            JOIN senales s ON s.id = e.senal_id
+            {cond}
+            ORDER BY e.id ASC""",  # noqa: S608
+        params,
+    ).fetchall()
+    return [
+        {
+            "id": int(f[0]),
+            "senal_id": int(f[1]),
+            "tesis_id": int(f[2]),
+            "codigo": f[3],
+            "serie": f[4],
+            "escenario": f[5],
+            "version_metodo": f[6],
+            "cambio_en_sigmas": f[7],
+            "resultado": f[8],
+            "creado": f[9],
+        }
+        for f in filas
+    ]

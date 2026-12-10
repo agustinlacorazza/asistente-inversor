@@ -110,6 +110,7 @@ def mensual(
     cancelado=None,
     ingestar_noticias_fn=None,
     preparar_dossier_fn=None,
+    evaluar_seguimiento_fn=None,
 ):
     del ia, cliente, proveedor, crear_ia, sin_seguimiento  # La IA corre desacoplada en `analisis_ia.ejecutar`.
 
@@ -303,6 +304,11 @@ def mensual(
                 preparar_dossier_fn(repo, corrida, datos)
             except Exception as e:
                 log(f"Aviso: no se pudo preparar el dossier del Observatorio ({e}).")
+        if evaluar_seguimiento_fn is not None:
+            try:
+                evaluar_seguimiento_fn(repo, corrida, datos)
+            except Exception as e:
+                log(f"Aviso: no se pudo evaluar el seguimiento de señales ({e}).")
         if resultado_planes:
             try:
                 gestion_planes.persistir(repo, corrida, resultado_planes)

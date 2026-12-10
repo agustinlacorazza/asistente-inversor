@@ -90,6 +90,7 @@ def corrida_mensual_adaptadores():
         "ahora_fn": ahora,
         "ingestar_noticias_fn": _ingestar_noticias_en_corrida,
         "preparar_dossier_fn": _preparar_dossiers_de_corrida,
+        "evaluar_seguimiento_fn": _evaluar_seguimiento_de_corrida,
     }
 
 
@@ -690,6 +691,19 @@ def preparar_dossier_ahora(
     )
 
 
+def evaluar_seguimiento_ahora(repo, *, fecha_corrida: str | None = None) -> dict:
+    """Evalúa sin IA las señales ya vencidas (`15/04` §5); no cambia rutas, pesos ni bandas."""
+    return app_observatorio.evaluar_senales_vencidas(
+        repo.conexion,
+        repo_obs=observatorio_repo,
+        repo_mercado=repo,
+        observatorio_cfg=cargar_observatorio(),
+        reglas_publicacion=config("universo").get("publicacion"),
+        feriados=repo.leer_feriados() if hasattr(repo, "leer_feriados") else frozenset(),
+        fecha_corrida=fecha_corrida or hoy_actual().isoformat(),
+    )
+
+
 def leer_dossier_ahora(repo, corrida_id: int, *, perfil: str = "normal") -> dict | None:
     """Lee un dossier guardado para `corrida_id` y `perfil`, o `None` si no existe."""
     perf = "compacto" if perfil == "compacto" else "normal"
@@ -742,6 +756,13 @@ def _preparar_dossiers_de_corrida(repo, corrida_id: int, datos: dict) -> None:
             guardar=True,
             series_tablero=series_tab,
         )
+
+
+def _evaluar_seguimiento_de_corrida(repo, corrida_id: int, datos: dict) -> None:
+    cfg = cargar_observatorio()
+    if not cfg.activo:
+        return
+    evaluar_seguimiento_ahora(repo, fecha_corrida=datos.get("fecha"))
 
 
 __all__ = [

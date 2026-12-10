@@ -258,6 +258,23 @@ def _redactar_y_verificar_seccion(
     return limpio, q_count, {"rol": rol, "duracion_ms": dur_ms}
 
 
+def _marcas_seguimiento(evaluaciones: Any) -> dict[str, tuple[str, str]]:
+    """`{{seg.<codigo>.cambio}}`: cómo evolucionó cada señal de la tesis anterior (`15/03` §7)."""
+    marcas: dict[str, tuple[str, str]] = {}
+    for ev in evaluaciones or ():
+        resultado_ev = ev.get("resultado")
+        cs = ev.get("cambio_en_sigmas")
+        try:
+            valor = f"{resultado_ev} ({float(cs):+.1f}σ)" if cs is not None else str(resultado_ev)
+        except (TypeError, ValueError):
+            valor = str(resultado_ev)
+        marcas[f"seg.{ev['codigo']}.cambio"] = (
+            valor,
+            f"Seguimiento de la señal {ev['codigo']} de la tesis anterior ({ev.get('serie')}).",
+        )
+    return marcas
+
+
 def ejecutar(
     repo: Any,
     corrida_id: int,
@@ -491,6 +508,16 @@ def ejecutar(
             tesis_anterior = repo_obs.leer_ultima_tesis(base_obs, corrida_id)
         except Exception as exc:
             log_ia.warning("Observatorio: no se pudo leer la tesis anterior (%s).", exc)
+        disponibles_obs = disponibles
+        if tesis_anterior is not None:
+            try:
+                evaluaciones = repo_obs.listar_evaluaciones_con_senal(base_obs, tesis_id=tesis_anterior["id"])
+            except Exception as exc:
+                log_ia.warning("Observatorio: no se pudo leer el seguimiento de señales (%s).", exc)
+                evaluaciones = []
+            marcas_seg = _marcas_seguimiento(evaluaciones)
+            if marcas_seg:
+                disponibles_obs = {**disponibles, **marcas_seg}
         try:
             pensamiento = observatorio_ia.pensar_sobre_dossier(
                 hechos_validos=hechos_validos,
@@ -498,7 +525,7 @@ def ejecutar(
                 agenda=(dossier_para_huella.get("contenido") or {}).get("agenda") or (),
                 tesis_anterior=tesis_anterior,
                 series_disponibles=series_disponibles,
-                disponibles=disponibles,
+                disponibles=disponibles_obs,
                 pasarela=pasarela,
             )
         except Exception as exc:

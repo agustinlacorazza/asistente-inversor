@@ -269,10 +269,15 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - **Pensador, crítico y grafo integrado (IA simulada):** migración `15` (`tesis` + sección `vision`), `dominio/observatorio/tesis.py`, `aplicacion/observatorio_ia.py::pensar_sobre_dossier()` (pensador → crítico → 1 corrección → limpieza de texto y evidencia), grafo de `analisis_ia.py` corriendo el Observatorio en paralelo con los analistas, estratega con evidencia obligatoria y marca `contradice_tesis` informativa cuando hay tesis, revisor con el escenario adverso.
 - **Cerrada y unida a `main`:** golden actualizado (solo `08_corrida_ia_simulada.json`, 6 campos autorizados por `15/05`§6), capturas visuales regeneradas (`este-mes-*` y `sistema-ia-*`), `scripts\verificar.ps1` completo en verde (`12/12`). Detalle en `instrucciones/planes/2026-12-09-v3-e27-pensador-critico-grafo.md`.
 
-### Punto de retomada (09/12/2026)
+### Observatorio económico · E28 (10/12/2026)
 
-- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`) y `E27` (ver informe de la etapa), con `scripts\verificar.ps1` en verde.
-- **Siguiente:** `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre`).
+- **Seguimiento de señales (sin IA):** `dominio/observatorio/seguimiento.py` (`evaluar_senal` sin mirar el futuro vía `disponible_en()` y ventanas de σ anteriores a `fecha_tesis`, `tablero_aciertos` descriptivo), migración `16` (`senales`, `evaluaciones_senal`, copia idempotente desde `tesis.contenido_json`), `evaluar_senales_vencidas()` en `aplicacion/observatorio.py`, gancho `evaluar_seguimiento_fn` en la corrida mensual (antes del análisis con IA), CLI `inversor noticias seguimiento` y marcas `{{seg.<codigo>.cambio}}` para el pensador.
+- **Cerrada y unida a `main`:** sin cambios de golden, OpenAPI ni capturas visuales (código de backend/CLI puro); `589` pytest y `scripts\verificar.ps1` completo en verde (`12/12`). Detalle en `instrucciones/planes/2026-12-10-v3-e28-seguimiento-senales.md`.
+
+### Punto de retomada (10/12/2026)
+
+- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27` y `E28` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde.
+- **Siguiente:** `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre`).
 - **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/avance_v3.md` y `instrucciones/planes/decisiones_autonomas.md`.
 
 
