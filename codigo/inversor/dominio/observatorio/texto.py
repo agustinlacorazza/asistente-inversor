@@ -27,7 +27,7 @@ _MAX_VUELTAS = 10
 _INICIO_ETIQUETA = re.compile(r"<(?=[A-Za-z/!?])")
 _ESPACIOS = re.compile(r"[^\S\n]+")
 _SALTOS = re.compile(r"\n{3,}")
-_DOCUMENTO = re.compile(r"<(?=\s*/?\s*documento)", re.IGNORECASE)
+_DOCUMENTO = re.compile(r"<(?=\s*/?\s*(?:documento|sistema))", re.IGNORECASE)
 _LLAVE_ABRE = re.compile(r"\{(?=\{)")
 _LLAVE_CIERRA = re.compile(r"\}(?=\})")
 _NO_PALABRA = re.compile(r"[\W_]+")
