@@ -264,10 +264,15 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 
 - **Lector de noticias y cifras citadas (IA simulada):** `TipoTarea.LECTOR_NOTICIAS` y ruta `lector_noticias`, modelos Pydantic estrictos y esquema `entregar_hechos`, verificación textual pura en `dominio/observatorio/citas.py` (citas literales normalizadas, excepción de cifras citadas literales con descarte `cifra_sin_cita`, degradación de confianza/tipo), extensión de `completar()` para referencias `[[...]]`, migración `14` (`hechos` + índice `hechos_por_bloque`), `aplicacion/observatorio_ia.py` con reutilización por bloque sin re-llamar al proveedor y reparación única vía `reparar_salida`, más evaluación del lector integrada en `inversor evaluar-ia --simulada`.
 
+### Observatorio económico · E27, código listo pero detenido (09/12/2026)
+
+- **Pensador, crítico y grafo integrado (IA simulada):** migración `15` (`tesis` + sección `vision`), `dominio/observatorio/tesis.py`, `aplicacion/observatorio_ia.py::pensar_sobre_dossier()` (pensador → crítico → 1 corrección → limpieza de texto y evidencia), grafo de `analisis_ia.py` corriendo el Observatorio en paralelo con los analistas, estratega con evidencia obligatoria y marca `contradice_tesis` informativa cuando hay tesis, revisor con el escenario adverso. Todo el código y `uv run pytest codigo/tests -q -k "not golden"` están en verde, en la rama `v3/e27-pensador-critico-grafo` (sin commitear).
+- **Detenida sin cerrar:** el modo automático de la sesión bloqueó la actualización del golden `08_corrida_ia_simulada.json` (diferencia esperada y autorizada por `15/05`§6: solo `vision=no_disponible` y huellas derivadas). Falta además regenerar las capturas visuales de `IaTab` y correr `scripts\verificar.ps1` completo. Ver el detalle en `instrucciones/planes/avance_v3.md` (§ "Punto de retomada para continuar desde E27").
+
 ### Punto de retomada (10/12/2026)
 
 - **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`) y `E26` (`f14c597`), con `scripts\verificar.ps1` en verde (`544 passed`, `9/9` golden, `23` Vitest, `6/6` Playwright, `OpenAPI OK`).
-- **Pendiente de ejecutar:** `E27` (`v3/e27-pensador-critico-grafo`, migración `15`) → `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre`).
+- **En curso, sin commitear:** `E27` (`v3/e27-pensador-critico-grafo`, migración `15`) — código y pruebas listos, detenido por el bloqueo de arriba. Pendiente después: `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre`).
 - **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/avance_v3.md` (§ `Punto de retomada para continuar desde E27`) y `instrucciones/planes/decisiones_autonomas.md`.
 
 

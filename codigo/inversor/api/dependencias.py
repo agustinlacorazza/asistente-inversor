@@ -217,6 +217,7 @@ def correr_analisis_ia(
         avisar=avisar,
         cancelado=cancelado,
         sin_seguimiento=sin_seguimiento,
+        repo_obs=observatorio_repo,
     )
 
 

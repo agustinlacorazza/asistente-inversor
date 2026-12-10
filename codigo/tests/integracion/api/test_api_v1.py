@@ -61,13 +61,13 @@ def test_informes_analisis_variante_aprobacion_y_archivo(entorno_v1):
     assert isinstance(inf["recomendacion"]["aporte"], str)
     assert 0 <= inf["recomendacion"]["filas"][0]["peso"] <= 1
     assert inf["analisis"]["version"] == 1
-    assert inf["analisis"]["secciones_total"] == 7
+    assert inf["analisis"]["secciones_total"] == 8
 
-    # Análisis detallado y 7 secciones
+    # Análisis detallado y 8 secciones
     st, _, body = pedir_http(puerto, "GET", f"/api/v1/informes/{cid}/analisis/1", cookie=cookie)
     assert st == 200
     an = json.loads(body)
-    assert len(an["secciones"]) == 7
+    assert len(an["secciones"]) == 8
     assert an["variante"] is not None
 
     # Elegir variante con ajustes IA

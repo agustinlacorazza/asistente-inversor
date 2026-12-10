@@ -384,6 +384,48 @@ MIGRACIONES = [
             *_triggers_inmutable("hechos", "hechos"),
         ],
     ),
+    (
+        15,
+        [
+            """CREATE TABLE tesis (
+            id INTEGER PRIMARY KEY,
+            analisis_id INTEGER NOT NULL UNIQUE REFERENCES analisis_ia(id),
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            dossier_id INTEGER REFERENCES dossiers(id),
+            tesis_anterior_id INTEGER REFERENCES tesis(id),
+            fecha TEXT NOT NULL,
+            estado TEXT NOT NULL CHECK (estado IN ('lista','parcial')),
+            contenido_json TEXT NOT NULL,
+            revision_json TEXT,
+            quitadas INTEGER NOT NULL DEFAULT 0,
+            proveedor TEXT,
+            modelo TEXT,
+            huella TEXT NOT NULL,
+            creado TEXT NOT NULL) STRICT""",
+            "CREATE INDEX tesis_por_corrida ON tesis (corrida_id, id DESC)",
+            *_triggers_inmutable("tesis", "tesis"),
+            """CREATE TABLE secciones_ia_m15 (
+            id INTEGER PRIMARY KEY, analisis_id INTEGER NOT NULL REFERENCES analisis_ia(id),
+            seccion TEXT NOT NULL CHECK (seccion IN ('planes','resumen','argentina','mundo','que_vigilar','costos',
+                                                     'propuesta','vision')),
+            intento INTEGER NOT NULL,
+            estado TEXT NOT NULL CHECK (estado IN ('lista','fallida','no_disponible','parcial')),
+            contenido_json TEXT, fuentes_json TEXT NOT NULL DEFAULT '{}', proveedor TEXT, modelo TEXT, respaldo_de TEXT,
+            motivo TEXT, duracion_ms INTEGER, tokens_entrada INTEGER, tokens_salida INTEGER, costo_usd TEXT,
+            quitadas INTEGER NOT NULL DEFAULT 0, creado TEXT NOT NULL,
+            UNIQUE (analisis_id, seccion, intento)) STRICT""",
+            """INSERT INTO secciones_ia_m15 (
+                id, analisis_id, seccion, intento, estado, contenido_json, fuentes_json, proveedor, modelo,
+                respaldo_de, motivo, duracion_ms, tokens_entrada, tokens_salida, costo_usd, quitadas, creado
+            ) SELECT
+                id, analisis_id, seccion, intento, estado, contenido_json, fuentes_json, proveedor, modelo,
+                respaldo_de, motivo, duracion_ms, tokens_entrada, tokens_salida, costo_usd, quitadas, creado
+            FROM secciones_ia""",
+            "DROP TABLE secciones_ia",
+            "ALTER TABLE secciones_ia_m15 RENAME TO secciones_ia",
+            *_triggers_inmutable("secciones_ia", "secciones de análisis de IA"),
+        ],
+    ),
 ]
 
 

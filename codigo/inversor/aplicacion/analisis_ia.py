@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from decimal import Decimal
@@ -11,15 +12,20 @@ from typing import Any, Callable
 
 from inversor.aplicacion import ia as agentes
 from inversor.aplicacion import mercado
+from inversor.aplicacion import observatorio_ia
 from inversor.aplicacion.modelos_ia import SeccionIA
 from inversor.config.carga import config
 from inversor.dominio.cartera.asignacion import compras, construir
 from inversor.dominio.costos import aplicar_costos_a_compras
 from inversor.dominio.informe.textos import clases
+from inversor.dominio.observatorio.modelos import Clase
 from inversor.dominio.proyecciones.simulacion import RIESGO, simular
 from inversor.dominio.reglas.backtest import aprobadas
 from inversor.nucleo.fechas import a_fecha
 from inversor.nucleo.formato import num
+
+CLASES_CARTERA: tuple[str, ...] = tuple(Clase.__args__)  # type: ignore[attr-defined]
+REF_EJE = re.compile(r"\b[A-Z]{2}-[A-Z]{3}\b")
 
 _RESUMEN_PROYECCION_VACIA = None
 log_ia = logging.getLogger("inversor.ia")
@@ -107,6 +113,7 @@ def _armar_variante(
             "delta_pp_pedido": float(a["delta_pp"]),
             "delta_pp_aplicado": _delta_aplicado(str(a["objetivo"]), base_filas, var_filas),
             "motivo": str(a.get("motivo") or ""),
+            "contradice_tesis": bool(a.get("contradice_tesis", False)),
         }
         for a in ajustes_ia
     ]
@@ -267,8 +274,14 @@ def ejecutar(
     avisar: Callable[..., Any] | None = None,
     cancelado: Callable[[], bool] | None = None,
     sin_seguimiento: Callable[[str], str] = lambda u: u,
+    repo_obs: Any = None,
 ) -> dict[str, Any]:
-    """Ejecuta el grafo de análisis IA paralelo sobre una corrida guardada y registra sus 7 secciones fijas."""
+    """Ejecuta el grafo de análisis IA paralelo sobre una corrida guardada y registra sus 8 secciones fijas.
+
+    `repo_obs` es el módulo `observatorio_repo` inyectado (el mismo patrón que `preparar_dossier_fn`):
+    si se omite, el Observatorio está apagado y la sección `vision` queda `no_disponible`, exactamente
+    como antes de que existiera (`15/04` §2.4).
+    """
     prov_id = proveedor or getattr(pasarela, "proveedor_id", None) or getattr(pasarela, "id", None)
     parametros = agentes.ajustes_ia(perfil["ia"], prov_id)
     prov_nombre_id = parametros["proveedor"]
@@ -280,7 +293,39 @@ def ejecutar(
             modelo = cfg_p.modelo_principal
     log_ia.info("Análisis IA iniciado para corrida #%s (proveedor=%s, modelo=%s)", corrida_id, prov_nombre_id, modelo)
 
-    h_foto, h_cfg, h_txt = agentes.calcular_huellas_analisis(datos, perfil, prov_nombre_id, modelo)
+    base_obs = getattr(repo, "conexion", None) if repo_obs is not None else None
+    dossier_para_huella: dict[str, Any] | None = None
+    if base_obs is not None:
+        try:
+            dossier_para_huella = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal")
+        except Exception as exc:
+            log_ia.warning("Observatorio: no se pudo leer el dossier para la huella (%s).", exc)
+    huella_dossier = dossier_para_huella["huella"] if dossier_para_huella else None
+    huella_tesis_anterior: str | None = None
+    if base_obs is not None:
+        try:
+            tesis_ant_huella = repo_obs.leer_ultima_tesis(base_obs, corrida_id)
+            huella_tesis_anterior = tesis_ant_huella["huella"] if tesis_ant_huella else None
+        except Exception as exc:
+            log_ia.warning("Observatorio: no se pudo leer la tesis anterior para la huella (%s).", exc)
+    textos_observatorio = (
+        {
+            "lector": observatorio_ia.huella_textos_lector(),
+            "pensador": observatorio_ia.huella_textos_pensador(),
+            "critico": observatorio_ia.huella_textos_critico(),
+        }
+        if repo_obs is not None
+        else {}
+    )
+    h_foto, h_cfg, h_txt = agentes.calcular_huellas_analisis(
+        datos,
+        perfil,
+        prov_nombre_id,
+        modelo,
+        huella_dossier=huella_dossier,
+        huella_tesis_anterior=huella_tesis_anterior,
+        textos_extra=textos_observatorio,
+    )
 
     # 1. Reutilización por huella cuando no cambia ni foto ni configuración ni textos (14 §5.1.6)
     if not forzar and not reutilizar_analistas and hasattr(repo, "buscar_analisis_por_huella"):
@@ -414,6 +459,54 @@ def ejecutar(
             log_ia.warning("Análisis IA: explicar_planes falló: %s", exc)
             return [], str(exc)
 
+    def _correr_observatorio() -> dict[str, Any] | None:
+        """Lectores por eje -> pensador -> crítico, en paralelo con los analistas (`15/04` §2)."""
+        if repo_obs is None or base_obs is None or not dossier_para_huella:
+            return None
+        ejes_dict = (dossier_para_huella.get("contenido") or {}).get("ejes") or {}
+        if not ejes_dict:
+            return None
+        try:
+            resultado_lectores = observatorio_ia.leer_dossier_con_lectores(
+                dossier_para_huella["contenido"],
+                pasarela,
+                base=base_obs,
+                repo_obs=repo_obs,
+                analisis_id=analisis_id,
+                dossier_id=dossier_para_huella["id"],
+                modelo_cache=modelo,
+            )
+        except Exception as exc:
+            log_ia.warning("Observatorio: los lectores fallaron (%s).", exc)
+            return None
+        hechos_validos = resultado_lectores.get("hechos_validos") or []
+        if not hechos_validos:
+            return {"lectores": resultado_lectores, "pensamiento": None, "tesis_anterior": None}
+        series_disponibles = {
+            f"{prefijo}.{f['clave']}"
+            for region, prefijo in (("argentina", "ar"), ("mundo", "mundo"))
+            for f in (datos.get("tablero") or {}).get(region) or ()
+        }
+        tesis_anterior = None
+        try:
+            tesis_anterior = repo_obs.leer_ultima_tesis(base_obs, corrida_id)
+        except Exception as exc:
+            log_ia.warning("Observatorio: no se pudo leer la tesis anterior (%s).", exc)
+        try:
+            pensamiento = observatorio_ia.pensar_sobre_dossier(
+                hechos_validos=hechos_validos,
+                foto_compacta=foto_compacta,
+                agenda=(dossier_para_huella.get("contenido") or {}).get("agenda") or (),
+                tesis_anterior=tesis_anterior,
+                series_disponibles=series_disponibles,
+                disponibles=disponibles,
+                pasarela=pasarela,
+            )
+        except Exception as exc:
+            log_ia.warning("Observatorio: el pensador falló (%s).", exc)
+            pensamiento = None
+        return {"lectores": resultado_lectores, "pensamiento": pensamiento, "tesis_anterior": tesis_anterior}
+
     for rol_a, info_a in cache_analistas.items():
         if rol_a in agentes.ANALISTAS:
             informes[rol_a] = info_a["contenido"]
@@ -444,9 +537,14 @@ def ejecutar(
         for rol_a in analistas_faltantes:
             fut_a_nombre[grupo.submit(_correr_analista, rol_a)] = rol_a
 
+        fut_a_nombre[grupo.submit(_correr_observatorio)] = "__observatorio__"
+
+        resultado_observatorio: dict[str, Any] | None = None
         for fut in as_completed(fut_a_nombre):
             clave = fut_a_nombre[fut]
-            if clave == "__planes__":
+            if clave == "__observatorio__":
+                resultado_observatorio = fut.result()
+            elif clave == "__planes__":
                 parr, err_p = fut.result()
                 ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, ("planes",))
                 if err_p is None and parr:
@@ -510,6 +608,82 @@ def ejecutar(
             notificar_fn=notificar_seccion,
         )
 
+    # 3b. Sección `vision`: la tesis del Observatorio, si hubo material (`15/04` §2.4)
+    tesis_para_estratega: dict[str, Any] | None = None
+    lectores_obs = (resultado_observatorio or {}).get("lectores") if resultado_observatorio else None
+    pensamiento_obs = (resultado_observatorio or {}).get("pensamiento") if resultado_observatorio else None
+    if resultado_observatorio is None:
+        _registrar_y_notificar(
+            repo,
+            analisis_id,
+            "vision",
+            "no_disponible",
+            motivo="El Observatorio está apagado o no tiene documentos de este período.",
+            notificar_fn=notificar_seccion,
+        )
+    elif pensamiento_obs is None:
+        ent_l, sal_l, _, costo_l, p_l, m_l = (0, 0, 0, Decimal("0"), None, None)
+        if lectores_obs:
+            ent_l = int(lectores_obs.get("uso", {}).get("entrada", 0))
+            sal_l = int(lectores_obs.get("uso", {}).get("salida", 0))
+            costo_l = Decimal(str(lectores_obs.get("costo_usd", 0)))
+        _registrar_y_notificar(
+            repo,
+            analisis_id,
+            "vision",
+            "no_disponible",
+            proveedor=p_l or prov_nombre_id,
+            modelo=m_l or modelo,
+            motivo="Sin hechos verificados en los documentos de este período.",
+            tokens_entrada=ent_l,
+            tokens_salida=sal_l,
+            costo_usd=str(costo_l),
+            notificar_fn=notificar_seccion,
+        )
+    else:
+        estado_vision = pensamiento_obs["estado"]
+        if estado_vision in ("lista", "parcial"):
+            tesis_para_estratega = pensamiento_obs["tesis"]
+            if base_obs is not None:
+                try:
+                    tesis_anterior_id = (resultado_observatorio.get("tesis_anterior") or {}).get("id")
+                    repo_obs.guardar_tesis(
+                        base_obs,
+                        pensamiento_obs["tesis"],
+                        analisis_id=analisis_id,
+                        corrida_id=corrida_id,
+                        dossier_id=dossier_para_huella["id"] if dossier_para_huella else None,
+                        tesis_anterior_id=tesis_anterior_id,
+                        fecha=str(datos.get("fecha") or ""),
+                        estado=estado_vision,
+                        revision=pensamiento_obs.get("revision"),
+                        quitadas=int(pensamiento_obs.get("quitadas") or 0),
+                        proveedor=pensamiento_obs.get("proveedor"),
+                        modelo=pensamiento_obs.get("modelo"),
+                        huella=h_txt,
+                    )
+                except Exception as exc:
+                    log_ia.warning("Observatorio: no se pudo guardar la tesis (%s).", exc)
+        _registrar_y_notificar(
+            repo,
+            analisis_id,
+            "vision",
+            estado_vision,
+            contenido=(
+                {"tesis": pensamiento_obs["tesis"], "revision": pensamiento_obs.get("revision")}
+                if estado_vision in ("lista", "parcial")
+                else None
+            ),
+            proveedor=pensamiento_obs.get("proveedor") or prov_nombre_id,
+            modelo=pensamiento_obs.get("modelo") or modelo,
+            motivo=pensamiento_obs.get("motivo"),
+            tokens_entrada=int(pensamiento_obs.get("uso", {}).get("entrada", 0)),
+            tokens_salida=int(pensamiento_obs.get("uso", {}).get("salida", 0)),
+            costo_usd=str(pensamiento_obs.get("costo_usd") or "0"),
+            quitadas=int(pensamiento_obs.get("quitadas") or 0),
+            notificar_fn=notificar_seccion,
+        )
+
     if not informes:
         motivo_tot = "; ".join(errores_analistas or ("Ningún analista respondió.",))[:250]
         for sec in ("resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta"):
@@ -546,29 +720,112 @@ def ejecutar(
     filas_cartera = base_filas
     propuesta_cruda: dict[str, Any] = {"ajustes": [], "razonamiento": [], "riesgos": []}
 
+    # 4a. Tesis compacta para el estratega y el revisor, solo si el Observatorio produjo una (`15/04` §2.2-2.3)
+    tesis_compacta_estratega: dict[str, Any] | None = None
+    escenario_adverso_estratega: dict[str, Any] | None = None
+    implicancias_base_estratega: dict[str, str] = {}
+    if tesis_para_estratega is not None:
+        tesis_compacta_estratega = {
+            "ejes": [
+                {"eje": e.get("eje"), "estado": e.get("estado"), "conviccion": e.get("conviccion")}
+                for e in tesis_para_estratega.get("ejes") or ()
+            ],
+            "escenarios": [
+                {
+                    "nombre": e.get("nombre"),
+                    "implicancias": [
+                        {"clase": i.get("clase"), "efecto": i.get("efecto")} for i in e.get("implicancias") or ()
+                    ],
+                }
+                for e in tesis_para_estratega.get("escenarios") or ()
+            ],
+            "senales": list(tesis_para_estratega.get("senales") or ()),
+        }
+        for e in tesis_para_estratega.get("escenarios") or ():
+            if e.get("nombre") == "base":
+                implicancias_base_estratega = {i.get("clase"): i.get("efecto") for i in e.get("implicancias") or ()}
+            if e.get("nombre") == "adverso":
+                escenario_adverso_estratega = e
+
+    def _clase_de_objetivo(objetivo: str) -> str | None:
+        if objetivo in CLASES_CARTERA:
+            return objetivo
+        for f in base_filas:
+            if f.get("ticker") == objetivo:
+                return f.get("clase")
+        return None
+
+    recortes_evidencia: list[str] = []
+
+    def _filtrar_con_evidencia(ajustes_crudos: list[dict]) -> list[dict]:
+        """Sin tesis, no se exige nada nuevo. Con tesis, un ajuste sin [[hecho]]/{{marca}} se descarta (`15/04` §2.2)."""
+        if tesis_compacta_estratega is None:
+            return ajustes_crudos
+        salida: list[dict] = []
+        for a in ajustes_crudos:
+            motivo = str(a.get("motivo") or "")
+            if agentes.MARCA.search(motivo) or agentes.REF_HECHO.search(motivo) or REF_EJE.search(motivo):
+                salida.append(a)
+            else:
+                recortes_evidencia.append(f"ajuste sobre {a.get('objetivo')} descartado: sin evidencia citada")
+        return salida
+
+    def _marcar_coherencia(ajustes_marcar: list[dict]) -> None:
+        if not implicancias_base_estratega:
+            return
+        for a in ajustes_marcar:
+            clase = _clase_de_objetivo(str(a.get("objetivo") or ""))
+            efecto = implicancias_base_estratega.get(clase) if clase else None
+            delta = float(a.get("delta_pp") or 0)
+            if (efecto == "perjudica" and delta > 0) or (efecto == "favorece" and delta < 0):
+                a["contradice_tesis"] = True
+
     try:
         limites_json = json.dumps(perfil["limites"], ensure_ascii=False)
         pedido_est = (
             f"{foto_compacta}\n\nInformes de los analistas:\n{json.dumps(informes, ensure_ascii=False)}\n\n"
             f"Cartera por reglas: {json.dumps([(f['ticker'], f['clase'], round(f['peso'], 1)) for f in base_filas])}\n"
             f"Límites que el código aplica siempre: {limites_json}"
+            + (
+                f"\n\nTesis del Observatorio: {json.dumps(tesis_compacta_estratega, ensure_ascii=False)}"
+                if tesis_compacta_estratega is not None
+                else ""
+            )
         )
         sistema_est = (
             "Eres el estratega. Propón como máximo tres ajustes, en puntos porcentuales, sobre un "
             "instrumento (su ticker) o una clase (mercado_amplio, tecnologia_ia, energia, refugio, "
             "bonos_usd, pesos). Sin una razón clara apoyada en los datos o los informes, no ajustes "
             "nada: una lista vacía es una respuesta correcta."
+            + (
+                " Si hay una tesis del Observatorio, cada ajuste necesita citar un hecho [[id]], un eje "
+                "(ej. AR-MON) o una marca {{...}}: sin eso se descarta."
+                if tesis_compacta_estratega is not None
+                else ""
+            )
         )
         propuesta_cruda = sesion.pedir("estratega", sistema_est, pedido_est, "proponer", "high")
+        propuesta_cruda["ajustes"] = _filtrar_con_evidencia(list(propuesta_cruda.get("ajustes") or ()))
+        _marcar_coherencia(propuesta_cruda["ajustes"])
         filas_cartera, recortes_cand = armar(propuesta_cruda["ajustes"])
 
         revision = sesion.pedir(
             "riesgo",
             "Eres el revisor de riesgo: busca el escenario en que esta propuesta sale mal, la "
-            "concentración escondida y los argumentos débiles. Observa solo si hay algo concreto.",
+            "concentración escondida y los argumentos débiles. Observa solo si hay algo concreto."
+            + (
+                " Evaluá en especial qué pasa con esta propuesta si se da el escenario adverso de la tesis."
+                if escenario_adverso_estratega is not None
+                else ""
+            ),
             f"{pedido_est}\n\nPropuesta: {json.dumps(propuesta_cruda, ensure_ascii=False)}\n"
             f"Cartera resultante: {json.dumps([(f['ticker'], round(f['peso'], 1)) for f in filas_cartera])}\n"
-            f"Recortes del código: {json.dumps(recortes_cand, ensure_ascii=False)}",
+            f"Recortes del código: {json.dumps(recortes_cand, ensure_ascii=False)}"
+            + (
+                f"\n\nEscenario adverso de la tesis: {json.dumps(escenario_adverso_estratega, ensure_ascii=False)}"
+                if escenario_adverso_estratega is not None
+                else ""
+            ),
             "revisar",
             "high",
         )
@@ -584,9 +841,11 @@ def ejecutar(
                 "proponer",
                 "high",
             )
+            propuesta_cruda["ajustes"] = _filtrar_con_evidencia(list(propuesta_cruda.get("ajustes") or ()))
+            _marcar_coherencia(propuesta_cruda["ajustes"])
             filas_cartera, recortes_cand = armar(propuesta_cruda["ajustes"])
 
-        recortes_p = list(recortes_cand)
+        recortes_p = list(recortes_cand) + recortes_evidencia
         ajustes_finales = list(propuesta_cruda.get("ajustes") or ())
         q_prop = 0
         for aj in ajustes_finales:

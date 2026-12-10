@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from inversor.aplicacion.modelos_ia import Mensaje, PedidoLLM, SeccionIA, TipoTarea
 from inversor.dominio.costos import resumen_costos_para_ia
 from inversor.dominio.mercado.situacion import cambio_texto, valor_texto
-from inversor.dominio.observatorio.modelos import HechosEje, esquema_strict_de_modelo
+from inversor.dominio.observatorio.modelos import HechosEje, RevisionTesis, Tesis, esquema_strict_de_modelo
 from inversor.nucleo.formato import num, pct
 from inversor.nucleo.huella import huella_json
 
@@ -56,6 +56,8 @@ HERRAMIENTAS = {
     "verificar": _objeto(correcto={"type": "boolean"}, problemas=LISTA),
     "explicar": _objeto(parrafos=LISTA),
     "entregar_hechos": esquema_strict_de_modelo(HechosEje),
+    "entregar_tesis": esquema_strict_de_modelo(Tesis),
+    "revisar_tesis": esquema_strict_de_modelo(RevisionTesis),
 }
 
 PLAZOS_TAREA_S = {
@@ -76,6 +78,9 @@ PLAZOS_TAREA_S = {
     "redactor_correccion": 90.0,
     "verificador": 60.0,
     "lector_noticias": 90.0,
+    "pensador": 240.0,
+    "pensador_revision": 240.0,
+    "critico_tesis": 120.0,
 }
 
 ESPERADOS_TAREA_S = {
@@ -95,6 +100,8 @@ ESPERADOS_TAREA_S = {
     "redactor_costos": 30.0,
     "verificador": 15.0,
     "lector_noticias": 30.0,
+    "pensador": 80.0,
+    "critico_tesis": 40.0,
 }
 
 MAX_TOKENS_SALIDA_TAREA = {
@@ -114,6 +121,9 @@ MAX_TOKENS_SALIDA_TAREA = {
     "redactor_costos": 1500,
     "verificador": 1000,
     "lector_noticias": 1500,
+    "pensador": 4000,
+    "pensador_revision": 4000,
+    "critico_tesis": 1500,
 }
 
 COMUN = """Trabajas dentro de un sistema que ayuda a una persona en Argentina que ahorra e invierte una vez
@@ -315,6 +325,9 @@ _TAREA_POR_ROL = {
     "verificador": TipoTarea.VERIFICADOR,
     "planes": TipoTarea.EXPLICAR_PLANES,
     "lector_noticias": TipoTarea.LECTOR_NOTICIAS,
+    "pensador": TipoTarea.PENSADOR,
+    "pensador_revision": TipoTarea.PENSADOR,
+    "critico_tesis": TipoTarea.CRITICO_TESIS,
 }
 _ESFUERZO_A_PASARELA = {"low": "bajo", "medium": "medio", "alto": "alto", "high": "alto"}
 _SECCION_POR_ROL = {
@@ -333,6 +346,9 @@ _SECCION_POR_ROL = {
     "redactor_costos": SeccionIA.COSTOS,
     "verificador": SeccionIA.RESUMEN,
     "planes": SeccionIA.PLANES,
+    "pensador": SeccionIA.VISION,
+    "pensador_revision": SeccionIA.VISION,
+    "critico_tesis": SeccionIA.VISION,
 }
 
 
@@ -362,8 +378,21 @@ def construir_foto_compacta(datos: dict, disponibles: dict, presupuesto_tokens: 
     return compacto[:max_chars]
 
 
-def calcular_huellas_analisis(datos: dict, perfil: dict, proveedor_id: str, modelo: str) -> tuple[str, str, str]:
-    """Devuelve `(huella_foto, huella_config, huella_textos)` deterministas para reutilización (`14` §5.1.6)."""
+def calcular_huellas_analisis(
+    datos: dict,
+    perfil: dict,
+    proveedor_id: str,
+    modelo: str,
+    *,
+    huella_dossier: str | None = None,
+    huella_tesis_anterior: str | None = None,
+    textos_extra: dict | None = None,
+) -> tuple[str, str, str]:
+    """Devuelve `(huella_foto, huella_config, huella_textos)` deterministas para reutilización (`14` §5.1.6).
+
+    `huella_dossier` y `huella_tesis_anterior` (`15/04` §3) hacen que cambie `huella_foto` cuando cambian las
+    noticias del Observatorio o la tesis del mes anterior, aun si los datos de mercado son idénticos.
+    """
     foto_pura = {
         "fecha": datos.get("fecha"),
         "ccl": datos.get("ccl"),
@@ -384,6 +413,8 @@ def calcular_huellas_analisis(datos: dict, perfil: dict, proveedor_id: str, mode
         ],
         "planes": datos.get("planes"),
         "costos_ia": datos.get("costos_ia"),
+        "huella_dossier": huella_dossier,
+        "huella_tesis_anterior": huella_tesis_anterior,
     }
     cfg_pura = {
         "proveedor": proveedor_id,
@@ -395,7 +426,8 @@ def calcular_huellas_analisis(datos: dict, perfil: dict, proveedor_id: str, mode
     textos_puros = {
         "comun": COMUN,
         "analistas": ANALISTAS,
-        "herramientas": sorted(k for k in HERRAMIENTAS if k != "entregar_hechos"),
+        "herramientas": sorted(HERRAMIENTAS),
+        "observatorio": textos_extra or {},
     }
     return (
         huella_json(foto_pura),

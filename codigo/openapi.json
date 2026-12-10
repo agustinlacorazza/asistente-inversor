@@ -383,8 +383,8 @@
             "type": "integer"
           },
           "secciones_total": {
-            "const": 7,
-            "default": 7,
+            "const": 8,
+            "default": 8,
             "title": "Secciones Total",
             "type": "integer"
           },
@@ -457,8 +457,8 @@
             "type": "integer"
           },
           "secciones_total": {
-            "const": 7,
-            "default": 7,
+            "const": 8,
+            "default": 8,
             "title": "Secciones Total",
             "type": "integer"
           },
@@ -5038,7 +5038,8 @@
               "generando",
               "lista",
               "fallida",
-              "no_disponible"
+              "no_disponible",
+              "parcial"
             ],
             "title": "Estado",
             "type": "string"
@@ -5152,7 +5153,8 @@
           "mundo",
           "que_vigilar",
           "costos",
-          "propuesta"
+          "propuesta",
+          "vision"
         ],
         "title": "SeccionIA",
         "type": "string"
@@ -5366,7 +5368,9 @@
           "reparar_salida",
           "resumen_corto",
           "prueba",
-          "lector_noticias"
+          "lector_noticias",
+          "pensador",
+          "critico_tesis"
         ],
         "title": "TipoTarea",
         "type": "string"

@@ -147,8 +147,10 @@ class FlujoCompleto(unittest.TestCase):
         self.assertEqual(analisis["estado"], "completo")
         secciones = {s["seccion"]: s for s in analisis["secciones"]}
         self.assertEqual(
-            set(secciones), {"planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta"}
+            set(secciones),
+            {"planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta", "vision"},
         )
+        self.assertEqual(secciones["vision"]["estado"], "no_disponible")
         self.assertEqual(secciones["costos"]["estado"], "lista")
         self.assertEqual(list(secciones["argentina"]["fuentes"].keys()), [URL_REAL])  # la inventada no pasa
         self.assertEqual(secciones["propuesta"]["contenido"]["objeciones"], ["Mucha concentración."])

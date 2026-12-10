@@ -47,6 +47,8 @@ class TipoTarea(StrEnum):
     RESUMEN_CORTO = "resumen_corto"
     PRUEBA = "prueba"
     LECTOR_NOTICIAS = "lector_noticias"
+    PENSADOR = "pensador"
+    CRITICO_TESIS = "critico_tesis"
 
 
 class SeccionIA(StrEnum):
@@ -57,6 +59,7 @@ class SeccionIA(StrEnum):
     QUE_VIGILAR = "que_vigilar"
     COSTOS = "costos"
     PROPUESTA = "propuesta"
+    VISION = "vision"
 
 
 class Capacidades(_ModeloValorIA):

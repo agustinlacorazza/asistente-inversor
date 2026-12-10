@@ -351,6 +351,22 @@
         {"proveedor": "gemini", "modelo": "principal"}
       ],
       "requiere": ["salida_estructurada"]
+    },
+    "pensador": {
+      "destinos": [
+        {"proveedor": "claude", "modelo": "principal"},
+        {"proveedor": "gemini", "modelo": "principal"},
+        {"proveedor": "local", "modelo": "principal"}
+      ],
+      "requiere": ["salida_estructurada"]
+    },
+    "critico_tesis": {
+      "destinos": [
+        {"proveedor": "claude", "modelo": "principal"},
+        {"proveedor": "gemini", "modelo": "principal"},
+        {"proveedor": "local", "modelo": "principal"}
+      ],
+      "requiere": ["salida_estructurada"]
     }
   },
   "respaldo_general": ["claude", "gemini", "openai", "openrouter", "local"],

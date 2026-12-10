@@ -64,6 +64,7 @@ class AjusteAPI(Modelo):
     delta_pp_pedido: Fraccion
     delta_pp_aplicado: Fraccion
     motivo: str
+    contradice_tesis: bool = False
 
 
 class SeccionParrafosAPI(Modelo):
@@ -98,7 +99,7 @@ ContenidoSeccion = SeccionParrafosAPI | SeccionResumenAPI | SeccionRegionAPI | S
 
 class SeccionAPI(Modelo):
     seccion: SeccionIA
-    estado: Literal["pendiente", "generando", "lista", "fallida", "no_disponible"]
+    estado: Literal["pendiente", "generando", "lista", "fallida", "no_disponible", "parcial"]
     intento: int
     contenido: ContenidoSeccion | None = None
     fuentes: dict[str, str] = Field(default_factory=dict)
@@ -132,7 +133,7 @@ class AnalisisResumenAPI(Modelo):
     version: int
     estado: EstadoAnalisis
     secciones_listas: int
-    secciones_total: Literal[7] = 7
+    secciones_total: Literal[8] = 8
     proveedor: ProveedorId | None = None
     creado: Momento
     terminado: Momento | None = None
@@ -335,7 +336,7 @@ def analisis_a_resumen(reg: dict[str, Any] | None) -> AnalisisResumenAPI | None:
         version=int(reg.get("version") or 1),
         estado=estado,
         secciones_listas=int(reg.get("secciones_listas") or 0),
-        secciones_total=7,
+        secciones_total=8,
         proveedor=prov_ok,  # type: ignore[arg-type]
         creado=creado,
         terminado=a_momento(reg.get("terminado")),
@@ -369,6 +370,7 @@ def analisis_a_api(reg: dict[str, Any], fecha_corrida: date) -> AnalisisAPI:
                         delta_pp_pedido=round(float(a["delta_pp_pedido"]) / 100.0, 6),
                         delta_pp_aplicado=round(float(a["delta_pp_aplicado"]) / 100.0, 6),
                         motivo=str(a.get("motivo") or ""),
+                        contradice_tesis=bool(a.get("contradice_tesis", False)),
                     )
                     for a in cont_raw.get("ajustes", ())
                 ]
@@ -425,6 +427,7 @@ def analisis_a_api(reg: dict[str, Any], fecha_corrida: date) -> AnalisisAPI:
                     delta_pp_pedido=round(float(a["delta_pp_pedido"]) / 100.0, 6),
                     delta_pp_aplicado=round(float(a["delta_pp_aplicado"]) / 100.0, 6),
                     motivo=str(a.get("motivo") or ""),
+                    contradice_tesis=bool(a.get("contradice_tesis", False)),
                 )
                 for a in var_raw.get("ajustes", ())
             ],

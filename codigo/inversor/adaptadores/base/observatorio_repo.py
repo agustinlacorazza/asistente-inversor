@@ -588,3 +588,92 @@ def listar_hechos_analisis(
         (int(analisis_id),),
     ).fetchall()
     return [_fila_a_hecho(f) for f in filas]
+
+
+def _fila_a_tesis(f: Sequence[Any] | None) -> dict[str, Any] | None:
+    if f is None:
+        return None
+    return {
+        "id": int(f[0]),
+        "analisis_id": int(f[1]),
+        "corrida_id": int(f[2]),
+        "dossier_id": f[3],
+        "tesis_anterior_id": f[4],
+        "fecha": f[5],
+        "estado": f[6],
+        "contenido": json.loads(f[7]),
+        "revision": json.loads(f[8]) if f[8] else None,
+        "quitadas": int(f[9]),
+        "proveedor": f[10],
+        "modelo": f[11],
+        "huella": f[12],
+        "creado": f[13],
+    }
+
+
+def guardar_tesis(
+    base: Any,
+    tesis_dict: dict[str, Any],
+    *,
+    analisis_id: int,
+    corrida_id: int,
+    dossier_id: int | None,
+    tesis_anterior_id: int | None,
+    fecha: str,
+    estado: str,
+    revision: dict[str, Any] | None,
+    quitadas: int,
+    proveedor: str | None,
+    modelo: str | None,
+    huella: str,
+    creado_iso: str | None = None,
+) -> int:
+    """Guarda la tesis del pensador para un análisis (una por `analisis_id`, solo agregar)."""
+    with base:
+        cur = base.execute(
+            """INSERT INTO tesis (
+                analisis_id, corrida_id, dossier_id, tesis_anterior_id, fecha, estado,
+                contenido_json, revision_json, quitadas, proveedor, modelo, huella, creado
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                int(analisis_id),
+                int(corrida_id),
+                int(dossier_id) if dossier_id is not None else None,
+                int(tesis_anterior_id) if tesis_anterior_id is not None else None,
+                str(fecha),
+                str(estado),
+                json.dumps(tesis_dict, ensure_ascii=False, sort_keys=True),
+                json.dumps(revision, ensure_ascii=False, sort_keys=True) if revision is not None else None,
+                int(quitadas),
+                proveedor,
+                modelo,
+                str(huella),
+                creado_iso or ahora(),
+            ),
+        )
+        return int(cur.lastrowid)
+
+
+def leer_tesis_de_analisis(base: Any, analisis_id: int) -> dict[str, Any] | None:
+    fila = base.execute(
+        """SELECT id, analisis_id, corrida_id, dossier_id, tesis_anterior_id, fecha, estado,
+                  contenido_json, revision_json, quitadas, proveedor, modelo, huella, creado
+           FROM tesis WHERE analisis_id=?""",
+        (int(analisis_id),),
+    ).fetchone()
+    return _fila_a_tesis(fila)
+
+
+def leer_ultima_tesis(base: Any, corrida_id: int) -> dict[str, Any] | None:
+    """Última tesis guardada en una corrida **anterior** a `corrida_id` (memoria entre meses, `15/03` §6)."""
+    fila = base.execute(
+        """SELECT t.id, t.analisis_id, t.corrida_id, t.dossier_id, t.tesis_anterior_id, t.fecha, t.estado,
+                  t.contenido_json, t.revision_json, t.quitadas, t.proveedor, t.modelo, t.huella, t.creado
+           FROM tesis t
+           JOIN corridas c ON c.id = t.corrida_id
+           JOIN corridas c_actual ON c_actual.id = ?
+           WHERE c.fecha < c_actual.fecha
+           ORDER BY c.fecha DESC, t.id DESC LIMIT 1""",
+        (int(corrida_id),),
+    ).fetchone()
+    return _fila_a_tesis(fila)

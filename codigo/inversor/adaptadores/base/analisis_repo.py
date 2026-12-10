@@ -6,7 +6,7 @@ import json
 
 from .migraciones import ahora
 
-SECCIONES_FIJAS = ("planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta")
+SECCIONES_FIJAS = ("planes", "resumen", "argentina", "mundo", "que_vigilar", "costos", "propuesta", "vision")
 
 
 def crear_analisis(
@@ -250,7 +250,7 @@ def leer_analisis(base, corrida_id: int, version: int | None = None) -> dict | N
         "analistas_de": fila[15],
         "secciones": secciones,
         "secciones_listas": secciones_listas,
-        "secciones_total": 7,
+        "secciones_total": 8,
     }
 
 
@@ -337,7 +337,7 @@ def listar_analisis(base, corrida_id: int) -> list[dict]:
                 "version": version,
                 "estado": estado,
                 "secciones_listas": sum(1 for s in secciones if s["estado"] == "lista"),
-                "secciones_total": 7,
+                "secciones_total": 8,
                 "proveedor": proveedor,
                 "creado": creado,
                 "terminado": terminado,
