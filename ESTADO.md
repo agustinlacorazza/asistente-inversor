@@ -264,4 +264,10 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 
 - **Lector de noticias y cifras citadas (IA simulada):** `TipoTarea.LECTOR_NOTICIAS` y ruta `lector_noticias`, modelos Pydantic estrictos y esquema `entregar_hechos`, verificación textual pura en `dominio/observatorio/citas.py` (citas literales normalizadas, excepción de cifras citadas literales con descarte `cifra_sin_cita`, degradación de confianza/tipo), extensión de `completar()` para referencias `[[...]]`, migración `14` (`hechos` + índice `hechos_por_bloque`), `aplicacion/observatorio_ia.py` con reutilización por bloque sin re-llamar al proveedor y reparación única vía `reparar_salida`, más evaluación del lector integrada en `inversor evaluar-ia --simulada`.
 
+### Punto de retomada (10/12/2026)
+
+- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`) y `E26` (`f14c597`), con `scripts\verificar.ps1` en verde (`544 passed`, `9/9` golden, `23` Vitest, `6/6` Playwright, `OpenAPI OK`).
+- **Pendiente de ejecutar:** `E27` (`v3/e27-pensador-critico-grafo`, migración `15`) → `E28` (`v3/e28-seguimiento-senales`, migración `16`) → `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre`).
+- **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/avance_v3.md` (§ `Punto de retomada para continuar desde E27`) y `instrucciones/planes/decisiones_autonomas.md`.
+
 
