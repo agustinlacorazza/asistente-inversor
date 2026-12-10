@@ -1,0 +1,200 @@
+"""Pruebas de integración de `/api/v1/observatorio/*` (E29, `15/06` §5)."""
+
+from __future__ import annotations
+
+import hashlib
+import socket
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+import pytest
+from fastapi.testclient import TestClient
+from inversor.adaptadores.base import RepositorioSQLite, observatorio_repo
+from inversor.api.app import crear_app
+from inversor.dominio.observatorio.documento import DocumentoNormalizado, construir_huella_contenido
+from inversor.nucleo import rutas
+from inversor.nucleo.fechas import ZONA
+
+
+@pytest.fixture()
+def entorno_api(tmp_path: Path):
+    datos_dir = tmp_path / "datos"
+    datos_dir.mkdir(parents=True, exist_ok=True)
+    bd = datos_dir / "inversor.db"
+    RepositorioSQLite.abrir(bd).cerrar()
+
+    ant_datos = rutas.DATOS
+    rutas.DATOS = datos_dir
+    try:
+        app = crear_app(puerto=8765, abrir_repo=lambda: RepositorioSQLite.abrir(bd))
+        cliente = TestClient(app, base_url="http://127.0.0.1:8765")
+        cab = {
+            "Host": "127.0.0.1:8765",
+            "Origin": "http://127.0.0.1:8765",
+            "Sec-Fetch-Site": "same-origin",
+            "X-Inversor": "1",
+        }
+        res_ses = cliente.post("/api/v1/sesion", json={"k": app.state.inversor.sesion.secreto_inicial}, headers=cab)
+        assert res_ses.status_code == 204
+        yield {"cliente": cliente, "cab": cab, "bd": bd}
+    finally:
+        rutas.DATOS = ant_datos
+
+
+def _doc(url: str, *, titulo: str) -> DocumentoNormalizado:
+    h_url = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    return DocumentoNormalizado(
+        fuente="bcra_prensa",
+        origen="feed",
+        url=url,
+        url_segura=True,
+        huella_url=h_url,
+        titulo=titulo,
+        resumen="resumen de prueba",
+        texto="texto de prueba",
+        idioma="es",
+        ambito="nacional",
+        oficial=True,
+        publicado=datetime(2026, 12, 1, 12, 0, tzinfo=ZONA),
+        marcas=(),
+        huella_contenido=construir_huella_contenido(titulo, "resumen de prueba", "texto de prueba"),
+    )
+
+
+def test_estado_vacio(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    r = c.get("/api/v1/observatorio/estado", headers=cab)
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert cuerpo["ultima_ingesta"] is None
+    assert cuerpo["ingesta_en_curso"] is False
+    assert cuerpo["documentos_del_periodo"] == 0
+
+
+def test_documentos_lista_y_detalle(entorno_api):
+    c, cab, bd = entorno_api["cliente"], entorno_api["cab"], entorno_api["bd"]
+    repo = RepositorioSQLite.abrir(bd)
+    try:
+        resultado = observatorio_repo.guardar_lote_fuente(
+            repo.conexion, [(_doc("https://bcra.test/1", titulo="un comunicado"), {})], version_clasificador="v1"
+        )
+    finally:
+        repo.cerrar()
+    doc_id = resultado["ids"][0]
+
+    r_lista = c.get("/api/v1/observatorio/documentos", headers=cab)
+    assert r_lista.status_code == 200
+    items = r_lista.json()["items"]
+    assert len(items) == 1
+    assert items[0]["titulo"] == "un comunicado"
+
+    r_detalle = c.get(f"/api/v1/observatorio/documentos/{doc_id}", headers=cab)
+    assert r_detalle.status_code == 200
+    assert r_detalle.json()["extracto"] == "texto de prueba"
+
+    r_404 = c.get("/api/v1/observatorio/documentos/999999", headers=cab)
+    assert r_404.status_code == 404
+    assert r_404.json()["codigo"] == "observatorio_documento_no_encontrado"
+
+
+def test_dossier_404_si_no_existe(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    r = c.get("/api/v1/observatorio/dossier?corrida=1", headers=cab)
+    assert r.status_code == 404
+    assert r.json()["codigo"] == "observatorio_sin_dossier"
+
+
+def test_tesis_404_si_no_existe(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    r = c.get("/api/v1/observatorio/tesis", headers=cab)
+    assert r.status_code == 404
+    assert r.json()["codigo"] == "observatorio_sin_tesis"
+
+
+def test_tesis_historial_vacio(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    r = c.get("/api/v1/observatorio/tesis/historial", headers=cab)
+    assert r.status_code == 200
+    assert r.json() == []
+
+
+def test_senales_y_aciertos_vacios(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    assert c.get("/api/v1/observatorio/senales", headers=cab).json() == []
+    tablero = c.get("/api/v1/observatorio/aciertos", headers=cab).json()
+    assert tablero["pocas_observaciones"] is True
+    assert tablero["total_evaluadas"] == 0
+
+
+def test_ejes_y_agenda(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    ejes = c.get("/api/v1/observatorio/ejes", headers=cab).json()
+    assert any(e["id"] == "AR-ACT" for e in ejes)
+    agenda = c.get("/api/v1/observatorio/agenda", headers=cab)
+    assert agenda.status_code == 200
+    assert isinstance(agenda.json(), list)
+
+
+def test_fuentes_lista_patch_y_post(entorno_api):
+    c, cab = entorno_api["cliente"], entorno_api["cab"]
+    fuentes = c.get("/api/v1/observatorio/fuentes", headers=cab).json()
+    assert len(fuentes) >= 1
+    con_url = next(f for f in fuentes if f["url"] is not None)
+    sin_url = next((f for f in fuentes if f["url"] is None), None)
+
+    r_patch = c.patch(f"/api/v1/observatorio/fuentes/{con_url['id']}", json={"activa": True}, headers=cab)
+    assert r_patch.status_code == 200
+    assert r_patch.json()["activa"] is True
+
+    if sin_url is not None:
+        r_409 = c.patch(f"/api/v1/observatorio/fuentes/{sin_url['id']}", json={"activa": True}, headers=cab)
+        assert r_409.status_code == 409
+        assert r_409.json()["codigo"] == "observatorio_fuente_sin_url"
+
+    r_404 = c.patch("/api/v1/observatorio/fuentes/no_existe", json={"activa": True}, headers=cab)
+    assert r_404.status_code == 404
+
+    r_post_malo = c.post(
+        "/api/v1/observatorio/fuentes",
+        json={"nombre": "Medio malicioso", "url": "https://localhost/rss", "ambito": "nacional", "idioma": "es"},
+        headers=cab,
+    )
+    assert r_post_malo.status_code == 422
+    assert r_post_malo.json()["codigo"] == "observatorio_fuente_invalida"
+
+    with mock.patch(
+        "socket.getaddrinfo",
+        return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+    ):
+        r_post_ok = c.post(
+            "/api/v1/observatorio/fuentes",
+            json={"nombre": "Medio nuevo", "url": "https://medio-nuevo.test/rss", "ambito": "nacional", "idioma": "es"},
+            headers=cab,
+        )
+    assert r_post_ok.status_code == 201
+    creada = r_post_ok.json()
+    assert creada["activa"] is False
+    assert creada["propia"] is True
+
+
+def test_ingesta_lanza_trabajo_y_limita_reintentos(entorno_api):
+    c, cab, bd = entorno_api["cliente"], entorno_api["cab"], entorno_api["bd"]
+    r = c.post("/api/v1/observatorio/ingesta", json={}, headers=cab)
+    assert r.status_code == 202
+    assert r.json()["trabajo_id"]
+
+    repo = RepositorioSQLite.abrir(bd)
+    try:
+        reciente = (datetime.now(timezone.utc)).isoformat(timespec="seconds")
+        repo.conexion.execute(
+            "INSERT INTO trabajos (id, tipo, estado, carril, opciones_json, creado, terminado) VALUES (?,?,?,?,?,?,?)",
+            ("t-reciente", "ingesta_noticias", "terminado", "calculo", "{}", reciente, reciente),
+        )
+        repo.conexion.commit()
+    finally:
+        repo.cerrar()
+
+    r2 = c.post("/api/v1/observatorio/ingesta", json={}, headers=cab)
+    assert r2.status_code == 429
+    assert r2.json()["codigo"] == "observatorio_ingesta_reciente"

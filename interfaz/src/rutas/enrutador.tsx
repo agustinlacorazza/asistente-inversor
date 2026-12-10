@@ -14,6 +14,7 @@ const AccionesLazy = lazy(() => import("../pantallas/Acciones"));
 const BonosLazy = lazy(() => import("../pantallas/Bonos"));
 const PesosLazy = lazy(() => import("../pantallas/Pesos"));
 const FondosLazy = lazy(() => import("../pantallas/Fondos"));
+const ObservatorioLazy = lazy(() => import("../pantallas/Observatorio"));
 const PlanesLazy = lazy(() => import("../pantallas/Planes"));
 const ProyeccionesLazy = lazy(() => import("../pantallas/Proyecciones"));
 const EstrategiasLazy = lazy(() => import("../pantallas/Estrategias"));
@@ -170,6 +171,15 @@ const rutasPantalla = [
     component: () => (
       <ConSuspense>
         <FondosLazy />
+      </ConSuspense>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/observatorio",
+    component: () => (
+      <ConSuspense>
+        <ObservatorioLazy />
       </ConSuspense>
     ),
   }),

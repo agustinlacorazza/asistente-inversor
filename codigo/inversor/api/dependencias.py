@@ -25,6 +25,7 @@ from inversor.adaptadores.fuentes import actualizar, chequeos
 from inversor.adaptadores.fuentes.calidad import evaluar_calidad_noticias
 from inversor.adaptadores.fuentes.http import ClienteHttp
 from inversor.adaptadores.fuentes.noticias.adaptador import DescargadorNoticias
+from inversor.adaptadores.fuentes.noticias.urls import host_de_url, validar_url_publica_https
 from inversor.adaptadores.ia import (
     ErrorIA,
     PasarelaLegada,
@@ -795,8 +796,10 @@ __all__ = [
     "probar_ia",
     "proveedor_valido",
     "sdk_instalado",
+    "host_de_url",
     "validar_url_https_remota",
     "validar_url_local",
+    "validar_url_publica_https",
     "verificar_base",
     "verificar_cadena_auditoria",
 ]

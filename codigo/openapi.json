@@ -704,6 +704,35 @@
         "title": "BrokerResumenAPI",
         "type": "object"
       },
+      "CambioTesisAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ahora": {
+            "title": "Ahora",
+            "type": "string"
+          },
+          "antes": {
+            "title": "Antes",
+            "type": "string"
+          },
+          "eje": {
+            "title": "Eje",
+            "type": "string"
+          },
+          "por_que": {
+            "title": "Por Que",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eje",
+          "antes",
+          "ahora",
+          "por_que"
+        ],
+        "title": "CambioTesisAPI",
+        "type": "object"
+      },
       "Capacidades": {
         "additionalProperties": false,
         "properties": {
@@ -805,6 +834,64 @@
           "procedencia"
         ],
         "title": "Cifra[float]",
+        "type": "object"
+      },
+      "CitaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "title": "Doc",
+            "type": "string"
+          },
+          "fecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha"
+          },
+          "fuente": {
+            "title": "Fuente",
+            "type": "string"
+          },
+          "oficial": {
+            "title": "Oficial",
+            "type": "boolean"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "doc",
+          "fuente",
+          "oficial",
+          "fecha",
+          "titulo",
+          "url",
+          "texto"
+        ],
+        "title": "CitaAPI",
         "type": "object"
       },
       "ClaveEntrada": {
@@ -1885,6 +1972,372 @@
         "title": "DiagnosticoAPI",
         "type": "object"
       },
+      "DocumentoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ambito": {
+            "enum": [
+              "nacional",
+              "internacional"
+            ],
+            "title": "Ambito",
+            "type": "string"
+          },
+          "ejes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ejes",
+            "type": "array"
+          },
+          "fuente": {
+            "title": "Fuente",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "idioma": {
+            "title": "Idioma",
+            "type": "string"
+          },
+          "instrumentos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instrumentos",
+            "type": "array"
+          },
+          "marcas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcas",
+            "type": "array"
+          },
+          "obtenido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obtenido"
+          },
+          "oficial": {
+            "title": "Oficial",
+            "type": "boolean"
+          },
+          "publicado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado"
+          },
+          "resumen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumen"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "url_segura": {
+            "title": "Url Segura",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "fuente",
+          "titulo",
+          "resumen",
+          "idioma",
+          "ambito",
+          "oficial",
+          "url",
+          "url_segura",
+          "publicado",
+          "obtenido",
+          "ejes",
+          "instrumentos",
+          "marcas"
+        ],
+        "title": "DocumentoAPI",
+        "type": "object"
+      },
+      "DocumentoDetalleAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ambito": {
+            "enum": [
+              "nacional",
+              "internacional"
+            ],
+            "title": "Ambito",
+            "type": "string"
+          },
+          "ejes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ejes",
+            "type": "array"
+          },
+          "extracto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracto"
+          },
+          "fuente": {
+            "title": "Fuente",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "idioma": {
+            "title": "Idioma",
+            "type": "string"
+          },
+          "instrumentos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instrumentos",
+            "type": "array"
+          },
+          "marcas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcas",
+            "type": "array"
+          },
+          "obtenido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obtenido"
+          },
+          "oficial": {
+            "title": "Oficial",
+            "type": "boolean"
+          },
+          "publicado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado"
+          },
+          "resumen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumen"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "url_segura": {
+            "title": "Url Segura",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "fuente",
+          "titulo",
+          "resumen",
+          "idioma",
+          "ambito",
+          "oficial",
+          "url",
+          "url_segura",
+          "publicado",
+          "obtenido",
+          "ejes",
+          "instrumentos",
+          "marcas",
+          "extracto"
+        ],
+        "title": "DocumentoDetalleAPI",
+        "type": "object"
+      },
+      "EfectoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "direccion": {
+            "enum": [
+              "positivo",
+              "negativo",
+              "mixto",
+              "neutral"
+            ],
+            "title": "Direccion",
+            "type": "string"
+          },
+          "sobre": {
+            "title": "Sobre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direccion",
+          "sobre"
+        ],
+        "title": "EfectoAPI",
+        "type": "object"
+      },
+      "EjeAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ambito": {
+            "enum": [
+              "nacional",
+              "internacional"
+            ],
+            "title": "Ambito",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "ambito"
+        ],
+        "title": "EjeAPI",
+        "type": "object"
+      },
+      "EjeTesisAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "a_favor": {
+            "items": {
+              "type": "string"
+            },
+            "title": "A Favor",
+            "type": "array"
+          },
+          "cambiaria_mi_vision": {
+            "title": "Cambiaria Mi Vision",
+            "type": "string"
+          },
+          "conviccion": {
+            "enum": [
+              "baja",
+              "media",
+              "alta"
+            ],
+            "title": "Conviccion",
+            "type": "string"
+          },
+          "eje": {
+            "title": "Eje",
+            "type": "string"
+          },
+          "en_contra": {
+            "items": {
+              "type": "string"
+            },
+            "title": "En Contra",
+            "type": "array"
+          },
+          "estado": {
+            "enum": [
+              "mejora",
+              "estable",
+              "empeora",
+              "incierto"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "lectura": {
+            "title": "Lectura",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eje",
+          "estado",
+          "conviccion",
+          "lectura",
+          "a_favor",
+          "en_contra",
+          "cambiaria_mi_vision"
+        ],
+        "title": "EjeTesisAPI",
+        "type": "object"
+      },
       "EleccionVariantePedido": {
         "additionalProperties": false,
         "properties": {
@@ -1970,6 +2423,75 @@
           "md"
         ],
         "title": "EnlacesInformeAPI",
+        "type": "object"
+      },
+      "EscenarioAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "disparadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disparadores",
+            "type": "array"
+          },
+          "implicancias": {
+            "items": {
+              "$ref": "#/components/schemas/ImplicanciaAPI"
+            },
+            "title": "Implicancias",
+            "type": "array"
+          },
+          "narrativa": {
+            "title": "Narrativa",
+            "type": "string"
+          },
+          "nombre": {
+            "enum": [
+              "base",
+              "favorable",
+              "adverso"
+            ],
+            "title": "Nombre",
+            "type": "string"
+          },
+          "verosimilitud": {
+            "enum": [
+              "mas_probable",
+              "posible",
+              "poco_probable"
+            ],
+            "title": "Verosimilitud",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "verosimilitud",
+          "narrativa",
+          "disparadores",
+          "implicancias"
+        ],
+        "title": "EscenarioAPI",
+        "type": "object"
+      },
+      "EscenarioAciertosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cumplidas": {
+            "title": "Cumplidas",
+            "type": "integer"
+          },
+          "evaluadas": {
+            "title": "Evaluadas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "evaluadas",
+          "cumplidas"
+        ],
+        "title": "EscenarioAciertosAPI",
         "type": "object"
       },
       "EstadoActualizacion": {
@@ -2137,6 +2659,63 @@
           "boveda_vieja"
         ],
         "title": "EstadoIAAPI",
+        "type": "object"
+      },
+      "EstadoObservatorioAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "documentos_del_periodo": {
+            "title": "Documentos Del Periodo",
+            "type": "integer"
+          },
+          "fuentes_activas": {
+            "title": "Fuentes Activas",
+            "type": "integer"
+          },
+          "ingesta_en_curso": {
+            "title": "Ingesta En Curso",
+            "type": "boolean"
+          },
+          "salud": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Salud",
+            "type": "object"
+          },
+          "tamano_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamano Mb"
+          },
+          "ultima_ingesta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Ingesta"
+          }
+        },
+        "required": [
+          "ultima_ingesta",
+          "ingesta_en_curso",
+          "fuentes_activas",
+          "documentos_del_periodo",
+          "tamano_mb",
+          "salud"
+        ],
+        "title": "EstadoObservatorioAPI",
         "type": "object"
       },
       "EstadoPinAPI": {
@@ -2377,6 +2956,45 @@
         "title": "EventoAPI",
         "type": "object"
       },
+      "EventoAgendaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "eje": {
+            "title": "Eje",
+            "type": "string"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "fuente": {
+            "title": "Fuente",
+            "type": "string"
+          },
+          "referencia": {
+            "title": "Referencia",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fecha",
+          "tipo",
+          "titulo",
+          "eje",
+          "fuente",
+          "referencia"
+        ],
+        "title": "EventoAgendaAPI",
+        "type": "object"
+      },
       "FilaCarteraAPI": {
         "additionalProperties": false,
         "properties": {
@@ -2469,6 +3087,138 @@
         "title": "FilaCsvValidadaAPI",
         "type": "object"
       },
+      "FuenteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "activa": {
+            "title": "Activa",
+            "type": "boolean"
+          },
+          "ambito": {
+            "enum": [
+              "nacional",
+              "internacional"
+            ],
+            "title": "Ambito",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "idioma": {
+            "title": "Idioma",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "oficial": {
+            "title": "Oficial",
+            "type": "boolean"
+          },
+          "propia": {
+            "title": "Propia",
+            "type": "boolean"
+          },
+          "salud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaludFuenteAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tipo": {
+            "enum": [
+              "rss",
+              "pagina_oficial"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "tipo",
+          "url",
+          "ambito",
+          "idioma",
+          "oficial",
+          "activa",
+          "propia"
+        ],
+        "title": "FuenteAPI",
+        "type": "object"
+      },
+      "FuentePatchPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "activa": {
+            "title": "Activa",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activa"
+        ],
+        "title": "FuentePatchPedido",
+        "type": "object"
+      },
+      "FuentePostPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "ambito": {
+            "enum": [
+              "nacional",
+              "internacional"
+            ],
+            "title": "Ambito",
+            "type": "string"
+          },
+          "idioma": {
+            "enum": [
+              "es",
+              "en",
+              "pt"
+            ],
+            "title": "Idioma",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 80,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "url",
+          "ambito",
+          "idioma"
+        ],
+        "title": "FuentePostPedido",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2480,6 +3230,163 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HechoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "actores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actores",
+            "type": "array"
+          },
+          "afirmacion": {
+            "title": "Afirmacion",
+            "type": "string"
+          },
+          "citas": {
+            "items": {
+              "$ref": "#/components/schemas/CitaAPI"
+            },
+            "title": "Citas",
+            "type": "array"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "confianza": {
+            "enum": [
+              "baja",
+              "media",
+              "alta"
+            ],
+            "title": "Confianza",
+            "type": "string"
+          },
+          "efecto": {
+            "$ref": "#/components/schemas/EfectoAPI"
+          },
+          "eje": {
+            "title": "Eje",
+            "type": "string"
+          },
+          "fuentes_distintas": {
+            "title": "Fuentes Distintas",
+            "type": "integer"
+          },
+          "tipo": {
+            "enum": [
+              "dato_oficial",
+              "decision",
+              "anuncio",
+              "declaracion",
+              "expectativa",
+              "analisis_de_terceros",
+              "rumor"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "eje",
+          "afirmacion",
+          "tipo",
+          "actores",
+          "efecto",
+          "confianza",
+          "fuentes_distintas",
+          "citas"
+        ],
+        "title": "HechoAPI",
+        "type": "object"
+      },
+      "HistoriaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "documentos": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Documentos",
+            "type": "array"
+          },
+          "eje": {
+            "title": "Eje",
+            "type": "string"
+          },
+          "fuentes_unicas": {
+            "title": "Fuentes Unicas",
+            "type": "integer"
+          },
+          "oficial": {
+            "title": "Oficial",
+            "type": "boolean"
+          },
+          "relevancia": {
+            "title": "Relevancia",
+            "type": "number"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "ultima_fecha": {
+            "title": "Ultima Fecha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eje",
+          "titulo",
+          "oficial",
+          "relevancia",
+          "ultima_fecha",
+          "fuentes_unicas",
+          "documentos"
+        ],
+        "title": "HistoriaAPI",
+        "type": "object"
+      },
+      "ImplicanciaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "clase": {
+            "enum": [
+              "mercado_amplio",
+              "tecnologia_ia",
+              "energia",
+              "refugio",
+              "bonos_usd",
+              "pesos"
+            ],
+            "title": "Clase",
+            "type": "string"
+          },
+          "efecto": {
+            "enum": [
+              "favorece",
+              "neutral",
+              "perjudica"
+            ],
+            "title": "Efecto",
+            "type": "string"
+          },
+          "por_que": {
+            "title": "Por Que",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clase",
+          "efecto",
+          "por_que"
+        ],
+        "title": "ImplicanciaAPI",
         "type": "object"
       },
       "ImportacionOrigenAPI": {
@@ -2918,6 +3825,43 @@
         "title": "InformeResumenAPI",
         "type": "object"
       },
+      "IngestaPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "completo": {
+            "default": false,
+            "title": "Completo",
+            "type": "boolean"
+          },
+          "fuente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente"
+          }
+        },
+        "title": "IngestaPedido",
+        "type": "object"
+      },
+      "IngestaRespuesta": {
+        "additionalProperties": false,
+        "properties": {
+          "trabajo_id": {
+            "title": "Trabajo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trabajo_id"
+        ],
+        "title": "IngestaRespuesta",
+        "type": "object"
+      },
       "ListaActividadAPI": {
         "additionalProperties": false,
         "properties": {
@@ -3014,6 +3958,35 @@
           "brokers"
         ],
         "title": "ListaBrokersAPI",
+        "type": "object"
+      },
+      "ListaDocumentosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentoAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "siguiente": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente"
+          }
+        },
+        "required": [
+          "items",
+          "siguiente"
+        ],
+        "title": "ListaDocumentosAPI",
         "type": "object"
       },
       "ListaInformesAPI": {
@@ -3377,6 +4350,25 @@
           }
         },
         "title": "OpcionesInforme",
+        "type": "object"
+      },
+      "PanoramaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "internacional": {
+            "title": "Internacional",
+            "type": "string"
+          },
+          "nacional": {
+            "title": "Nacional",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nacional",
+          "internacional"
+        ],
+        "title": "PanoramaAPI",
         "type": "object"
       },
       "ParteCosto": {
@@ -4185,7 +5177,8 @@
               "directo",
               "calculado",
               "copia_local",
-              "usuario"
+              "usuario",
+              "citado"
             ],
             "title": "Metodo",
             "type": "string"
@@ -4836,6 +5829,62 @@
         "title": "ResultadoPrueba",
         "type": "object"
       },
+      "ResumenEjeAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "conviccion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "baja",
+                  "media",
+                  "alta"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conviccion"
+          },
+          "eje": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eje"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mejora",
+                  "estable",
+                  "empeora",
+                  "incierto"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        "required": [
+          "eje",
+          "estado",
+          "conviccion"
+        ],
+        "title": "ResumenEjeAPI",
+        "type": "object"
+      },
       "ResumenProyeccionAPI": {
         "additionalProperties": false,
         "properties": {
@@ -4865,6 +5914,43 @@
           "p90"
         ],
         "title": "ResumenProyeccionAPI",
+        "type": "object"
+      },
+      "ResumenTesisAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mapa_ejes": {
+            "items": {
+              "$ref": "#/components/schemas/ResumenEjeAPI"
+            },
+            "title": "Mapa Ejes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "corrida_id",
+          "fecha",
+          "estado",
+          "mapa_ejes"
+        ],
+        "title": "ResumenTesisAPI",
         "type": "object"
       },
       "Ruta": {
@@ -4987,6 +6073,40 @@
           "huella"
         ],
         "title": "SaludAPI",
+        "type": "object"
+      },
+      "SaludFuenteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "feeds_vacios_consecutivos": {
+            "default": 0,
+            "title": "Feeds Vacios Consecutivos",
+            "type": "integer"
+          },
+          "ultimo_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Error"
+          },
+          "ultimo_ok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Ok"
+          }
+        },
+        "title": "SaludFuenteAPI",
         "type": "object"
       },
       "SeccionAPI": {
@@ -5306,6 +6426,153 @@
         "title": "SeccionVigilarAPI",
         "type": "object"
       },
+      "SenalAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cambio_en_sigmas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cifra_float_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "condicion": {
+            "enum": [
+              "sube",
+              "baja"
+            ],
+            "title": "Condicion",
+            "type": "string"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "escenario": {
+            "enum": [
+              "base",
+              "favorable",
+              "adverso"
+            ],
+            "title": "Escenario",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "magnitud": {
+            "enum": [
+              "leve",
+              "moderada",
+              "fuerte"
+            ],
+            "title": "Magnitud",
+            "type": "string"
+          },
+          "resultado": {
+            "enum": [
+              "cumplida",
+              "no_cumplida",
+              "sin_datos",
+              "pendiente"
+            ],
+            "title": "Resultado",
+            "type": "string"
+          },
+          "serie": {
+            "title": "Serie",
+            "type": "string"
+          },
+          "tesis_id": {
+            "title": "Tesis Id",
+            "type": "integer"
+          },
+          "vence": {
+            "title": "Vence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tesis_id",
+          "corrida_id",
+          "codigo",
+          "serie",
+          "condicion",
+          "magnitud",
+          "escenario",
+          "descripcion",
+          "vence",
+          "resultado"
+        ],
+        "title": "SenalAPI",
+        "type": "object"
+      },
+      "SenalPropuestaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "condicion": {
+            "enum": [
+              "sube",
+              "baja"
+            ],
+            "title": "Condicion",
+            "type": "string"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "escenario": {
+            "enum": [
+              "base",
+              "favorable",
+              "adverso"
+            ],
+            "title": "Escenario",
+            "type": "string"
+          },
+          "magnitud": {
+            "enum": [
+              "leve",
+              "moderada",
+              "fuerte"
+            ],
+            "title": "Magnitud",
+            "type": "string"
+          },
+          "plazo_dias": {
+            "title": "Plazo Dias",
+            "type": "integer"
+          },
+          "serie": {
+            "title": "Serie",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serie",
+          "condicion",
+          "magnitud",
+          "plazo_dias",
+          "escenario",
+          "descripcion"
+        ],
+        "title": "SenalPropuestaAPI",
+        "type": "object"
+      },
       "SerieMercadoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -5330,6 +6597,145 @@
           "procedencia"
         ],
         "title": "SerieMercadoAPI",
+        "type": "object"
+      },
+      "TableroAciertosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cumplidas": {
+            "title": "Cumplidas",
+            "type": "integer"
+          },
+          "escenario_mas_parecido": {
+            "anyOf": [
+              {
+                "enum": [
+                  "base",
+                  "favorable",
+                  "adverso"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escenario Mas Parecido"
+          },
+          "pocas_observaciones": {
+            "title": "Pocas Observaciones",
+            "type": "boolean"
+          },
+          "por_escenario": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EscenarioAciertosAPI"
+            },
+            "title": "Por Escenario",
+            "type": "object"
+          },
+          "total_evaluadas": {
+            "title": "Total Evaluadas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pocas_observaciones",
+          "total_evaluadas",
+          "cumplidas",
+          "escenario_mas_parecido"
+        ],
+        "title": "TableroAciertosAPI",
+        "type": "object"
+      },
+      "TesisAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_id": {
+            "title": "Analisis Id",
+            "type": "integer"
+          },
+          "autocritica": {
+            "title": "Autocritica",
+            "type": "string"
+          },
+          "cambios_vs_anterior": {
+            "items": {
+              "$ref": "#/components/schemas/CambioTesisAPI"
+            },
+            "title": "Cambios Vs Anterior",
+            "type": "array"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "ejes": {
+            "items": {
+              "$ref": "#/components/schemas/EjeTesisAPI"
+            },
+            "title": "Ejes",
+            "type": "array"
+          },
+          "escenarios": {
+            "items": {
+              "$ref": "#/components/schemas/EscenarioAPI"
+            },
+            "title": "Escenarios",
+            "type": "array"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "hechos": {
+            "items": {
+              "$ref": "#/components/schemas/HechoAPI"
+            },
+            "title": "Hechos",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "incertidumbres": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incertidumbres",
+            "type": "array"
+          },
+          "panorama": {
+            "$ref": "#/components/schemas/PanoramaAPI"
+          },
+          "senales": {
+            "items": {
+              "$ref": "#/components/schemas/SenalPropuestaAPI"
+            },
+            "title": "Senales",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "analisis_id",
+          "corrida_id",
+          "fecha",
+          "estado",
+          "panorama",
+          "ejes",
+          "escenarios",
+          "senales",
+          "cambios_vs_anterior",
+          "incertidumbres",
+          "autocritica",
+          "hechos"
+        ],
+        "title": "TesisAPI",
         "type": "object"
       },
       "TipoError": {
@@ -7995,6 +9401,837 @@
         "summary": "Leer Serie Mercado",
         "tags": [
           "mercado"
+        ]
+      }
+    },
+    "/api/v1/observatorio/aciertos": {
+      "get": {
+        "operationId": "leer_aciertos_api_v1_observatorio_aciertos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableroAciertosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leer Aciertos",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/agenda": {
+      "get": {
+        "operationId": "listar_agenda_api_v1_observatorio_agenda_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "eje",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eje"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventoAgendaAPI"
+                  },
+                  "title": "Response Listar Agenda Api V1 Observatorio Agenda Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Agenda",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/documentos": {
+      "get": {
+        "operationId": "buscar_documentos_ruta_api_v1_observatorio_documentos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "eje",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eje"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fuente",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuente"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrumento",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrumento"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ambito",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ambito"
+            }
+          },
+          {
+            "in": "query",
+            "name": "oficial",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Oficial"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaDocumentosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Buscar Documentos Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/documentos/{documento_id}": {
+      "get": {
+        "operationId": "leer_documento_ruta_api_v1_observatorio_documentos__documento_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documento_id",
+            "required": true,
+            "schema": {
+              "title": "Documento Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDetalleAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leer Documento Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/dossier": {
+      "get": {
+        "operationId": "leer_dossier_ruta_api_v1_observatorio_dossier_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida",
+            "required": true,
+            "schema": {
+              "title": "Corrida",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Leer Dossier Ruta Api V1 Observatorio Dossier Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leer Dossier Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/ejes": {
+      "get": {
+        "operationId": "listar_ejes_api_v1_observatorio_ejes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EjeAPI"
+                  },
+                  "title": "Response Listar Ejes Api V1 Observatorio Ejes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Ejes",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/estado": {
+      "get": {
+        "operationId": "obtener_estado_observatorio_api_v1_observatorio_estado_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoObservatorioAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Estado Observatorio",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/fuentes": {
+      "get": {
+        "operationId": "listar_fuentes_api_v1_observatorio_fuentes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FuenteAPI"
+                  },
+                  "title": "Response Listar Fuentes Api V1 Observatorio Fuentes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Fuentes",
+        "tags": [
+          "observatorio"
+        ]
+      },
+      "post": {
+        "operationId": "agregar_fuente_ruta_api_v1_observatorio_fuentes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuentePostPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuenteAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Agregar Fuente Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/fuentes/{fuente_id}": {
+      "patch": {
+        "operationId": "activar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fuente_id",
+            "required": true,
+            "schema": {
+              "title": "Fuente Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuentePatchPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuenteAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activar Fuente Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/historias": {
+      "get": {
+        "operationId": "listar_historias_api_v1_observatorio_historias_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "eje",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eje"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoriaAPI"
+                  },
+                  "title": "Response Listar Historias Api V1 Observatorio Historias Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Historias",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/ingesta": {
+      "post": {
+        "operationId": "iniciar_ingesta_api_v1_observatorio_ingesta_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestaPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestaRespuesta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Iniciar Ingesta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/senales": {
+      "get": {
+        "operationId": "listar_senales_ruta_api_v1_observatorio_senales_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tesis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tesis"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SenalAPI"
+                  },
+                  "title": "Response Listar Senales Ruta Api V1 Observatorio Senales Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Senales Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/tesis": {
+      "get": {
+        "operationId": "leer_tesis_ruta_api_v1_observatorio_tesis_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corrida"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TesisAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leer Tesis Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/tesis/historial": {
+      "get": {
+        "operationId": "listar_historial_tesis_api_v1_observatorio_tesis_historial_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 24,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResumenTesisAPI"
+                  },
+                  "title": "Response Listar Historial Tesis Api V1 Observatorio Tesis Historial Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Historial Tesis",
+        "tags": [
+          "observatorio"
         ]
       }
     },

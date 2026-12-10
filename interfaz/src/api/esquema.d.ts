@@ -841,6 +841,245 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/observatorio/aciertos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leer Aciertos */
+    get: operations["leer_aciertos_api_v1_observatorio_aciertos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/agenda": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Agenda */
+    get: operations["listar_agenda_api_v1_observatorio_agenda_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/documentos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Buscar Documentos Ruta */
+    get: operations["buscar_documentos_ruta_api_v1_observatorio_documentos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/documentos/{documento_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leer Documento Ruta */
+    get: operations["leer_documento_ruta_api_v1_observatorio_documentos__documento_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/dossier": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leer Dossier Ruta */
+    get: operations["leer_dossier_ruta_api_v1_observatorio_dossier_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/ejes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Ejes */
+    get: operations["listar_ejes_api_v1_observatorio_ejes_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/estado": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Estado Observatorio */
+    get: operations["obtener_estado_observatorio_api_v1_observatorio_estado_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/fuentes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Fuentes */
+    get: operations["listar_fuentes_api_v1_observatorio_fuentes_get"];
+    put?: never;
+    /** Agregar Fuente Ruta */
+    post: operations["agregar_fuente_ruta_api_v1_observatorio_fuentes_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/fuentes/{fuente_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Activar Fuente Ruta */
+    patch: operations["activar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/observatorio/historias": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Historias */
+    get: operations["listar_historias_api_v1_observatorio_historias_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/ingesta": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Iniciar Ingesta */
+    post: operations["iniciar_ingesta_api_v1_observatorio_ingesta_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/senales": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Senales Ruta */
+    get: operations["listar_senales_ruta_api_v1_observatorio_senales_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/tesis": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leer Tesis Ruta */
+    get: operations["leer_tesis_ruta_api_v1_observatorio_tesis_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/tesis/historial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Historial Tesis */
+    get: operations["listar_historial_tesis_api_v1_observatorio_tesis_historial_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/perfil": {
     parameters: {
       query?: never;
@@ -1326,6 +1565,11 @@ export interface components {
     };
     /** AjusteAPI */
     AjusteAPI: {
+      /**
+       * Contradice Tesis
+       * @default false
+       */
+      contradice_tesis: boolean;
       /** Delta Pp Aplicado */
       delta_pp_aplicado: number;
       /** Delta Pp Pedido */
@@ -1377,10 +1621,10 @@ export interface components {
       secciones_listas: number;
       /**
        * Secciones Total
-       * @default 7
+       * @default 8
        * @constant
        */
-      secciones_total: 7;
+      secciones_total: 8;
       /** Terminado */
       terminado?: string | null;
       variante?: components["schemas"]["VarianteAPI"] | null;
@@ -1398,10 +1642,10 @@ export interface components {
       secciones_listas: number;
       /**
        * Secciones Total
-       * @default 7
+       * @default 8
        * @constant
        */
-      secciones_total: 7;
+      secciones_total: 8;
       /** Terminado */
       terminado?: string | null;
       /** Version */
@@ -1485,6 +1729,17 @@ export interface components {
       /** Verificado */
       verificado?: string | null;
     };
+    /** CambioTesisAPI */
+    CambioTesisAPI: {
+      /** Ahora */
+      ahora: string;
+      /** Antes */
+      antes: string;
+      /** Eje */
+      eje: string;
+      /** Por Que */
+      por_que: string;
+    };
     /** Capacidades */
     Capacidades: {
       /** Busqueda Web */
@@ -1516,6 +1771,23 @@ export interface components {
       procedencia: components["schemas"]["ProcedenciaAPI"];
       /** Valor */
       valor: number | null;
+    };
+    /** CitaAPI */
+    CitaAPI: {
+      /** Doc */
+      doc: string;
+      /** Fecha */
+      fecha: string | null;
+      /** Fuente */
+      fuente: string;
+      /** Oficial */
+      oficial: boolean;
+      /** Texto */
+      texto: string;
+      /** Titulo */
+      titulo: string;
+      /** Url */
+      url: string | null;
     };
     /**
      * ClaveEntrada
@@ -1906,6 +2178,121 @@ export interface components {
       /** Version Esquema */
       version_esquema: number;
     };
+    /** DocumentoAPI */
+    DocumentoAPI: {
+      /**
+       * Ambito
+       * @enum {string}
+       */
+      ambito: "nacional" | "internacional";
+      /** Ejes */
+      ejes: string[];
+      /** Fuente */
+      fuente: string;
+      /** Id */
+      id: number;
+      /** Idioma */
+      idioma: string;
+      /** Instrumentos */
+      instrumentos: string[];
+      /** Marcas */
+      marcas: string[];
+      /** Obtenido */
+      obtenido: string | null;
+      /** Oficial */
+      oficial: boolean;
+      /** Publicado */
+      publicado: string | null;
+      /** Resumen */
+      resumen: string | null;
+      /** Titulo */
+      titulo: string;
+      /** Url */
+      url: string | null;
+      /** Url Segura */
+      url_segura: boolean;
+    };
+    /** DocumentoDetalleAPI */
+    DocumentoDetalleAPI: {
+      /**
+       * Ambito
+       * @enum {string}
+       */
+      ambito: "nacional" | "internacional";
+      /** Ejes */
+      ejes: string[];
+      /** Extracto */
+      extracto: string | null;
+      /** Fuente */
+      fuente: string;
+      /** Id */
+      id: number;
+      /** Idioma */
+      idioma: string;
+      /** Instrumentos */
+      instrumentos: string[];
+      /** Marcas */
+      marcas: string[];
+      /** Obtenido */
+      obtenido: string | null;
+      /** Oficial */
+      oficial: boolean;
+      /** Publicado */
+      publicado: string | null;
+      /** Resumen */
+      resumen: string | null;
+      /** Titulo */
+      titulo: string;
+      /** Url */
+      url: string | null;
+      /** Url Segura */
+      url_segura: boolean;
+    };
+    /** EfectoAPI */
+    EfectoAPI: {
+      /**
+       * Direccion
+       * @enum {string}
+       */
+      direccion: "positivo" | "negativo" | "mixto" | "neutral";
+      /** Sobre */
+      sobre: string;
+    };
+    /** EjeAPI */
+    EjeAPI: {
+      /**
+       * Ambito
+       * @enum {string}
+       */
+      ambito: "nacional" | "internacional";
+      /** Id */
+      id: string;
+      /** Nombre */
+      nombre: string;
+    };
+    /** EjeTesisAPI */
+    EjeTesisAPI: {
+      /** A Favor */
+      a_favor: string[];
+      /** Cambiaria Mi Vision */
+      cambiaria_mi_vision: string;
+      /**
+       * Conviccion
+       * @enum {string}
+       */
+      conviccion: "baja" | "media" | "alta";
+      /** Eje */
+      eje: string;
+      /** En Contra */
+      en_contra: string[];
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "mejora" | "estable" | "empeora" | "incierto";
+      /** Lectura */
+      lectura: string;
+    };
     /** EleccionVariantePedido */
     EleccionVariantePedido: {
       /** Analisis Version */
@@ -1936,6 +2323,32 @@ export interface components {
       html: string;
       /** Md */
       md: string;
+    };
+    /** EscenarioAPI */
+    EscenarioAPI: {
+      /** Disparadores */
+      disparadores: string[];
+      /** Implicancias */
+      implicancias: components["schemas"]["ImplicanciaAPI"][];
+      /** Narrativa */
+      narrativa: string;
+      /**
+       * Nombre
+       * @enum {string}
+       */
+      nombre: "base" | "favorable" | "adverso";
+      /**
+       * Verosimilitud
+       * @enum {string}
+       */
+      verosimilitud: "mas_probable" | "posible" | "poco_probable";
+    };
+    /** EscenarioAciertosAPI */
+    EscenarioAciertosAPI: {
+      /** Cumplidas */
+      cumplidas: number;
+      /** Evaluadas */
+      evaluadas: number;
     };
     /**
      * EstadoActualizacion
@@ -1993,6 +2406,25 @@ export interface components {
       };
       /** Tope Mensual Usd */
       tope_mensual_usd: string;
+    };
+    /** EstadoObservatorioAPI */
+    EstadoObservatorioAPI: {
+      /** Documentos Del Periodo */
+      documentos_del_periodo: number;
+      /** Fuentes Activas */
+      fuentes_activas: number;
+      /** Ingesta En Curso */
+      ingesta_en_curso: boolean;
+      /** Salud */
+      salud: {
+        [key: string]: {
+          [key: string]: unknown;
+        };
+      };
+      /** Tamano Mb */
+      tamano_mb: number | null;
+      /** Ultima Ingesta */
+      ultima_ingesta: string | null;
     };
     /**
      * EstadoPinAPI
@@ -2080,6 +2512,21 @@ export interface components {
       /** Trabajo Id */
       trabajo_id: string;
     };
+    /** EventoAgendaAPI */
+    EventoAgendaAPI: {
+      /** Eje */
+      eje: string;
+      /** Fecha */
+      fecha: string;
+      /** Fuente */
+      fuente: string;
+      /** Referencia */
+      referencia: string;
+      /** Tipo */
+      tipo: string;
+      /** Titulo */
+      titulo: string;
+    };
     /** FilaCarteraAPI */
     FilaCarteraAPI: {
       /** Clase */
@@ -2113,10 +2560,125 @@ export interface components {
       /** Ticker */
       ticker: string;
     };
+    /** FuenteAPI */
+    FuenteAPI: {
+      /** Activa */
+      activa: boolean;
+      /**
+       * Ambito
+       * @enum {string}
+       */
+      ambito: "nacional" | "internacional";
+      /** Id */
+      id: string;
+      /** Idioma */
+      idioma: string;
+      /** Nombre */
+      nombre: string;
+      /** Oficial */
+      oficial: boolean;
+      /** Propia */
+      propia: boolean;
+      salud?: components["schemas"]["SaludFuenteAPI"] | null;
+      /**
+       * Tipo
+       * @enum {string}
+       */
+      tipo: "rss" | "pagina_oficial";
+      /** Url */
+      url: string | null;
+    };
+    /** FuentePatchPedido */
+    FuentePatchPedido: {
+      /** Activa */
+      activa: boolean;
+    };
+    /** FuentePostPedido */
+    FuentePostPedido: {
+      /**
+       * Ambito
+       * @enum {string}
+       */
+      ambito: "nacional" | "internacional";
+      /**
+       * Idioma
+       * @enum {string}
+       */
+      idioma: "es" | "en" | "pt";
+      /** Nombre */
+      nombre: string;
+      /** Url */
+      url: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** HechoAPI */
+    HechoAPI: {
+      /** Actores */
+      actores: string[];
+      /** Afirmacion */
+      afirmacion: string;
+      /** Citas */
+      citas: components["schemas"]["CitaAPI"][];
+      /** Codigo */
+      codigo: string;
+      /**
+       * Confianza
+       * @enum {string}
+       */
+      confianza: "baja" | "media" | "alta";
+      efecto: components["schemas"]["EfectoAPI"];
+      /** Eje */
+      eje: string;
+      /** Fuentes Distintas */
+      fuentes_distintas: number;
+      /**
+       * Tipo
+       * @enum {string}
+       */
+      tipo:
+        | "dato_oficial"
+        | "decision"
+        | "anuncio"
+        | "declaracion"
+        | "expectativa"
+        | "analisis_de_terceros"
+        | "rumor";
+    };
+    /** HistoriaAPI */
+    HistoriaAPI: {
+      /** Documentos */
+      documentos: number[];
+      /** Eje */
+      eje: string;
+      /** Fuentes Unicas */
+      fuentes_unicas: number;
+      /** Oficial */
+      oficial: boolean;
+      /** Relevancia */
+      relevancia: number;
+      /** Titulo */
+      titulo: string;
+      /** Ultima Fecha */
+      ultima_fecha: string;
+    };
+    /** ImplicanciaAPI */
+    ImplicanciaAPI: {
+      /**
+       * Clase
+       * @enum {string}
+       */
+      clase: "mercado_amplio" | "tecnologia_ia" | "energia" | "refugio" | "bonos_usd" | "pesos";
+      /**
+       * Efecto
+       * @enum {string}
+       */
+      efecto: "favorece" | "neutral" | "perjudica";
+      /** Por Que */
+      por_que: string;
     };
     /** ImportacionOrigenAPI */
     ImportacionOrigenAPI: {
@@ -2304,6 +2866,21 @@ export interface components {
        */
       variante_elegida: "reglas" | "con_ajustes_ia";
     };
+    /** IngestaPedido */
+    IngestaPedido: {
+      /**
+       * Completo
+       * @default false
+       */
+      completo: boolean;
+      /** Fuente */
+      fuente?: string | null;
+    };
+    /** IngestaRespuesta */
+    IngestaRespuesta: {
+      /** Trabajo Id */
+      trabajo_id: string;
+    };
     /** ListaActividadAPI */
     ListaActividadAPI: {
       /** Items */
@@ -2324,6 +2901,13 @@ export interface components {
       principal?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro") | null;
       /** Seleccionados */
       seleccionados?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro")[];
+    };
+    /** ListaDocumentosAPI */
+    ListaDocumentosAPI: {
+      /** Items */
+      items: components["schemas"]["DocumentoAPI"][];
+      /** Siguiente */
+      siguiente: number | null;
     };
     /** ListaInformesAPI */
     ListaInformesAPI: {
@@ -2431,6 +3015,13 @@ export interface components {
        * @default false
        */
       reutilizar_analistas: boolean;
+    };
+    /** PanoramaAPI */
+    PanoramaAPI: {
+      /** Internacional */
+      internacional: string;
+      /** Nacional */
+      nacional: string;
     };
     /** ParteCosto */
     ParteCosto: {
@@ -2710,7 +3301,7 @@ export interface components {
        * Metodo
        * @enum {string}
        */
-      metodo: "directo" | "calculado" | "copia_local" | "usuario";
+      metodo: "directo" | "calculado" | "copia_local" | "usuario" | "citado";
       /** Obtenido */
       obtenido?: string | null;
       /** Referencia */
@@ -2920,12 +3511,34 @@ export interface components {
       proveedor: "gemini" | "claude" | "openai" | "openrouter" | "local";
       uso?: components["schemas"]["Uso"] | null;
     };
+    /** ResumenEjeAPI */
+    ResumenEjeAPI: {
+      /** Conviccion */
+      conviccion: ("baja" | "media" | "alta") | null;
+      /** Eje */
+      eje: string | null;
+      /** Estado */
+      estado: ("mejora" | "estable" | "empeora" | "incierto") | null;
+    };
     /** ResumenProyeccionAPI */
     ResumenProyeccionAPI: {
       p10: components["schemas"]["Cifra_Annotated_Decimal__PlainSerializer__"];
       p50: components["schemas"]["Cifra_Annotated_Decimal__PlainSerializer__"];
       p90: components["schemas"]["Cifra_Annotated_Decimal__PlainSerializer__"];
       prob_meta?: components["schemas"]["Cifra_float_"] | null;
+    };
+    /** ResumenTesisAPI */
+    ResumenTesisAPI: {
+      /** Corrida Id */
+      corrida_id: number;
+      /** Estado */
+      estado: string;
+      /** Fecha */
+      fecha: string;
+      /** Id */
+      id: number;
+      /** Mapa Ejes */
+      mapa_ejes: components["schemas"]["ResumenEjeAPI"][];
     };
     /** Ruta */
     Ruta: {
@@ -2972,6 +3585,18 @@ export interface components {
       /** Version */
       version: string;
     };
+    /** SaludFuenteAPI */
+    SaludFuenteAPI: {
+      /**
+       * Feeds Vacios Consecutivos
+       * @default 0
+       */
+      feeds_vacios_consecutivos: number;
+      /** Ultimo Error */
+      ultimo_error?: string | null;
+      /** Ultimo Ok */
+      ultimo_ok?: string | null;
+    };
     /** SeccionAPI */
     SeccionAPI: {
       /** Contenido */
@@ -2990,7 +3615,7 @@ export interface components {
        * Estado
        * @enum {string}
        */
-      estado: "pendiente" | "generando" | "lista" | "fallida" | "no_disponible";
+      estado: "pendiente" | "generando" | "lista" | "fallida" | "no_disponible" | "parcial";
       /** Fuentes */
       fuentes?: {
         [key: string]: string;
@@ -3021,7 +3646,14 @@ export interface components {
      * @enum {string}
      */
     SeccionIA:
-      "planes" | "resumen" | "argentina" | "mundo" | "que_vigilar" | "costos" | "propuesta";
+      | "planes"
+      | "resumen"
+      | "argentina"
+      | "mundo"
+      | "que_vigilar"
+      | "costos"
+      | "propuesta"
+      | "vision";
     /** SeccionParrafosAPI */
     SeccionParrafosAPI: {
       /** Parrafos */
@@ -3061,6 +3693,68 @@ export interface components {
       /** Que Vigilar */
       que_vigilar: string[];
     };
+    /** SenalAPI */
+    SenalAPI: {
+      cambio_en_sigmas?: components["schemas"]["Cifra_float_"] | null;
+      /** Codigo */
+      codigo: string;
+      /**
+       * Condicion
+       * @enum {string}
+       */
+      condicion: "sube" | "baja";
+      /** Corrida Id */
+      corrida_id: number;
+      /** Descripcion */
+      descripcion: string;
+      /**
+       * Escenario
+       * @enum {string}
+       */
+      escenario: "base" | "favorable" | "adverso";
+      /** Id */
+      id: number;
+      /**
+       * Magnitud
+       * @enum {string}
+       */
+      magnitud: "leve" | "moderada" | "fuerte";
+      /**
+       * Resultado
+       * @enum {string}
+       */
+      resultado: "cumplida" | "no_cumplida" | "sin_datos" | "pendiente";
+      /** Serie */
+      serie: string;
+      /** Tesis Id */
+      tesis_id: number;
+      /** Vence */
+      vence: string;
+    };
+    /** SenalPropuestaAPI */
+    SenalPropuestaAPI: {
+      /**
+       * Condicion
+       * @enum {string}
+       */
+      condicion: "sube" | "baja";
+      /** Descripcion */
+      descripcion: string;
+      /**
+       * Escenario
+       * @enum {string}
+       */
+      escenario: "base" | "favorable" | "adverso";
+      /**
+       * Magnitud
+       * @enum {string}
+       */
+      magnitud: "leve" | "moderada" | "fuerte";
+      /** Plazo Dias */
+      plazo_dias: number;
+      /** Serie */
+      serie: string;
+    };
     /** SerieMercadoAPI */
     SerieMercadoAPI: {
       procedencia: components["schemas"]["ProcedenciaAPI"];
@@ -3068,6 +3762,49 @@ export interface components {
       puntos: components["schemas"]["PuntoSerieAPI"][];
       /** Serie */
       serie: string;
+    };
+    /** TableroAciertosAPI */
+    TableroAciertosAPI: {
+      /** Cumplidas */
+      cumplidas: number;
+      /** Escenario Mas Parecido */
+      escenario_mas_parecido: ("base" | "favorable" | "adverso") | null;
+      /** Pocas Observaciones */
+      pocas_observaciones: boolean;
+      /** Por Escenario */
+      por_escenario?: {
+        [key: string]: components["schemas"]["EscenarioAciertosAPI"];
+      };
+      /** Total Evaluadas */
+      total_evaluadas: number;
+    };
+    /** TesisAPI */
+    TesisAPI: {
+      /** Analisis Id */
+      analisis_id: number;
+      /** Autocritica */
+      autocritica: string;
+      /** Cambios Vs Anterior */
+      cambios_vs_anterior: components["schemas"]["CambioTesisAPI"][];
+      /** Corrida Id */
+      corrida_id: number;
+      /** Ejes */
+      ejes: components["schemas"]["EjeTesisAPI"][];
+      /** Escenarios */
+      escenarios: components["schemas"]["EscenarioAPI"][];
+      /** Estado */
+      estado: string;
+      /** Fecha */
+      fecha: string;
+      /** Hechos */
+      hechos: components["schemas"]["HechoAPI"][];
+      /** Id */
+      id: number;
+      /** Incertidumbres */
+      incertidumbres: string[];
+      panorama: components["schemas"]["PanoramaAPI"];
+      /** Senales */
+      senales: components["schemas"]["SenalPropuestaAPI"][];
     };
     /**
      * TipoError
@@ -3104,7 +3841,9 @@ export interface components {
       | "reparar_salida"
       | "resumen_corto"
       | "prueba"
-      | "lector_noticias";
+      | "lector_noticias"
+      | "pensador"
+      | "critico_tesis";
     /**
      * TipoTrabajo
      * @enum {string}
@@ -4789,6 +5528,450 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SerieMercadoAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leer_aciertos_api_v1_observatorio_aciertos_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TableroAciertosAPI"];
+        };
+      };
+    };
+  };
+  listar_agenda_api_v1_observatorio_agenda_get: {
+    parameters: {
+      query?: {
+        eje?: string | null;
+        desde?: string | null;
+        hasta?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventoAgendaAPI"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  buscar_documentos_ruta_api_v1_observatorio_documentos_get: {
+    parameters: {
+      query?: {
+        eje?: string | null;
+        fuente?: string | null;
+        instrumento?: string | null;
+        ambito?: string | null;
+        oficial?: boolean | null;
+        desde?: string | null;
+        hasta?: string | null;
+        q?: string | null;
+        cursor?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListaDocumentosAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leer_documento_ruta_api_v1_observatorio_documentos__documento_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documento_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentoDetalleAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leer_dossier_ruta_api_v1_observatorio_dossier_get: {
+    parameters: {
+      query: {
+        corrida: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_ejes_api_v1_observatorio_ejes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EjeAPI"][];
+        };
+      };
+    };
+  };
+  obtener_estado_observatorio_api_v1_observatorio_estado_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstadoObservatorioAPI"];
+        };
+      };
+    };
+  };
+  listar_fuentes_api_v1_observatorio_fuentes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FuenteAPI"][];
+        };
+      };
+    };
+  };
+  agregar_fuente_ruta_api_v1_observatorio_fuentes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FuentePostPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FuenteAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  activar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fuente_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FuentePatchPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FuenteAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_historias_api_v1_observatorio_historias_get: {
+    parameters: {
+      query?: {
+        eje?: string | null;
+        desde?: string | null;
+        hasta?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HistoriaAPI"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  iniciar_ingesta_api_v1_observatorio_ingesta_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IngestaPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngestaRespuesta"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_senales_ruta_api_v1_observatorio_senales_get: {
+    parameters: {
+      query?: {
+        estado?: string | null;
+        tesis?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SenalAPI"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leer_tesis_ruta_api_v1_observatorio_tesis_get: {
+    parameters: {
+      query?: {
+        corrida?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TesisAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_historial_tesis_api_v1_observatorio_tesis_historial_get: {
+    parameters: {
+      query?: {
+        limite?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResumenTesisAPI"][];
         };
       };
       /** @description Validation Error */

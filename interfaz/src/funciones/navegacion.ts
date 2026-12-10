@@ -113,6 +113,20 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
     ],
   },
   {
+    id: "observatorio",
+    titulo: TEXTOS.navegacion.grupos.observatorio,
+    items: [
+      {
+        id: "observatorio",
+        ruta: "/observatorio",
+        etiqueta: TEXTOS.navegacion.items.observatorio,
+        icono: "Newspaper",
+        tituloPagina: "Observatorio económico",
+        subtituloPagina: "Noticias, lectura de la IA, escenarios y señales",
+      },
+    ],
+  },
+  {
     id: "estrategia",
     titulo: TEXTOS.navegacion.grupos.estrategia,
     items: [

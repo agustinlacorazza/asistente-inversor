@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import socket
 from pathlib import Path
+from unittest import mock
 
 import pytest
+from inversor.adaptadores.fuentes.noticias.urls import host_de_url, validar_url_publica_https
 from inversor.config import carga
 from inversor.config.modelos_observatorio import (
     CatalogoEjes,
@@ -187,6 +190,85 @@ def test_observatorio_rechaza_claves_desconocidas():
     datos["inventado"] = 1
     with pytest.raises(ValidationError):
         ConfigObservatorio.model_validate(datos)
+
+
+def test_activar_fuente_usuario_persiste_y_sobrevive_a_recarga(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    original = carga.cargar_fuentes_noticias()
+    activa_originalmente = [f for f in original.fuentes if f.activa][0]
+    inactiva_originalmente = next(f for f in original.fuentes if not f.activa and f.url is not None)
+
+    actualizada = carga.activar_fuente_usuario(inactiva_originalmente.id, True)
+    assert actualizada.activa is True
+
+    recargado = carga.cargar_fuentes_noticias()
+    por_id = {f.id: f for f in recargado.fuentes}
+    assert por_id[inactiva_originalmente.id].activa is True
+    assert por_id[activa_originalmente.id].activa is True  # las demás no se tocan
+
+
+def test_activar_fuente_usuario_sin_url_falla(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    sin_url = next(f for f in carga.cargar_fuentes_noticias().fuentes if f.url is None)
+    with pytest.raises(ErrorConfiguracion):
+        carga.activar_fuente_usuario(sin_url.id, True)
+
+
+def test_activar_fuente_usuario_id_desconocido_falla(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    with pytest.raises(ErrorConfiguracion):
+        carga.activar_fuente_usuario("no_existe_esta_fuente", True)
+
+
+def test_agregar_fuente_usuario_queda_inactiva_y_propia(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    with mock.patch(
+        "socket.getaddrinfo",
+        return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+    ):
+        nueva = carga.agregar_fuente_usuario(
+            id_fuente="medio_propio_prueba",
+            nombre="Medio de prueba",
+            url="https://medio-propio.test/rss",
+            ambito="nacional",
+            idioma="es",
+            validar_url=validar_url_publica_https,
+            host_de_url=host_de_url,
+        )
+    assert nueva.activa is False
+    assert nueva.propia is True
+
+    recargado = carga.cargar_fuentes_noticias()
+    assert any(f.id == "medio_propio_prueba" for f in recargado.fuentes)
+
+
+def test_agregar_fuente_usuario_rechaza_host_no_publico(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    with pytest.raises(ErrorConfiguracion):
+        carga.agregar_fuente_usuario(
+            id_fuente="medio_malicioso",
+            nombre="x",
+            url="https://localhost/rss",
+            ambito="nacional",
+            idioma="es",
+            validar_url=validar_url_publica_https,
+            host_de_url=host_de_url,
+        )
+
+
+def test_agregar_fuente_usuario_id_duplicado_falla(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    existente = carga.cargar_fuentes_noticias().fuentes[0]
+    with pytest.raises(ErrorConfiguracion):
+        carga.agregar_fuente_usuario(
+            id_fuente=existente.id,
+            nombre="x",
+            url="https://otra-cosa.test/rss",
+            ambito="nacional",
+            idioma="es",
+            validar_url=validar_url_publica_https,
+            host_de_url=host_de_url,
+        )
 
 
 def test_esquemas_del_observatorio_exportados_estan_al_dia(tmp_path: Path):

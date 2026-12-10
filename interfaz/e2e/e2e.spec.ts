@@ -100,6 +100,7 @@ test("recorrido 1: primer uso / bienvenida y estados vacíos en servidor vacío"
       "/bonos",
       "/pesos",
       "/fondos",
+      "/observatorio",
       "/planes",
       "/estrategias",
     ]) {
@@ -343,6 +344,48 @@ test("recorrido 13b: generar informe muestra TarjetaProgreso sin desmontar el á
     await expect(tarjeta.getByRole("link", { name: "Ver actividad" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
     expect(erroresJs).toEqual([]);
+  } finally {
+    srv.cerrar();
+  }
+});
+
+test("recorrido 18: Observatorio — historias, nota de hecho y fuente propia inválida", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const srv = await iniciarServidor("sembrado");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await page.goto(`${srv.info.urlBase}/observatorio`, { waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Observatorio económico" }),
+    ).toBeVisible();
+    await expect(page.getByText("El BCRA compró reservas en el mercado oficial")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Visión de la IA" }).click();
+    await expect(
+      page.getByText(/compra de reservas del BCRA reduce la presión cambiaria/),
+    ).toBeVisible();
+    await page.getByText(/\[H1\]/).click();
+
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByText(/adquirió reservas por USD 100 millones/)).toBeVisible();
+
+    const [popup] = await Promise.all([
+      context.waitForEvent("page"),
+      dialogo.getByRole("link", { name: "Ver fuente" }).click(),
+    ]);
+    expect(popup.url()).toBe("https://www.bcra.gob.ar/comunicado-e2e");
+    await popup.close();
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("tab", { name: "Fuentes" }).click();
+    await page.getByLabel("Nombre").fill("Fuente de prueba");
+    await page.getByLabel("Dirección (https, RSS)").fill("http://no-es-https.test/rss");
+    await page.getByRole("button", { name: "Agregar" }).click();
+    await expect(page.getByText(/Esa dirección no es un RSS público válido/)).toBeVisible();
   } finally {
     srv.cerrar();
   }

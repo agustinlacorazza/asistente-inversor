@@ -274,10 +274,15 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - **Seguimiento de señales (sin IA):** `dominio/observatorio/seguimiento.py` (`evaluar_senal` sin mirar el futuro vía `disponible_en()` y ventanas de σ anteriores a `fecha_tesis`, `tablero_aciertos` descriptivo), migración `16` (`senales`, `evaluaciones_senal`, copia idempotente desde `tesis.contenido_json`), `evaluar_senales_vencidas()` en `aplicacion/observatorio.py`, gancho `evaluar_seguimiento_fn` en la corrida mensual (antes del análisis con IA), CLI `inversor noticias seguimiento` y marcas `{{seg.<codigo>.cambio}}` para el pensador.
 - **Cerrada y unida a `main`:** sin cambios de golden, OpenAPI ni capturas visuales (código de backend/CLI puro); `589` pytest y `scripts\verificar.ps1` completo en verde (`12/12`). Detalle en `instrucciones/planes/2026-12-10-v3-e28-seguimiento-senales.md`.
 
+### Observatorio económico · E29 (10/12/2026)
+
+- **API e interfaz:** API REST `/api/v1/observatorio/*` (estado, historias, documento, tesis + historial, señales, aciertos, agenda, fuentes con alta/baja y validación S-38 de URL pública https), capa `deps.*` sin importar adaptadores directo (`lint-imports` 6/6). Pantalla `Observatorio.tsx` con 6 pestañas (Hoy, Visión de la IA, Escenarios y señales, Agenda, Historial, Fuentes), nota de hecho con cita y enlace externo seguro, grupo de navegación nuevo en la barra lateral.
+- **Cerrada y unida a `main`:** `622` pytest (golden intacto), `scripts\verificar.ps1` completo en verde (`12/12`), `9/9` Playwright (a11y WCAG 2.2 AA, recorrido e2e nuevo, 8 instantáneas de pestañas), `26/26` Vitest. Las 9 integraciones de `04 §6.3` en pantallas existentes quedan documentadas como pendientes (requieren una capacidad de consulta nueva en el backend). Detalle en `instrucciones/planes/2026-12-10-v3-e29-api-e-interfaz.md`.
+
 ### Punto de retomada (10/12/2026)
 
-- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27` y `E28` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde.
-- **Siguiente:** `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre`).
+- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27`, `E28` y `E29` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde.
+- **Siguiente:** `E30` (`v3/e30-modelo-local-y-cierre`), última etapa de la ampliación.
 - **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/avance_v3.md` y `instrucciones/planes/decisiones_autonomas.md`.
 
 

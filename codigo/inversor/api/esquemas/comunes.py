@@ -37,7 +37,7 @@ class ProcedenciaAPI(Modelo):
     referencia: str
     fecha_dato: date | None = None
     obtenido: Momento | None = None
-    metodo: Literal["directo", "calculado", "copia_local", "usuario"]
+    metodo: Literal["directo", "calculado", "copia_local", "usuario", "citado"]
     insumos: list[ProcedenciaAPI] = Field(default_factory=list)
 
 

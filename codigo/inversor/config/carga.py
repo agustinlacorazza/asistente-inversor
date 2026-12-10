@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,7 @@ from .modelos import (
     Universo,
     formatear_errores_pydantic,
 )
-from .modelos_observatorio import CatalogoAgenda, CatalogoEjes, CatalogoFuentes, ConfigObservatorio
+from .modelos_observatorio import CatalogoAgenda, CatalogoEjes, CatalogoFuentes, ConfigObservatorio, FuenteNoticias
 
 CLASES_PERFIL: dict[str, str] = {
     "mercado_amplio": "Mercado amplio",
@@ -257,12 +258,43 @@ def cargar_ejes() -> CatalogoEjes:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="ejes_economicos.json"))) from exc
 
 
-def cargar_fuentes_noticias() -> CatalogoFuentes:
-    """Carga el catálogo de fuentes de noticias y comprueba que sus `ejes_sugeridos` existan."""
+def _ruta_fuentes_usuario() -> Path:
+    return rutas.DATOS / "fuentes_noticias_usuario.json"
+
+
+def _leer_fuentes_usuario() -> dict[str, Any]:
+    ruta = _ruta_fuentes_usuario()
+    if not ruta.is_file():
+        return {"activas": {}, "propias": []}
     try:
-        catalogo = CatalogoFuentes.model_validate(config("fuentes_noticias"))
+        datos = json.loads(ruta.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        raise ErrorConfiguracion(f"No se pudo leer {ruta.name}: {e}") from e
+    if not isinstance(datos, dict):
+        raise ErrorConfiguracion(f"{ruta.name} tiene que ser un objeto JSON.")
+    return {"activas": dict(datos.get("activas") or {}), "propias": list(datos.get("propias") or [])}
+
+
+def cargar_fuentes_noticias() -> CatalogoFuentes:
+    """Carga el catálogo base + `fuentes_noticias_usuario.json` (activación y fuentes propias, DO-08)."""
+    try:
+        base = CatalogoFuentes.model_validate(config("fuentes_noticias"))
     except ValidationError as exc:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="fuentes_noticias.json"))) from exc
+    usuario = _leer_fuentes_usuario()
+    activas: dict[str, bool] = usuario["activas"]
+    fuentes = [f.model_copy(update={"activa": bool(activas[f.id])}) if f.id in activas else f for f in base.fuentes]
+    for cruda in usuario["propias"]:
+        try:
+            fuentes.append(FuenteNoticias.model_validate(cruda))
+        except ValidationError as exc:
+            errores = formatear_errores_pydantic(exc, archivo="fuentes_noticias_usuario.json")
+            raise ErrorConfiguracion("; ".join(errores)) from exc
+    try:
+        catalogo = CatalogoFuentes(version=base.version, fuentes=fuentes)
+    except ValidationError as exc:
+        errores = formatear_errores_pydantic(exc, archivo="fuentes_noticias_usuario.json")
+        raise ErrorConfiguracion("; ".join(errores)) from exc
     ids_ejes = {e.id for e in cargar_ejes().ejes}
     for fuente in catalogo.fuentes:
         for eje in fuente.ejes_sugeridos:
@@ -271,6 +303,80 @@ def cargar_fuentes_noticias() -> CatalogoFuentes:
                     f"fuentes_noticias.json: la fuente {fuente.id} sugiere un eje que no existe ({eje})."
                 )
     return catalogo
+
+
+def activar_fuente_usuario(fuente_id: str, activa: bool) -> FuenteNoticias:
+    """Activa o desactiva una fuente (catálogo o propia) y persiste la preferencia (DO-08)."""
+    catalogo = cargar_fuentes_noticias()
+    objetivo = next((f for f in catalogo.fuentes if f.id == fuente_id), None)
+    if objetivo is None:
+        raise ErrorConfiguracion(f"Fuente desconocida: {fuente_id}")
+    if objetivo.url is None and activa:
+        raise ErrorConfiguracion(f"La fuente {fuente_id} no tiene una dirección verificada todavía.")
+    usuario = _leer_fuentes_usuario()
+    usuario["activas"][fuente_id] = bool(activa)
+    _guardar_fuentes_usuario(usuario)
+    return objetivo.model_copy(update={"activa": bool(activa)})
+
+
+def agregar_fuente_usuario(
+    *,
+    id_fuente: str,
+    nombre: str,
+    url: str,
+    ambito: str,
+    idioma: str,
+    max_items: int = 50,
+    validar_url: Callable[[str], str],
+    host_de_url: Callable[[str], str],
+) -> FuenteNoticias:
+    """Agrega una fuente propia (DO-08): queda inactiva hasta que la persona la active a mano.
+
+    `validar_url`/`host_de_url` se inyectan desde quien llama (p. ej. la ruta de la API) porque `config` no
+    puede importar `adaptadores` (capas, `16` §1): ahí vive la validación de SSRF con resolución DNS real.
+    """
+    existentes = {f.id for f in cargar_fuentes_noticias().fuentes}
+    if id_fuente in existentes:
+        raise ErrorConfiguracion(f"Ya existe una fuente con id '{id_fuente}'.")
+    try:
+        url_validada = validar_url(url)
+    except Exception as exc:
+        raise ErrorConfiguracion(
+            f"Esa dirección no es un RSS público válido (tiene que ser https y de un sitio público): {exc}"
+        ) from exc
+    host = host_de_url(url_validada)
+    nueva = {
+        "id": id_fuente,
+        "nombre": nombre,
+        "tipo": "rss",
+        "url": url_validada,
+        "url_verificada": None,
+        "host_permitidos": [host],
+        "ambito": ambito,
+        "idioma": idioma,
+        "oficial": False,
+        "texto_completo": False,
+        "ejes_sugeridos": [],
+        "activa": False,
+        "nota_terminos": "s/d",
+        "max_items": max_items,
+        "propia": True,
+    }
+    try:
+        validada = FuenteNoticias.model_validate(nueva)
+    except ValidationError as exc:
+        errores = formatear_errores_pydantic(exc, archivo="fuentes_noticias_usuario.json")
+        raise ErrorConfiguracion("; ".join(errores)) from exc
+    usuario = _leer_fuentes_usuario()
+    usuario["propias"].append(nueva)
+    _guardar_fuentes_usuario(usuario)
+    return validada
+
+
+def _guardar_fuentes_usuario(datos: dict[str, Any]) -> None:
+    ruta = _ruta_fuentes_usuario()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def cargar_observatorio() -> ConfigObservatorio:

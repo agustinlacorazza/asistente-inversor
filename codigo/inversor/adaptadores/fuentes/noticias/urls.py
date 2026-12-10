@@ -1,14 +1,17 @@
-"""Normalización, canonización y validación de URLs de noticias y comunicados (`15/01` §5.1, S-33)."""
+"""Normalización, canonización y validación de URLs de noticias y comunicados (`15/01` §5.1, S-33, S-38)."""
 
 from __future__ import annotations
 
 import hashlib
+import ipaddress
+import socket
 from collections.abc import Sequence
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from inversor.nucleo.errores import HostNoPermitido
 
 _PARAMETROS_SEGUIMIENTO = frozenset({"fbclid", "gclid", "mc_cid", "mc_eid", "ref", "cmpid", "ito"})
+_RED_CGNAT = ipaddress.ip_network("100.64.0.0/10")
 
 
 def host_de_url(url: str) -> str:
@@ -85,6 +88,56 @@ def validar_url_en_hosts(
     permitidos = {h.lower() for h in host_permitidos}
     if not host or host not in permitidos:
         raise HostNoPermitido(f"El host '{host or '?'}' está fuera de host_permitidos.")
+    return url
+
+
+def _ip_no_publica(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+        or ip_obj.is_unspecified
+        or (ip_obj.version == 4 and ip_obj in _RED_CGNAT)
+    )
+
+
+def validar_url_publica_https(url: str) -> str:
+    """Fuente propia (DO-08, S-38): solo `https`, host público (nunca loopback/privado/CGNAT/reservado)."""
+    try:
+        partes = urlsplit(url.strip())
+    except ValueError as exc:
+        raise HostNoPermitido("Dirección URL mal formada.") from exc
+    if partes.scheme != "https":
+        raise HostNoPermitido(f"Esquema no permitido ({partes.scheme or 'vacío'}); solo se permite https.")
+    if partes.username or partes.password:
+        raise HostNoPermitido("La dirección no puede incluir usuario ni contraseña.")
+    try:
+        puerto = partes.port
+    except ValueError as exc:
+        raise HostNoPermitido("Puerto inválido en la URL.") from exc
+    if puerto not in (None, 443):
+        raise HostNoPermitido(f"Puerto {puerto} no permitido; solo se admite 443.")
+    host = (partes.hostname or "").strip().lower()
+    if not host:
+        raise HostNoPermitido("Falta el host en la URL.")
+    try:
+        ip_obj_host = ipaddress.ip_address(host)
+    except ValueError:
+        ip_obj_host = None
+    if ip_obj_host is not None and _ip_no_publica(ip_obj_host):
+        raise HostNoPermitido(f"La dirección '{host}' no es un host público.")
+    try:
+        direcciones = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise HostNoPermitido(f"No se pudo resolver el host '{host}': {exc}") from exc
+    if not direcciones:
+        raise HostNoPermitido(f"El host '{host}' no resolvió a ninguna dirección.")
+    for _, _, _, _, sockaddr in direcciones:
+        ip_str = str(sockaddr[0]).split("%", 1)[0]
+        if _ip_no_publica(ipaddress.ip_address(ip_str)):
+            raise HostNoPermitido(f"El host '{host}' resuelve a una dirección no pública ({ip_str}).")
     return url
 
 

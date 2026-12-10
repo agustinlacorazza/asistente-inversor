@@ -136,3 +136,40 @@ test("accesibilidad WCAG 2.2 AA, teclado, CSP y capturas claro/oscuro", async ({
   expect(cspDom).toEqual([]);
   expect(erroresCsp).toEqual([]);
 });
+
+test("accesibilidad WCAG 2.2 AA del Observatorio en claro y oscuro", async ({ page }) => {
+  await page.goto(servidor.urlArranque, { waitUntil: "networkidle" });
+  await page.goto(`${servidor.urlBase}/observatorio`, { waitUntil: "networkidle" });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Observatorio económico" }),
+  ).toBeVisible();
+
+  const axeClaro = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(axeClaro.violations).toEqual([]);
+
+  for (const pestana of [
+    "Visión de la IA",
+    "Escenarios y señales",
+    "Agenda",
+    "Historial",
+    "Fuentes",
+  ]) {
+    await page.getByRole("tab", { name: pestana }).click();
+    await page.waitForTimeout(150);
+  }
+
+  await page.getByRole("button", { name: /Tema/ }).click();
+  const temaActual = await page.evaluate(() => document.documentElement.getAttribute("data-tema"));
+  if (temaActual !== "oscuro") {
+    await page.getByRole("button", { name: /Tema/ }).click();
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
+  await page.waitForTimeout(300);
+
+  const axeOscuro = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(axeOscuro.violations).toEqual([]);
+});

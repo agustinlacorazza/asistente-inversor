@@ -101,6 +101,7 @@ async function asegurarTema(page: Page, tema: "claro" | "oscuro") {
 const PANTALLAS_PRINCIPALES: ReadonlyArray<{ slug: string; ruta: string; titulo: string }> = [
   { slug: "este-mes", ruta: "/mes", titulo: "Resumen actual" },
   { slug: "bonos", ruta: "/bonos", titulo: "Bonos soberanos" },
+  { slug: "observatorio", ruta: "/observatorio", titulo: "Observatorio económico" },
   { slug: "planes", ruta: "/planes", titulo: "Planes 3 y 6 meses" },
   { slug: "proyecciones", ruta: "/proyecciones", titulo: "Proyecciones" },
   { slug: "estrategias", ruta: "/estrategias", titulo: "Reglas y pruebas" },
@@ -152,6 +153,42 @@ test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro",
           fullPage: true,
           animations: "disabled",
         });
+      }
+    }
+  } finally {
+    srv.cerrar();
+  }
+});
+
+const PESTANAS_OBSERVATORIO: ReadonlyArray<{ slug: string; nombre: string }> = [
+  { slug: "hoy", nombre: "Hoy" },
+  { slug: "vision", nombre: "Visión de la IA" },
+  { slug: "escenarios", nombre: "Escenarios y señales" },
+  { slug: "historial", nombre: "Historial" },
+];
+
+test("regresión visual: pestañas del Observatorio en 1280x820 y 1024x680", async ({ page }) => {
+  test.setTimeout(60_000);
+  const srv = await iniciarServidorSembrado();
+  try {
+    for (const tamano of [
+      { ancho: 1280, alto: 820 },
+      { ancho: 1024, alto: 680 },
+    ] as const) {
+      await page.setViewportSize({ width: tamano.ancho, height: tamano.alto });
+      await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+      await page.goto(`${srv.info.urlBase}/observatorio`, { waitUntil: "networkidle" });
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Observatorio económico" }),
+      ).toBeVisible();
+
+      for (const pestana of PESTANAS_OBSERVATORIO) {
+        await page.getByRole("tab", { name: pestana.nombre }).click();
+        await page.waitForTimeout(250);
+        await expect(page).toHaveScreenshot(
+          `observatorio-${pestana.slug}-${tamano.ancho}x${tamano.alto}-claro.png`,
+          { maxDiffPixelRatio: 0.01, fullPage: true, animations: "disabled" },
+        );
       }
     }
   } finally {

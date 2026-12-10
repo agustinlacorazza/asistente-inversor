@@ -10,6 +10,7 @@ export const TEXTOS = {
     grupos: {
       esteMes: "Resumen",
       mercados: "Mercados",
+      observatorio: "Observatorio",
       estrategia: "Estrategia",
       miCartera: "Mi cartera",
       sistema: "Sistema",
@@ -25,6 +26,7 @@ export const TEXTOS = {
       bonos: "Bonos soberanos",
       pesos: "Pesos y tasas",
       fondos: "Fondos",
+      observatorio: "Observatorio",
       planes: "Planes 3 y 6 meses",
       proyecciones: "Proyecciones",
       reglasPruebas: "Reglas y pruebas",

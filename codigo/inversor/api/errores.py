@@ -48,6 +48,12 @@ CodigoError = Literal[
     "desvio_de_precio",
     "previsualizacion_vencida",
     "orden_desconocida_pendiente",
+    "observatorio_ingesta_reciente",
+    "observatorio_fuente_invalida",
+    "observatorio_fuente_sin_url",
+    "observatorio_documento_no_encontrado",
+    "observatorio_sin_dossier",
+    "observatorio_sin_tesis",
     "interno",
 ]
 

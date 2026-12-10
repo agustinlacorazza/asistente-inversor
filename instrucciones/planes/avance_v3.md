@@ -58,7 +58,7 @@
 
 ## Ampliación «Observatorio económico» (E24–E30)
 
-- **Estado:** `E28 cerrada y unida a main` — continuando con `E29`.
+- **Estado:** `E29 cerrada y unida a main` — continuando con `E30`.
 - **Pendientes para la persona (Observatorio):**
   - (E24) Revisar términos de `ambito`, `iprofesional` y `cnbc` (feeds RSS HTTP `200` dejados `activa: false` por `DO-07`) y verificar rutas RSS alternativas para `bcra_prensa`, `indec_informes`, `mecon_finanzas`, `boletin_oficial`, `cnv`, `byma` y `fmi` (todas en `url: null` tras `403`/`404`/HTML).
   - (E24) Opcional: correr `uv run inversor noticias actualizar` en vivo para verificar las 7 fuentes oficiales activas (`bcra_comunicaciones_a`, `fed_prensa`, `bls`, `bea`, `eia`, `bce`, `bcb_brasil`).
@@ -72,7 +72,7 @@
 | E26 | `v3/e26-lectores-ia` | Hecha | `TipoTarea.LECTOR_NOTICIAS`, `citas.py` textual + cifras citadas, `completar()` con `[[...]]`, Migración `14` (`hechos` + reuso sin re-llamada), `reparar_salida` 1x, `evaluar-ia --simulada` (`10/10` + `lector_observatorio OK`) y `scripts\verificar.ps1` en verde (golden intacto) (`f14c597`) |
 | E27 | `v3/e27-pensador-critico-grafo` | Hecha | Pensador, crítico, tesis (`migración 15`) y grafo integrado; `568` pytest (`8/8` golden, solo `08` con diff autorizado) + `verificar.ps1` completo en verde (`12/12`, `359.78s`) + `6/6` Playwright (`839db28`) |
 | E28 | `v3/e28-seguimiento-senales` | Hecha | Seguimiento de señales sin IA y sin mirar el futuro (`migración 16`), tablero de aciertos, gancho en la corrida mensual, CLI `noticias seguimiento` y marcas `{{seg.*.cambio}}` para el pensador; `589` pytest (golden sin cambios) + `verificar.ps1` completo en verde (`12/12`, `367.31s`) — detalle en [`2026-12-10-v3-e28-seguimiento-senales.md`](2026-12-10-v3-e28-seguimiento-senales.md) |
-| E29 | `v3/e29-api-e-interfaz` | Pendiente | API `/api/v1/observatorio/*` y pantallas React + Playwright/Vitest |
+| E29 | `v3/e29-api-e-interfaz` | Hecha | API `/api/v1/observatorio/*` (12 rutas, S-38) y pantalla `Observatorio.tsx` (6 pestañas); `622` pytest (golden intacto) + `verificar.ps1` completo en verde (`12/12`, `383.14s`) + `9/9` Playwright (a11y, e2e recorrido 18, 8 instantáneas nuevas) + `26/26` Vitest — detalle en [`2026-12-10-v3-e29-api-e-interfaz.md`](2026-12-10-v3-e29-api-e-interfaz.md) |
 | E30 | `v3/e30-modelo-local-y-cierre` | Pendiente | Modelo local 16k, rendimiento, 6 casos de evaluación y cierre final |
 
 ### Cierre de E27 y E28
@@ -96,7 +96,23 @@ gancho `evaluar_seguimiento_fn` en la corrida mensual (antes del análisis con I
 `inversor noticias seguimiento` y marcas `{{seg.<codigo>.cambio}}` para el pensador. Código de
 backend/CLI puro: sin cambios de golden, de OpenAPI ni de capturas visuales.
 
+### Cierre de E29
+
+E29 quedó cerrada y unida a `main` con `git merge --ff-only`, sin ningún bloqueo. Detalle completo en
+[`2026-12-10-v3-e29-api-e-interfaz.md`](2026-12-10-v3-e29-api-e-interfaz.md). Resumen: API REST completa
+bajo `/api/v1/observatorio/*` (estado, historias, documento, tesis + historial, señales, aciertos,
+agenda, fuentes con alta/baja y validación S-38), pantalla `Observatorio.tsx` con sus 6 pestañas
+(Hoy, Visión de la IA, Escenarios y señales, Agenda, Historial, Fuentes), nota de hecho con cita y
+enlace externo seguro, grupo de navegación nuevo. Cobertura de pruebas: Vitest+MSW (3 casos),
+Playwright a11y (WCAG 2.2 AA claro/oscuro), e2e (recorrido 18: historias → nota de hecho → enlace
+afuera → fuente propia inválida) y visual (4 pestañas × 2 tamaños). Las 9 integraciones de `04 §6.3`
+en pantallas existentes (EsteMes, ArgentinaMundo, Bonos/Acciones/Fondos, Planes/Proyecciones,
+InformeMes, Historial, Actividad, PanelGenerarInforme, Sistema→IA) quedan pendientes y documentadas:
+varias requieren una capacidad de consulta nueva en el backend que esta etapa no improvisó.
+
 - **Migraciones ya aplicadas:** `12` (E24), `13` (E25), `14` (E26), `15` (`tesis` — E27), `16`
-  (`senales`/`evaluaciones_senal` — E28).
-- **Etapas restantes:** `E29` (`v3/e29-api-e-interfaz`) → `E30` (`v3/e30-modelo-local-y-cierre` +
+  (`senales`/`evaluaciones_senal` — E28). E29 no agregó migraciones (solo API + interfaz).
+- **Etapa restante:** `E30` (`v3/e30-modelo-local-y-cierre` +
   `instrucciones/planes/informe_final_observatorio.md`).
+- **Pendiente para después de E30 (fuera del modo autónomo salvo indicación en contrario):** las 9
+  integraciones de `04 §6.3` en pantallas existentes (ver «Cierre de E29» arriba).

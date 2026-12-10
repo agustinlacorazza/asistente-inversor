@@ -230,6 +230,17 @@ def ultima_ingesta_momento(base: Any) -> str | None:
     return str(fila_s[0]) if fila_s and fila_s[0] else None
 
 
+def documentos_recientes(base: Any, *, desde_iso: str) -> int:
+    """Cantidad de documentos vigentes publicados u obtenidos desde `desde_iso` (`GET /estado`)."""
+    fila = base.execute(
+        """SELECT COUNT(*) FROM documentos d
+           WHERE d.id NOT IN (SELECT reemplaza_a FROM documentos WHERE reemplaza_a IS NOT NULL)
+             AND COALESCE(d.publicado, d.obtenido) >= ?""",
+        (str(desde_iso),),
+    ).fetchone()
+    return int(fila[0]) if fila else 0
+
+
 def estado_observatorio(base: Any) -> dict[str, Any]:
     tot = int(base.execute("SELECT COUNT(*) FROM documentos").fetchone()[0])
     con_texto = int(base.execute("SELECT COUNT(*) FROM documentos WHERE texto IS NOT NULL").fetchone()[0])
@@ -314,6 +325,8 @@ def buscar_documentos(
     eje: str | None = None,
     fuente: str | None = None,
     instrumento: str | None = None,
+    ambito: str | None = None,
+    oficial: bool | None = None,
     desde_iso: str | None = None,
     hasta_iso: str | None = None,
     texto: str | None = None,
@@ -326,6 +339,12 @@ def buscar_documentos(
     if fuente:
         conds.append("d.fuente = ?")
         params.append(fuente)
+    if ambito:
+        conds.append("d.ambito = ?")
+        params.append(ambito)
+    if oficial is not None:
+        conds.append("d.oficial = ?")
+        params.append(1 if oficial else 0)
     if desde_iso:
         conds.append("COALESCE(d.publicado, d.obtenido) >= ?")
         params.append(desde_iso)
@@ -370,6 +389,21 @@ def buscar_documentos(
 
     sig_cursor = int(docs[tope - 1]["id"]) if len(docs) > tope else None
     return docs[:tope], sig_cursor
+
+
+def leer_documento_por_id(base: Any, documento_id: int) -> dict[str, Any] | None:
+    """Un documento por `id`, con su clasificación (`GET /documentos/{id}`)."""
+    f = base.execute(
+        """SELECT d.id, d.fuente, d.origen, d.url, d.url_segura, d.huella_url, d.titulo, d.resumen,
+                  d.texto, d.texto_purgado, d.idioma, d.ambito, d.oficial, d.publicado, d.obtenido,
+                  d.marcas_json, d.huella_contenido, d.reemplaza_a,
+                  c.ejes_json, c.instrumentos_json, c.entidades_json, c.version_clasificador
+           FROM documentos d
+           LEFT JOIN clasificaciones c ON c.documento_id = d.id
+           WHERE d.id = ?""",
+        (int(documento_id),),
+    ).fetchone()
+    return _fila_a_doc(f) if f is not None else None
 
 
 def documentos_de_instrumento(
@@ -732,6 +766,30 @@ def leer_tesis_de_analisis(base: Any, analisis_id: int) -> dict[str, Any] | None
     return _fila_a_tesis(fila)
 
 
+def leer_tesis_mas_reciente(base: Any) -> dict[str, Any] | None:
+    """La última tesis guardada en cualquier corrida (`GET /tesis` sin `corrida`)."""
+    fila = base.execute(
+        """SELECT t.id, t.analisis_id, t.corrida_id, t.dossier_id, t.tesis_anterior_id, t.fecha, t.estado,
+                  t.contenido_json, t.revision_json, t.quitadas, t.proveedor, t.modelo, t.huella, t.creado
+           FROM tesis t
+           JOIN corridas c ON c.id = t.corrida_id
+           ORDER BY c.fecha DESC, t.id DESC LIMIT 1"""
+    ).fetchone()
+    return _fila_a_tesis(fila)
+
+
+def leer_tesis_de_corrida(base: Any, corrida_id: int) -> dict[str, Any] | None:
+    """La tesis de **esta** corrida, si la tiene (`GET /tesis?corrida=`, distinto de `leer_ultima_tesis`)."""
+    fila = base.execute(
+        """SELECT id, analisis_id, corrida_id, dossier_id, tesis_anterior_id, fecha, estado,
+                  contenido_json, revision_json, quitadas, proveedor, modelo, huella, creado
+           FROM tesis WHERE corrida_id=?
+           ORDER BY id DESC LIMIT 1""",
+        (int(corrida_id),),
+    ).fetchone()
+    return _fila_a_tesis(fila)
+
+
 def leer_ultima_tesis(base: Any, corrida_id: int) -> dict[str, Any] | None:
     """Última tesis guardada en una corrida **anterior** a `corrida_id` (memoria entre meses, `15/03` §6)."""
     fila = base.execute(
@@ -855,3 +913,83 @@ def listar_evaluaciones_con_senal(base: Any, *, tesis_id: int | None = None) -> 
         }
         for f in filas
     ]
+
+
+def listar_senales(base: Any, *, estado: str | None = None, tesis_id: int | None = None) -> list[dict[str, Any]]:
+    """Señales con su última evaluación si la tienen (`GET /senales`); `estado` filtra sobre ese resultado."""
+    conds: list[str] = []
+    params: list[Any] = []
+    if tesis_id is not None:
+        conds.append("s.tesis_id = ?")
+        params.append(int(tesis_id))
+    if estado == "pendiente":
+        conds.append("e.id IS NULL")
+    elif estado is not None:
+        conds.append("e.resultado = ?")
+        params.append(str(estado))
+    where = (" WHERE " + " AND ".join(conds)) if conds else ""
+    filas = base.execute(
+        f"""SELECT s.id, s.tesis_id, s.codigo, s.serie, s.condicion, s.magnitud, s.plazo_dias, s.escenario,
+                   s.descripcion, s.vence, t.corrida_id,
+                   e.resultado, e.cambio_en_sigmas, e.valor_inicio, e.valor_fin, e.sigma, e.ventanas, e.creado
+            FROM senales s
+            JOIN tesis t ON t.id = s.tesis_id
+            LEFT JOIN evaluaciones_senal e
+                ON e.id = (SELECT e2.id FROM evaluaciones_senal e2 WHERE e2.senal_id = s.id ORDER BY e2.id DESC LIMIT 1)
+            {where}
+            ORDER BY s.vence DESC, s.id DESC""",  # noqa: S608
+        params,
+    ).fetchall()
+    return [
+        {
+            "id": int(f[0]),
+            "tesis_id": int(f[1]),
+            "codigo": f[2],
+            "serie": f[3],
+            "condicion": f[4],
+            "magnitud": f[5],
+            "plazo_dias": int(f[6]),
+            "escenario": f[7],
+            "descripcion": f[8],
+            "vence": f[9],
+            "corrida_id": int(f[10]),
+            "resultado": f[11],
+            "cambio_en_sigmas": f[12],
+            "valor_inicio": f[13],
+            "valor_fin": f[14],
+            "sigma": f[15],
+            "ventanas": int(f[16]) if f[16] is not None else None,
+            "evaluado": f[17],
+        }
+        for f in filas
+    ]
+
+
+def listar_resumen_tesis(base: Any, *, limite: int = 24) -> list[dict[str, Any]]:
+    """Historial de tesis (`GET /tesis/historial`): mapa de ejes resumido, lo más reciente primero."""
+    filas = base.execute(
+        """SELECT id, analisis_id, corrida_id, fecha, estado, contenido_json, creado
+           FROM tesis
+           ORDER BY fecha DESC, id DESC
+           LIMIT ?""",
+        (max(1, min(int(limite), 24)),),
+    ).fetchall()
+    resumenes = []
+    for tesis_id, analisis_id, corrida_id, fecha, estado, contenido_json, creado in filas:
+        contenido = json.loads(contenido_json)
+        mapa_ejes = [
+            {"eje": e.get("eje"), "estado": e.get("estado"), "conviccion": e.get("conviccion")}
+            for e in (contenido.get("ejes") or [])
+        ]
+        resumenes.append(
+            {
+                "id": int(tesis_id),
+                "analisis_id": int(analisis_id),
+                "corrida_id": int(corrida_id),
+                "fecha": fecha,
+                "estado": estado,
+                "mapa_ejes": mapa_ejes,
+                "creado": creado,
+            }
+        )
+    return resumenes

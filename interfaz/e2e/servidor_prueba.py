@@ -22,6 +22,144 @@ def _puerto_libre() -> int:
         return int(s.getsockname()[1])
 
 
+def _sembrar_observatorio(conn, *, corrida_id: int, analisis_id: int) -> None:
+    import hashlib
+
+    from inversor.adaptadores.base import observatorio_repo
+    from inversor.dominio.observatorio.documento import DocumentoNormalizado, construir_huella_contenido
+    from inversor.nucleo.fechas import ZONA
+    from datetime import datetime
+
+    url_doc = "https://www.bcra.gob.ar/comunicado-e2e"
+    titulo_doc = "El BCRA compró reservas en el mercado oficial"
+    resumen_doc = "El Banco Central informó la compra de reservas internacionales."
+    texto_doc = "El Banco Central de la República Argentina adquirió reservas por USD 100 millones en el mercado oficial de cambios."
+    doc = DocumentoNormalizado(
+        fuente="bcra_comunicaciones_a",
+        origen="feed",
+        url=url_doc,
+        url_segura=True,
+        huella_url=hashlib.sha256(url_doc.encode("utf-8")).hexdigest(),
+        titulo=titulo_doc,
+        resumen=resumen_doc,
+        texto=texto_doc,
+        idioma="es",
+        ambito="nacional",
+        oficial=True,
+        publicado=datetime(2026, 12, 9, 12, 0, tzinfo=ZONA),
+        marcas=(),
+        huella_contenido=construir_huella_contenido(titulo_doc, resumen_doc, texto_doc),
+    )
+    observatorio_repo.guardar_lote_fuente(conn, [(doc, {"ejes": ["dolar"], "instrumentos": []})], version_clasificador="v1")
+
+    dossier_id = observatorio_repo.guardar_dossier(
+        conn,
+        {
+            "perfil": "normal",
+            "huella": "e" * 64,
+            "desde": "2026-12-01",
+            "hasta": "2026-12-10",
+            "version_clasificador": "v1",
+            "version_dossier": "v1",
+            "documentos": 1,
+            "fuentes": 1,
+        },
+        corrida_id=corrida_id,
+    )
+    [hecho_id] = observatorio_repo.guardar_lote_hechos(
+        conn,
+        analisis_id=analisis_id,
+        dossier_id=dossier_id,
+        registros=[
+            {
+                "eje": "dolar",
+                "codigo": "H1",
+                "estado": "valido",
+                "motivo": None,
+                "contenido": {
+                    "codigo": "H1",
+                    "eje": "dolar",
+                    "afirmacion": "El BCRA compró reservas en el mercado oficial.",
+                    "tipo": "dato_oficial",
+                    "actores": ["BCRA"],
+                    "efecto": {"direccion": "positivo", "sobre": "reservas"},
+                    "confianza": "alta",
+                    "fuentes_distintas": 1,
+                    "citas": [
+                        {
+                            "doc": f"D{doc.huella_url[:10]}",
+                            "fuente": "BCRA",
+                            "oficial": True,
+                            "fecha": "2026-12-09",
+                            "titulo": titulo_doc,
+                            "url": url_doc,
+                            "texto": texto_doc,
+                        }
+                    ],
+                },
+                "huella_bloque": "b" * 64,
+                "huella_textos": "t" * 64,
+                "proveedor": "claude",
+                "modelo": "claude-sonnet-5-5",
+                "reutilizado_de": None,
+            }
+        ],
+    )
+    observatorio_repo.guardar_tesis(
+        conn,
+        {
+            "panorama": {
+                "nacional": "El dólar financiero se mantiene estable tras la compra de reservas.",
+                "internacional": "Tasas globales sin cambios relevantes.",
+            },
+            "ejes": [
+                {
+                    "eje": "dolar",
+                    "estado": "mejora",
+                    "conviccion": "alta",
+                    "lectura": "La compra de reservas del BCRA reduce la presión cambiaria.",
+                    "a_favor": ["Compra de reservas confirmada"],
+                    "en_contra": [],
+                    "cambiaria_mi_vision": "Una corrida cambiaria no anticipada.",
+                }
+            ],
+            "escenarios": [
+                {
+                    "nombre": "base",
+                    "verosimilitud": "mas_probable",
+                    "narrativa": "Continúa la acumulación gradual de reservas.",
+                    "disparadores": [],
+                    "implicancias": [],
+                }
+            ],
+            "senales": [
+                {
+                    "serie": "ar.dolar_ccl",
+                    "condicion": "sube",
+                    "magnitud": "moderada",
+                    "plazo_dias": 30,
+                    "escenario": "adverso",
+                    "descripcion": "Salto del dólar CCL por encima de lo esperado.",
+                }
+            ],
+            "incertidumbres": ["Resultado de la próxima licitación de deuda."],
+            "autocritica": "La lectura anterior subestimó el ritmo de acumulación de reservas.",
+        },
+        analisis_id=analisis_id,
+        corrida_id=corrida_id,
+        dossier_id=dossier_id,
+        tesis_anterior_id=None,
+        fecha="2026-12-10T00:00:00-03:00",
+        estado="lista",
+        revision=None,
+        quitadas=0,
+        proveedor="claude",
+        modelo="claude-sonnet-5-5",
+        huella="f" * 64,
+    )
+    _ = hecho_id
+
+
 def _sembrar_datos(datos_dir: Path) -> None:
     import base_de_prueba
     from inversor.adaptadores.base import RepositorioSQLite, analisis_repo
@@ -71,6 +209,7 @@ def _sembrar_datos(datos_dir: Path) -> None:
             costo_usd="0.00",
         )
     analisis_repo.cerrar_analisis(conn, analisis_id, estado="completo", costo_usd="0.00")
+    _sembrar_observatorio(conn, corrida_id=corrida_id, analisis_id=analisis_id)
     # Asegurar que exista perfil editable en datos_dir
     destino_perfil = datos_dir / "perfil_usuario.json"
     if not destino_perfil.exists():
