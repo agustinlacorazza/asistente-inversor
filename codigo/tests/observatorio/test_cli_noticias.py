@@ -76,3 +76,22 @@ def test_cli_noticias_fuente_invalida_sale_con_codigo_2(tmp_path: Path, monkeypa
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "no_existe" in err
+
+
+def test_cli_noticias_dossier_json_y_texto(tmp_path: Path, monkeypatch, capsys):
+    bd = tmp_path / "cli_dos.db"
+    RepositorioSQLite.abrir(bd).cerrar()
+
+    def fake_abrir_repo(ruta=None):
+        return RepositorioSQLite.abrir(ruta or bd)
+
+    monkeypatch.setattr(deps, "abrir_repositorio", fake_abrir_repo)
+    cli.main(["noticias", "dossier", "--perfil", "compacto", "--json"])
+    salida_json = capsys.readouterr().out
+    assert '"perfil": "compacto"' in salida_json
+    assert '"huella"' in salida_json
+
+    cli.main(["noticias", "dossier"])
+    salida_txt = capsys.readouterr().out
+    assert "Dossier (normal)" in salida_txt
+    assert "Huella:" in salida_txt

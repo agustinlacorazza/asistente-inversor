@@ -51,6 +51,7 @@ from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import (
+    cargar_agenda,
     cargar_ejes,
     cargar_fuentes_noticias,
     cargar_observatorio,
@@ -87,6 +88,8 @@ def corrida_mensual_adaptadores():
         "sin_seguimiento": sin_seguimiento,
         "guardar_informe": guardar_archivos,
         "ahora_fn": ahora,
+        "ingestar_noticias_fn": _ingestar_noticias_en_corrida,
+        "preparar_dossier_fn": _preparar_dossiers_de_corrida,
     }
 
 
@@ -644,6 +647,102 @@ def estado_noticias_ahora(repo) -> dict:
     )
 
 
+def _series_tablero_desde_datos(datos: dict | None) -> dict[str, object] | None:
+    if not isinstance(datos, dict):
+        return None
+    tablero = datos.get("tablero")
+    if not isinstance(tablero, dict):
+        return None
+    salida: dict[str, object] = {}
+    for prefijo, grupo in (("ar", "argentina"), ("mundo", "mundo")):
+        for item in tablero.get(grupo) or ():
+            if isinstance(item, dict) and item.get("id"):
+                salida[f"{prefijo}.{item['id']}"] = item.get("valor")
+    return salida or None
+
+
+def preparar_dossier_ahora(
+    repo,
+    *,
+    corrida_id: int | None = None,
+    perfil: str = "normal",
+    desde_dt=None,
+    hasta_dt=None,
+    guardar: bool = True,
+    series_tablero: dict | None = None,
+) -> dict:
+    """Arma (y persiste opcionalmente) el dossier del Observatorio."""
+    perf = "compacto" if perfil == "compacto" else "normal"
+    return app_observatorio.preparar_dossier(
+        repo.conexion,
+        repo_obs=observatorio_repo,
+        ejes=cargar_ejes(),
+        observatorio_cfg=cargar_observatorio(),
+        corrida_id=corrida_id,
+        bonos_datos=config("bonos"),
+        agenda_eventos=cargar_agenda().eventos,
+        series_tablero=series_tablero,
+        perfil=perf,
+        desde_dt=desde_dt,
+        hasta_dt=hasta_dt,
+        guardar=guardar,
+    )
+
+
+def leer_dossier_ahora(repo, corrida_id: int, *, perfil: str = "normal") -> dict | None:
+    """Lee un dossier guardado para `corrida_id` y `perfil`, o `None` si no existe."""
+    perf = "compacto" if perfil == "compacto" else "normal"
+    return observatorio_repo.leer_dossier(repo.conexion, corrida_id, perfil=perf)
+
+
+def _ingestar_noticias_en_corrida(repo, *, log=print) -> None:
+    cfg = cargar_observatorio()
+    if not cfg.activo:
+        return
+    from concurrent.futures import ThreadPoolExecutor
+
+    rutadb = getattr(repo, "ruta", None)
+    espera = max(1, int(cfg.espera_ingesta_s or 1))
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inv-obs-corrida")
+    fut = None
+    try:
+        if rutadb:
+
+            def _correr():
+                r_loc = abrir_repositorio(rutadb)
+                try:
+                    return ingestar_noticias_ahora(r_loc, completo=False)
+                finally:
+                    r_loc.cerrar()
+
+            fut = pool.submit(_correr)
+            fut.result(timeout=espera)
+        else:
+            ingestar_noticias_ahora(repo, completo=False)
+    except Exception as exc:
+        if fut is not None and not fut.done():
+            log(f"Noticias en corrida: espera de {espera}s alcanzada; se continúa con lo guardado.")
+        else:
+            log(f"Noticias en corrida: se usan documentos guardados ({exc}).")
+    finally:
+        pool.shutdown(wait=False)
+
+
+def _preparar_dossiers_de_corrida(repo, corrida_id: int, datos: dict) -> None:
+    cfg = cargar_observatorio()
+    if not cfg.activo:
+        return
+    series_tab = _series_tablero_desde_datos(datos)
+    for perf in ("normal", "compacto"):
+        preparar_dossier_ahora(
+            repo,
+            corrida_id=corrida_id,
+            perfil=perf,
+            guardar=True,
+            series_tablero=series_tab,
+        )
+
+
 __all__ = [
     "CANTIDAD_PREGUNTAS",
     "CLASES_IA",
@@ -668,7 +767,9 @@ __all__ = [
     "estado_ia",
     "estado_noticias_ahora",
     "ingestar_noticias_ahora",
+    "leer_dossier_ahora",
     "migrar_comisiones_si_aplica",
+    "preparar_dossier_ahora",
     "probar_ia",
     "proveedor_valido",
     "sdk_instalado",

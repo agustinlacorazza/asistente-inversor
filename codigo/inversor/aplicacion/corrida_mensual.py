@@ -108,6 +108,8 @@ def mensual(
     ahora_fn=None,
     avisar=None,
     cancelado=None,
+    ingestar_noticias_fn=None,
+    preparar_dossier_fn=None,
 ):
     del ia, cliente, proveedor, crear_ia, sin_seguimiento  # La IA corre desacoplada en `analisis_ia.ejecutar`.
 
@@ -145,6 +147,11 @@ def mensual(
         fuentes = actualizar_fuentes(repo, universo, bonos_datos, hoy, log=log)
         repo.guardar_foto("fuentes", fuentes)
         repo.commit()
+        if ingestar_noticias_fn is not None:
+            try:
+                ingestar_noticias_fn(repo, log=log)
+            except Exception as e:
+                log(f"Aviso: actualización de noticias omitida ({e}).")
     else:
         fuentes = repo.leer_foto("fuentes")[0] or []
     _paso("descarga", "termina" if actualizar else "omitido")
@@ -291,6 +298,11 @@ def mensual(
         corrida = repo.guardar_corrida(
             datos, _para_guardar(filas, renta_variable, bonos, pesos["letras"], datos["ccl"])
         )
+        if preparar_dossier_fn is not None:
+            try:
+                preparar_dossier_fn(repo, corrida, datos)
+            except Exception as e:
+                log(f"Aviso: no se pudo preparar el dossier del Observatorio ({e}).")
         if resultado_planes:
             try:
                 gestion_planes.persistir(repo, corrida, resultado_planes)

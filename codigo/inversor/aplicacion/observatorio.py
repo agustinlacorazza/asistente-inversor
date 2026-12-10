@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 
-from inversor.dominio.observatorio import clasificacion
+from inversor.dominio.observatorio import clasificacion, dossier
 from inversor.nucleo.fechas import ahora_utc
 
 log = logging.getLogger("inversor.observatorio")
@@ -121,6 +121,7 @@ def ingestar(
     nuevos = 0
     duplicados = 0
     correcciones = 0
+    sin_eje_total = 0
     avisos: list[str] = []
     cancelada = False
     procesadas = 0
@@ -146,22 +147,24 @@ def ingestar(
             res_desc = descargador.descargar_fuente(fuente, ahora_dt=ahora_ref)
             docs = list(res_desc.get("documentos") or ())
             avisos.extend(res_desc.get("avisos") or ())
-            pares = [
-                (
+            pares = []
+            sin_eje_fuente = 0
+            for doc in docs:
+                clasif = clasificacion.clasificar(
                     doc,
-                    clasificacion.clasificar(
-                        doc,
-                        lista_ejes,
-                        ejes_sugeridos=ejes_sug,
-                        universo=universo,
-                        bonos=bonos,
-                        umbral_eje=umbral_eje,
-                        max_ejes_por_documento=max_ejes,
-                        bonus_eje_sugerido=bonus_sugerido,
-                    ),
+                    lista_ejes,
+                    ejes_sugeridos=ejes_sug,
+                    universo=universo,
+                    bonos=bonos,
+                    umbral_eje=umbral_eje,
+                    max_ejes_por_documento=max_ejes,
+                    bonus_eje_sugerido=bonus_sugerido,
                 )
-                for doc in docs
-            ]
+                if not doc.oficial and clasif.get("sin_eje"):
+                    sin_eje_fuente += 1
+                    continue
+                pares.append((doc, clasif))
+
             res_lote = repo_obs.guardar_lote_fuente(
                 base,
                 pares,
@@ -171,12 +174,15 @@ def ingestar(
             nuevos += int(res_lote["nuevos"])
             duplicados += int(res_lote["duplicados"])
             correcciones += int(res_lote["correcciones"])
+            sin_eje_total += sin_eje_fuente
             fuentes_ok += 1
-            detalle_salud = (
-                "sin ítems"
-                if not docs
-                else f"{len(docs)} ítems ({res_lote['nuevos']} nuevos, {res_lote['correcciones']} correcciones)"
-            )
+            if not docs:
+                detalle_salud = "sin ítems"
+            else:
+                detalle_salud = (
+                    f"{len(docs)} ítems ({res_lote['nuevos']} nuevos, "
+                    f"{res_lote['correcciones']} correcciones, {sin_eje_fuente} sin eje)"
+                )
             repo_obs.registrar_salud_noticia(
                 base,
                 fuente_id=fid,
@@ -213,11 +219,60 @@ def ingestar(
         "nuevos": nuevos,
         "duplicados": duplicados,
         "correcciones": correcciones,
+        "sin_eje": sin_eje_total,
         "purgados": purgados,
         "avisos": avisos,
         "hallazgos": hallazgos,
         "version_clasificador": ver_clasif,
     }
+
+
+def preparar_dossier(
+    base: Any,
+    *,
+    repo_obs: Any,
+    ejes: Any,
+    observatorio_cfg: Any = None,
+    corrida_id: int | None = None,
+    bonos_datos: Mapping[str, Any] | None = None,
+    agenda_eventos: Sequence[Any] = (),
+    series_tablero: Mapping[str, Any] | None = None,
+    perfil: Literal["normal", "compacto"] = "normal",
+    desde_dt: datetime | None = None,
+    hasta_dt: datetime | None = None,
+    ahora_dt: datetime | None = None,
+    guardar: bool = True,
+) -> dict[str, Any]:
+    """Arma y guarda (opcionalmente) el dossier determinista para la ventana de la corrida."""
+    lista_ejes = _lista_items(ejes, "ejes")
+    hasta_u = _norm_utc(hasta_dt or ahora_dt)
+    d_cfg = _campo(observatorio_cfg, "dossier") if observatorio_cfg else None
+    dias_ventana = int(_campo(d_cfg, "dias_sin_corrida_previa", 30) if d_cfg else 30)
+    desde_u = _norm_utc(desde_dt) if desde_dt is not None else (hasta_u - timedelta(days=max(1, dias_ventana)))
+
+    hasta_iso = hasta_u.isoformat(timespec="seconds")
+    docs = repo_obs.listar_documentos_vigentes(base, hasta_iso=hasta_iso, limite=2000)
+    ver_clasif = clasificacion.version_clasificador(lista_ejes)
+    res = dossier.armar_dossier(
+        docs,
+        ejes=lista_ejes,
+        observatorio_cfg=observatorio_cfg,
+        desde_dt=desde_u,
+        hasta_dt=hasta_u,
+        version_clasificador=ver_clasif,
+        series_tablero=series_tablero,
+        bonos_datos=bonos_datos,
+        agenda_eventos=agenda_eventos,
+        perfil=perfil,
+    )
+    if guardar:
+        res["id"] = repo_obs.guardar_dossier(
+            base,
+            res,
+            corrida_id=corrida_id,
+            ahora_iso=hasta_iso,
+        )
+    return res
 
 
 def estado_noticias(base: Any, *, repo_obs: Any, fuentes: Any) -> dict[str, Any]:

@@ -67,6 +67,10 @@ def main(argumentos=None):
     n_act.add_argument("--fuente", default=None, help="id de una fuente específica del catálogo")
     n_act.add_argument("--completo", action="store_true", help="ignora el enfriamiento de 30 minutos")
     noticias_sub.add_parser("estado", help="muestra salud y documentos guardados por fuente")
+    n_dos = noticias_sub.add_parser("dossier", help="muestra el dossier determinista de 17 ejes")
+    n_dos.add_argument("--corrida", type=int, default=None, help="id de corrida asociada")
+    n_dos.add_argument("--perfil", choices=["normal", "compacto"], default="normal")
+    n_dos.add_argument("--json", action="store_true")
     args = parser.parse_args(argumentos)
 
     if args.orden == "app":
@@ -331,6 +335,37 @@ def main(argumentos=None):
                         )
                         estado_fuente = "activa" if f["activa"] else "inactiva"
                         print(f"  - {f['id']} ({estado_fuente}): ultimo={f['ultimo_documento'] or 's/d'} · {salud_txt}")
+                elif args.noticias_orden == "dossier":
+                    existente = (
+                        deps.leer_dossier_ahora(repo, args.corrida, perfil=args.perfil)
+                        if args.corrida is not None
+                        else None
+                    )
+                    dos = (
+                        existente["contenido"]
+                        if existente is not None
+                        else deps.preparar_dossier_ahora(
+                            repo,
+                            corrida_id=args.corrida,
+                            perfil=args.perfil,
+                            guardar=False,
+                        )
+                    )
+                    if args.json:
+                        print(json.dumps(dos, ensure_ascii=False, indent=2))
+                    else:
+                        print(
+                            f"Dossier ({dos['perfil']}) · Documentos: {dos['documentos']} · "
+                            f"Fuentes: {dos['fuentes']} · Agenda: {len(dos.get('agenda') or ())}"
+                        )
+                        print(f"Huella: {dos['huella']}")
+                        for eid, info in sorted((dos.get("ejes") or {}).items()):
+                            hists = info.get("historias") or ()
+                            niv = (info.get("intensidad") or {}).get("nivel", "s/d")
+                            if hists or niv != "sin_referencia":
+                                print(
+                                    f"  - {eid} [{niv}]: {len(hists)} historias · {info['tokens_estimados']} tok est."
+                                )
         except ErrorConfiguracion as err:
             print(f"Error de configuración: {err}", file=sys.stderr)
             sys.exit(2)
