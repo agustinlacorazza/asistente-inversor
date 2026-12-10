@@ -194,4 +194,5 @@ def clasificar(
         "ejes": [{"eje": eid, "puntaje": pts} for eid, pts, _ in elegidos],
         "instrumentos": instrumentos,
         "entidades": sorted(entidades),
+        "sin_eje": (not documento.oficial) and (len(elegidos) == 0),
     }
