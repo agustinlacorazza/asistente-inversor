@@ -1,5 +1,26 @@
 # Novedades de Inversor
 
+## 3.1.0 · 11/12/2026
+
+- **Observatorio económico:** nueva pantalla que lee noticias de 15 fuentes RSS verificadas (BCRA, Fed, bancos
+  centrales, agencias y medios económicos) y arma, sin inventar datos, una tesis explícita del mes: panorama,
+  lectura por eje (dólar, tasas, inflación, actividad) con convicción, hechos citados de una fuente real y
+  autocrítica contra la lectura del mes anterior. Incluye escenarios con señales medibles y vencimiento, que el
+  código mide sin IA al mes siguiente y alimentan un tablero de aciertos. Corre aparte del informe determinista
+  (que sigue calculando el reparto, las proyecciones y los planes 100% por código): la Visión de la IA solo
+  informa al estratega y al revisor de riesgo, nunca decide un peso de cartera por sí sola.
+- **Aviso legal dentro de la app:** antes de usar cualquier pantalla, hay que marcar "Leí y entendí este aviso"
+  y aceptar. La aceptación queda guardada y versionada; si la consulta de preferencias falla, la app no se
+  bloquea (el aviso es informativo, no un control de seguridad).
+- **Modelo local de IA:** además de Claude, OpenAI, Gemini y OpenRouter, ahora se puede usar un modelo local
+  (Ollama/LM Studio) sin costo y sin que nada salga de la computadora.
+- **Catálogo de fuentes depurado:** se sacaron 7 fuentes oficiales sin una dirección RSS verificable (no se
+  dejan feeds fantasma con el botón de activar deshabilitado para siempre).
+- **Progreso en vivo al actualizar noticias:** "Actualizar noticias" ahora muestra fuente por fuente a medida
+  que las procesa, igual que "Generar informe" y "Actualizar datos".
+- Documentación y textos ajustados: el sistema siempre se pudo correr cuando se quisiera, no solo una vez al
+  mes; se aclaró esa idea en el manual, la ayuda de la línea de comandos y la descripción del proyecto.
+
 ## 3.0.8 · 09/12/2026
 
 - **Análisis completo con Gemini sin cortes por `MAX_TOKENS`:**
