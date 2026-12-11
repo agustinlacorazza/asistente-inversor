@@ -6,6 +6,16 @@ export const TEXTOS = {
     pieLegal:
       "Información generada con fines informativos. No constituye asesoramiento financiero ni recomendación personalizada. Validá siempre con fuentes oficiales y tu perfil antes de operar.",
   },
+  avisoLegal: {
+    titulo: "Antes de empezar",
+    cuerpo:
+      "Inversor es software de uso personal, no un servicio. No es asesoramiento financiero ni una recomendación " +
+      "personalizada. Sus autores no administran tu dinero, no ven tus datos y no están registrados ante la CNV. " +
+      "Todo lo que hagas con el programa, incluidas las órdenes que confirmes o autorices, es tu decisión y tu " +
+      "responsabilidad. Invertir implica riesgo de pérdida. El programa se entrega sin garantías.",
+    casilla: "Leí y entendí este aviso",
+    boton: "Leí y acepto",
+  },
   navegacion: {
     grupos: {
       esteMes: "Resumen",

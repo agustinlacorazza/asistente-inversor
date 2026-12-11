@@ -71,7 +71,9 @@ describe("useTrabajoEnCurso · seguirTrabajo", () => {
       } as EventoTrabajo);
     });
 
-    expect(screen.getByTestId("linea").textContent).toBe("Noticias: 3 de 7 (bcra_comunicaciones_a)");
+    expect(screen.getByTestId("linea").textContent).toBe(
+      "Noticias: 3 de 7 (bcra_comunicaciones_a)",
+    );
     expect(screen.getByTestId("hechos").textContent).toBe(String(Math.round((3 / 7) * 100)));
   });
 });

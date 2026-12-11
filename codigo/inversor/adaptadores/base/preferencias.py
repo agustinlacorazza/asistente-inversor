@@ -17,6 +17,7 @@ CLAVES_PREFERENCIAS = frozenset(
         "version_anterior",
         "actualizaciones_origen",
         "actualizaciones_automaticas",
+        "aviso_legal_version",
     }
 )
 

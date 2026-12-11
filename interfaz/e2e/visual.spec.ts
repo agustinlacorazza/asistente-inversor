@@ -1,9 +1,19 @@
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 const DIR_E2E = path.dirname(fileURLToPath(import.meta.url));
+
+function matarArbol(proc: ChildProcessWithoutNullStreams): void {
+  // uv envuelve a python en un proceso hijo: proc.kill() en Windows no lo alcanza y lo deja huérfano.
+  if (proc.killed || proc.exitCode !== null || !proc.pid) return;
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(proc.pid), "/t", "/f"]);
+  } else {
+    proc.kill();
+  }
+}
 
 interface InfoServidor {
   puerto: number;
@@ -78,7 +88,7 @@ async function iniciarServidorSembrado(): Promise<{
   return {
     info,
     cerrar: () => {
-      if (!proc.killed) proc.kill();
+      matarArbol(proc);
     },
   };
 }

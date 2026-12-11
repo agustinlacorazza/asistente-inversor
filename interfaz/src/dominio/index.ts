@@ -1,4 +1,5 @@
 export { AvisoActualizacion } from "./AvisoActualizacion";
+export { AvisoLegalGate } from "./AvisoLegalGate";
 export { BarraAsignacion, nombreClase, type SegmentoAsignacion } from "./BarraAsignacion";
 export { BloqueIA, type PropiedadesBloqueIA } from "./BloqueIA";
 export {

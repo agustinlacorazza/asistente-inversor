@@ -284,6 +284,11 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - **Modelo local y cierre:** aviso fijo de `OLLAMA_CONTEXT_LENGTH` en `Sistema → IA → Local` (solo con el proveedor local activo); pruebas de perfil compacto (16k de entrada) y de corte de contexto con clientes simulados; 6 casos de evaluación del Observatorio (inyección, cifras, rumor, contradictorio entre fuentes, vacío, largo) sumados a `inversor evaluar-ia --simulada`; medición de tiempos del pipeline con IA simulada (despreciable frente a los presupuestos de `15/03`§8, la latencia real del proveedor queda pendiente de medir con una llamada paga); sección nueva "7. Observatorio económico" en el manual de uso.
 - **Cerrada y unida a `main`:** `scripts\verificar.ps1` completo en verde y `inversor evaluar-ia --simulada` con los 6 casos aprobados. Detalle en `instrucciones/planes/2026-12-10-v3-e30-modelo-local-y-cierre.md`. Cierre de toda la ampliación en `instrucciones/planes/informe_final_observatorio.md`.
 
+### Post-E30 · Pedido directo en el chat (10/12/2026)
+
+- **Catálogo de fuentes sin feeds fantasma y progreso en vivo de "Actualizar noticias":** se sacaron 7 fuentes oficiales sin RSS verificable (`22` → `15`); el widget flotante de progreso ahora también sigue la ingesta de noticias en vivo.
+- **Aviso legal dentro de la app, antes de usarla:** copia del aviso legal a `AVISO_LEGAL.md` (raíz, antes de lo previsto para `E23`, porque la persona va a publicar el repositorio como público) y gate bloqueante (`AvisoLegalGate`) que exige aceptar el aviso antes de ver cualquier pantalla, guardado como preferencia versionada (`aviso_legal_version`). Detalle en `decisiones_autonomas.md`.
+
 ### Punto de retomada (10/12/2026)
 
 - **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27`, `E28`, `E29` y `E30` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde. **Ampliación "Observatorio económico" completa.**

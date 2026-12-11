@@ -214,7 +214,19 @@ def _sembrar_datos(datos_dir: Path) -> None:
     destino_perfil = datos_dir / "perfil_usuario.json"
     if not destino_perfil.exists():
         destino_perfil.write_text(json.dumps(cargar_perfil(), ensure_ascii=False, indent=2), encoding="utf-8")
+    repo.guardar_preferencia("aviso_legal_version", "1")
     repo.cerrar()
+
+
+def _aceptar_aviso_legal(datos_dir: Path) -> None:
+    """Deja el aviso legal ya aceptado, para que los e2e no tengan que lidiar con el gate."""
+    from inversor.adaptadores.base import RepositorioSQLite
+
+    repo = RepositorioSQLite.abrir(datos_dir / "inversor.db")
+    try:
+        repo.guardar_preferencia("aviso_legal_version", "1")
+    finally:
+        repo.cerrar()
 
 
 def main() -> None:
@@ -234,6 +246,8 @@ def main() -> None:
 
     if sembrar:
         _sembrar_datos(datos_dir)
+    else:
+        _aceptar_aviso_legal(datos_dir)
 
     from inversor.api.app import crear_app
 
