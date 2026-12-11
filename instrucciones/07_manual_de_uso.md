@@ -1,6 +1,6 @@
 # 07 · Manual de uso de Inversor 3
 
-Inversor es una aplicación de escritorio local para ordenar tu decisión mensual de inversión desde Argentina. Todo corre en tu computadora: calcula el reparto recomendado, arma planes a 3 y 6 meses, valúa tus tenencias reales, estima comisiones por broker y, si querés, pide a una IA una explicación con contexto actual sin mandarle nunca tus montos ni tus tenencias.
+Inversor es una aplicación de escritorio local para ordenar tu decisión de inversión desde Argentina, cuando vos quieras: no hace falta esperar a fin de mes, cada corrida actualiza el sistema con los datos del momento. Todo corre en tu computadora: calcula el reparto recomendado, arma planes a 3 y 6 meses, valúa tus tenencias reales, estima comisiones por broker y, si querés, pide a una IA una explicación con contexto actual sin mandarle nunca tus montos ni tus tenencias.
 
 > No es asesoramiento financiero ni envía órdenes a ningún broker. Las proyecciones muestran escenarios posibles, no promesas.
 
@@ -33,7 +33,7 @@ Inversor es una aplicación de escritorio local para ordenar tu decisión mensua
 3. En **Este mes** (referencia visual: [`este-mes-1280x820-claro`](../interfaz/e2e/visual.spec.ts-snapshots/este-mes-1280x820-claro-visual-win32.png)):
    - Revisá los **avisos** amarillos si alguna fuente no respondió (el sistema usa los últimos datos guardados e indica su fecha) o alertas rojas si faltó un dato indispensable.
    - Probá montos en **Tu aporte** para recalcular las cantidades sugeridas al instante.
-   - Cambiá entre **Largo plazo**, **Moderado** y **Alto** para comparar la recomendación mensual con los planes a 3 y 6 meses.
+   - Cambiá entre **Largo plazo**, **Moderado** y **Alto** para comparar la recomendación de esta corrida con los planes a 3 y 6 meses.
    - Revisá **Qué comprar este mes**, el **Reparto por clase**, los **Límites que actuaron** y **Por qué esta cartera**.
 4. Cuando estés conforme, tocá **Aprobar corrida** para dejar registrada tu decisión del mes y usá **Copiar lista** o **Exportar CSV** para cargar tus compras en tu broker.
 

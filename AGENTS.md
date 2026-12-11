@@ -1,6 +1,7 @@
 # Inversor
 
-Sistema local de análisis y recomendación mensual de inversiones para una persona en Argentina.
+Sistema local de análisis y recomendación de inversiones para una persona en Argentina: se corre bajo demanda,
+cuando quieras, no solo una vez al mes (cada corrida actualiza el sistema con los datos del momento).
 Responder y escribir interfaz, documentación y mensajes en español rioplatense (voseo).
 
 ## Mapa

@@ -1,7 +1,7 @@
 [project]
 name = "inversor"
 dynamic = ["version"]
-description = "Análisis y recomendación mensual de inversiones, con panel local."
+description = "Análisis y recomendación de inversiones bajo demanda, con panel local."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

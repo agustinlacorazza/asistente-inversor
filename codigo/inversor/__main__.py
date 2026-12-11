@@ -21,12 +21,16 @@ def main(argumentos=None):
     for flujo in (sys.stdout, sys.stderr):
         if hasattr(flujo, "reconfigure"):
             flujo.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(prog="inversor", description="Análisis mensual de inversiones.")
+    parser = argparse.ArgumentParser(
+        prog="inversor", description="Análisis y recomendación de inversiones, bajo demanda."
+    )
     sub = parser.add_subparsers(dest="orden", required=True)
     app = sub.add_parser("app", help="abre el panel en el navegador")
     app.add_argument("--puerto", type=int, default=8765)
     app.add_argument("--sin-navegador", action="store_true")
-    mensual = sub.add_parser("mensual", help="genera el informe del mes")
+    mensual = sub.add_parser(
+        "mensual", help="genera el informe (podés correrlo cuando quieras, no solo una vez al mes)"
+    )
     mensual.add_argument(
         "--ia",
         nargs="?",
