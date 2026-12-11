@@ -1,4 +1,4 @@
-# Inversor 3 — análisis y recomendación mensual
+# Inversor  — análisis y recomendación mensual
 
 Aplicación local de escritorio para analizar y ordenar inversiones mensuales desde Argentina: descarga datos públicos, calcula métricas y proyecciones vectorizadas, evalúa reglas históricas con control estadístico, compara costos entre brokers, valúa tu cartera real con rebalanceo por flujo y ofrece explicaciones opcionales con IA multiproveedor sin exponer tus datos personales.
 
