@@ -4,6 +4,33 @@ Aplicación local de escritorio para analizar y ordenar inversiones mensuales de
 
 > No constituye asesoramiento financiero. Las proyecciones son escenarios posibles, no promesas. Inversor 3 no envía órdenes a brokers.
 
+![Observatorio · Visión de la IA](instrucciones/planes/capturas_observatorio/3_observatorio_vision_ia.jpg)
+
+**Observatorio económico — el pensamiento de la IA sobre la situación económica**, no un resumen de lo que pasó: panorama, lectura por eje con convicción, hechos citados de fuentes reales y autocrítica contra su lectura del mes anterior. Corre aparte del informe determinista, que sigue siendo 100% calculado por código.
+
+## Más capturas
+
+Tomadas contra un servidor de prueba con datos 100% sintéticos (nunca contra datos reales de una persona).
+Detalle completo, pantalla por pantalla, en [el muestrario del Observatorio](instrucciones/planes/2026-12-10-observatorio-muestrario.md).
+
+![Resumen actual](instrucciones/planes/capturas_observatorio/1_resumen_actual.jpg)
+**Resumen mensual** — cartera sugerida, reparto por clase y límites que actuaron, con el Observatorio integrado al menú lateral como una fuente más de contexto.
+
+![Observatorio · Escenarios y señales](instrucciones/planes/capturas_observatorio/4_observatorio_escenarios_senales.jpg)
+**Escenarios y señales** — la tesis se vuelve verificable: señales medibles con vencimiento, que el código mide sin IA al mes siguiente y alimentan un tablero de aciertos.
+
+![Observatorio · Hoy](instrucciones/planes/capturas_observatorio/2_observatorio_hoy.jpg)
+**Observatorio · Hoy** — fuentes activas, historias recientes procesadas y progreso en vivo al actualizar noticias.
+
+![Observatorio · Fuentes](instrucciones/planes/capturas_observatorio/5_observatorio_fuentes.jpg)
+**Fuentes** — catálogo de RSS verificadas una por una (`GET` real a cada URL), sin feeds fantasma.
+
+![Gráfico Argentina](instrucciones/planes/capturas_observatorio/6_grafico_argentina.jpg)
+**Argentina** — CCL, MEP, oficial y riesgo país, con selector de plazo y tabla alternativa.
+
+![Gráfico Mundo](instrucciones/planes/capturas_observatorio/7_grafico_mundo.jpg)
+**Mundo** — S&P 500, Nasdaq 100 y otros activos internacionales, misma mecánica de plazos y series.
+
 ## Empezar (versión instalada 3.0.0)
 
 1. Ejecutá `publicaciones\Inversor-estable-Setup.exe` (instalación por usuario, sin permisos de administrador).
