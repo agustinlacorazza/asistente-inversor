@@ -220,6 +220,7 @@ def correr_analisis_ia(
         cancelado=cancelado,
         sin_seguimiento=sin_seguimiento,
         repo_obs=observatorio_repo,
+        preparar_dossier_fn=_preparar_dossiers_de_corrida,
     )
 
 

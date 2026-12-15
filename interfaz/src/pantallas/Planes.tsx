@@ -1,11 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { BarraAsignacion } from "../dominio";
 import { fechaCorta, pesos, porcentaje } from "../formato";
-import { esNoEncontrado, normalizarClases, useListaPlanes } from "../funciones/informe";
+import {
+  esNoEncontrado,
+  normalizarClases,
+  useListaPlanes,
+  useUltimoInforme,
+} from "../funciones/informe";
 import {
   avisar,
   Boton,
+  CampoMonto,
   Chip,
   Esqueleto,
   EstadoError,
@@ -29,6 +36,14 @@ interface PlanPaquete {
 export default function Planes() {
   const qc = useQueryClient();
   const guardadosQuery = useListaPlanes();
+  const infQuery = useUltimoInforme();
+  const [monto, setMonto] = useState<number | null>(500_000);
+  const aporteInf = Number(infQuery.data?.recomendacion.aporte || 0);
+
+  useEffect(() => {
+    if (aporteInf > 0) setMonto(aporteInf);
+  }, [aporteInf]);
+
   const paqueteQuery = useQuery({
     queryKey: ["planes", "paquete"],
     queryFn: async () => {
@@ -48,12 +63,13 @@ export default function Planes() {
         p.plan === "moderado" || p.plan === "alto" || p.plan === "largo" ? p.plan : "moderado";
       const horNorm =
         p.horizonte === 3 || p.horizonte === 6 || p.horizonte === 12 ? p.horizonte : 6;
+      const montoUsar = monto && monto > 0 ? monto : 500_000;
       return extraerDatos(
         await api.POST("/api/v1/planes", {
           body: {
             plan: planNorm,
             horizonte: horNorm,
-            monto: "500000",
+            monto: String(montoUsar),
             confirmacion: "CONFIRMAR",
           },
         }),
@@ -141,7 +157,12 @@ export default function Planes() {
     <div className="flex flex-col gap-4">
       <Tarjeta
         titulo="Comparador de planes"
-        subtitulo="Elegí plazo y perfil de riesgo para guardar o seguir"
+        subtitulo="Elegí monto, plazo y perfil de riesgo para guardar o seguir"
+        accion={
+          <div className="w-48">
+            <CampoMonto etiqueta="Monto a planificar (ARS)" valor={monto} alCambiar={setMonto} />
+          </div>
+        }
       >
         {paquetes.length === 0 ? (
           <EstadoVacio

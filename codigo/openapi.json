@@ -6130,6 +6130,9 @@
                 "$ref": "#/components/schemas/SeccionPropuestaAPI"
               },
               {
+                "$ref": "#/components/schemas/SeccionVisionAPI"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -6424,6 +6427,33 @@
           "que_vigilar"
         ],
         "title": "SeccionVigilarAPI",
+        "type": "object"
+      },
+      "SeccionVisionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "tesis": {
+            "additionalProperties": true,
+            "title": "Tesis",
+            "type": "object"
+          }
+        },
+        "required": [
+          "tesis"
+        ],
+        "title": "SeccionVisionAPI",
         "type": "object"
       },
       "SenalAPI": {

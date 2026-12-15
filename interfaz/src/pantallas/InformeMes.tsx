@@ -1,16 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
+import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { SeccionInforme, type SeccionApi } from "../dominio";
 import { fechaCorta } from "../formato";
 import { useAnalisisInforme, useInformePorId, useUltimoInforme } from "../funciones/informe";
-import { useTrabajoEnCurso } from "../funciones/trabajos";
-import { Alerta, avisar, Boton, Chip, Esqueleto, EstadoError, EstadoVacio, Tarjeta } from "../ui";
+import {
+  Alerta,
+  avisar,
+  Boton,
+  Chip,
+  Esqueleto,
+  EstadoError,
+  EstadoVacio,
+  Segmentado,
+  Tarjeta,
+} from "../ui";
+import { PanelGenerarInforme } from "./PanelGenerarInforme";
 
 export default function InformeMes() {
   const qc = useQueryClient();
   const params = useParams({ strict: false }) as { corrida?: string };
   const corridaParam = params.corrida ? Number(params.corrida) : null;
+  const [panelAbierto, setPanelAbierto] = useState(false);
 
   const infUltimo = useUltimoInforme();
   const infEspecifico = useInformePorId(corridaParam);
@@ -18,7 +30,6 @@ export default function InformeMes() {
   const inf = infQuery.data;
 
   const analisisQuery = useAnalisisInforme(inf?.corrida ?? null, inf?.analisis?.version ?? null);
-  const { lanzarAnalisisIA } = useTrabajoEnCurso();
 
   const reintentarSeccion = useMutation({
     mutationFn: async (seccion: SeccionApi["seccion"]) => {
@@ -44,6 +55,29 @@ export default function InformeMes() {
     },
     onError: (err) => {
       avisar.error(err instanceof Error ? err.message : "No pudimos reintentar la sección.");
+    },
+  });
+
+  const elegirVariante = useMutation({
+    mutationFn: async (variante: "reglas" | "con_ajustes_ia") => {
+      if (!inf) return;
+      return extraerDatos(
+        await api.POST("/api/v1/informes/{corrida_id}/variante", {
+          params: { path: { corrida_id: inf.corrida } },
+          body: {
+            variante,
+            analisis_version:
+              variante === "con_ajustes_ia" ? (analisisQuery.data?.version ?? null) : null,
+          },
+        }),
+      );
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["informe"] });
+      avisar.exito("Variante activa actualizada.");
+    },
+    onError: (err) => {
+      avisar.error(err instanceof Error ? err.message : "No pudimos cambiar la variante.");
     },
   });
 
@@ -105,7 +139,7 @@ export default function InformeMes() {
               variante="secundario"
               tamano="sm"
               icono="Sparkles"
-              onClick={() => void lanzarAnalisisIA(inf.corrida, { forzar: true })}
+              onClick={() => setPanelAbierto(true)}
             >
               Generar análisis IA
             </Boton>
@@ -117,6 +151,19 @@ export default function InformeMes() {
         <Tarjeta
           titulo={`Informe #${inf.corrida} · ${fechaCorta(inf.fecha)}`}
           subtitulo={`Versión ${inf.version} · Variante activa: ${inf.variante_elegida}`}
+          accion={
+            analisisQuery.data?.variante ? (
+              <Segmentado
+                etiqueta="Variante"
+                valor={inf.variante_elegida}
+                alCambiar={(v) => elegirVariante.mutate(v as "reglas" | "con_ajustes_ia")}
+                opciones={[
+                  { valor: "reglas", etiqueta: "Por reglas" },
+                  { valor: "con_ajustes_ia", etiqueta: "Con ajustes IA" },
+                ]}
+              />
+            ) : undefined
+          }
         >
           {inf.resumen.length > 0 ? (
             <ul className="m-0 list-disc pl-5 text-[15px] leading-[1.6] text-texto">
@@ -135,6 +182,16 @@ export default function InformeMes() {
           </div>
         ))}
       </div>
+
+      {panelAbierto ? (
+        <PanelGenerarInforme
+          abierto={panelAbierto}
+          alCerrar={() => setPanelAbierto(false)}
+          corridaActualId={inf.corrida}
+          modoInicial="solo_ia"
+          usarIAInicial
+        />
+      ) : null}
     </div>
   );
 }

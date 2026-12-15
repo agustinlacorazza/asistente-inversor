@@ -37,13 +37,16 @@ function renderSonda() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
-    <QueryClientProvider client={qc}>
-      <TrabajoEnCursoProvider>
-        <Sonda />
-      </TrabajoEnCursoProvider>
-    </QueryClientProvider>,
-  );
+  return {
+    qc,
+    ...render(
+      <QueryClientProvider client={qc}>
+        <TrabajoEnCursoProvider>
+          <Sonda />
+        </TrabajoEnCursoProvider>
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 describe("useTrabajoEnCurso · seguirTrabajo", () => {
@@ -75,5 +78,26 @@ describe("useTrabajoEnCurso · seguirTrabajo", () => {
       "Noticias: 3 de 7 (bcra_comunicaciones_a)",
     );
     expect(screen.getByTestId("hechos").textContent).toBe(String(Math.round((3 / 7) * 100)));
+  });
+
+  it("el evento 'fin' invalida las consultas del Observatorio e informes", async () => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    const { qc } = renderSonda();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    await user.click(screen.getByRole("button", { name: "seguir" }));
+
+    act(() => {
+      emitir({
+        trabajo_id: "t1",
+        orden: 1,
+        momento: "2026-12-10T00:00:05Z",
+        tipo: "fin",
+        paso: "fin",
+        datos: { estado: "terminado", resumen: "Completado." },
+      } as EventoTrabajo);
+    });
+
+    expect(spy).toHaveBeenCalledWith({ queryKey: ["observatorio"] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ["informe"] });
   });
 });

@@ -2,10 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TrabajoEnCursoProvider } from "../funciones/trabajos";
 import { servidorMsw } from "../pruebas/msw";
 import Observatorio from "./Observatorio";
+
+vi.mock("../api/eventos", () => ({
+  suscribirEventosTrabajo: () => () => {},
+}));
 
 function renderObservatorio() {
   const qc = new QueryClient({
@@ -123,6 +127,38 @@ describe("pantalla Observatorio", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Visión de la IA" }));
 
     expect(await screen.findByText("Todavía no hay una lectura de la IA")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Generar análisis con IA" })).toBeTruthy();
+  });
+
+  it("pestaña Hoy: ante enfriamiento 429 ofrece Forzar actualización y envía completo=true", async () => {
+    let completoEnviado: boolean | null = null;
+    servidorMsw.use(
+      http.get("*/api/v1/observatorio/estado", () => HttpResponse.json(ESTADO_VACIO)),
+      http.get("*/api/v1/observatorio/historias", () => HttpResponse.json([])),
+      http.post("*/api/v1/observatorio/ingesta", async ({ request }) => {
+        const body = (await request.json()) as { completo?: boolean };
+        if (!body.completo) {
+          return HttpResponse.json(
+            {
+              type: "about:blank",
+              title: "Actualización reciente",
+              status: 429,
+              detail: "Las noticias se actualizaron hace menos de 30 minutos.",
+              codigo: "observatorio_ingesta_reciente",
+            },
+            { status: 429, headers: { "Content-Type": "application/problem+json" } },
+          );
+        }
+        completoEnviado = true;
+        return HttpResponse.json({ trabajo_id: "t-obs-forzado" }, { status: 202 });
+      }),
+    );
+
+    renderObservatorio();
+    await userEvent.click(await screen.findByRole("button", { name: "Actualizar noticias" }));
+    const btnForzar = await screen.findByRole("button", { name: "Forzar actualización" });
+    await userEvent.click(btnForzar);
+    expect(completoEnviado).toBe(true);
   });
 
   it("pestaña Visión de la IA: abre la nota de hecho con su cita, fuente y enlace externo", async () => {

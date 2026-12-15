@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { nombreProveedor } from "../dominio";
 import { useEstadoIA } from "../funciones/informe";
@@ -22,10 +22,14 @@ export function PanelGenerarInforme({
   abierto,
   alCerrar,
   corridaActualId,
+  modoInicial,
+  usarIAInicial,
 }: {
   abierto: boolean;
   alCerrar: () => void;
   corridaActualId?: number | null;
+  modoInicial?: ModoGeneracion;
+  usarIAInicial?: boolean;
 }) {
   const qc = useQueryClient();
   const iaQuery = useEstadoIA();
@@ -36,6 +40,15 @@ export function PanelGenerarInforme({
   const [proveedorElegido, setProveedorElegido] = useState<string>("gemini");
   const [claveRapida, setClaveRapida] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!abierto) return;
+    setErrorMsg(null);
+    const modoResuelto =
+      modoInicial === "solo_ia" && !corridaActualId ? "todo" : (modoInicial ?? "todo");
+    setModo(modoResuelto);
+    setUsarIA(Boolean(usarIAInicial || modoResuelto === "solo_ia"));
+  }, [abierto, modoInicial, usarIAInicial, corridaActualId]);
 
   const guardarClaveRapida = useMutation({
     mutationFn: async () => {

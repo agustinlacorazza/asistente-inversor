@@ -91,6 +91,7 @@ def reintentar_seccion_analisis(corrida_id: int, version: int, seccion: str) -> 
                 corrida,
                 cargar_perfil(),
                 pasarela,
+                repo_obs=deps.observatorio_repo,
             )
         except ValueError as exc:
             raise ErrorAPI("estado_invalido", 409, "No se pudo reintentar", str(exc)) from exc

@@ -406,6 +406,49 @@ def leer_documento_por_id(base: Any, documento_id: int) -> dict[str, Any] | None
     return _fila_a_doc(f) if f is not None else None
 
 
+def leer_documentos_por_huellas_url(base: Any, huellas_url: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """Devuelve `{D{huella_url[:10]}: documento}` vigente para verificar citas contra resumen y cuerpo."""
+    unicas = list(dict.fromkeys(str(h).strip() for h in huellas_url if str(h or "").strip()))
+    if not unicas:
+        return {}
+    salida: dict[str, dict[str, Any]] = {}
+    for i in range(0, len(unicas), 200):
+        lote = unicas[i : i + 200]
+        marcas = ",".join("?" for _ in lote)
+        filas = base.execute(
+            f"""SELECT d.id, d.fuente, d.origen, d.url, d.url_segura, d.huella_url, d.titulo, d.resumen,
+                       d.texto, d.texto_purgado, d.idioma, d.ambito, d.oficial, d.publicado, d.obtenido
+                FROM documentos d
+                WHERE d.huella_url IN ({marcas})
+                  AND d.id NOT IN (SELECT reemplaza_a FROM documentos WHERE reemplaza_a IS NOT NULL)
+                ORDER BY d.id DESC""",  # noqa: S608
+            lote,
+        ).fetchall()
+        for f in filas:
+            h_url = str(f[5])
+            tag = f"D{h_url[:10]}"
+            if tag in salida:
+                continue
+            salida[tag] = {
+                "id": int(f[0]),
+                "fuente": f[1],
+                "origen": f[2],
+                "url": f[3],
+                "url_segura": bool(f[4]),
+                "huella_url": h_url,
+                "titulo": f[6],
+                "resumen": f[7],
+                "texto": f[8],
+                "texto_purgado": f[9],
+                "idioma": f[10],
+                "ambito": f[11],
+                "oficial": bool(f[12]),
+                "publicado": f[13],
+                "obtenido": f[14],
+            }
+    return salida
+
+
 def documentos_de_instrumento(
     base: Any,
     ticker: str,

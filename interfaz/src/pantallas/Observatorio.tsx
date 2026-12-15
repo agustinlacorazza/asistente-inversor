@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
-import { useTrabajoEnCurso } from "../funciones/trabajos";
+import { ErrorApi } from "../api/errores";
 import { fechaCorta } from "../formato";
+import { useUltimoInforme } from "../funciones/informe";
+import { useTrabajoEnCurso } from "../funciones/trabajos";
+import { PanelGenerarInforme } from "./PanelGenerarInforme";
 import {
   avisar,
   Boton,
@@ -83,7 +86,8 @@ function NotaDeHecho({ hecho, alCerrar }: { hecho: Hecho | null; alCerrar: () =>
   );
 }
 
-function TabHoy() {
+function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
+  const [enfriamientoMsg, setEnfriamientoMsg] = useState<string | null>(null);
   const estadoQuery = useQuery({
     queryKey: ["observatorio", "estado"],
     queryFn: async () => extraerDatos(await api.GET("/api/v1/observatorio/estado")),
@@ -97,14 +101,21 @@ function TabHoy() {
   const { seguirTrabajo } = useTrabajoEnCurso();
 
   const actualizar = useMutation({
-    mutationFn: async () =>
-      extraerDatos(await api.POST("/api/v1/observatorio/ingesta", { body: { completo: false } })),
+    mutationFn: async (completo: boolean) =>
+      extraerDatos(await api.POST("/api/v1/observatorio/ingesta", { body: { completo } })),
     onSuccess: (resp) => {
+      setEnfriamientoMsg(null);
       seguirTrabajo(resp.trabajo_id, { titulo: "Actualizando noticias" });
       void qc.invalidateQueries({ queryKey: ["observatorio"] });
     },
-    onError: (err) =>
-      avisar.error(err instanceof Error ? err.message : "No pudimos actualizar las noticias."),
+    onError: (err) => {
+      if (err instanceof ErrorApi && err.codigo === "observatorio_ingesta_reciente") {
+        setEnfriamientoMsg(err.message);
+        avisar.info(err.message);
+        return;
+      }
+      avisar.error(err instanceof Error ? err.message : "No pudimos actualizar las noticias.");
+    },
   });
 
   if (estadoQuery.isLoading) return <Esqueleto className="h-48 w-full" />;
@@ -122,13 +133,18 @@ function TabHoy() {
       <Tarjeta
         titulo="Estado del Observatorio"
         accion={
-          <Boton
-            tamano="sm"
-            onClick={() => actualizar.mutate()}
-            disabled={actualizar.isPending || estado.ingesta_en_curso}
-          >
-            Actualizar noticias
-          </Boton>
+          <div className="flex flex-wrap items-center gap-2">
+            <Boton tamano="sm" variante="secundario" icono="Sparkles" onClick={alAbrirIA}>
+              Analizar con IA
+            </Boton>
+            <Boton
+              tamano="sm"
+              onClick={() => actualizar.mutate(false)}
+              disabled={actualizar.isPending || estado.ingesta_en_curso}
+            >
+              Actualizar noticias
+            </Boton>
+          </div>
         }
       >
         <div className="flex flex-wrap gap-4 text-sm">
@@ -151,6 +167,19 @@ function TabHoy() {
             </p>
           </div>
         </div>
+        {enfriamientoMsg ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-2.5 text-xs text-texto-2">
+            <span>{enfriamientoMsg}</span>
+            <Boton
+              tamano="sm"
+              variante="primario"
+              disabled={actualizar.isPending}
+              onClick={() => actualizar.mutate(true)}
+            >
+              Forzar actualización
+            </Boton>
+          </div>
+        ) : null}
       </Tarjeta>
 
       <Tarjeta titulo="Historias recientes">
@@ -190,7 +219,7 @@ function TabHoy() {
   );
 }
 
-function TabVision() {
+function TabVision({ alAbrirIA }: { alAbrirIA: () => void }) {
   const [hechoAbierto, setHechoAbierto] = useState<Hecho | null>(null);
   const tesisQuery = useQuery({
     queryKey: ["observatorio", "tesis"],
@@ -204,7 +233,12 @@ function TabVision() {
       <EstadoVacio
         icono="Sparkles"
         titulo="Todavía no hay una lectura de la IA"
-        descripcion="Se genera junto con el próximo informe mensual que incluya el Observatorio."
+        descripcion="Generá un análisis con IA después de actualizar noticias para construir la tesis y sus escenarios."
+        accion={
+          <Boton variante="primario" icono="Sparkles" onClick={alAbrirIA}>
+            Generar análisis con IA
+          </Boton>
+        }
       />
     );
   }
@@ -214,7 +248,15 @@ function TabVision() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Tarjeta titulo="Panorama" subtitulo={fechaCorta(tesis.fecha)}>
+      <Tarjeta
+        titulo="Panorama"
+        subtitulo={fechaCorta(tesis.fecha)}
+        accion={
+          <Boton tamano="sm" variante="secundario" icono="Sparkles" onClick={alAbrirIA}>
+            Actualizar lectura IA
+          </Boton>
+        }
+      >
         <p className="m-0 text-sm text-texto">
           <strong>Argentina: </strong>
           {tesis.panorama.nacional}
@@ -613,16 +655,36 @@ function TabFuentes() {
 }
 
 export default function Observatorio() {
+  const [panelAbierto, setPanelAbierto] = useState(false);
+  const infQuery = useUltimoInforme();
+  const corridaActualId = infQuery.data?.corrida ?? null;
+  const abrirIA = () => setPanelAbierto(true);
+
   return (
-    <Pestanas
-      pestanas={[
-        { valor: "hoy", etiqueta: "Hoy", contenido: <TabHoy /> },
-        { valor: "vision", etiqueta: "Visión de la IA", contenido: <TabVision /> },
-        { valor: "escenarios", etiqueta: "Escenarios y señales", contenido: <TabEscenarios /> },
-        { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },
-        { valor: "historial", etiqueta: "Historial", contenido: <TabHistorial /> },
-        { valor: "fuentes", etiqueta: "Fuentes", contenido: <TabFuentes /> },
-      ]}
-    />
+    <>
+      <Pestanas
+        pestanas={[
+          { valor: "hoy", etiqueta: "Hoy", contenido: <TabHoy alAbrirIA={abrirIA} /> },
+          {
+            valor: "vision",
+            etiqueta: "Visión de la IA",
+            contenido: <TabVision alAbrirIA={abrirIA} />,
+          },
+          { valor: "escenarios", etiqueta: "Escenarios y señales", contenido: <TabEscenarios /> },
+          { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },
+          { valor: "historial", etiqueta: "Historial", contenido: <TabHistorial /> },
+          { valor: "fuentes", etiqueta: "Fuentes", contenido: <TabFuentes /> },
+        ]}
+      />
+      {panelAbierto ? (
+        <PanelGenerarInforme
+          abierto={panelAbierto}
+          alCerrar={() => setPanelAbierto(false)}
+          corridaActualId={corridaActualId}
+          modoInicial={corridaActualId ? "solo_ia" : "todo"}
+          usarIAInicial
+        />
+      ) : null}
+    </>
   );
 }

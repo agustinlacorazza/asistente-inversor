@@ -94,7 +94,19 @@ class SeccionPropuestaAPI(Modelo):
     recortes: list[str]
 
 
-ContenidoSeccion = SeccionParrafosAPI | SeccionResumenAPI | SeccionRegionAPI | SeccionVigilarAPI | SeccionPropuestaAPI
+class SeccionVisionAPI(Modelo):
+    tesis: dict[str, Any]
+    revision: dict[str, Any] | None = None
+
+
+ContenidoSeccion = (
+    SeccionParrafosAPI
+    | SeccionResumenAPI
+    | SeccionRegionAPI
+    | SeccionVigilarAPI
+    | SeccionPropuestaAPI
+    | SeccionVisionAPI
+)
 
 
 class SeccionAPI(Modelo):
@@ -382,6 +394,14 @@ def analisis_a_api(reg: dict[str, Any], fecha_corrida: date) -> AnalisisAPI:
                     objeciones=list(cont_raw.get("objeciones", ())),
                     recortes=list(cont_raw.get("recortes", ())),
                 )
+            elif sec_enum == SeccionIA.VISION:
+                tesis_raw = cont_raw.get("tesis")
+                if isinstance(tesis_raw, dict):
+                    rev_raw = cont_raw.get("revision")
+                    cont_obj = SeccionVisionAPI(
+                        tesis=_sanear_json(tesis_raw),
+                        revision=_sanear_json(rev_raw) if isinstance(rev_raw, dict) else None,
+                    )
         prov_s = s.get("proveedor")
         prov_ok = prov_s if prov_s in ("gemini", "claude", "openai", "openrouter", "local") else None
         secciones.append(

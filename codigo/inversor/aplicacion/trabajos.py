@@ -24,7 +24,7 @@ PASOS_TOTAL_POR_TIPO = {
     "planes": 1,
     "actualizar_datos": 1,
     "ingesta_noticias": 1,
-    "analisis_ia": 7,
+    "analisis_ia": 8,
 }
 
 

@@ -1,5 +1,5 @@
 import type { components } from "../api/esquema";
-import { numero } from "../formato";
+import { numero, porcentaje } from "../formato";
 import { Alerta, Boton, Chip, EnlaceExterno, Esqueleto, Tarjeta } from "../ui";
 
 export type SeccionApi = components["schemas"]["SeccionAPI"];
@@ -71,7 +71,38 @@ function cuerpoSeccion(sec: SeccionApi) {
 
   if ("ajustes" in c) {
     return (
-      <div className="flex flex-col gap-2 text-[15px] leading-[1.6]">
+      <div className="flex flex-col gap-3 text-[15px] leading-[1.6]">
+        {c.veredicto ? (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-texto-2">Revisión de riesgo:</span>
+            <Chip tono={c.veredicto === "aprobar" ? "positivo" : "cautela"}>
+              {c.veredicto === "aprobar" ? "Aprobada" : "Observada"}
+            </Chip>
+          </div>
+        ) : null}
+        {c.ajustes.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+            {c.ajustes.map((a, i) => (
+              <li
+                key={`${a.objetivo}-${i}`}
+                className="rounded-[var(--radio-md)] border border-borde bg-hundido p-2.5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-texto">{a.objetivo}</span>
+                  <Chip tono="info">
+                    {`${a.delta_pp_aplicado >= 0 ? "+" : ""}${porcentaje(a.delta_pp_aplicado, 1)}`}
+                  </Chip>
+                  {a.contradice_tesis ? <Chip tono="cautela">Contradice la tesis</Chip> : null}
+                </div>
+                <p className="m-0 mt-1 text-texto-2">{a.motivo}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-texto-2">
+            Sin ajustes propuestos: la IA mantuvo la cartera por reglas.
+          </p>
+        )}
         {c.razonamiento.map((r, i) => (
           <p key={i} className="m-0 text-texto">
             {r}
@@ -84,6 +115,84 @@ function cuerpoSeccion(sec: SeccionApi) {
             ))}
           </ul>
         ) : null}
+        {c.objeciones.length > 0 ? (
+          <ul className="m-0 list-disc pl-5 text-xs text-texto-3">
+            {c.objeciones.map((o, i) => (
+              <li key={i}>Objeción: {o}</li>
+            ))}
+          </ul>
+        ) : null}
+        {c.recortes.length > 0 ? (
+          <ul className="m-0 list-disc pl-5 text-xs text-texto-3">
+            {c.recortes.map((rec, i) => (
+              <li key={i}>Recorte: {rec}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
+  }
+
+  if ("tesis" in c) {
+    const tesis = (c.tesis ?? {}) as Record<string, unknown>;
+    const panorama = (tesis.panorama ?? {}) as Record<string, unknown>;
+    const ejes = Array.isArray(tesis.ejes) ? (tesis.ejes as Array<Record<string, unknown>>) : [];
+    const escenarios = Array.isArray(tesis.escenarios)
+      ? (tesis.escenarios as Array<Record<string, unknown>>)
+      : [];
+    const autocritica = typeof tesis.autocritica === "string" ? tesis.autocritica : "";
+    return (
+      <div className="flex flex-col gap-3 text-sm text-texto">
+        {panorama.nacional || panorama.internacional ? (
+          <div className="flex flex-col gap-1.5">
+            {panorama.nacional ? (
+              <p className="m-0">
+                <strong>Argentina: </strong>
+                {String(panorama.nacional)}
+              </p>
+            ) : null}
+            {panorama.internacional ? (
+              <p className="m-0 text-texto-2">
+                <strong>Mundo: </strong>
+                {String(panorama.internacional)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {ejes.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {ejes.slice(0, 6).map((e, i) => (
+              <li key={`${String(e.eje ?? i)}`} className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-texto">{String(e.eje ?? "")}</span>
+                {e.estado ? <Chip tono="neutral">{String(e.estado)}</Chip> : null}
+                {e.conviccion ? (
+                  <Chip tono="info">{`convicción ${String(e.conviccion)}`}</Chip>
+                ) : null}
+                {e.lectura ? (
+                  <span className="text-xs text-texto-2">{String(e.lectura)}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {escenarios.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {escenarios.map((esc, i) => (
+              <Chip key={`${String(esc.nombre ?? i)}`} tono="neutral">
+                {`${String(esc.nombre ?? "")}: ${String(esc.verosimilitud ?? "")}`}
+              </Chip>
+            ))}
+          </div>
+        ) : null}
+        {autocritica ? <p className="m-0 text-xs text-texto-2">{autocritica}</p> : null}
+        <div>
+          <a
+            href="/observatorio"
+            className="text-xs font-medium text-acento no-underline hover:underline"
+          >
+            Ver detalle completo en Observatorio
+          </a>
+        </div>
       </div>
     );
   }
@@ -106,6 +215,8 @@ export function SeccionInforme({
       <Chip tono="positivo" conIcono>
         Lista
       </Chip>
+    ) : seccion.estado === "parcial" ? (
+      <Chip tono="cautela">Parcial</Chip>
     ) : seccion.estado === "generando" ? (
       <Chip tono="info">Redactando</Chip>
     ) : seccion.estado === "fallida" ? (

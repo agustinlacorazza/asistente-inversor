@@ -63,7 +63,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
                     : "Generando informe",
             pasoActual: "reconectado",
             hechos: 0,
-            total: activo.tipo === "analisis_ia" ? 7 : activo.tipo === "ingesta_noticias" ? 100 : 9,
+            total: activo.tipo === "analisis_ia" ? 8 : activo.tipo === "ingesta_noticias" ? 100 : 9,
             ultimaLinea: "Reconectado al trabajo en curso...",
             ultimoLatidoMs: Date.now(),
             seccionesListas: activo.tipo === "analisis_ia" ? 0 : undefined,
@@ -95,7 +95,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
             titulo: "Análisis con IA",
             pasoActual: "ia",
             hechos: 0,
-            total: 7,
+            total: 8,
             ultimaLinea: "Iniciando análisis con IA...",
             ultimoLatidoMs: Date.now(),
             seccionesListas: 0,
@@ -183,12 +183,16 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
       if (ev.tipo === "seccion_lista") {
         void qc.invalidateQueries({ queryKey: ["informe"] });
         void qc.invalidateQueries({ queryKey: ["analisis"] });
+        if (d.seccion === "vision") {
+          void qc.invalidateQueries({ queryKey: ["observatorio"] });
+        }
       }
       if (ev.tipo === "fin") {
         void qc.invalidateQueries({ queryKey: ["informe"] });
         void qc.invalidateQueries({ queryKey: ["analisis"] });
         void qc.invalidateQueries({ queryKey: ["actividad"] });
         void qc.invalidateQueries({ queryKey: ["planes"] });
+        void qc.invalidateQueries({ queryKey: ["observatorio"] });
         const estadoFinal = String(d.estado ?? "");
         if (estadoFinal === "fallido" || estadoFinal === "cancelado") {
           avisar.error(
@@ -260,7 +264,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         titulo: "Análisis con IA",
         pasoActual: "ia",
         hechos: 0,
-        total: 7,
+        total: 8,
         ultimaLinea: "Redactando secciones...",
         ultimoLatidoMs: Date.now(),
         seccionesListas: 0,

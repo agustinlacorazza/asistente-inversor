@@ -61,7 +61,9 @@ describe("AvisoLegalGate", () => {
   });
 
   it("falla abierto: si la consulta de preferencias falla, no bloquea la app", async () => {
-    servidorMsw.use(http.get("*/api/v1/preferencias", () => HttpResponse.json({}, { status: 401 })));
+    servidorMsw.use(
+      http.get("*/api/v1/preferencias", () => HttpResponse.json({}, { status: 401 })),
+    );
     renderGate();
 
     await new Promise((r) => setTimeout(r, 0));

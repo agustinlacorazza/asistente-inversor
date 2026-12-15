@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from pydantic import ValidationError
@@ -258,8 +259,16 @@ def leer_dossier_con_lectores(
     max_tokens_entrada: int = 3000,
     cancelado_cb: Callable[[], bool] | None = None,
     progreso_cb: Callable[[str, str], None] | None = None,
+    cache_por_eje: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
+    persistir: bool = True,
+    max_trabajadores: int = 4,
 ) -> dict[str, Any]:
-    """Ejecuta lectores por cada eje del dossier con caché de bloque, verificación textual y persistencia."""
+    """Ejecuta lectores por cada eje del dossier con caché de bloque, verificación textual y persistencia.
+
+    Todas las consultas y escrituras sobre SQLite ocurren en el hilo llamador (nunca dentro de hilos
+    trabajadores) para respetar `check_same_thread=True`. Con `persistir=False` devuelve `registros_bd`
+    para que el llamador persista en su propio hilo.
+    """
     ejes_dict = dossier.get("ejes") or {}
     ht = huella_textos_lector()
     creado_iso = ahora_utc().isoformat(timespec="seconds")
@@ -271,59 +280,73 @@ def leer_dossier_con_lectores(
     reutilizados = 0
     uso_total = {"entrada": 0, "salida": 0, "busquedas": 0}
     costo_total = 0.0
+    lotes_bd: list[dict[str, Any]] = []
 
+    cache_local: dict[str, Sequence[Mapping[str, Any]]] = {}
+    huellas_eje: dict[str, str] = {}
+    ejes_ordenados: list[str] = []
     for eid in sorted(ejes_dict):
-        eje_info = ejes_dict[eid]
-        bloque = str(eje_info.get("bloque_texto") or "").strip()
+        bloque = str(ejes_dict[eid].get("bloque_texto") or "").strip()
         if not bloque:
             continue
+        ejes_ordenados.append(eid)
+        hb = huella_bloque_eje(eid, bloque)
+        huellas_eje[eid] = hb
+        if reutilizar:
+            if cache_por_eje is not None:
+                previos = list(cache_por_eje.get(eid) or ())
+                if previos:
+                    cache_local[eid] = previos
+            elif base is not None and repo_obs is not None:
+                previos = repo_obs.buscar_hechos_reutilizables(
+                    base,
+                    huella_bloque=hb,
+                    huella_textos=ht,
+                    modelo=modelo_cache,
+                )
+                if previos:
+                    cache_local[eid] = previos
+
+    ejes_a_llamar: list[str] = []
+    for eid in ejes_ordenados:
         if cancelado_cb is not None and cancelado_cb():
             avisos.append("Lectura de noticias cancelada.")
             break
+        if eid in cache_local:
+            if progreso_cb is not None:
+                progreso_cb(eid, f"Leyendo eje {eid}…")
+            reutilizados += 1
+            hb = huellas_eje[eid]
+            for p in cache_local[eid]:
+                cont = dict(p["contenido"])
+                if p["estado"] == "valido":
+                    hechos_validos.append(cont)
+                else:
+                    hechos_descartados.append(cont)
+                lotes_bd.append(
+                    {
+                        "eje": p["eje"],
+                        "codigo": p["codigo"],
+                        "estado": p["estado"],
+                        "motivo": p["motivo"],
+                        "contenido": cont,
+                        "huella_bloque": hb,
+                        "huella_textos": ht,
+                        "proveedor": p["proveedor"],
+                        "modelo": p["modelo"],
+                        "reutilizado_de": p["id"],
+                    }
+                )
+        else:
+            ejes_a_llamar.append(eid)
+
+    def _procesar_eje(eid: str) -> dict[str, Any]:
+        if cancelado_cb is not None and cancelado_cb():
+            return {"cancelado": True}
         if progreso_cb is not None:
             progreso_cb(eid, f"Leyendo eje {eid}…")
-
-        hb = huella_bloque_eje(eid, bloque)
-        if reutilizar and base is not None and repo_obs is not None:
-            previos = repo_obs.buscar_hechos_reutilizables(
-                base,
-                huella_bloque=hb,
-                huella_textos=ht,
-                modelo=modelo_cache,
-            )
-            if previos:
-                reutilizados += 1
-                registros_copia = []
-                for p in previos:
-                    cont = dict(p["contenido"])
-                    if p["estado"] == "valido":
-                        hechos_validos.append(cont)
-                    else:
-                        hechos_descartados.append(cont)
-                    registros_copia.append(
-                        {
-                            "eje": p["eje"],
-                            "codigo": p["codigo"],
-                            "estado": p["estado"],
-                            "motivo": p["motivo"],
-                            "contenido": cont,
-                            "huella_bloque": hb,
-                            "huella_textos": ht,
-                            "proveedor": p["proveedor"],
-                            "modelo": p["modelo"],
-                            "reutilizado_de": p["id"],
-                        }
-                    )
-                if analisis_id is not None and dossier_id is not None:
-                    repo_obs.guardar_lote_hechos(
-                        base,
-                        analisis_id=analisis_id,
-                        dossier_id=dossier_id,
-                        registros=registros_copia,
-                        creado_iso=creado_iso,
-                    )
-                continue
-
+        eje_info = ejes_dict[eid]
+        bloque = str(eje_info.get("bloque_texto") or "").strip()
         docs_meta = _docs_meta_de_eje(eje_info)
         try:
             entrega, proveedor, modelo, uso_eje, costo_eje, avisos_eje = _llamar_o_reparar_lector(
@@ -334,71 +357,117 @@ def leer_dossier_con_lectores(
                 max_tokens_entrada=max_tokens_entrada,
             )
         except Exception as exc:
-            msg = f"Lector {eid}: omitido por error del proveedor ({exc})."
-            avisos.append(msg)
+            avisos_err = [f"Lector {eid}: omitido por error del proveedor ({exc})."]
             if _indica_corte_contexto(exc):
-                avisos.append(AVISO_CONTEXTO_OLLAMA)
-            continue
-
-        llamadas += 1
-        uso_total["entrada"] += uso_eje["entrada"]
-        uso_total["salida"] += uso_eje["salida"]
-        uso_total["busquedas"] += uso_eje["busquedas"]
-        costo_total += costo_eje
-        avisos.extend(avisos_eje)
-
+                avisos_err.append(AVISO_CONTEXTO_OLLAMA)
+            return {
+                "llamada": False,
+                "uso": {"entrada": 0, "salida": 0, "busquedas": 0},
+                "costo": 0.0,
+                "avisos": avisos_err,
+                "validos": [],
+                "descartados": [],
+                "lote": [],
+            }
         if entrega is None:
-            continue
-
+            return {
+                "llamada": True,
+                "uso": uso_eje,
+                "costo": costo_eje,
+                "avisos": avisos_eje,
+                "validos": [],
+                "descartados": [],
+                "lote": [],
+            }
         validos_eje, descartados_eje = verificar_hechos_eje(
             entrega,
             eje=eid,
             docs_del_eje=docs_meta,
             documentos_por_tag=documentos_por_tag,
         )
-        hechos_validos.extend(validos_eje)
-        hechos_descartados.extend(descartados_eje)
+        hb = huellas_eje[eid]
+        lote = [
+            {
+                "eje": eid,
+                "codigo": v["codigo"],
+                "estado": "valido",
+                "motivo": None,
+                "contenido": v,
+                "huella_bloque": hb,
+                "huella_textos": ht,
+                "proveedor": proveedor,
+                "modelo": modelo,
+                "reutilizado_de": None,
+            }
+            for v in validos_eje
+        ] + [
+            {
+                "eje": eid,
+                "codigo": None,
+                "estado": "descartado",
+                "motivo": desc.get("motivo"),
+                "contenido": desc,
+                "huella_bloque": hb,
+                "huella_textos": ht,
+                "proveedor": proveedor,
+                "modelo": modelo,
+                "reutilizado_de": None,
+            }
+            for desc in descartados_eje
+        ]
+        return {
+            "llamada": True,
+            "uso": uso_eje,
+            "costo": costo_eje,
+            "avisos": avisos_eje,
+            "validos": validos_eje,
+            "descartados": descartados_eje,
+            "lote": lote,
+        }
 
-        if base is not None and repo_obs is not None and analisis_id is not None and dossier_id is not None:
-            lote_bd: list[dict[str, Any]] = []
-            for v in validos_eje:
-                lote_bd.append(
-                    {
-                        "eje": eid,
-                        "codigo": v["codigo"],
-                        "estado": "valido",
-                        "motivo": None,
-                        "contenido": v,
-                        "huella_bloque": hb,
-                        "huella_textos": ht,
-                        "proveedor": proveedor,
-                        "modelo": modelo,
-                        "reutilizado_de": None,
-                    }
-                )
-            for desc in descartados_eje:
-                lote_bd.append(
-                    {
-                        "eje": eid,
-                        "codigo": None,
-                        "estado": "descartado",
-                        "motivo": desc.get("motivo"),
-                        "contenido": desc,
-                        "huella_bloque": hb,
-                        "huella_textos": ht,
-                        "proveedor": proveedor,
-                        "modelo": modelo,
-                        "reutilizado_de": None,
-                    }
-                )
-            if lote_bd:
-                repo_obs.guardar_lote_hechos(
-                    base,
-                    analisis_id=analisis_id,
-                    dossier_id=dossier_id,
-                    registros=lote_bd,
-                    creado_iso=creado_iso,
-                )
+    resultados_eje: list[dict[str, Any]] = []
+    if ejes_a_llamar and not (cancelado_cb is not None and cancelado_cb()):
+        if max_trabajadores > 1 and len(ejes_a_llamar) > 1 and cancelado_cb is None:
+            with ThreadPoolExecutor(max_workers=min(max_trabajadores, len(ejes_a_llamar))) as grupo:
+                resultados_eje = list(grupo.map(_procesar_eje, ejes_a_llamar))
+        else:
+            for eid in ejes_a_llamar:
+                res_eje = _procesar_eje(eid)
+                if res_eje.get("cancelado"):
+                    avisos.append("Lectura de noticias cancelada.")
+                    break
+                resultados_eje.append(res_eje)
+
+    for res_eje in resultados_eje:
+        if res_eje.get("cancelado"):
+            continue
+        if res_eje.get("llamada"):
+            llamadas += 1
+        uso_eje = res_eje["uso"]
+        uso_total["entrada"] += uso_eje["entrada"]
+        uso_total["salida"] += uso_eje["salida"]
+        uso_total["busquedas"] += uso_eje["busquedas"]
+        costo_total += float(res_eje["costo"])
+        avisos.extend(res_eje["avisos"])
+        hechos_validos.extend(res_eje["validos"])
+        hechos_descartados.extend(res_eje["descartados"])
+        lotes_bd.extend(res_eje["lote"])
+
+    if (
+        persistir
+        and lotes_bd
+        and base is not None
+        and repo_obs is not None
+        and analisis_id is not None
+        and dossier_id is not None
+    ):
+        repo_obs.guardar_lote_hechos(
+            base,
+            analisis_id=analisis_id,
+            dossier_id=dossier_id,
+            registros=lotes_bd,
+            creado_iso=creado_iso,
+        )
 
     return {
         "hechos_validos": hechos_validos,
@@ -408,6 +477,7 @@ def leer_dossier_con_lectores(
         "reutilizados": reutilizados,
         "uso": uso_total,
         "costo_usd": round(costo_total, 6),
+        "registros_bd": lotes_bd,
     }
 
 

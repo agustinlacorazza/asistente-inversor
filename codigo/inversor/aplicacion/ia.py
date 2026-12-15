@@ -569,23 +569,28 @@ class Sesion:
             )
 
 
-def _limpiar_campo(valor, disponibles, clave_q, quitadas_por_clave):
-    bueno, malas = completar(valor, disponibles)
+def _limpiar_campo(valor, disponibles, clave_q, quitadas_por_clave, *, hechos_validos=None):
+    bueno, malas = completar(valor, disponibles, hechos_validos=hechos_validos)
     if malas:
         quitadas_por_clave[clave_q] = quitadas_por_clave.get(clave_q, 0) + len(malas)
     return bueno
 
 
-def limpiar_objeto_seccion(datos_sec: dict, disponibles: dict) -> tuple[dict, int]:
+def limpiar_objeto_seccion(
+    datos_sec: dict,
+    disponibles: dict,
+    *,
+    hechos_validos: dict | None = None,
+) -> tuple[dict, int]:
     """Aplica la regla de cifras/marcas a todos los textos o listas de una sección."""
     quitadas: dict[str, int] = {}
     salida: dict = {}
     for k, v in datos_sec.items():
         if isinstance(v, list):
-            limpios = [_limpiar_campo(x, disponibles, k, quitadas) for x in v]
+            limpios = [_limpiar_campo(x, disponibles, k, quitadas, hechos_validos=hechos_validos) for x in v]
             salida[k] = [x for x in limpios if x]
         else:
-            salida[k] = _limpiar_campo(v, disponibles, k, quitadas)
+            salida[k] = _limpiar_campo(v, disponibles, k, quitadas, hechos_validos=hechos_validos)
     return salida, sum(quitadas.values())
 
 

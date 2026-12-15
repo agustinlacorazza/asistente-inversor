@@ -7,6 +7,7 @@ import {
   Cifra,
   EstadoProveedorIA,
   RegistroActividad,
+  SeccionInforme,
   type LineaActividad,
 } from "./index";
 
@@ -214,5 +215,72 @@ describe("componentes de dominio y gráficos D3", () => {
 
     await user.click(screen.getByRole("button", { name: "Ver como tabla" }));
     expect(screen.getByRole("table", { name: "Serie de prueba" })).toBeTruthy();
+  });
+
+  it("SeccionInforme renderiza visión parcial y propuesta con ajustes y contradice_tesis", () => {
+    render(
+      <>
+        <SeccionInforme
+          seccion={{
+            seccion: "vision",
+            estado: "parcial",
+            intento: 1,
+            contenido: {
+              tesis: {
+                panorama: {
+                  nacional: "Panorama local resumido.",
+                  internacional: "Contexto global calmo.",
+                },
+                ejes: [
+                  {
+                    eje: "AR-MON",
+                    estado: "mejora",
+                    conviccion: "alta",
+                    lectura: "Menos tensión.",
+                  },
+                ],
+                escenarios: [{ nombre: "base", verosimilitud: "mas_probable" }],
+                autocritica: "Ajuste respecto al mes previo.",
+              },
+              revision: null,
+            },
+            fuentes: {},
+            quitadas: 0,
+          }}
+        />
+        <SeccionInforme
+          seccion={{
+            seccion: "propuesta",
+            estado: "lista",
+            intento: 1,
+            contenido: {
+              ajustes: [
+                {
+                  objetivo: "bonos_usd",
+                  delta_pp_pedido: 0.02,
+                  delta_pp_aplicado: 0.02,
+                  motivo: "Spread atractivo.",
+                  contradice_tesis: true,
+                },
+              ],
+              razonamiento: ["Diversificación prudente."],
+              riesgos: ["Volatilidad externa."],
+              veredicto: "observar",
+              objeciones: ["Revisar duración."],
+              recortes: [],
+            },
+            fuentes: {},
+            quitadas: 0,
+          }}
+        />
+      </>,
+    );
+
+    expect(screen.getByText("Parcial")).toBeTruthy();
+    expect(screen.getByText(/Panorama local resumido/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Ver detalle completo en Observatorio/ })).toBeTruthy();
+    expect(screen.getByText("bonos_usd")).toBeTruthy();
+    expect(screen.getByText("Contradice la tesis")).toBeTruthy();
+    expect(screen.getByText("Observada")).toBeTruthy();
   });
 });

@@ -198,3 +198,7 @@ def test_ingesta_lanza_trabajo_y_limita_reintentos(entorno_api):
     r2 = c.post("/api/v1/observatorio/ingesta", json={}, headers=cab)
     assert r2.status_code == 429
     assert r2.json()["codigo"] == "observatorio_ingesta_reciente"
+
+    r3 = c.post("/api/v1/observatorio/ingesta", json={"completo": True}, headers=cab)
+    assert r3.status_code == 202
+    assert r3.json()["trabajo_id"]

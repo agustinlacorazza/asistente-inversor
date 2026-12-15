@@ -106,7 +106,7 @@ def iniciar_ingesta(pedido: IngestaPedido, request: Request) -> IngestaRespuesta
     finally:
         repo.cerrar()
     minimo_min = cfg.ingesta_min_intervalo_min
-    if ultima_iso and minimo_min > 0:
+    if not pedido.completo and ultima_iso and minimo_min > 0:
         ultima_dt = a_momento(ultima_iso)
         if ultima_dt is not None:
             transcurrido_s = (ahora_utc() - ultima_dt).total_seconds()

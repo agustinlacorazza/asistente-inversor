@@ -3606,6 +3606,7 @@ export interface components {
         | components["schemas"]["SeccionRegionAPI"]
         | components["schemas"]["SeccionVigilarAPI"]
         | components["schemas"]["SeccionPropuestaAPI"]
+        | components["schemas"]["SeccionVisionAPI"]
         | null;
       /** Costo Usd */
       costo_usd?: string | null;
@@ -3692,6 +3693,17 @@ export interface components {
     SeccionVigilarAPI: {
       /** Que Vigilar */
       que_vigilar: string[];
+    };
+    /** SeccionVisionAPI */
+    SeccionVisionAPI: {
+      /** Revision */
+      revision?: {
+        [key: string]: unknown;
+      } | null;
+      /** Tesis */
+      tesis: {
+        [key: string]: unknown;
+      };
     };
     /** SenalAPI */
     SenalAPI: {
