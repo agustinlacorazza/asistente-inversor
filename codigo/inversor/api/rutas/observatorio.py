@@ -46,6 +46,7 @@ from inversor.config.carga import (
     cargar_fuentes_noticias,
     cargar_observatorio,
 )
+from inversor.dominio.observatorio.agenda import construir_agenda
 from inversor.dominio.observatorio.historias import agrupar_historias
 from inversor.dominio.observatorio.seguimiento import tablero_aciertos
 from inversor.nucleo.errores import ErrorConfiguracion
@@ -213,24 +214,17 @@ def listar_agenda(
     hasta: date | None = Query(default=None),
 ) -> list[EventoAgendaAPI]:
     agenda = cargar_agenda()
-    eventos = agenda.eventos
-    if eje:
-        eventos = [e for e in eventos if e.eje == eje]
-    if desde:
-        eventos = [e for e in eventos if e.fecha >= desde]
-    if hasta:
-        eventos = [e for e in eventos if e.fecha <= hasta]
-    return [
-        EventoAgendaAPI(
-            fecha=e.fecha.isoformat(),
-            tipo=e.tipo,
-            titulo=e.titulo,
-            eje=e.eje,
-            fuente=e.fuente,
-            referencia=e.referencia,
-        )
-        for e in eventos
-    ]
+    cfg = cargar_observatorio()
+    desde_ef = desde or hoy()
+    hasta_ef = hasta or (desde_ef + timedelta(days=max(60, cfg.dossier.agenda_dias)))
+    eventos = construir_agenda(
+        desde_ef,
+        hasta_ef,
+        eventos_config=agenda.eventos,
+        bonos_datos=deps.config("bonos"),
+        eje=eje,
+    )
+    return [EventoAgendaAPI(**ev) for ev in eventos]
 
 
 @router.get("/api/v1/observatorio/dossier")
@@ -246,7 +240,7 @@ def leer_dossier_ruta(corrida: int = Query(...)) -> dict[str, Any]:
         )
     return {
         "corrida_id": corrida,
-        "fecha": dossier.get("fecha"),
+        "fecha": dossier.get("fecha") or dossier.get("hasta") or dossier.get("creado"),
         "contenido": dossier.get("contenido"),
     }
 

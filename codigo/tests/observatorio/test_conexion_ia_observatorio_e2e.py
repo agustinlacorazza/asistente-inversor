@@ -347,3 +347,160 @@ def test_conexion_completa_observatorio_en_sqlite_en_archivo(tmp_path: Path):
     finally:
         repo.cerrar()
         rutas.DATOS = ant_datos
+
+
+def test_citas_prefijo_series_pensador_reintento_vision_y_falla_lectores(tmp_path: Path, caplog):
+    import logging
+
+    from inversor.aplicacion import observatorio_ia
+    from inversor.dominio.observatorio.citas import verificar_hechos_eje
+    from inversor.nucleo.errores import ErrorIA
+
+    datos = dict(evaluacion_ia.casos_evaluacion_fijos()[0])
+    datos["fecha"] = "2026-12-08"
+    datos["estado"] = "ok"
+
+    # 1. verificar_hechos_eje tolera prefijo sintético "Resumen: " / "Texto: " manteniendo estricto el texto real
+    docs_meta = [
+        {
+            "doc": "D101",
+            "fuente": "bcra_comunicaciones_a",
+            "oficial": True,
+            "fecha": "2026-12-08",
+            "titulo": "ejemplo",
+            "url": "https://www.bcra.gob.ar/c101",
+        }
+    ]
+    docs_comp = {
+        "D101": {
+            "titulo": "ejemplo",
+            "resumen": "El Directorio fijo la tasa en 35% nominal anual.",
+            "texto": "Comunicado oficial: las reservas netas subieron 200 millones.",
+        }
+    }
+    validos, desc = verificar_hechos_eje(
+        {
+            "eje": "AR-MON",
+            "hechos": [
+                {
+                    "afirmacion": "La tasa quedo en 35% nominal anual.",
+                    "tipo": "dato_oficial",
+                    "actores": ["BCRA"],
+                    "efecto": {"direccion": "neutral", "sobre": "AR-MON"},
+                    "citas": [{"doc": "D101", "texto": "Resumen: El Directorio fijo la tasa en 35% nominal anual."}],
+                    "confianza": "alta",
+                },
+                {
+                    "afirmacion": "Las reservas subieron 200 millones.",
+                    "tipo": "dato_oficial",
+                    "actores": ["BCRA"],
+                    "efecto": {"direccion": "positivo", "sobre": "AR-EXT"},
+                    "citas": [{"doc": "D101", "texto": "Texto: las reservas netas subieron 200 millones"}],
+                    "confianza": "alta",
+                },
+                {
+                    "afirmacion": "Cita falsa con prefijo inventado.",
+                    "tipo": "rumor",
+                    "actores": [],
+                    "efecto": {"direccion": "neutral", "sobre": "AR-MON"},
+                    "citas": [{"doc": "D101", "texto": "Resumen: texto inexistente en el comunicado real"}],
+                    "confianza": "baja",
+                },
+            ],
+            "sin_novedades": False,
+        },
+        eje="AR-MON",
+        docs_del_eje=docs_meta,
+        documentos_por_tag=docs_comp,
+    )
+    assert len(validos) == 2
+    assert len(desc) == 1
+    assert desc[0]["motivo"] == "cita_inexistente"
+
+    # 3. pensar_sobre_dossier incluye explícitamente las series evaluables en el mensaje al pensador
+    pas_ok = _PasarelaObservatorioCompleta()
+    res_pens = observatorio_ia.pensar_sobre_dossier(
+        hechos_validos=validos,
+        foto_compacta="Fecha: 2026-12-08",
+        agenda=(),
+        tesis_anterior=None,
+        series_disponibles={"ar.riesgo", "ar.ccl", "mundo.t10"},
+        disponibles={
+            "ar.riesgo.valor": ("700", "Riesgo"),
+            "ar.ccl.valor": ("1200", "CCL"),
+            "mundo.tesoro10.valor": ("4.2%", "T10"),
+            "mundo.sp500.valor": ("6000", "SP500"),
+        },
+        pasarela=pas_ok,
+    )
+    assert res_pens["estado"] in ("lista", "parcial")
+    ped_pens = next(p for p in pas_ok.pedidos if p.tarea == TipoTarea.PENSADOR)
+    assert "ar.riesgo" in ped_pens.mensajes[-1].texto
+    assert "Series evaluables" in ped_pens.mensajes[-1].texto
+
+    # 4. Cuando los lectores fallan por error del proveedor, vision queda "fallida" y se loguea;
+    #    y al reintentar_seccion("vision") se persiste la tesis en SQLite.
+    datos_dir = tmp_path / "datos_reintento"
+    datos_dir.mkdir(parents=True, exist_ok=True)
+    bd = datos_dir / "inversor.db"
+    ant_datos = rutas.DATOS
+    rutas.DATOS = datos_dir
+    repo = RepositorioSQLite.abrir(bd)
+    try:
+        corrida_id = repo.guardar_corrida(datos, [])
+        ejes = cargar_ejes()
+        doc = _doc_ejemplo(
+            "https://www.bcra.gob.ar/comunicado-falla-lectores",
+            titulo="ejemplo inventado: comunicado monetario del bcra",
+            resumen="El directorio mantuvo encajes bancarios al 15%.",
+            texto="Se redujo los encajes bancarios al 15% desde enero.",
+        )
+        clasif = clasificar(doc, ejes.ejes, ejes_sugeridos=["AR-MON"])
+        observatorio_repo.guardar_lote_fuente(
+            repo.conexion,
+            [(doc, clasif)],
+            version_clasificador=version_clasificador(ejes.ejes),
+            obtenido_iso="2026-12-08T14:00:00+00:00",
+        )
+
+        class _PasFallaLectores(_PasarelaObservatorioCompleta):
+            def generar(self, pedido: PedidoLLM) -> RespuestaLLM:
+                if pedido.tarea == TipoTarea.LECTOR_NOTICIAS:
+                    raise ErrorIA("400 schema invalido en lector")
+                return super().generar(pedido)
+
+        with caplog.at_level(logging.INFO, logger="inversor.ia"):
+            res_falla = analisis_ia.ejecutar(
+                repo,
+                corrida_id,
+                datos,
+                cargar_perfil(),
+                _PasFallaLectores(),
+                repo_obs=observatorio_repo,
+                preparar_dossier_fn=deps._preparar_dossiers_de_corrida,
+                log=lambda _: None,
+            )
+        sec_vis = next(s for s in res_falla["secciones"] if s["seccion"] == "vision")
+        assert sec_vis["estado"] == "fallida"
+        assert "400 schema invalido" in (sec_vis.get("motivo") or "")
+        assert any("400 schema invalido" in r.message for r in caplog.records)
+
+        # Reintento de vision exitoso persiste tesis en SQLite
+        assert observatorio_repo.leer_tesis_de_corrida(repo.conexion, corrida_id) is None
+        res_reint = analisis_ia.reintentar_seccion(
+            repo,
+            corrida_id,
+            res_falla["version"],
+            "vision",
+            datos,
+            cargar_perfil(),
+            _PasarelaObservatorioCompleta(),
+            repo_obs=observatorio_repo,
+            preparar_dossier_fn=deps._preparar_dossiers_de_corrida,
+        )
+        sec_vis_ok = next(s for s in res_reint["secciones"] if s["seccion"] == "vision")
+        assert sec_vis_ok["estado"] in ("lista", "parcial")
+        assert observatorio_repo.leer_tesis_de_corrida(repo.conexion, corrida_id) is not None
+    finally:
+        repo.cerrar()
+        rutas.DATOS = ant_datos

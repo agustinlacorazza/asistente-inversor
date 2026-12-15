@@ -223,7 +223,7 @@ def _llamar_o_reparar_lector(
                         "Repará el JSON para que cumpla exactamente el esquema de entregar_hechos sin inventar datos."
                     ),
                 ),
-                Mensaje(rol="usuario", texto=f"Eje: {eje}\nError: {exc1}\nSalida previa:\n{crudo[:4000]}"),
+                Mensaje(rol="usuario", texto=f"Eje: {eje}\nError: {exc1}\nSalida previa:\n{crudo[:8000]}"),
             ],
             esquema=esquema,
             herramienta="entregar_hechos",
@@ -239,6 +239,7 @@ def _llamar_o_reparar_lector(
             return validado2.model_dump(), proveedor, modelo, uso_tot, costo_tot, avisos
         except Exception as exc2:
             aviso = f"Lector {eje}: omitido tras fallo de formato luego de reparar_salida ({exc2})."
+            log.warning("Observatorio lector %s omitido tras fallo de formato en reparar_salida: %s", eje, exc2)
             avisos.append(aviso)
             if proveedor == "local" and (corte_detectado or _indica_corte_contexto(exc2) or not resp1.datos):
                 avisos.append(AVISO_CONTEXTO_OLLAMA)
@@ -357,6 +358,7 @@ def leer_dossier_con_lectores(
                 max_tokens_entrada=max_tokens_entrada,
             )
         except Exception as exc:
+            log.warning("Observatorio lector %s falló por error del proveedor: %s", eid, exc)
             avisos_err = [f"Lector {eid}: omitido por error del proveedor ({exc})."]
             if _indica_corte_contexto(exc):
                 avisos_err.append(AVISO_CONTEXTO_OLLAMA)
@@ -469,6 +471,23 @@ def leer_dossier_con_lectores(
             creado_iso=creado_iso,
         )
 
+    conteo_desc: dict[str, int] = {}
+    for d in hechos_descartados:
+        mot = str(d.get("motivo") or "otro")
+        conteo_desc[mot] = conteo_desc.get(mot, 0) + 1
+    log.info(
+        "Observatorio lectores: ejes=%d, llamadas=%d, reutilizados=%d, hechos_validos=%d, descartados=%d %s, avisos=%d",
+        len(ejes_ordenados),
+        llamadas,
+        reutilizados,
+        len(hechos_validos),
+        len(hechos_descartados),
+        conteo_desc or "{}",
+        len(avisos),
+    )
+    if avisos:
+        log.warning("Observatorio lectores avisos: %s", "; ".join(avisos)[:400])
+
     return {
         "hechos_validos": hechos_validos,
         "hechos_descartados": hechos_descartados,
@@ -552,7 +571,7 @@ def _llamar_o_reparar_tesis(
                     rol="sistema",
                     texto=f"Repará el JSON para que cumpla exactamente el esquema de {herramienta} sin inventar datos.",
                 ),
-                Mensaje(rol="usuario", texto=f"{etiqueta_error}\nError: {exc1}\nSalida previa:\n{crudo[:4000]}"),
+                Mensaje(rol="usuario", texto=f"{etiqueta_error}\nError: {exc1}\nSalida previa:\n{crudo[:16000]}"),
             ],
             esquema=esquema,
             herramienta=herramienta,
@@ -568,6 +587,7 @@ def _llamar_o_reparar_tesis(
             return validado2.model_dump(), proveedor, modelo, uso_tot, costo_tot, avisos
         except Exception as exc2:
             aviso = f"{rol}: omitido tras fallo de formato luego de reparar_salida ({exc2})."
+            log.warning("Observatorio %s omitido tras fallo de formato en reparar_salida: %s", rol, exc2)
             avisos.append(aviso)
             if proveedor == "local" and (corte_detectado or _indica_corte_contexto(exc2) or not resp1.datos):
                 avisos.append(AVISO_CONTEXTO_OLLAMA)
@@ -598,10 +618,13 @@ def pensar_sobre_dossier(
 
     hechos_compactos = [compactar_hecho_para_pensador(h) for h in hechos_validos]
     tesis_ant_compacta = compactar_tesis_anterior(tesis_anterior)
+    series_lista = sorted(series_disponibles)
     mensaje_pensador = (
         f"{foto_compacta}\n\n"
         f"Hechos verificados: {json.dumps(hechos_compactos, ensure_ascii=False)}\n\n"
         f"Agenda próxima (60 días): {json.dumps(list(agenda), ensure_ascii=False)}\n\n"
+        f"Series evaluables para señales (usar EXACTAMENTE una de estas claves en senales[].serie): "
+        f"{json.dumps(series_lista, ensure_ascii=False)}\n\n"
         f"Tesis del mes anterior y seguimiento: {json.dumps(tesis_ant_compacta, ensure_ascii=False)}"
     )
 
@@ -628,6 +651,7 @@ def pensar_sobre_dossier(
     try:
         tesis_cruda, _, _, avisos_p = _llamar_pensador(mensaje_pensador)
     except Exception as exc:
+        log.warning("Observatorio pensador falló por error del proveedor: %s", exc)
         avisos.append(f"pensador: omitido por error del proveedor ({exc}).")
         return {
             "tesis": None,
@@ -666,9 +690,11 @@ def pensar_sobre_dossier(
                 )
                 avisos.extend(f"pensador: {d}" for d in descartes_rep)
         except Exception as exc:
+            log.warning("Observatorio pensador falló al reparar escenarios: %s", exc)
             avisos.append(f"pensador: no se pudo reparar los escenarios ({exc}).")
 
     if tesis_estructurada is None:
+        log.warning("Observatorio pensador rechazado: %s", "; ".join(avisos)[-300:])
         avisos.append("pensador: la tesis no tenía exactamente los tres escenarios exigidos; sin tesis este mes.")
         return {
             "tesis": None,
@@ -705,6 +731,7 @@ def pensar_sobre_dossier(
         costo_total += costo_c
         avisos.extend(avisos_c)
     except Exception as exc:
+        log.warning("Observatorio critico_tesis omitido por error del proveedor: %s", exc)
         avisos.append(f"critico_tesis: omitido por error del proveedor ({exc}); se usa la tesis sin revisar.")
 
     if revision is not None and revision.get("veredicto") == "observar":
@@ -724,11 +751,20 @@ def pensar_sobre_dossier(
                 if tesis_rev is not None:
                     tesis_estructurada = tesis_rev
         except Exception as exc:
+            log.warning("Observatorio pensador falló tras revisión del crítico: %s", exc)
             avisos.append(f"pensador: no se pudo corregir tras la revisión del crítico ({exc}); se mantiene la previa.")
 
     tesis_limpia, quitadas = limpiar_textos_tesis(tesis_estructurada, disponibles, hechos_validos)
     estado = "lista" if len(tesis_limpia.get("ejes") or ()) >= 3 and tesis_limpia.get("senales") else "parcial"
     motivo = None if estado == "lista" else "Quedaron menos de 3 ejes o ninguna señal evaluable tras los controles."
+    log.info(
+        "Observatorio pensador finalizado: estado=%s, ejes=%d, senales=%d, quitadas=%d, avisos=%d",
+        estado,
+        len(tesis_limpia.get("ejes") or ()),
+        len(tesis_limpia.get("senales") or ()),
+        quitadas,
+        len(avisos),
+    )
 
     return {
         "tesis": tesis_limpia,

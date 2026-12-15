@@ -376,27 +376,39 @@ def ejecutar(
 
     base_obs = getattr(repo, "conexion", None) if repo_obs is not None else None
     dossier_para_huella: dict[str, Any] | None = None
+    docs_tot_obs = 0
     if base_obs is not None:
         try:
             dossier_para_huella = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal")
         except Exception as exc:
             log_ia.warning("Observatorio: no se pudo leer el dossier para la huella (%s).", exc)
+        try:
+            est_obs = repo_obs.estado_observatorio(base_obs)
+            docs_tot_obs = int(est_obs.get("documentos_totales") or 0)
+        except Exception as exc:
+            est_obs = {}
+            log_ia.warning("Observatorio: no se pudo consultar el estado (%s).", exc)
         # Si ya hay noticias en la base pero falta dossier (o entraron más nuevas),
         # lo refrescamos en el hilo principal.
-        if preparar_dossier_fn is not None:
+        if preparar_dossier_fn is not None and docs_tot_obs > 0:
             try:
-                est_obs = repo_obs.estado_observatorio(base_obs)
-                docs_tot = int(est_obs.get("documentos_totales") or 0)
-                if docs_tot > 0:
-                    d_creado = str((dossier_para_huella or {}).get("creado") or "")
-                    u_ingesta = str(est_obs.get("ultima_ingesta") or "")
-                    sin_docs = int((dossier_para_huella or {}).get("documentos") or 0) == 0
-                    mas_nuevo = bool(u_ingesta and d_creado and u_ingesta > d_creado)
-                    if dossier_para_huella is None or sin_docs or mas_nuevo or forzar:
-                        preparar_dossier_fn(repo, corrida_id, datos)
-                        dossier_para_huella = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal")
+                d_creado = str((dossier_para_huella or {}).get("creado") or "")
+                u_ingesta = str(est_obs.get("ultima_ingesta") or "")
+                sin_docs = int((dossier_para_huella or {}).get("documentos") or 0) == 0
+                mas_nuevo = bool(u_ingesta and d_creado and u_ingesta > d_creado)
+                if dossier_para_huella is None or sin_docs or mas_nuevo or forzar:
+                    preparar_dossier_fn(repo, corrida_id, datos)
+                    dossier_para_huella = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal")
             except Exception as exc:
                 log_ia.warning("Observatorio: no se pudo actualizar el dossier previo (%s).", exc)
+        log_ia.info(
+            "Observatorio pre-chequeo (corrida #%s): docs_tot=%d, dossier=%s, docs_dossier=%d, ejes=%d",
+            corrida_id,
+            docs_tot_obs,
+            dossier_para_huella["id"] if dossier_para_huella else "no",
+            int((dossier_para_huella or {}).get("documentos") or 0),
+            len(((dossier_para_huella or {}).get("contenido") or {}).get("ejes") or {}),
+        )
     huella_dossier = dossier_para_huella["huella"] if dossier_para_huella else None
     huella_tesis_anterior: str | None = None
     if base_obs is not None:
@@ -687,6 +699,22 @@ def ejecutar(
     hechos_validos: list[dict[str, Any]] = []
     if lectores_obs is not None:
         hechos_validos = list(lectores_obs.get("hechos_validos") or ())
+        desc_obs = list(lectores_obs.get("hechos_descartados") or ())
+        avisos_obs = list(lectores_obs.get("avisos") or ())
+        log_ia.info(
+            "Observatorio t=0: hechos_validos=%d, descartados=%d, llamadas=%d, reutilizados=%d, avisos=%d",
+            len(hechos_validos),
+            len(desc_obs),
+            int(lectores_obs.get("llamadas") or 0),
+            int(lectores_obs.get("reutilizados") or 0),
+            len(avisos_obs),
+        )
+        log(
+            f"Observatorio lectores: {len(hechos_validos)} hechos válidos, "
+            f"{len(desc_obs)} descartados, {len(avisos_obs)} avisos."
+        )
+        for av in avisos_obs:
+            log_ia.warning("Observatorio aviso: %s", av)
         lote_hechos = lectores_obs.get("registros_bd") or ()
         if lote_hechos and base_obs is not None and repo_obs is not None and dossier_para_huella is not None:
             try:
@@ -791,35 +819,75 @@ def ejecutar(
     # 3b. Sección `vision`: la tesis del Observatorio, si hubo material (`15/04` §2.4)
     tesis_para_estratega: dict[str, Any] | None = None
     if not tiene_dossier_con_ejes:
+        if repo_obs is None or base_obs is None:
+            mot_sin_dos = "El Observatorio está apagado o no tiene documentos de este período."
+        elif docs_tot_obs == 0:
+            mot_sin_dos = (
+                "No hay noticias descargadas en el Observatorio. Actualizá noticias primero y volvé a analizar."
+            )
+        else:
+            mot_sin_dos = (
+                "Hay documentos guardados en el Observatorio, pero ninguno clasificó en ejes para esta ventana."
+            )
+        log_ia.info(
+            "Observatorio visión no disponible: docs_tot=%d, ejes_dossier=%d (%s)",
+            docs_tot_obs,
+            len(ejes_dossier),
+            mot_sin_dos,
+        )
         _registrar_y_notificar(
             repo,
             analisis_id,
             "vision",
             "no_disponible",
-            motivo="El Observatorio está apagado o no tiene documentos de este período.",
+            motivo=mot_sin_dos,
             notificar_fn=notificar_seccion,
         )
     elif lectores_obs is None:
+        mot_err_lec = (err_lectores or "Los lectores del Observatorio no pudieron completar el período.")[:250]
+        log_ia.warning("Observatorio visión fallida en lectores: %s", mot_err_lec)
         _registrar_y_notificar(
             repo,
             analisis_id,
             "vision",
-            "no_disponible",
-            motivo=err_lectores or "Los lectores del Observatorio no pudieron completar el período.",
+            "fallida" if err_lectores else "no_disponible",
+            motivo=mot_err_lec,
             notificar_fn=notificar_seccion,
         )
     elif pensamiento_obs is None:
         ent_l = int(lectores_obs.get("uso", {}).get("entrada", 0))
         sal_l = int(lectores_obs.get("uso", {}).get("salida", 0))
         costo_l = Decimal(str(lectores_obs.get("costo_usd", 0)))
+        avisos_l = [str(a) for a in (lectores_obs.get("avisos") or ()) if str(a).strip()]
+        desc_l = list(lectores_obs.get("hechos_descartados") or ())
+        if avisos_l and not desc_l:
+            estado_sin_hechos = "fallida"
+            mot_sin_hechos = avisos_l[0][:250]
+            log_ia.warning("Observatorio visión fallida: %s", mot_sin_hechos)
+        elif desc_l:
+            estado_sin_hechos = "no_disponible"
+            cont_m: dict[str, int] = {}
+            for hd in desc_l:
+                m = str(hd.get("motivo") or "otro")
+                cont_m[m] = cont_m.get(m, 0) + 1
+            resumen_m = ", ".join(f"{k}={v}" for k, v in sorted(cont_m.items()))
+            mot_sin_hechos = (
+                f"Se extrajeron {len(desc_l)} hechos pero ninguno pasó la verificación estricta de citas/cifras "
+                f"({resumen_m})."
+            )[:250]
+            log_ia.warning("Observatorio visión sin hechos válidos: %s", mot_sin_hechos)
+        else:
+            estado_sin_hechos = "no_disponible"
+            mot_sin_hechos = "Sin hechos verificados en los documentos de este período."
+            log_ia.info("Observatorio visión registrada: estado=%s, motivo=%s", estado_sin_hechos, mot_sin_hechos)
         _registrar_y_notificar(
             repo,
             analisis_id,
             "vision",
-            "no_disponible",
+            estado_sin_hechos,
             proveedor=prov_nombre_id,
             modelo=modelo,
-            motivo="Sin hechos verificados en los documentos de este período.",
+            motivo=mot_sin_hechos,
             tokens_entrada=ent_l,
             tokens_salida=sal_l,
             costo_usd=str(costo_l),
@@ -827,6 +895,13 @@ def ejecutar(
         )
     else:
         estado_vision = pensamiento_obs["estado"]
+        for av_p in pensamiento_obs.get("avisos") or ():
+            log_ia.warning("Observatorio pensador aviso: %s", av_p)
+        log_ia.info(
+            "Observatorio visión registrada: estado=%s, motivo=%s",
+            estado_vision,
+            pensamiento_obs.get("motivo"),
+        )
         if estado_vision in ("lista", "parcial"):
             tesis_para_estratega = pensamiento_obs["tesis"]
             if base_obs is not None:
@@ -1252,6 +1327,7 @@ def reintentar_seccion(
     *,
     avisar: Callable[..., Any] | None = None,
     repo_obs: Any = None,
+    preparar_dossier_fn: Callable[[Any, int, dict], Any] | None = None,
 ) -> dict[str, Any]:
     """Reintenta una sección de un análisis `parcial` creando un intento nuevo (`16` D-19)."""
     actual = repo.leer_analisis(corrida_id, version)
@@ -1262,6 +1338,7 @@ def reintentar_seccion(
     parametros = agentes.ajustes_ia(perfil["ia"], prov_id)
     sesion = agentes.Sesion(pasarela, parametros, repo=repo, log=lambda _: None)
 
+    estado_notificado = "lista"
     if seccion == "planes" and datos.get("planes"):
         parrafos = agentes.explicar_planes(datos["planes"], sesion, log=lambda _: None)
         repo.registrar_seccion_ia(
@@ -1301,6 +1378,15 @@ def reintentar_seccion(
     elif seccion == "vision":
         base_obs = getattr(repo, "conexion", None) if repo_obs is not None else None
         dossier_v = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal") if base_obs is not None else None
+        if (
+            base_obs is not None
+            and preparar_dossier_fn is not None
+            and (dossier_v is None or int(dossier_v.get("documentos") or 0) == 0)
+        ):
+            est_r = repo_obs.estado_observatorio(base_obs)
+            if int(est_r.get("documentos_totales") or 0) > 0:
+                preparar_dossier_fn(repo, corrida_id, datos)
+                dossier_v = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal")
         ejes_v = ((dossier_v or {}).get("contenido") or {}).get("ejes") or {}
         if base_obs is None or dossier_v is None or not ejes_v:
             raise ValueError("No hay noticias o dossier del Observatorio para reintentar la Visión.")
@@ -1318,10 +1404,18 @@ def reintentar_seccion(
         )
         hechos_v = res_l.get("hechos_validos") or []
         if not hechos_v:
+            avisos_r = [str(a) for a in (res_l.get("avisos") or ()) if str(a).strip()]
+            if avisos_r:
+                raise ValueError(avisos_r[0])
             raise ValueError("No se verificaron hechos en las noticias para armar la Visión.")
         disponibles = agentes.marcas(datos)
         foto = agentes.construir_foto_compacta(datos, disponibles)
         tesis_ant = repo_obs.leer_ultima_tesis(base_obs, corrida_id)
+        if tesis_ant is not None:
+            evals_r = repo_obs.listar_evaluaciones_con_senal(base_obs, tesis_id=tesis_ant["id"])
+            m_seg_r = _marcas_seguimiento(evals_r)
+            if m_seg_r:
+                disponibles = {**disponibles, **m_seg_r}
         series_disp = {
             f"{pref}.{f['clave']}"
             for reg, pref in (("argentina", "ar"), ("mundo", "mundo"))
@@ -1339,6 +1433,26 @@ def reintentar_seccion(
         estado_vis = pens["estado"]
         if estado_vis not in ("lista", "parcial"):
             raise ValueError(pens.get("motivo") or "No se pudo completar la Visión económica.")
+        if repo_obs.leer_tesis_de_analisis(base_obs, analisis_id) is None:
+            try:
+                repo_obs.guardar_tesis(
+                    base_obs,
+                    pens["tesis"],
+                    analisis_id=analisis_id,
+                    corrida_id=corrida_id,
+                    dossier_id=dossier_v["id"],
+                    tesis_anterior_id=(tesis_ant or {}).get("id"),
+                    fecha=str(datos.get("fecha") or ""),
+                    estado=estado_vis,
+                    revision=pens.get("revision"),
+                    quitadas=int(pens.get("quitadas") or 0),
+                    proveedor=pens.get("proveedor"),
+                    modelo=pens.get("modelo"),
+                    huella=str(actual.get("huella_textos") or observatorio_ia.huella_textos_pensador()),
+                )
+            except Exception as exc:
+                log_ia.warning("Observatorio: no se pudo guardar la tesis en reintento (%s).", exc)
+        estado_notificado = estado_vis
         repo.registrar_seccion_ia(
             analisis_id,
             "vision",
@@ -1357,7 +1471,7 @@ def reintentar_seccion(
         avisar(
             tipo="seccion_lista",
             paso=f"seccion:{seccion}",
-            datos={"seccion": seccion, "version": version, "estado": "lista"},
+            datos={"seccion": seccion, "version": version, "estado": estado_notificado},
         )
     actualizado = repo.leer_analisis(corrida_id, version)
     if actual["estado"] == "parcial" and not any(s["estado"] == "fallida" for s in actualizado["secciones"]):

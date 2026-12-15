@@ -3,10 +3,11 @@ import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { ErrorApi } from "../api/errores";
 import { fechaCorta } from "../formato";
-import { useUltimoInforme } from "../funciones/informe";
+import { useAnalisisInforme, useUltimoInforme } from "../funciones/informe";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { PanelGenerarInforme } from "./PanelGenerarInforme";
 import {
+  Alerta,
   avisar,
   Boton,
   Campo,
@@ -127,6 +128,9 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
   const estado = estadoQuery.data;
   if (!estado) return null;
   const historias = historiasQuery.data ?? [];
+  const fallasFuentes = Object.entries(estado.salud ?? {}).filter(
+    ([, s]) => Boolean(s) && s.ok === false,
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -180,6 +184,17 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
             </Boton>
           </div>
         ) : null}
+        {fallasFuentes.length > 0 ? (
+          <Alerta
+            variante="cautela"
+            titulo="Algunas fuentes fallaron en la última actualización"
+            className="mt-3"
+          >
+            {fallasFuentes
+              .map(([fid, s]) => `${fid}${s.detalle ? `: ${String(s.detalle)}` : ""}`)
+              .join(" · ")}
+          </Alerta>
+        ) : null}
       </Tarjeta>
 
       <Tarjeta titulo="Historias recientes">
@@ -193,8 +208,16 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
         ) : historias.length === 0 ? (
           <EstadoVacio
             icono="Newspaper"
-            titulo="Todavía no hay noticias"
-            descripcion="Tocá Actualizar noticias para traer las últimas novedades."
+            titulo={
+              estado.documentos_del_periodo > 0
+                ? "Hay documentos guardados sin historias agrupadas"
+                : "Todavía no hay noticias"
+            }
+            descripcion={
+              estado.documentos_del_periodo > 0
+                ? "Se descargaron documentos recientes, pero ninguno alcanzó el umbral de clasificación por eje."
+                : "Tocá Actualizar noticias para traer las últimas novedades."
+            }
           />
         ) : (
           <ul className="flex flex-col gap-2">
@@ -219,27 +242,67 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
   );
 }
 
-function TabVision({ alAbrirIA }: { alAbrirIA: () => void }) {
+function TabVision({
+  alAbrirIA,
+  corridaActualId,
+  analisisVersion,
+}: {
+  alAbrirIA: () => void;
+  corridaActualId: number | null;
+  analisisVersion: number | null;
+}) {
   const [hechoAbierto, setHechoAbierto] = useState<Hecho | null>(null);
   const tesisQuery = useQuery({
     queryKey: ["observatorio", "tesis"],
     queryFn: async () => extraerDatos(await api.GET("/api/v1/observatorio/tesis")),
     retry: false,
   });
+  const estadoQuery = useQuery({
+    queryKey: ["observatorio", "estado"],
+    queryFn: async () => extraerDatos(await api.GET("/api/v1/observatorio/estado")),
+  });
+  const analisisQuery = useAnalisisInforme(corridaActualId, analisisVersion);
 
   if (tesisQuery.isLoading) return <Esqueleto className="h-64 w-full" />;
   if (tesisQuery.isError) {
+    const secVision = analisisQuery.data?.secciones.find((s) => s.seccion === "vision");
+    const docsPeriodo = estadoQuery.data?.documentos_del_periodo ?? null;
+    const sinDocs = docsPeriodo === 0;
+    const titulo =
+      secVision?.estado === "fallida" && !sinDocs
+        ? "La lectura económica de la IA falló"
+        : "Todavía no hay una lectura de la IA";
+    const descripcion = sinDocs
+      ? "Primero actualizá noticias en la pestaña Hoy (o generá Todo en el panel de análisis) para descargar comunicados y luego corré la lectura con IA."
+      : secVision?.motivo
+        ? `Motivo registrado en el último análisis: ${secVision.motivo}`
+        : "Generá un análisis con IA después de actualizar noticias para construir la tesis y sus escenarios.";
+
     return (
-      <EstadoVacio
-        icono="Sparkles"
-        titulo="Todavía no hay una lectura de la IA"
-        descripcion="Generá un análisis con IA después de actualizar noticias para construir la tesis y sus escenarios."
-        accion={
-          <Boton variante="primario" icono="Sparkles" onClick={alAbrirIA}>
-            Generar análisis con IA
-          </Boton>
-        }
-      />
+      <div className="flex flex-col gap-3">
+        {secVision?.motivo && !sinDocs ? (
+          <Alerta
+            variante={secVision.estado === "fallida" ? "peligro" : "cautela"}
+            titulo={
+              secVision.estado === "fallida"
+                ? "No se pudo completar la Visión económica"
+                : "Visión económica sin hechos verificados"
+            }
+          >
+            {secVision.motivo}
+          </Alerta>
+        ) : null}
+        <EstadoVacio
+          icono="Sparkles"
+          titulo={titulo}
+          descripcion={descripcion}
+          accion={
+            <Boton variante="primario" icono="Sparkles" onClick={alAbrirIA}>
+              Generar análisis con IA
+            </Boton>
+          }
+        />
+      </div>
     );
   }
   const tesis = tesisQuery.data;
@@ -599,7 +662,14 @@ function TabFuentes() {
                     {f.nombre} {f.oficial ? <Chip tono="info">oficial</Chip> : null}{" "}
                     {f.propia ? <Chip tono="neutral">propia</Chip> : null}
                   </p>
-                  <p className="m-0 text-xs text-texto-2">{f.ambito}</p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-texto-2">
+                    <span>{f.ambito}</span>
+                    {f.salud?.ultimo_ok ? (
+                      <Chip tono="positivo">OK {fechaCorta(f.salud.ultimo_ok)}</Chip>
+                    ) : f.salud?.ultimo_error ? (
+                      <Chip tono="negativo">Error {fechaCorta(f.salud.ultimo_error)}</Chip>
+                    ) : null}
+                  </div>
                 </div>
                 <Boton
                   tamano="sm"
@@ -658,6 +728,7 @@ export default function Observatorio() {
   const [panelAbierto, setPanelAbierto] = useState(false);
   const infQuery = useUltimoInforme();
   const corridaActualId = infQuery.data?.corrida ?? null;
+  const analisisVersion = infQuery.data?.analisis?.version ?? null;
   const abrirIA = () => setPanelAbierto(true);
 
   return (
@@ -668,7 +739,13 @@ export default function Observatorio() {
           {
             valor: "vision",
             etiqueta: "Visión de la IA",
-            contenido: <TabVision alAbrirIA={abrirIA} />,
+            contenido: (
+              <TabVision
+                alAbrirIA={abrirIA}
+                corridaActualId={corridaActualId}
+                analisisVersion={analisisVersion}
+              />
+            ),
           },
           { valor: "escenarios", etiqueta: "Escenarios y señales", contenido: <TabEscenarios /> },
           { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },

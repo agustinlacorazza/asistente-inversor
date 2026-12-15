@@ -101,7 +101,11 @@ def _ejecutor_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
 
     def avisar(tipo: str, paso: str, datos: dict[str, Any]) -> None:
         if tipo == "seccion_lista":
+            if datos.get("motivo"):
+                ctx.log(f"Sección {datos['seccion']} ({datos['estado']}): {datos['motivo']}")
             ctx.seccion_lista(datos["seccion"], datos["version"], datos["estado"])
+        elif tipo == "detalle" and datos.get("texto"):
+            ctx.detalle(paso, str(datos["texto"]), avance=datos.get("avance"))
 
     analisis = deps.correr_analisis_ia(
         repo,

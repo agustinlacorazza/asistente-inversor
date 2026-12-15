@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from inversor.adaptadores.fuentes.http import ClienteHttp
@@ -48,8 +48,18 @@ def _ahora_utc_ref(ahora_dt: datetime | None, cliente: ClienteHttp) -> datetime:
 class DescargadorNoticias:
     """Descarga y normaliza feeds y comunicados oficiales con seguridad de red, XML y robots.txt."""
 
-    def __init__(self, cliente: ClienteHttp) -> None:
+    def __init__(
+        self,
+        cliente: ClienteHttp,
+        *,
+        max_enriquecer: int = 12,
+        presupuesto_enriquecimiento_s: float = 12.0,
+        dias_max_enriquecer: int = 45,
+    ) -> None:
         self._cliente = cliente
+        self._max_enriquecer = max(0, int(max_enriquecer))
+        self._presupuesto_enriquecimiento_s = max(0.0, float(presupuesto_enriquecimiento_s))
+        self._dias_max_enriquecer = max(1, int(dias_max_enriquecer))
 
     def _enriquecer_texto_oficial(
         self,
@@ -143,19 +153,51 @@ class DescargadorNoticias:
                 max_items=max_items,
             )
             avisos.extend(avisos_feed)
-            if oficial and texto_completo:
-                enriquecidos: list[DocumentoNormalizado] = []
-                for doc in docs:
+            if oficial and texto_completo and self._max_enriquecer > 0 and docs:
+                corte_enr = ahora_ref - timedelta(days=self._dias_max_enriquecer)
+
+                def _clave_orden_enr(idx: int) -> tuple[int, float]:
+                    pub = docs[idx].publicado
+                    if pub is None:
+                        return (1, 0.0)
+                    pub_utc = pub if pub.tzinfo else pub.replace(tzinfo=timezone.utc)
+                    return (0, -pub_utc.astimezone(timezone.utc).timestamp())
+
+                candidatos_enr: list[int] = []
+                for idx, doc in enumerate(docs):
+                    if doc.publicado is not None:
+                        pub_utc = (
+                            doc.publicado if doc.publicado.tzinfo else doc.publicado.replace(tzinfo=timezone.utc)
+                        ).astimezone(timezone.utc)
+                        if pub_utc < corte_enr:
+                            continue
+                    candidatos_enr.append(idx)
+                candidatos_enr.sort(key=_clave_orden_enr)
+
+                elegibles_enr = set(candidatos_enr[: self._max_enriquecer])
+                t_enr = time.monotonic()
+                enriquecidos_cnt = 0
+                acotado = len(candidatos_enr) > len(elegibles_enr)
+                for idx in candidatos_enr:
+                    if idx not in elegibles_enr:
+                        continue
+                    if enriquecidos_cnt > 0 and (time.monotonic() - t_enr) >= self._presupuesto_enriquecimiento_s:
+                        acotado = True
+                        break
                     doc_enr, aviso_nota = self._enriquecer_texto_oficial(
-                        doc,
+                        docs[idx],
                         fuente_id=fuente_id,
                         host_permitidos=host_permitidos,
                         ahora_ref=ahora_ref,
                     )
-                    enriquecidos.append(doc_enr)
+                    docs[idx] = doc_enr
+                    enriquecidos_cnt += 1
                     if aviso_nota:
                         avisos.append(aviso_nota)
-                docs = enriquecidos
+                if acotado:
+                    avisos.append(
+                        f"{fuente_id}: enriquecimiento de texto acotado a {enriquecidos_cnt} comunicados recientes."
+                    )
             duracion_ms = int((time.monotonic() - t0) * 1000)
             return {
                 "ok": True,

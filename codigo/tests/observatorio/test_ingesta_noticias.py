@@ -310,3 +310,46 @@ def test_ingesta_fuente_inexistente_o_inactiva_lanza_error(tmp_path: Path):
     finally:
         cliente.cerrar()
         base.close()
+
+
+def test_descargador_acota_enriquecimiento_sin_descartar_docs_del_feed():
+    rss_muchos = (
+        '<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>'
+        + "".join(
+            f"<item><title>Comunicado {i}</title>"
+            f"<link>https://oficial.test/c{i}</link>"
+            f"<description>Resumen {i}.</description>"
+            f"<pubDate>Tue, 08 Dec 2026 {10 + (i % 10):02d}:00:00 -0300</pubDate></item>"
+            for i in range(6)
+        )
+        + "</channel></rss>"
+    ).encode("utf-8")
+
+    html_llamadas: list[str] = []
+
+    def responder(request: httpx2.Request) -> httpx2.Response:
+        url = str(request.url)
+        if url.endswith("/robots.txt"):
+            return httpx2.Response(200, text="User-agent: *\nAllow: /\n", headers={"content-type": "text/plain"})
+        if url == "https://oficial.test/rss.xml":
+            return httpx2.Response(200, content=rss_muchos, headers={"content-type": "application/rss+xml"})
+        html_llamadas.append(url)
+        return httpx2.Response(200, content=HTML_COMUNICADO_1, headers={"content-type": "text/html"})
+
+    cliente = ClienteHttp(transport=httpx2.MockTransport(responder), espera_base=0.0)
+    descargador = DescargadorNoticias(cliente, max_enriquecer=2, presupuesto_enriquecimiento_s=10.0)
+    try:
+        res = descargador.descargar_fuente(
+            _fuentes_prueba()[0], ahora_dt=datetime(2026, 12, 8, 22, 0, tzinfo=timezone.utc)
+        )
+        assert res["ok"] is True
+        assert len(res["documentos"]) == 6
+        assert len(html_llamadas) == 2
+        con_texto = [d for d in res["documentos"] if d.texto]
+        sin_texto = [d for d in res["documentos"] if not d.texto]
+        assert len(con_texto) == 2
+        assert len(sin_texto) == 4
+        assert all(d.resumen for d in sin_texto)
+        assert any("acotado a 2" in a for a in res["avisos"])
+    finally:
+        cliente.cerrar()

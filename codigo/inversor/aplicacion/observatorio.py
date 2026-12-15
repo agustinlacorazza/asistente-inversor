@@ -183,6 +183,15 @@ def ingestar(
                     f"{len(docs)} ítems ({res_lote['nuevos']} nuevos, "
                     f"{res_lote['correcciones']} correcciones, {sin_eje_fuente} sin eje)"
                 )
+            log.info(
+                "Observatorio: %s -> %d ítems (%d nuevos, %d duplicados, %d correcciones, %d sin eje)",
+                fid,
+                len(docs),
+                res_lote["nuevos"],
+                res_lote["duplicados"],
+                res_lote["correcciones"],
+                sin_eje_fuente,
+            )
             repo_obs.registrar_salud_noticia(
                 base,
                 fuente_id=fid,
@@ -206,6 +215,15 @@ def ingestar(
             )
 
     purgados = repo_obs.purgar_textos_antiguos(base, retencion_meses=retencion_meses, ahora_dt=ahora_ref)
+    log.info(
+        "Observatorio ingesta finalizada: %d/%d fuentes ok, %d nuevos, %d duplicados, %d correcciones, %d sin eje",
+        fuentes_ok,
+        procesadas,
+        nuevos,
+        duplicados,
+        correcciones,
+        sin_eje_total,
+    )
     hallazgos = (
         list(evaluar_calidad_fn(base, seleccionadas, ahora_dt=ahora_ref)) if evaluar_calidad_fn is not None else []
     )

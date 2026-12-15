@@ -803,3 +803,60 @@ def test_analisis_ia_notifica_motivo_y_nivel_error_cuando_falla_seccion(tmp_path
         assert any("Sección " in str(e.get("texto") or "") for e in fallidas)
     finally:
         repo.cerrar()
+
+
+def test_gemini_alias_latest_amplia_tope_y_respaldo_schema_400(caplog: pytest.LogCaptureFixture) -> None:
+    pedido_lector = PedidoLLM(
+        tarea=TipoTarea.LECTOR_NOTICIAS,
+        mensajes=[Mensaje(rol="usuario", texto="Extrae hechos.")],
+        esquema={
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {"eje": {"type": "string"}},
+            "required": ["eje"],
+        },
+        max_tokens_salida=1500,
+        esfuerzo="bajo",
+        buscar=False,
+    )
+    pedido_pensador = PedidoLLM(
+        tarea=TipoTarea.PENSADOR,
+        mensajes=[Mensaje(rol="usuario", texto="Arma tesis.")],
+        esquema={"type": "object", "properties": {"panorama": {"type": "object"}}, "required": ["panorama"]},
+        max_tokens_salida=4000,
+        esfuerzo="alto",
+        buscar=False,
+    )
+
+    cfgs_recibidos: list[object] = []
+
+    class _MockModelsSchema400:
+        def generate_content(self, **kwargs):
+            cfgs_recibidos.append(kwargs["config"])
+            if len(cfgs_recibidos) == 1:
+                err = Exception("400 INVALID_ARGUMENT: additionalProperties is not supported in response_json_schema")
+                err.code = 400  # type: ignore[attr-defined]
+                raise err
+            return SimpleNamespace(
+                text='{"eje": "AR-MON"}',
+                parsed=None,
+                prompt_feedback=None,
+                candidates=[SimpleNamespace(finish_reason="STOP", grounding_metadata=None)],
+                usage_metadata=SimpleNamespace(prompt_token_count=30, candidates_token_count=10),
+            )
+
+    gem = AdaptadorGemini("AIzaTest123456", cliente_fabrica=lambda **kw: SimpleNamespace(models=_MockModelsSchema400()))
+    cfg_latest_bajo = gem._construir_config("gemini-flash-latest", pedido_lector, "sos lector")
+    cfg_latest_alto = gem._construir_config("gemini-pro-latest", pedido_pensador, "sos pensador")
+    assert getattr(cfg_latest_bajo, "max_output_tokens", 0) >= 16384
+    assert getattr(cfg_latest_alto, "max_output_tokens", 0) >= 24576
+
+    with caplog.at_level(logging.WARNING, logger="inversor.ia"):
+        resp = gem.generar("gemini-pro-latest", pedido_lector, 20.0)
+    assert resp.datos == {"eje": "AR-MON"}
+    assert len(cfgs_recibidos) == 2
+    assert getattr(cfgs_recibidos[0], "response_json_schema", None) is not None
+    assert getattr(cfgs_recibidos[1], "response_json_schema", None) is None
+    assert getattr(cfgs_recibidos[1], "response_mime_type", None) == "application/json"
+    assert "Devuelve UNICAMENTE un objeto JSON valido" in str(getattr(cfgs_recibidos[1], "system_instruction", ""))
+    assert any("esquema" in rec.message.lower() for rec in caplog.records)

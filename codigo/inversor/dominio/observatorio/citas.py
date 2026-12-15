@@ -10,6 +10,7 @@ from inversor.dominio.observatorio.texto import normalizar
 
 _COMILLAS_TIPOGRAFICAS = str.maketrans({"“": '"', "”": '"', "„": '"', "«": '"', "»": '"', "‘": "'", "’": "'"})
 _CIFRA_AFIRMACION = re.compile(r"(?:US)?\$\s?\d+(?:[.,]\d+)?|\d+[.,]\d+|\d+\s?%|\b\d{2,}\b")
+_PREFIJO_DOSSIER = re.compile(r"^\s*(?:resumen|texto)\s*:\s*", re.IGNORECASE)
 
 
 def normalizar_para_cita(texto: str) -> str:
@@ -82,7 +83,7 @@ def verificar_hechos_eje(
 
         for c in citas_crudas:
             doc_tag = str(c.get("doc") or "")
-            texto_cita = str(c.get("texto") or "")
+            texto_cita = _PREFIJO_DOSSIER.sub("", str(c.get("texto") or ""))
             if doc_tag not in docs_mapa:
                 motivos_cita.append("doc_fuera_del_eje")
                 continue

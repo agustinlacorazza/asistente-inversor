@@ -131,9 +131,11 @@ def test_ejes_y_agenda(entorno_api):
     c, cab = entorno_api["cliente"], entorno_api["cab"]
     ejes = c.get("/api/v1/observatorio/ejes", headers=cab).json()
     assert any(e["id"] == "AR-ACT" for e in ejes)
-    agenda = c.get("/api/v1/observatorio/agenda", headers=cab)
+    agenda = c.get("/api/v1/observatorio/agenda?desde=2026-12-10&hasta=2027-02-01", headers=cab)
     assert agenda.status_code == 200
-    assert isinstance(agenda.json(), list)
+    eventos = agenda.json()
+    assert isinstance(eventos, list)
+    assert any(ev["tipo"] == "pago_bono" and ev["eje"] == "AR-DEU" for ev in eventos)
 
 
 def test_fuentes_lista_patch_y_post(entorno_api):

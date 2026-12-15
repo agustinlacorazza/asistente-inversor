@@ -722,6 +722,7 @@ def _ingestar_noticias_en_corrida(repo, *, log=print) -> None:
     espera = max(1, int(cfg.espera_ingesta_s or 1))
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inv-obs-corrida")
     fut = None
+    log_obs = logging.getLogger("inversor.observatorio")
     try:
         if rutadb:
 
@@ -733,14 +734,27 @@ def _ingestar_noticias_en_corrida(repo, *, log=print) -> None:
                     r_loc.cerrar()
 
             fut = pool.submit(_correr)
-            fut.result(timeout=espera)
+            res_ing = fut.result(timeout=espera)
         else:
-            ingestar_noticias_ahora(repo, completo=False)
+            res_ing = ingestar_noticias_ahora(repo, completo=False)
+        if res_ing.get("omitida_por_enfriamiento"):
+            msg_ing = "Noticias en corrida: actualización omitida por enfriamiento reciente."
+        else:
+            msg_ing = (
+                f"Noticias en corrida: {res_ing.get('fuentes_ok', 0)}/{res_ing.get('fuentes_procesadas', 0)} fuentes, "
+                f"{res_ing.get('nuevos', 0)} nuevos, {res_ing.get('duplicados', 0)} duplicados."
+            )
+        log(msg_ing)
+        log_obs.info("%s", msg_ing)
     except Exception as exc:
         if fut is not None and not fut.done():
-            log(f"Noticias en corrida: espera de {espera}s alcanzada; se continúa con lo guardado.")
+            msg_t = f"Noticias en corrida: espera de {espera}s alcanzada; se continúa con lo guardado."
+            log(msg_t)
+            log_obs.warning("%s", msg_t)
         else:
-            log(f"Noticias en corrida: se usan documentos guardados ({exc}).")
+            msg_e = f"Noticias en corrida: se usan documentos guardados ({exc})."
+            log(msg_e)
+            log_obs.warning("%s", msg_e)
     finally:
         pool.shutdown(wait=False)
 

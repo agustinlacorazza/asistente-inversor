@@ -68,7 +68,14 @@ class AdaptadorGemini:
         # Pasar clave solo en cabecera `x-goog-api-key`, nunca en URL `?key=` (S-11)
         return genai.Client(api_key=self._clave, http_options=http_opts)
 
-    def _construir_config(self, modelo: str, pedido: PedidoLLM, sistema: str | None) -> Any:
+    def _construir_config(
+        self,
+        modelo: str,
+        pedido: PedidoLLM,
+        sistema: str | None,
+        *,
+        _esquema_en_prompt: bool = False,
+    ) -> Any:
         from google.genai import types
 
         tools: list[Any] = []
@@ -78,7 +85,11 @@ class AdaptadorGemini:
         sistema_final = sistema
         mod_low = str(modelo or "").lower()
         max_out = int(pedido.max_tokens_salida)
-        if pedido.tarea != TipoTarea.PRUEBA and mod_low.startswith(("gemini-2.5", "gemini-3", "gemini-4")):
+        es_modelo_razonamiento = mod_low.startswith(("gemini-2.5", "gemini-3", "gemini-4")) or mod_low in (
+            "gemini-pro-latest",
+            "gemini-flash-latest",
+        )
+        if pedido.tarea != TipoTarea.PRUEBA and es_modelo_razonamiento:
             # En Gemini con razonamiento interno, `max_output_tokens` abarca pensamientos + salida.
             max_out = max(max_out, 24576 if pedido.esfuerzo == "alto" else 16384)
         kwargs: dict[str, Any] = {
@@ -87,13 +98,16 @@ class AdaptadorGemini:
         if tools:
             kwargs["tools"] = tools
         if pedido.esquema is not None:
-            if pedido.buscar:
-                # GoogleSearch y response_mime_type JSON son mutuamente excluyentes en Gemini API (400).
+            if pedido.buscar or _esquema_en_prompt:
+                # GoogleSearch y response_mime_type JSON son mutuamente excluyentes en Gemini API (400),
+                # y algunos esquemas estrictos son rechazados en response_json_schema.
                 instruccion_json = (
                     "\n\nDevuelve UNICAMENTE un objeto JSON valido (sin texto adicional ni bloques markdown) "
                     f"que cumpla exactamente con este esquema JSON:\n{json.dumps(pedido.esquema, ensure_ascii=False)}"
                 )
                 sistema_final = f"{sistema_final or ''}{instruccion_json}".strip()
+                if not pedido.buscar:
+                    kwargs["response_mime_type"] = "application/json"
             else:
                 kwargs["response_mime_type"] = "application/json"
                 kwargs["response_json_schema"] = pedido.esquema
@@ -195,16 +209,54 @@ class AdaptadorGemini:
                     )
                 )
 
+    @staticmethod
+    def _es_error_esquema_400(exc: Exception) -> bool:
+        if getattr(exc, "code", None) != 400:
+            return False
+        low = str(exc).lower()
+        return any(
+            tok in low
+            for tok in (
+                "schema",
+                "additionalproperties",
+                "pattern",
+                "anyof",
+                "minlength",
+                "maxlength",
+                "minitems",
+                "maxitems",
+                "invalid_argument",
+                "response_json_schema",
+            )
+        )
+
     def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM:
         t0 = time.monotonic()
         cliente = self._crear_cliente(limite_s)
         sistema, dialogo = adaptar_mensajes(pedido)
         cfg = self._construir_config(modelo, pedido, sistema)
-        resp = cliente.models.generate_content(
-            model=modelo,
-            contents=self._a_contenidos(dialogo),
-            config=cfg,
-        )
+        contenidos = self._a_contenidos(dialogo)
+        try:
+            resp = cliente.models.generate_content(
+                model=modelo,
+                contents=contenidos,
+                config=cfg,
+            )
+        except Exception as exc:
+            if pedido.esquema is not None and not pedido.buscar and self._es_error_esquema_400(exc):
+                log.warning(
+                    "Gemini rechazó el esquema JSON en %s (%s); reintentando con esquema en prompt.",
+                    modelo,
+                    sanear_mensaje_error(str(exc), self._clave),
+                )
+                cfg = self._construir_config(modelo, pedido, sistema, _esquema_en_prompt=True)
+                resp = cliente.models.generate_content(
+                    model=modelo,
+                    contents=contenidos,
+                    config=cfg,
+                )
+            else:
+                raise
         self._verificar_motivo_corte(
             resp,
             modelo=modelo,
