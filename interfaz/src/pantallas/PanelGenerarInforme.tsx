@@ -86,34 +86,32 @@ export function PanelGenerarInforme({
           ? (proveedorElegido as "gemini" | "claude" | "openai" | "openrouter" | "local")
           : null;
       if (prov === "local") {
-        if (estadoLocal && !estadoLocal.ollama_instalado) {
-          setErrorMsg(
-            "Falta instalar Ollama en tu PC para usar IA local gratuita. Descargalo desde el botón arriba y comprobá de nuevo.",
-          );
-          return;
-        }
         if (estadoLocal?.descarga?.en_curso) {
           setErrorMsg(
-            `El modelo ${estadoLocal.descarga.modelo ?? modeloLocalSel} se está descargando (${estadoLocal.descarga.porcentaje}%). Esperá a que termine para generar el informe.`,
+            `Preparando IA local (${estadoLocal.descarga.porcentaje}%): ${estadoLocal.descarga.detalle ?? "esperá a que termine"}.`,
           );
           return;
         }
+        const ctxRec = estadoLocal?.contexto_recomendado ?? (usarGpuLocal ? 16384 : 8192);
         const yaInstalado = estadoLocal?.modelos_instalados?.some(
           (m) => m.toLowerCase() === modeloLocalSel.toLowerCase(),
         );
-        if (estadoLocal && !yaInstalado) {
+        if (estadoLocal && (!estadoLocal.ollama_instalado || !yaInstalado)) {
           const respPrep = extraerDatos(
             await api.POST("/api/v1/ia/local/preparar", {
               body: {
                 modelo: modeloLocalSel,
                 usar_gpu: usarGpuLocal,
-                contexto_tokens: 16384,
+                contexto_tokens: ctxRec,
+                instalar_ollama_auto: true,
               },
             }),
           );
           qc.setQueryData(["ia", "local", "estado"], respPrep);
           avisar.info(
-            `Descarga automática de ${modeloLocalSel} iniciada. Cuando termine podés generar el informe sin gastar tokens.`,
+            !estadoLocal.ollama_instalado
+              ? `Instalando Ollama y descargando ${modeloLocalSel} en automático. Cuando termine podés generar el informe.`
+              : `Descarga automática de ${modeloLocalSel} iniciada. Cuando termine podés generar el informe sin gastar tokens.`,
           );
           return;
         }
@@ -126,7 +124,8 @@ export function PanelGenerarInforme({
             body: {
               modelo: modeloLocalSel,
               usar_gpu: usarGpuLocal,
-              contexto_tokens: 16384,
+              contexto_tokens: ctxRec,
+              instalar_ollama_auto: true,
             },
           });
           void qc.invalidateQueries({ queryKey: ["ia"] });

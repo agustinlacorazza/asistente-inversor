@@ -168,6 +168,120 @@ def test_gestor_local_preparar_activa_existente_y_descarga_faltante(tmp_path: Pa
         assert audits[-1][0] == "ia.local_modelo_preparado"
 
 
+def test_clasificar_perfil_hardware_gpu_y_notebook_cpu():
+    p_alta, _etq1, ctx1, cat1 = local_gestor.clasificar_perfil_hardware(
+        {"tiene_nvidia": True, "vram_mb": 16376},
+        {"ram_total_gb": 32.0, "cpu_nucleos": 16},
+    )
+    assert p_alta == "gpu_alta"
+    assert ctx1 == 16384
+    assert [m.id for m in cat1] == ["qwen3:14b", "gemma3:12b", "deepseek-r1:14b"]
+
+    p_med, _etq2, ctx2, cat2 = local_gestor.clasificar_perfil_hardware(
+        {"tiene_nvidia": True, "vram_mb": 8192},
+        {"ram_total_gb": 16.0, "cpu_nucleos": 12},
+    )
+    assert p_med == "gpu_media"
+    assert ctx2 == 12288
+    assert [m.id for m in cat2] == ["qwen3:8b", "gemma3:4b", "deepseek-r1:8b"]
+
+    # Notebook i7 + 16 GB RAM sin GPU dedicada -> modo CPU liviano automático
+    p_cpu, etq3, ctx3, cat3 = local_gestor.clasificar_perfil_hardware(
+        {"tiene_nvidia": False, "vram_mb": None},
+        {"ram_total_gb": 16.0, "cpu_nucleos": 12},
+    )
+    assert p_cpu == "cpu_estandar"
+    assert "CPU" in etq3 and "16 GB RAM" in etq3
+    assert ctx3 == 8192
+    assert [m.id for m in cat3] == ["qwen3:8b", "gemma3:4b", "qwen3:4b"]
+
+
+def test_gestor_local_autoinstala_ollama_y_descarga_en_notebook_cpu(tmp_path: Path):
+    gestor = local_gestor.GestorLocalIA()
+    guardados: list[dict] = []
+    audits: list[tuple[str, dict]] = []
+    instalado = {"listo": False}
+    cfg = ProveedorConfig(activo=False, nivel="local", url_base="http://127.0.0.1:11434/v1")
+
+    def responder_ollama(req: httpx2.Request) -> httpx2.Response:
+        if not instalado["listo"]:
+            raise httpx2.ConnectError("not running")
+        if req.url.path == "/api/tags":
+            return httpx2.Response(200, json={"models": []})
+        if req.url.path == "/api/pull":
+            lineas = [
+                json.dumps({"status": "pulling manifest"}),
+                json.dumps({"status": "downloading", "completed": 50, "total": 100}),
+                json.dumps({"status": "success", "completed": 100, "total": 100}),
+            ]
+            return httpx2.Response(200, text="\n".join(lineas) + "\n")
+        return httpx2.Response(404)
+
+    def responder_setup(_req: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
+            200,
+            content=b"MZ\x90\x00instalador-simulado",
+            headers={"content-length": "22"},
+        )
+
+    transport = httpx2.MockTransport(responder_ollama)
+    transport_setup = httpx2.MockTransport(responder_setup)
+
+    with (
+        mock.patch.object(
+            local_gestor,
+            "detectar_gpu_nvidia",
+            return_value={
+                "tiene_nvidia": False,
+                "nombre": None,
+                "vram_mb": None,
+                "driver": None,
+                "usar_gpu_recomendado": False,
+            },
+        ),
+        mock.patch.object(
+            local_gestor,
+            "detectar_equipo",
+            return_value={"ram_total_gb": 16.0, "cpu_nucleos": 12},
+        ),
+        mock.patch.object(
+            local_gestor,
+            "buscar_binario_ollama",
+            side_effect=lambda: "C:\\Ollama\\ollama.exe" if instalado["listo"] else None,
+        ),
+        mock.patch.object(local_gestor, "carpeta_modelos_ollama", return_value=tmp_path / "models"),
+        mock.patch.object(
+            local_gestor,
+            "asegurar_servidor_ollama",
+            return_value=(True, "C:\\Ollama\\ollama.exe"),
+        ),
+    ):
+        res = gestor.preparar(
+            "qwen3:8b",
+            cfg_local=cfg,
+            usar_gpu=True,
+            contexto_tokens=None,
+            instalar_ollama_auto=True,
+            guardar_cb=guardados.append,
+            auditar_cb=lambda ev, det: audits.append((ev, det)),
+            transport=transport,
+            transport_descarga=transport_setup,
+            instalador_fn=lambda ruta: instalado.__setitem__("listo", ruta.read_bytes().startswith(b"MZ")),
+            sincrono_para_test=True,
+        )
+        assert instalado["listo"] is True
+        assert res["perfil_hardware"] == "cpu_estandar"
+        assert res["descarga"]["estado"] == "listo"
+        assert res["descarga"]["etapa"] == "listo"
+        assert res["descarga"]["paso_actual"] == 4
+        assert res["descarga"]["pasos_totales"] == 4
+        assert res["descarga"]["porcentaje"] == 100
+        assert guardados[-1]["modelo_principal"] == "qwen3:8b"
+        assert guardados[-1]["usar_gpu"] is False
+        assert guardados[-1]["contexto_tokens"] == 8192
+        assert audits[-1][0] == "ia.local_modelo_preparado"
+
+
 def test_rutas_api_ia_local_estado_y_error_sin_ollama(tmp_path: Path):
     datos_dir = tmp_path / "datos"
     datos_dir.mkdir(parents=True, exist_ok=True)
@@ -204,6 +318,11 @@ def test_rutas_api_ia_local_estado_y_error_sin_ollama(tmp_path: Path):
                     "usar_gpu_recomendado": False,
                 },
             ),
+            mock.patch.object(
+                local_gestor,
+                "detectar_equipo",
+                return_value={"ram_total_gb": 16.0, "cpu_nucleos": 8},
+            ),
             mock.patch.object(local_gestor, "buscar_binario_ollama", return_value=None),
             mock.patch.object(local_gestor, "carpeta_modelos_ollama", return_value=tmp_path / "no_models"),
             mock.patch.object(local_gestor, "consultar_ollama_tags", return_value=(False, [])),
@@ -212,11 +331,14 @@ def test_rutas_api_ia_local_estado_y_error_sin_ollama(tmp_path: Path):
             assert r_est.status_code == 200
             cuerpo = r_est.json()
             assert cuerpo["ollama_instalado"] is False
-            assert [m["id"] for m in cuerpo["recomendados"]] == ["qwen3:14b", "gemma3:12b", "deepseek-r1:14b"]
+            assert cuerpo["perfil_hardware"] == "cpu_estandar"
+            assert cuerpo["contexto_recomendado"] == 8192
+            assert [m["id"] for m in cuerpo["recomendados"]] == ["qwen3:8b", "gemma3:4b", "qwen3:4b"]
+            assert len(cuerpo["catalogo_completo"]) >= 6
 
             r_prep = cliente.post(
                 "/api/v1/ia/local/preparar",
-                json={"modelo": "qwen3:14b", "usar_gpu": True, "contexto_tokens": 16384},
+                json={"modelo": "qwen3:8b", "usar_gpu": False, "contexto_tokens": 8192, "instalar_ollama_auto": False},
                 headers=cab,
             )
             assert r_prep.status_code == 409

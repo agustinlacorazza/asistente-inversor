@@ -1,13 +1,16 @@
-"""Detección de hardware GPU NVIDIA, Ollama en disco/PATH, Top 3 gratuito y descarga automática."""
+"""Detección de hardware (GPU NVIDIA / CPU + RAM), Ollama en disco/PATH, Top 3 adaptativo e instalación 1-clic."""
 
 from __future__ import annotations
 
+import ctypes
 import json
 import logging
 import os
+import platform
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -22,6 +25,7 @@ from inversor.adaptadores.ia.proveedores.comun import validar_url_local
 log = logging.getLogger("inversor.ia")
 
 URL_DESCARGA_OLLAMA = "https://ollama.com/download/windows"
+URL_INSTALADOR_OLLAMA_WIN = "https://ollama.com/download/OllamaSetup.exe"
 _RE_MODELO_LOCAL = re.compile(r"^[a-zA-Z0-9._-]+(?::[a-zA-Z0-9._-]+)?$")
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -42,9 +46,11 @@ class ModeloLocalRecomendado:
     vram_min_mb: int
     licencia: str
     descripcion: str
+    perfil: str = "gpu_alta"
+    ram_min_gb: int = 12
 
 
-CATALOGO_LOCAL_TOP3: tuple[ModeloLocalRecomendado, ...] = (
+CATALOGO_LOCAL_GPU_ALTA: tuple[ModeloLocalRecomendado, ...] = (
     ModeloLocalRecomendado(
         id="qwen3:14b",
         nombre="Qwen 3 14B",
@@ -54,6 +60,8 @@ CATALOGO_LOCAL_TOP3: tuple[ModeloLocalRecomendado, ...] = (
         vram_min_mb=10240,
         licencia="Apache 2.0",
         descripcion="Mejor equilibrio para Inversor: excelente español, JSON estricto y análisis económico.",
+        perfil="gpu_alta",
+        ram_min_gb=16,
     ),
     ModeloLocalRecomendado(
         id="gemma3:12b",
@@ -64,6 +72,8 @@ CATALOGO_LOCAL_TOP3: tuple[ModeloLocalRecomendado, ...] = (
         vram_min_mb=9216,
         licencia="Gemma Open Weights",
         descripcion="Muy rápido, contexto de 128K y gran precisión leyendo noticias en español.",
+        perfil="gpu_alta",
+        ram_min_gb=16,
     ),
     ModeloLocalRecomendado(
         id="deepseek-r1:14b",
@@ -74,9 +84,103 @@ CATALOGO_LOCAL_TOP3: tuple[ModeloLocalRecomendado, ...] = (
         vram_min_mb=10240,
         licencia="MIT",
         descripcion="Especializado en razonamiento macroeconómico paso a paso.",
+        perfil="gpu_alta",
+        ram_min_gb=16,
     ),
 )
-_TOP3_IDS = tuple(m.id for m in CATALOGO_LOCAL_TOP3)
+
+CATALOGO_LOCAL_GPU_MEDIA: tuple[ModeloLocalRecomendado, ...] = (
+    ModeloLocalRecomendado(
+        id="qwen3:8b",
+        nombre="Qwen 3 8B",
+        orden=1,
+        tamano_gb=5.2,
+        contexto_tokens=40960,
+        vram_min_mb=6144,
+        licencia="Apache 2.0",
+        descripcion="Excelente español y JSON estricto para placas de 6–8 GB de VRAM.",
+        perfil="gpu_media",
+        ram_min_gb=12,
+    ),
+    ModeloLocalRecomendado(
+        id="gemma3:4b",
+        nombre="Gemma 3 4B",
+        orden=2,
+        tamano_gb=3.3,
+        contexto_tokens=131072,
+        vram_min_mb=4096,
+        licencia="Gemma Open Weights",
+        descripcion="Muy ágil para leer noticias y resúmenes con baja VRAM.",
+        perfil="gpu_media",
+        ram_min_gb=8,
+    ),
+    ModeloLocalRecomendado(
+        id="deepseek-r1:8b",
+        nombre="DeepSeek-R1 8B",
+        orden=3,
+        tamano_gb=4.9,
+        contexto_tokens=131072,
+        vram_min_mb=6144,
+        licencia="MIT",
+        descripcion="Razonamiento macroeconómico optimizado para GPU media.",
+        perfil="gpu_media",
+        ram_min_gb=12,
+    ),
+)
+
+CATALOGO_LOCAL_CPU: tuple[ModeloLocalRecomendado, ...] = (
+    ModeloLocalRecomendado(
+        id="qwen3:8b",
+        nombre="Qwen 3 8B",
+        orden=1,
+        tamano_gb=5.2,
+        contexto_tokens=40960,
+        vram_min_mb=0,
+        licencia="Apache 2.0",
+        descripcion="Mejor calidad en español y JSON estricto para notebooks i7 con 16 GB de RAM sin GPU.",
+        perfil="cpu_estandar",
+        ram_min_gb=12,
+    ),
+    ModeloLocalRecomendado(
+        id="gemma3:4b",
+        nombre="Gemma 3 4B",
+        orden=2,
+        tamano_gb=3.3,
+        contexto_tokens=131072,
+        vram_min_mb=0,
+        licencia="Gemma Open Weights",
+        descripcion="Muy rápido en CPU y liviano de RAM, ideal para uso fluido diario.",
+        perfil="cpu_estandar",
+        ram_min_gb=8,
+    ),
+    ModeloLocalRecomendado(
+        id="qwen3:4b",
+        nombre="Qwen 3 4B",
+        orden=3,
+        tamano_gb=2.6,
+        contexto_tokens=40960,
+        vram_min_mb=0,
+        licencia="Apache 2.0",
+        descripcion="Ultraliviano: menor uso de memoria para correr análisis en segundo plano sin lentitud.",
+        perfil="cpu_estandar",
+        ram_min_gb=6,
+    ),
+)
+
+CATALOGO_LOCAL_TOP3: tuple[ModeloLocalRecomendado, ...] = CATALOGO_LOCAL_GPU_ALTA
+
+
+def _unir_catalogos() -> tuple[ModeloLocalRecomendado, ...]:
+    vistos: set[str] = set()
+    salida: list[ModeloLocalRecomendado] = []
+    for item in (*CATALOGO_LOCAL_GPU_ALTA, *CATALOGO_LOCAL_GPU_MEDIA, *CATALOGO_LOCAL_CPU):
+        if item.id not in vistos:
+            vistos.add(item.id)
+            salida.append(item)
+    return tuple(salida)
+
+
+CATALOGO_LOCAL_COMPLETO: tuple[ModeloLocalRecomendado, ...] = _unir_catalogos()
 
 
 def validar_nombre_modelo_local(modelo: str) -> str:
@@ -106,6 +210,39 @@ def _canon_modelo(nombre: str | None) -> str:
 def _coincide_modelo(a: str | None, b: str | None) -> bool:
     ca, cb = _canon_modelo(a), _canon_modelo(b)
     return bool(ca and cb and ca == cb)
+
+
+class _MemoryStatusEx(ctypes.Structure):
+    _fields_ = [
+        ("dwLength", ctypes.c_uint32),
+        ("dwMemoryLoad", ctypes.c_uint32),
+        ("ullTotalPhys", ctypes.c_uint64),
+        ("ullAvailPhys", ctypes.c_uint64),
+        ("ullTotalPageFile", ctypes.c_uint64),
+        ("ullAvailPageFile", ctypes.c_uint64),
+        ("ullTotalVirtual", ctypes.c_uint64),
+        ("ullAvailVirtual", ctypes.c_uint64),
+        ("sullAvailExtendedVirtual", ctypes.c_uint64),
+    ]
+
+
+def detectar_equipo() -> dict[str, Any]:
+    """Detecta núcleos de CPU y RAM física total del equipo sin dependencias externas."""
+    cpu_nucleos = os.cpu_count()
+    ram_total_gb: float | None = None
+    if platform.system() == "Windows":
+        try:
+            mem = _MemoryStatusEx()
+            mem.dwLength = ctypes.sizeof(_MemoryStatusEx)
+            windll = getattr(ctypes, "windll", None)
+            if windll is not None and windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)):
+                ram_total_gb = round(mem.ullTotalPhys / (1024**3), 1)
+        except Exception:
+            ram_total_gb = None
+    return {
+        "ram_total_gb": ram_total_gb,
+        "cpu_nucleos": cpu_nucleos,
+    }
 
 
 def detectar_gpu_nvidia() -> dict[str, Any]:
@@ -152,6 +289,57 @@ def detectar_gpu_nvidia() -> dict[str, Any]:
         "driver": driver,
         "usar_gpu_recomendado": True,
     }
+
+
+def clasificar_perfil_hardware(
+    gpu: dict[str, Any],
+    equipo: dict[str, Any],
+) -> tuple[str, str, int, tuple[ModeloLocalRecomendado, ...]]:
+    """Clasifica el equipo en `gpu_alta`, `gpu_media` o `cpu_estandar` y elige su Top 3."""
+    ram_gb = equipo.get("ram_total_gb")
+    cpu_n = equipo.get("cpu_nucleos")
+    tiene_gpu = bool(gpu.get("tiene_nvidia"))
+    vram_mb = gpu.get("vram_mb")
+
+    if tiene_gpu and (vram_mb is None or int(vram_mb) >= 10240):
+        etiqueta = f"GPU NVIDIA {round(int(vram_mb) / 1024)} GB VRAM" if vram_mb else "GPU NVIDIA (modelos 12B–14B)"
+        return "gpu_alta", etiqueta, 16384, CATALOGO_LOCAL_GPU_ALTA
+
+    if tiene_gpu and int(vram_mb or 0) >= 5500:
+        etiqueta = f"GPU NVIDIA media ({round(int(vram_mb) / 1024)} GB VRAM)"
+        return "gpu_media", etiqueta, 12288, CATALOGO_LOCAL_GPU_MEDIA
+
+    partes_cpu = []
+    if cpu_n:
+        partes_cpu.append(f"{int(cpu_n)} hilos CPU")
+    if ram_gb:
+        partes_cpu.append(f"{int(round(float(ram_gb)))} GB RAM")
+    sufijo = " · ".join(partes_cpu) if partes_cpu else "sin GPU dedicada"
+    etiqueta = f"Modo CPU ({sufijo})"
+
+    if ram_gb is not None and float(ram_gb) < 10.0:
+        # Notebook de 8 GB RAM: priorizar modelos 4B primero para evitar swaps
+        reordenado = tuple(
+            ModeloLocalRecomendado(
+                id=m.id,
+                nombre=m.nombre,
+                orden=idx,
+                tamano_gb=m.tamano_gb,
+                contexto_tokens=m.contexto_tokens,
+                vram_min_mb=m.vram_min_mb,
+                licencia=m.licencia,
+                descripcion=m.descripcion,
+                perfil=m.perfil,
+                ram_min_gb=m.ram_min_gb,
+            )
+            for idx, m in enumerate(
+                sorted(CATALOGO_LOCAL_CPU, key=lambda x: x.tamano_gb),
+                start=1,
+            )
+        )
+        return "cpu_estandar", etiqueta, 8192, reordenado
+
+    return "cpu_estandar", etiqueta, 8192, CATALOGO_LOCAL_CPU
 
 
 def buscar_binario_ollama() -> str | None:
@@ -230,7 +418,7 @@ def asegurar_servidor_ollama(
     esperar_s: float = 8.0,
     transport: Any = None,
 ) -> tuple[bool, str | None]:
-    """Si Ollama está instalado pero apagado, lo inicia en segundo plano con GPU/CPU y contexto >= 16K."""
+    """Si Ollama está instalado pero apagado, lo inicia en segundo plano con GPU/CPU y contexto configurado."""
     corriendo, _ = consultar_ollama_tags(url_base, transport=transport)
     binario = buscar_binario_ollama()
     if corriendo:
@@ -267,22 +455,29 @@ def asegurar_servidor_ollama(
     return False, binario
 
 
-def _mejor_modelo_recomendado(vram_mb: int | None) -> str:
-    if vram_mb is None:
-        return CATALOGO_LOCAL_TOP3[0].id
-    for m in CATALOGO_LOCAL_TOP3:
+def _mejor_modelo_recomendado(
+    vram_mb: int | None,
+    catalogo: Sequence[ModeloLocalRecomendado] | None = None,
+) -> str:
+    lista = tuple(catalogo) if catalogo else CATALOGO_LOCAL_TOP3
+    if vram_mb is None or vram_mb <= 0:
+        return lista[0].id
+    for m in lista:
         if vram_mb >= m.vram_min_mb:
             return m.id
-    return "gemma3:12b"
+    return lista[-1].id
 
 
 def evaluar_actualizacion_local(
     modelo_configurado: str | None,
     modelos_instalados: Sequence[str],
     vram_mb: int | None,
+    catalogo_top3: Sequence[ModeloLocalRecomendado] | None = None,
 ) -> dict[str, Any]:
-    """Evalúa si conviene usar el modelo actual o sugerir actualización gratuita a una generación superior."""
-    mejor_sugerido = _mejor_modelo_recomendado(vram_mb)
+    """Evalúa si conviene usar el modelo actual o sugerir actualización gratuita para el hardware actual."""
+    cat = tuple(catalogo_top3) if catalogo_top3 else CATALOGO_LOCAL_TOP3
+    ids_cat = tuple(m.id for m in cat)
+    mejor_sugerido = _mejor_modelo_recomendado(vram_mb, cat)
     if not modelos_instalados:
         return {
             "disponible": False,
@@ -291,7 +486,7 @@ def evaluar_actualizacion_local(
             "motivo": None,
         }
 
-    top3_instalados = [m for m in _TOP3_IDS if any(_coincide_modelo(m, inst) for inst in modelos_instalados)]
+    top3_instalados = [m for m in ids_cat if any(_coincide_modelo(m, inst) for inst in modelos_instalados)]
     if top3_instalados:
         if modelo_configurado and any(_coincide_modelo(modelo_configurado, t) for t in top3_instalados):
             return {
@@ -300,7 +495,6 @@ def evaluar_actualizacion_local(
                 "modelo_sugerido": None,
                 "motivo": None,
             }
-        # Si hay otro modelo del Top 3 instalado y ninguno explícito configurado, usarlo directo
         if not modelo_configurado:
             return {
                 "disponible": False,
@@ -310,20 +504,51 @@ def evaluar_actualizacion_local(
             }
 
     actual_ref = modelo_configurado or str(modelos_instalados[0])
-    # Si hay un modelo anterior instalado (p. ej. llama3:8b, qwen2.5:7b, mistral:7b)
     return {
         "disponible": True,
         "modelo_actual": actual_ref,
         "modelo_sugerido": mejor_sugerido,
         "motivo": (
             f"Tenés instalado '{actual_ref}', pero está disponible '{mejor_sugerido}' gratis "
-            "con mejor español, razonamiento económico y JSON estricto."
+            "adaptado a tu equipo con mejor español y JSON estricto."
         ),
     }
 
 
+def _serializar_catalogo(
+    items: Sequence[ModeloLocalRecomendado],
+    *,
+    unificados: Sequence[str],
+    gpu: dict[str, Any],
+    ram_total_gb: float | None,
+) -> list[dict[str, Any]]:
+    vram_mb = gpu.get("vram_mb")
+    salida: list[dict[str, Any]] = []
+    for idx, item in enumerate(items, start=1):
+        cabe_gpu = bool(gpu.get("tiene_nvidia") and (vram_mb is None or int(vram_mb) >= item.vram_min_mb))
+        cabe_ram = True if ram_total_gb is None else float(ram_total_gb) >= float(item.ram_min_gb)
+        instalado = any(_coincide_modelo(item.id, m) for m in unificados)
+        salida.append(
+            {
+                "id": item.id,
+                "nombre": item.nombre,
+                "orden": idx,
+                "tamano_gb": item.tamano_gb,
+                "contexto_tokens": item.contexto_tokens,
+                "vram_min_mb": item.vram_min_mb,
+                "licencia": item.licencia,
+                "descripcion": item.descripcion,
+                "instalado": instalado,
+                "cabe_en_gpu": cabe_gpu if item.vram_min_mb > 0 else cabe_ram,
+                "perfil": item.perfil,
+                "ram_min_gb": item.ram_min_gb,
+            }
+        )
+    return salida
+
+
 class GestorLocalIA:
-    """Coordina estado de GPU, modelos instalados, descargas streaming vía `/api/pull` y validación por corrida."""
+    """Coordina perfilado GPU/CPU, auto-instalación de Ollama, descargas `/api/pull` y validación por corrida."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -331,6 +556,9 @@ class GestorLocalIA:
             "en_curso": False,
             "modelo": None,
             "estado": "inactivo",
+            "etapa": "inactivo",
+            "paso_actual": 0,
+            "pasos_totales": 0,
             "porcentaje": 0,
             "bytes_descargados": 0,
             "bytes_totales": 0,
@@ -350,15 +578,18 @@ class GestorLocalIA:
         url_base = getattr(cfg_local, "url_base", None) or "http://127.0.0.1:11434/v1"
         modelo_cfg = getattr(cfg_local, "modelo_principal", None)
         usar_gpu_cfg = getattr(cfg_local, "usar_gpu", None)
-        contexto_cfg = int(getattr(cfg_local, "contexto_tokens", None) or 16384)
+        contexto_cfg = getattr(cfg_local, "contexto_tokens", None)
 
         gpu = detectar_gpu_nvidia()
+        equipo = detectar_equipo()
+        perfil_hw, etiqueta_perfil, contexto_rec, cat_top3 = clasificar_perfil_hardware(gpu, equipo)
+        contexto_efectivo = int(contexto_cfg) if contexto_cfg else int(contexto_rec)
+
         binario = buscar_binario_ollama()
         carpeta = carpeta_modelos_ollama()
         corriendo, modelos_api = consultar_ollama_tags(url_base, transport=transport)
         modelos_disco = listar_modelos_en_disco(carpeta)
 
-        # Unificar manteniendo orden y sin duplicar canon
         unificados: list[str] = []
         vistos_canon: set[str] = set()
         for raw in [*modelos_api, *modelos_disco]:
@@ -368,34 +599,31 @@ class GestorLocalIA:
                 unificados.append(raw)
 
         usar_gpu_ef = bool(gpu["usar_gpu_recomendado"]) if usar_gpu_cfg is None else bool(usar_gpu_cfg)
-        recomendados: list[dict[str, Any]] = []
-        for item in CATALOGO_LOCAL_TOP3:
-            vram_mb = gpu.get("vram_mb")
-            cabe = bool(gpu["tiene_nvidia"] and (vram_mb is None or int(vram_mb) >= item.vram_min_mb))
-            instalado = any(_coincide_modelo(item.id, m) for m in unificados)
-            recomendados.append(
-                {
-                    "id": item.id,
-                    "nombre": item.nombre,
-                    "orden": item.orden,
-                    "tamano_gb": item.tamano_gb,
-                    "contexto_tokens": item.contexto_tokens,
-                    "vram_min_mb": item.vram_min_mb,
-                    "licencia": item.licencia,
-                    "descripcion": item.descripcion,
-                    "instalado": instalado,
-                    "cabe_en_gpu": cabe,
-                }
-            )
+        recomendados = _serializar_catalogo(
+            cat_top3,
+            unificados=unificados,
+            gpu=gpu,
+            ram_total_gb=equipo.get("ram_total_gb"),
+        )
+        catalogo_completo = _serializar_catalogo(
+            CATALOGO_LOCAL_COMPLETO,
+            unificados=unificados,
+            gpu=gpu,
+            ram_total_gb=equipo.get("ram_total_gb"),
+        )
 
         modelo_listo = bool(modelo_cfg and any(_coincide_modelo(modelo_cfg, m) for m in unificados))
         if not modelo_listo and unificados:
-            # Si hay un modelo Top 3 instalado aunque todavía no esté guardado en modelo_principal
             top3_inst = next((r["id"] for r in recomendados if r["instalado"]), None)
             if top3_inst:
                 modelo_listo = True
 
-        actualizacion = evaluar_actualizacion_local(modelo_cfg, unificados, gpu.get("vram_mb"))
+        actualizacion = evaluar_actualizacion_local(
+            modelo_cfg,
+            unificados,
+            gpu.get("vram_mb"),
+            catalogo_top3=cat_top3,
+        )
         return {
             "ollama_instalado": bool(binario or corriendo),
             "ollama_corriendo": bool(corriendo),
@@ -403,15 +631,83 @@ class GestorLocalIA:
             "carpeta_modelos": str(carpeta),
             "url_descarga_ollama": URL_DESCARGA_OLLAMA,
             "gpu": gpu,
+            "perfil_hardware": perfil_hw,
+            "etiqueta_perfil": etiqueta_perfil,
+            "ram_total_gb": equipo.get("ram_total_gb"),
+            "cpu_nucleos": equipo.get("cpu_nucleos"),
+            "contexto_recomendado": contexto_rec,
             "usar_gpu_configurado": usar_gpu_ef,
-            "contexto_tokens": contexto_cfg,
+            "contexto_tokens": contexto_efectivo,
             "modelo_configurado": modelo_cfg,
             "modelo_listo": modelo_listo,
             "modelos_instalados": unificados,
             "recomendados": recomendados,
+            "catalogo_completo": catalogo_completo,
             "actualizacion": actualizacion,
             "descarga": self.estado_descarga(),
         }
+
+    def _descargar_instalador_windows(
+        self,
+        destino: Path,
+        *,
+        paso_actual: int,
+        pasos_totales: int,
+        modelo_ok: str,
+        transport_descarga: Any = None,
+    ) -> None:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with (
+            httpx2.Client(
+                timeout=httpx2.Timeout(20.0, read=600.0),
+                follow_redirects=True,
+                transport=transport_descarga,
+                trust_env=False,
+            ) as cli,
+            cli.stream("GET", URL_INSTALADOR_OLLAMA_WIN) as resp,
+        ):
+            if resp.status_code >= 400:
+                raise RuntimeError(f"No pudimos bajar el instalador oficial de Ollama (HTTP {resp.status_code}).")
+            tot = int(resp.headers.get("content-length") or 0)
+            comp = 0
+            primeros_bytes = b""
+            with destino.open("wb") as fh:
+                for chunk in resp.iter_bytes(chunk_size=131072):
+                    if not chunk:
+                        continue
+                    if len(primeros_bytes) < 2:
+                        primeros_bytes += chunk[: 2 - len(primeros_bytes)]
+                    fh.write(chunk)
+                    comp += len(chunk)
+                    pct_etapa = round((comp / tot) * 25) if tot > 0 else 12
+                    self._fijar_descarga(
+                        en_curso=True,
+                        modelo=modelo_ok,
+                        estado="descargando",
+                        etapa="descargando_ollama",
+                        paso_actual=paso_actual,
+                        pasos_totales=pasos_totales,
+                        porcentaje=min(25, max(2, pct_etapa)),
+                        bytes_descargados=comp,
+                        bytes_totales=tot,
+                        detalle="Descargando instalador oficial de Ollama...",
+                        error=None,
+                    )
+            if not primeros_bytes.startswith(b"MZ"):
+                raise RuntimeError("El archivo descargado no parece un instalador ejecutable válido de Windows.")
+
+    def _instalar_ollama_silencioso(self, ruta_exe: Path) -> None:
+        proc = subprocess.run(
+            [str(ruta_exe), "/VERYSILENT", "/NORESTART"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+            creationflags=_CREATE_NO_WINDOW,
+        )
+        if proc.returncode != 0:
+            detalle = (proc.stderr or proc.stdout or "").strip()[:160]
+            raise RuntimeError(f"El instalador de Ollama terminó con código {proc.returncode}. {detalle}".strip())
 
     def preparar(
         self,
@@ -419,10 +715,13 @@ class GestorLocalIA:
         *,
         cfg_local: Any,
         usar_gpu: bool = True,
-        contexto_tokens: int = 16384,
+        contexto_tokens: int | None = None,
+        instalar_ollama_auto: bool = True,
         guardar_cb: Callable[[dict[str, Any]], None],
         auditar_cb: Callable[[str, dict[str, Any]], None] | None = None,
         transport: Any = None,
+        transport_descarga: Any = None,
+        instalador_fn: Callable[[Path], None] | None = None,
         sincrono_para_test: bool = False,
     ) -> dict[str, Any]:
         modelo_ok = validar_nombre_modelo_local(modelo)
@@ -430,41 +729,55 @@ class GestorLocalIA:
         raiz = url_base_ollama_raiz(url_base)
 
         est_prev = self.estado(cfg_local, transport=transport)
-        ya_instalado = any(_coincide_modelo(modelo_ok, m) for m in est_prev["modelos_instalados"])
+        ctx_efectivo = int(contexto_tokens or est_prev["contexto_recomendado"] or 16384)
+        gpu_efectivo = bool(usar_gpu and est_prev["gpu"]["tiene_nvidia"])
+        ya_instalado_modelo = any(_coincide_modelo(modelo_ok, m) for m in est_prev["modelos_instalados"])
+        falta_ollama = not est_prev["ollama_instalado"]
 
-        if not est_prev["ollama_corriendo"]:
+        if falta_ollama and not instalar_ollama_auto:
+            raise OllamaNoInstaladoError(
+                "Ollama no está instalado o no responde en 127.0.0.1:11434. "
+                f"Instalalo desde {URL_DESCARGA_OLLAMA} y volvé a comprobar."
+            )
+
+        if not falta_ollama and not est_prev["ollama_corriendo"]:
             ok_srv, _bin = asegurar_servidor_ollama(
                 url_base,
-                usar_gpu=usar_gpu,
-                contexto_tokens=contexto_tokens,
+                usar_gpu=gpu_efectivo,
+                contexto_tokens=ctx_efectivo,
                 transport=transport,
             )
             if not ok_srv:
-                raise OllamaNoInstaladoError(
-                    "Ollama no está instalado o no responde en 127.0.0.1:11434. "
-                    f"Instalalo desde {URL_DESCARGA_OLLAMA} y volvé a comprobar."
-                )
+                if not instalar_ollama_auto:
+                    raise OllamaNoInstaladoError(
+                        "Ollama no está instalado o no responde en 127.0.0.1:11434. "
+                        f"Instalalo desde {URL_DESCARGA_OLLAMA} y volvé a comprobar."
+                    )
+                falta_ollama = True
 
-        if ya_instalado:
+        if not falta_ollama and ya_instalado_modelo:
             guardar_cb(
                 {
                     "activo": True,
                     "nivel": "local",
                     "modelo_principal": modelo_ok,
                     "url_base": f"{raiz}/v1",
-                    "usar_gpu": bool(usar_gpu),
-                    "contexto_tokens": int(contexto_tokens),
+                    "usar_gpu": gpu_efectivo,
+                    "contexto_tokens": ctx_efectivo,
                 }
             )
             if auditar_cb is not None:
                 auditar_cb(
                     "ia.local_modelo_activado",
-                    {"modelo": modelo_ok, "usar_gpu": bool(usar_gpu), "contexto_tokens": int(contexto_tokens)},
+                    {"modelo": modelo_ok, "usar_gpu": gpu_efectivo, "contexto_tokens": ctx_efectivo},
                 )
             self._fijar_descarga(
                 en_curso=False,
                 modelo=modelo_ok,
                 estado="listo",
+                etapa="listo",
+                paso_actual=1,
+                pasos_totales=1,
                 porcentaje=100,
                 bytes_descargados=0,
                 bytes_totales=0,
@@ -478,12 +791,20 @@ class GestorLocalIA:
                     {
                         "url_base": f"{raiz}/v1",
                         "modelo_principal": modelo_ok,
-                        "usar_gpu": usar_gpu,
-                        "contexto_tokens": contexto_tokens,
+                        "usar_gpu": gpu_efectivo,
+                        "contexto_tokens": ctx_efectivo,
                     },
                 )(),
                 transport=transport,
             )
+
+        pasos_totales = 4 if falta_ollama else 2
+        etapa_inicial = "descargando_ollama" if falta_ollama else "descargando_modelo"
+        detalle_inicial = (
+            "Descargando instalador oficial de Ollama..."
+            if falta_ollama
+            else f"Iniciando descarga de {modelo_ok} en Ollama..."
+        )
 
         with self._lock:
             if self._descarga["en_curso"]:
@@ -493,69 +814,173 @@ class GestorLocalIA:
                     "en_curso": True,
                     "modelo": modelo_ok,
                     "estado": "descargando",
-                    "porcentaje": 0,
+                    "etapa": etapa_inicial,
+                    "paso_actual": 1,
+                    "pasos_totales": pasos_totales,
+                    "porcentaje": 2,
                     "bytes_descargados": 0,
                     "bytes_totales": 0,
-                    "detalle": f"Iniciando descarga de {modelo_ok} en Ollama...",
+                    "detalle": detalle_inicial,
                     "error": None,
                 }
             )
 
         def _worker_pull() -> None:
+            tmp_setup: Path | None = None
             try:
-                with (
-                    httpx2.Client(
-                        timeout=httpx2.Timeout(10.0, read=1800.0), transport=transport, trust_env=False
-                    ) as cli,
-                    cli.stream("POST", f"{raiz}/api/pull", json={"name": modelo_ok, "stream": True}) as resp,
-                ):
-                    if resp.status_code >= 400:
-                        cuerpo = resp.read().decode("utf-8", errors="replace")[:200]
-                        raise RuntimeError(f"Ollama rechazó la descarga ({resp.status_code}): {cuerpo}")
-                    for linea in resp.iter_lines():
-                        if not linea:
-                            continue
-                        try:
-                            ev = json.loads(linea)
-                        except ValueError:
-                            continue
-                        if ev.get("error"):
-                            raise RuntimeError(str(ev["error"]))
-                        tot = int(ev.get("total") or 0)
-                        comp = int(ev.get("completed") or 0)
-                        st = str(ev.get("status") or "descargando")
-                        pct = int(round((comp / tot) * 100)) if tot > 0 else self.estado_descarga()["porcentaje"]
-                        self._fijar_descarga(
-                            en_curso=True,
-                            modelo=modelo_ok,
-                            estado="descargando",
-                            porcentaje=min(99, max(0, pct)),
-                            bytes_descargados=comp,
-                            bytes_totales=tot,
-                            detalle=st,
-                            error=None,
+                base_pct_pull = 0
+                span_pct_pull = 98
+                paso_pull = 1
+
+                if falta_ollama:
+                    tmp_setup = Path(tempfile.gettempdir()) / f"inversor_ollama_setup_{os.getpid()}.exe"
+                    self._descargar_instalador_windows(
+                        tmp_setup,
+                        paso_actual=1,
+                        pasos_totales=4,
+                        modelo_ok=modelo_ok,
+                        transport_descarga=transport_descarga,
+                    )
+
+                    self._fijar_descarga(
+                        en_curso=True,
+                        modelo=modelo_ok,
+                        estado="descargando",
+                        etapa="instalando_ollama",
+                        paso_actual=2,
+                        pasos_totales=4,
+                        porcentaje=30,
+                        bytes_descargados=0,
+                        bytes_totales=0,
+                        detalle="Instalando Ollama en tu usuario (sin cambiar tu sistema)...",
+                        error=None,
+                    )
+                    if instalador_fn is not None:
+                        instalador_fn(tmp_setup)
+                    else:
+                        self._instalar_ollama_silencioso(tmp_setup)
+
+                    self._fijar_descarga(
+                        en_curso=True,
+                        modelo=modelo_ok,
+                        estado="descargando",
+                        etapa="iniciando_ollama",
+                        paso_actual=3,
+                        pasos_totales=4,
+                        porcentaje=42,
+                        detalle="Iniciando servicio local de Ollama...",
+                        error=None,
+                    )
+                    ok_srv, _bin = asegurar_servidor_ollama(
+                        url_base,
+                        usar_gpu=gpu_efectivo,
+                        contexto_tokens=ctx_efectivo,
+                        esperar_s=20.0,
+                        transport=transport,
+                    )
+                    if not ok_srv:
+                        raise RuntimeError(
+                            "Ollama se instaló pero todavía no respondió en 127.0.0.1:11434. "
+                            "Probá volver a comprobar en unos segundos."
                         )
+                    base_pct_pull = 45
+                    span_pct_pull = 53
+                    paso_pull = 4
+
+                # Revalidar si el modelo ya quedó en disco antes de bajarlo
+                _corr, mods_api = consultar_ollama_tags(url_base, transport=transport)
+                ya_en_ollama = any(_coincide_modelo(modelo_ok, m) for m in mods_api)
+
+                if not ya_en_ollama:
+                    self._fijar_descarga(
+                        en_curso=True,
+                        modelo=modelo_ok,
+                        estado="descargando",
+                        etapa="descargando_modelo",
+                        paso_actual=paso_pull,
+                        pasos_totales=pasos_totales,
+                        porcentaje=max(base_pct_pull, 5),
+                        bytes_descargados=0,
+                        bytes_totales=0,
+                        detalle=f"Descargando modelo {modelo_ok}...",
+                        error=None,
+                    )
+                    with (
+                        httpx2.Client(
+                            timeout=httpx2.Timeout(10.0, read=1800.0), transport=transport, trust_env=False
+                        ) as cli,
+                        cli.stream("POST", f"{raiz}/api/pull", json={"name": modelo_ok, "stream": True}) as resp,
+                    ):
+                        if resp.status_code >= 400:
+                            cuerpo = resp.read().decode("utf-8", errors="replace")[:200]
+                            raise RuntimeError(f"Ollama rechazó la descarga ({resp.status_code}): {cuerpo}")
+                        for linea in resp.iter_lines():
+                            if not linea:
+                                continue
+                            try:
+                                ev = json.loads(linea)
+                            except ValueError:
+                                continue
+                            if ev.get("error"):
+                                raise RuntimeError(str(ev["error"]))
+                            tot = int(ev.get("total") or 0)
+                            comp = int(ev.get("completed") or 0)
+                            st = str(ev.get("status") or "descargando modelo")
+                            frac = (comp / tot) if tot > 0 else 0.0
+                            pct = (
+                                base_pct_pull + int(round(frac * span_pct_pull))
+                                if tot > 0
+                                else self.estado_descarga()["porcentaje"]
+                            )
+                            self._fijar_descarga(
+                                en_curso=True,
+                                modelo=modelo_ok,
+                                estado="descargando",
+                                etapa="descargando_modelo",
+                                paso_actual=paso_pull,
+                                pasos_totales=pasos_totales,
+                                porcentaje=min(98, max(base_pct_pull, pct)),
+                                bytes_descargados=comp,
+                                bytes_totales=tot,
+                                detalle=st,
+                                error=None,
+                            )
+
+                self._fijar_descarga(
+                    en_curso=True,
+                    modelo=modelo_ok,
+                    estado="descargando",
+                    etapa="configurando",
+                    paso_actual=pasos_totales,
+                    pasos_totales=pasos_totales,
+                    porcentaje=99,
+                    detalle=f"Activando {modelo_ok} ({'GPU NVIDIA' if gpu_efectivo else 'Modo CPU'})...",
+                    error=None,
+                )
                 guardar_cb(
                     {
                         "activo": True,
                         "nivel": "local",
                         "modelo_principal": modelo_ok,
                         "url_base": f"{raiz}/v1",
-                        "usar_gpu": bool(usar_gpu),
-                        "contexto_tokens": int(contexto_tokens),
+                        "usar_gpu": gpu_efectivo,
+                        "contexto_tokens": ctx_efectivo,
                     }
                 )
                 if auditar_cb is not None:
                     auditar_cb(
                         "ia.local_modelo_preparado",
-                        {"modelo": modelo_ok, "usar_gpu": bool(usar_gpu), "contexto_tokens": int(contexto_tokens)},
+                        {"modelo": modelo_ok, "usar_gpu": gpu_efectivo, "contexto_tokens": ctx_efectivo},
                     )
                 self._fijar_descarga(
                     en_curso=False,
                     modelo=modelo_ok,
                     estado="listo",
+                    etapa="listo",
+                    paso_actual=pasos_totales,
+                    pasos_totales=pasos_totales,
                     porcentaje=100,
-                    detalle=f"{modelo_ok} descargado y configurado.",
+                    detalle=f"{modelo_ok} listo y configurado ({'GPU NVIDIA' if gpu_efectivo else 'Modo CPU'}).",
                     error=None,
                 )
             except Exception as exc:
@@ -565,9 +990,16 @@ class GestorLocalIA:
                     en_curso=False,
                     modelo=modelo_ok,
                     estado="error",
-                    detalle="No se pudo descargar el modelo.",
+                    etapa="error",
+                    detalle="No se pudo completar la instalación automática.",
                     error=msg,
                 )
+            finally:
+                if tmp_setup is not None and tmp_setup.exists():
+                    try:
+                        tmp_setup.unlink()
+                    except OSError:
+                        pass
 
         if sincrono_para_test:
             _worker_pull()
@@ -613,7 +1045,6 @@ class GestorLocalIA:
                 log.info("IA local: modelo '%s' validado y listo en equipo.", modelo_cfg)
             return modelo_cfg
 
-        # Si el configurado falta o no había ninguno, elegir el mejor Top 3 ya instalado
         elegido = next((r["id"] for r in est["recomendados"] if r["instalado"]), instalados[0])
         if hasattr(cfg_local, "modelo_principal"):
             cfg_local.modelo_principal = elegido

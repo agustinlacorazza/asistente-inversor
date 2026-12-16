@@ -2718,12 +2718,40 @@
             "title": "Carpeta Modelos",
             "type": "string"
           },
+          "catalogo_completo": {
+            "items": {
+              "$ref": "#/components/schemas/ModeloLocalRecomendadoAPI"
+            },
+            "title": "Catalogo Completo",
+            "type": "array"
+          },
+          "contexto_recomendado": {
+            "default": 8192,
+            "title": "Contexto Recomendado",
+            "type": "integer"
+          },
           "contexto_tokens": {
             "title": "Contexto Tokens",
             "type": "integer"
           },
+          "cpu_nucleos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Nucleos"
+          },
           "descarga": {
             "$ref": "#/components/schemas/ProgresoDescargaLocalAPI"
+          },
+          "etiqueta_perfil": {
+            "default": "Modo CPU",
+            "title": "Etiqueta Perfil",
+            "type": "string"
           },
           "gpu": {
             "$ref": "#/components/schemas/GpuLocalAPI"
@@ -2757,6 +2785,27 @@
           "ollama_instalado": {
             "title": "Ollama Instalado",
             "type": "boolean"
+          },
+          "perfil_hardware": {
+            "default": "cpu_estandar",
+            "enum": [
+              "gpu_alta",
+              "gpu_media",
+              "cpu_estandar"
+            ],
+            "title": "Perfil Hardware",
+            "type": "string"
+          },
+          "ram_total_gb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram Total Gb"
           },
           "recomendados": {
             "items": {
@@ -4456,6 +4505,16 @@
             "title": "Orden",
             "type": "integer"
           },
+          "perfil": {
+            "default": "gpu_alta",
+            "title": "Perfil",
+            "type": "string"
+          },
+          "ram_min_gb": {
+            "default": 12,
+            "title": "Ram Min Gb",
+            "type": "integer"
+          },
           "tamano_gb": {
             "title": "Tamano Gb",
             "type": "number"
@@ -5296,11 +5355,22 @@
         "additionalProperties": false,
         "properties": {
           "contexto_tokens": {
-            "default": 16384,
-            "maximum": 131072.0,
-            "minimum": 2048.0,
-            "title": "Contexto Tokens",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 131072.0,
+                "minimum": 2048.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contexto Tokens"
+          },
+          "instalar_ollama_auto": {
+            "default": true,
+            "title": "Instalar Ollama Auto",
+            "type": "boolean"
           },
           "modelo": {
             "maxLength": 120,
@@ -5530,6 +5600,11 @@
             "title": "Estado",
             "type": "string"
           },
+          "etapa": {
+            "default": "inactivo",
+            "title": "Etapa",
+            "type": "string"
+          },
           "modelo": {
             "anyOf": [
               {
@@ -5540,6 +5615,16 @@
               }
             ],
             "title": "Modelo"
+          },
+          "paso_actual": {
+            "default": 0,
+            "title": "Paso Actual",
+            "type": "integer"
+          },
+          "pasos_totales": {
+            "default": 0,
+            "title": "Pasos Totales",
+            "type": "integer"
           },
           "porcentaje": {
             "default": 0,

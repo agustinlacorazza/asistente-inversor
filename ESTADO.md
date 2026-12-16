@@ -289,10 +289,19 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
 - **Catálogo de fuentes sin feeds fantasma y progreso en vivo de "Actualizar noticias":** se sacaron 7 fuentes oficiales sin RSS verificable (`22` → `15`); el widget flotante de progreso ahora también sigue la ingesta de noticias en vivo.
 - **Aviso legal dentro de la app, antes de usarla:** copia del aviso legal a `AVISO_LEGAL.md` (raíz, antes de lo previsto para `E23`, porque la persona va a publicar el repositorio como público) y gate bloqueante (`AvisoLegalGate`) que exige aceptar el aviso antes de ver cualquier pantalla, guardado como preferencia versionada (`aviso_legal_version`). Detalle en `decisiones_autonomas.md`.
 
-### Punto de retomada (10/12/2026)
+### IA local adaptativa en 1 clic + rediseño visual Fintech (15/12/2026)
 
-- **Completadas y unidas a `main`:** `E24` (`96c6ea3`), `E25` (`7aa4b25`), `E26` (`f14c597`), `E27`, `E28`, `E29` y `E30` (ver informe de cada etapa), con `scripts\verificar.ps1` en verde. **Ampliación "Observatorio económico" completa.**
-- **Siguiente:** sin etapas pendientes de esta ampliación; quedan los pendientes humanos listados en `informe_final_observatorio.md` (instalar Ollama y medir con IA real, las 9 integraciones de `04 §6.3`, E13 - órdenes a PPI - excluida del modo autónomo).
-- **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/avance_v3.md` y `instrucciones/planes/decisiones_autonomas.md`.
+- **Detección automática de hardware y perfiles GPU/CPU:** `codigo/inversor/adaptadores/ia/local_gestor.py` detecta GPU NVIDIA (`nvidia-smi`), VRAM, hilos de CPU y RAM física (`GlobalMemoryStatusEx`), clasificando al equipo en `gpu_alta` (`qwen3:14b`, `gemma3:12b`, `deepseek-r1:14b`, contexto `16K`), `gpu_media` (`qwen3:8b`, `gemma3:4b`, `deepseek-r1:8b`, `12K`) o `cpu_estandar` para notebooks i7 con 16 GB de RAM sin GPU (`qwen3:8b`, `gemma3:4b`, `qwen3:4b`, `8K`), además de mostrar el catálogo completo si la persona quiere elegir otro manualmente.
+- **Instalación y descarga automática en 1 clic con progreso por etapas:** `POST /api/v1/ia/local/preparar` (`instalar_ollama_auto=True` por defecto) descarga el instalador oficial de Windows (`OllamaSetup.exe`), verifica cabecera `MZ`, instala silenciosamente a nivel usuario (`/VERYSILENT /NORESTART`), levanta `ollama serve` con GPU o CPU según corresponda, descarga el modelo por `/api/pull` y lo activa con barra de progreso en 4 etapas dentro de `PanelIALocal.tsx`.
+- **Rediseño visual Fintech (Fey × Mercury × Copilot Money):** nuevos tokens en `interfaz/src/estilos/tokens.css` y `base.css` (fondo profundo `#07090f`, tarjetas `#0f131c`, primario `#2563eb`, bordes hairline `#1f2737`, tipografía tabular `font-bold tracking-tight`), reemplazo del cartel naranja gigante de avisos en `EsteMes.tsx` por la barra colapsable `BandaAvisosDatos.tsx` con traducción humana por fuente y detalle técnico plegable, mejoras en `Alerta.tsx`, `Tarjeta.tsx`, `Tabla.tsx`, `ResumenRiesgo.tsx`, `ListaCompras.tsx`, `BarraAsignacion.tsx`, `Mosaico.tsx`, `CampoMonto.tsx`, `Boton.tsx` y barra lateral/cabecera translúcida en `__raiz.tsx`. Capturas visuales de Playwright regeneradas y validadas con 0 violaciones WCAG 2.2 AA. Detalle completo en `instrucciones/planes/2026-12-15-rediseno-visual-e-ia-local-auto.md`.
+
+### Punto de retomada (15/12/2026)
+
+- **Último estado verificado:** IA local adaptativa (GPU + notebook CPU) en 1 clic + rediseño visual Fintech + observatorio completo + `dist/Inversor/Inversor.exe` (`3.1.0`) empaquetado.
+- **Pendientes humanos:**
+  1. Confirmar si querés publicar `3.1.0` en `publicaciones/` (`scripts\publicar.ps1`) para actualizar el instalador Velopack `Inversor-estable-Setup.exe` (la última publicada en `publicaciones/` es `3.0.8`).
+  2. Probar en vivo el botón **"Instalar Ollama y descargar ..."** desde `Generar informe` o `Sistema → IA → Modelos locales gratis`.
+  3. Opcionales previos: las 9 integraciones menores de `04 §6.3`, medir latencia real de IA paga y E13 (órdenes a PPI, excluida).
+- **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/2026-12-15-rediseno-visual-e-ia-local-auto.md`, `instrucciones/planes/avance_v3.md` y `instrucciones/planes/decisiones_autonomas.md`.
 
 

@@ -4,14 +4,14 @@ import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
 const variantesAlerta = cva(
-  "flex items-start gap-2.5 rounded-[var(--radio-md)] border p-3 text-sm",
+  "flex items-start gap-3 rounded-[var(--radio-md)] border border-borde border-l-2 bg-superficie px-3.5 py-3 text-sm shadow-[var(--sombra-1)]",
   {
     variants: {
       variante: {
-        info: "border-info-borde bg-info-fondo/60 text-texto",
-        cautela: "border-cautela-borde bg-cautela-fondo/60 text-texto",
-        peligro: "border-negativo-borde bg-negativo-fondo/60 text-texto",
-        exito: "border-positivo-borde bg-positivo-fondo/60 text-texto",
+        info: "border-l-info bg-info-fondo/25 text-texto",
+        cautela: "border-l-cautela bg-cautela-fondo/25 text-texto",
+        peligro: "border-l-negativo bg-negativo-fondo/25 text-texto",
+        exito: "border-l-positivo bg-positivo-fondo/25 text-texto",
       },
     },
     defaultVariants: {

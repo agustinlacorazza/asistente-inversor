@@ -51,7 +51,7 @@ const ESTADO_IA = {
   boveda_vieja: "no_hay",
 };
 
-const ESTADO_LOCAL = {
+const ESTADO_LOCAL_GPU = {
   ollama_instalado: true,
   ollama_corriendo: true,
   ruta_ollama: "C:\\Ollama\\ollama.exe",
@@ -64,6 +64,11 @@ const ESTADO_LOCAL = {
     driver: "610.88",
     usar_gpu_recomendado: true,
   },
+  perfil_hardware: "gpu_alta",
+  etiqueta_perfil: "GPU NVIDIA 16 GB VRAM",
+  ram_total_gb: 32,
+  cpu_nucleos: 16,
+  contexto_recomendado: 16384,
   usar_gpu_configurado: true,
   contexto_tokens: 16384,
   modelo_configurado: "llama3:8b",
@@ -81,6 +86,8 @@ const ESTADO_LOCAL = {
       descripcion: "Mejor equilibrio para español y JSON.",
       instalado: false,
       cabe_en_gpu: true,
+      perfil: "gpu_alta",
+      ram_min_gb: 16,
     },
     {
       id: "gemma3:12b",
@@ -93,6 +100,8 @@ const ESTADO_LOCAL = {
       descripcion: "Rápido con 128K.",
       instalado: true,
       cabe_en_gpu: true,
+      perfil: "gpu_alta",
+      ram_min_gb: 16,
     },
     {
       id: "deepseek-r1:14b",
@@ -105,8 +114,11 @@ const ESTADO_LOCAL = {
       descripcion: "Razonamiento paso a paso.",
       instalado: false,
       cabe_en_gpu: true,
+      perfil: "gpu_alta",
+      ram_min_gb: 16,
     },
   ],
+  catalogo_completo: [],
   actualizacion: {
     disponible: true,
     modelo_actual: "llama3:8b",
@@ -117,6 +129,98 @@ const ESTADO_LOCAL = {
     en_curso: false,
     modelo: null,
     estado: "inactivo",
+    etapa: "inactivo",
+    paso_actual: 0,
+    pasos_totales: 0,
+    porcentaje: 0,
+    bytes_descargados: 0,
+    bytes_totales: 0,
+    detalle: null,
+    error: null,
+  },
+};
+
+const ESTADO_LOCAL_CPU = {
+  ollama_instalado: false,
+  ollama_corriendo: false,
+  ruta_ollama: null,
+  carpeta_modelos: "C:\\Users\\test\\.ollama\\models",
+  url_descarga_ollama: "https://ollama.com/download/windows",
+  gpu: {
+    tiene_nvidia: false,
+    nombre: null,
+    vram_mb: null,
+    driver: null,
+    usar_gpu_recomendado: false,
+  },
+  perfil_hardware: "cpu_estandar",
+  etiqueta_perfil: "Modo CPU (12 hilos CPU · 16 GB RAM)",
+  ram_total_gb: 16,
+  cpu_nucleos: 12,
+  contexto_recomendado: 8192,
+  usar_gpu_configurado: false,
+  contexto_tokens: 8192,
+  modelo_configurado: null,
+  modelo_listo: false,
+  modelos_instalados: [],
+  recomendados: [
+    {
+      id: "qwen3:8b",
+      nombre: "Qwen 3 8B",
+      orden: 1,
+      tamano_gb: 5.2,
+      contexto_tokens: 40960,
+      vram_min_mb: 0,
+      licencia: "Apache 2.0",
+      descripcion: "Mejor calidad para notebooks i7 con 16 GB de RAM.",
+      instalado: false,
+      cabe_en_gpu: true,
+      perfil: "cpu_estandar",
+      ram_min_gb: 12,
+    },
+    {
+      id: "gemma3:4b",
+      nombre: "Gemma 3 4B",
+      orden: 2,
+      tamano_gb: 3.3,
+      contexto_tokens: 131072,
+      vram_min_mb: 0,
+      licencia: "Gemma Open Weights",
+      descripcion: "Rápido en CPU y liviano.",
+      instalado: false,
+      cabe_en_gpu: true,
+      perfil: "cpu_estandar",
+      ram_min_gb: 8,
+    },
+    {
+      id: "qwen3:4b",
+      nombre: "Qwen 3 4B",
+      orden: 3,
+      tamano_gb: 2.6,
+      contexto_tokens: 40960,
+      vram_min_mb: 0,
+      licencia: "Apache 2.0",
+      descripcion: "Ultraliviano para segundo plano.",
+      instalado: false,
+      cabe_en_gpu: true,
+      perfil: "cpu_estandar",
+      ram_min_gb: 6,
+    },
+  ],
+  catalogo_completo: [],
+  actualizacion: {
+    disponible: false,
+    modelo_actual: null,
+    modelo_sugerido: "qwen3:8b",
+    motivo: null,
+  },
+  descarga: {
+    en_curso: false,
+    modelo: null,
+    estado: "inactivo",
+    etapa: "inactivo",
+    paso_actual: 0,
+    pasos_totales: 0,
     porcentaje: 0,
     bytes_descargados: 0,
     bytes_totales: 0,
@@ -130,15 +234,18 @@ describe("PanelGenerarInforme - IA Local", () => {
     let payloadPreparar: Record<string, unknown> | null = null;
     servidorMsw.use(
       http.get("*/api/v1/ia", () => HttpResponse.json(ESTADO_IA)),
-      http.get("*/api/v1/ia/local/estado", () => HttpResponse.json(ESTADO_LOCAL)),
+      http.get("*/api/v1/ia/local/estado", () => HttpResponse.json(ESTADO_LOCAL_GPU)),
       http.post("*/api/v1/ia/local/preparar", async ({ request }) => {
         payloadPreparar = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
-          ...ESTADO_LOCAL,
+          ...ESTADO_LOCAL_GPU,
           descarga: {
             en_curso: true,
             modelo: String(payloadPreparar.modelo ?? "qwen3:14b"),
             estado: "descargando",
+            etapa: "descargando_modelo",
+            paso_actual: 1,
+            pasos_totales: 2,
             porcentaje: 25,
             bytes_descargados: 250,
             bytes_totales: 1000,
@@ -160,7 +267,6 @@ describe("PanelGenerarInforme - IA Local", () => {
     expect(screen.getByText(/DeepSeek-R1 14B \(deepseek-r1:14b\)/)).toBeTruthy();
     expect(screen.getByText("Hay un modelo gratuito superior recomendado")).toBeTruthy();
 
-    // Al estar gemma3:12b ya instalado, inicialmente queda preseleccionado o se puede elegir qwen3:14b
     await userEvent.click(screen.getByText(/Qwen 3 14B \(qwen3:14b\)/));
     const btnDesc = await screen.findByRole("button", { name: "Descargar y configurar qwen3:14b" });
     await userEvent.click(btnDesc);
@@ -169,6 +275,64 @@ describe("PanelGenerarInforme - IA Local", () => {
       modelo: "qwen3:14b",
       usar_gpu: true,
       contexto_tokens: 16384,
+      instalar_ollama_auto: true,
     });
+  });
+
+  it("detecta notebook sin GPU, ofrece modelos CPU 4B/8B e instala Ollama automático en 1 clic con barra por pasos", async () => {
+    let payloadCpu: Record<string, unknown> | null = null;
+    const estadoEnCurso = {
+      ...ESTADO_LOCAL_CPU,
+      descarga: {
+        en_curso: true,
+        modelo: "qwen3:8b",
+        estado: "descargando",
+        etapa: "descargando_ollama",
+        paso_actual: 1,
+        pasos_totales: 4,
+        porcentaje: 18,
+        bytes_descargados: 180 * 1024 * 1024,
+        bytes_totales: 1000 * 1024 * 1024,
+        detalle: "Descargando instalador oficial de Ollama...",
+        error: null,
+      },
+    };
+    let preparado = false;
+
+    servidorMsw.use(
+      http.get("*/api/v1/ia", () => HttpResponse.json(ESTADO_IA)),
+      http.get("*/api/v1/ia/local/estado", () =>
+        HttpResponse.json(preparado ? estadoEnCurso : ESTADO_LOCAL_CPU),
+      ),
+      http.post("*/api/v1/ia/local/preparar", async ({ request }) => {
+        payloadCpu = (await request.json()) as Record<string, unknown>;
+        preparado = true;
+        return HttpResponse.json(estadoEnCurso);
+      }),
+    );
+
+    renderPanel();
+
+    await userEvent.click(await screen.findByText("Sumar análisis con IA"));
+    await userEvent.click(await screen.findByText(/Servidor local \(Ollama\)/));
+
+    expect(await screen.findByText("Modo CPU (12 hilos CPU · 16 GB RAM)")).toBeTruthy();
+    expect(screen.getByText(/Qwen 3 8B \(qwen3:8b\)/)).toBeTruthy();
+    expect(screen.getByText(/Gemma 3 4B \(gemma3:4b\)/)).toBeTruthy();
+    expect(screen.getByText(/Qwen 3 4B \(qwen3:4b\)/)).toBeTruthy();
+
+    const btnAuto = await screen.findByRole("button", {
+      name: "Instalar Ollama y descargar qwen3:8b",
+    });
+    await userEvent.click(btnAuto);
+
+    expect(payloadCpu).toEqual({
+      modelo: "qwen3:8b",
+      usar_gpu: false,
+      contexto_tokens: 8192,
+      instalar_ollama_auto: true,
+    });
+    expect(await screen.findByRole("progressbar")).toBeTruthy();
+    expect(screen.getByText(/Paso 1 de 4 · Descargando instalador oficial de Ollama/)).toBeTruthy();
   });
 });

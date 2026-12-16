@@ -180,6 +180,8 @@ class ModeloLocalRecomendadoAPI(Modelo):
     descripcion: str
     instalado: bool
     cabe_en_gpu: bool
+    perfil: str = "gpu_alta"
+    ram_min_gb: int = 12
 
 
 class ActualizacionLocalAPI(Modelo):
@@ -193,6 +195,9 @@ class ProgresoDescargaLocalAPI(Modelo):
     en_curso: bool
     modelo: str | None = None
     estado: str
+    etapa: str = "inactivo"
+    paso_actual: int = 0
+    pasos_totales: int = 0
     porcentaje: int = 0
     bytes_descargados: int = 0
     bytes_totales: int = 0
@@ -207,12 +212,18 @@ class EstadoLocalAPI(Modelo):
     carpeta_modelos: str
     url_descarga_ollama: str
     gpu: GpuLocalAPI
+    perfil_hardware: Literal["gpu_alta", "gpu_media", "cpu_estandar"] = "cpu_estandar"
+    etiqueta_perfil: str = "Modo CPU"
+    ram_total_gb: float | None = None
+    cpu_nucleos: int | None = None
+    contexto_recomendado: int = 8192
     usar_gpu_configurado: bool
     contexto_tokens: int
     modelo_configurado: str | None = None
     modelo_listo: bool
     modelos_instalados: list[str]
     recomendados: list[ModeloLocalRecomendadoAPI]
+    catalogo_completo: list[ModeloLocalRecomendadoAPI] = Field(default_factory=list)
     actualizacion: ActualizacionLocalAPI
     descarga: ProgresoDescargaLocalAPI
 
@@ -220,4 +231,5 @@ class EstadoLocalAPI(Modelo):
 class PrepararLocalPedido(Modelo):
     modelo: str = Field(min_length=1, max_length=120)
     usar_gpu: bool = True
-    contexto_tokens: int = Field(default=16384, ge=2048, le=131072)
+    contexto_tokens: int | None = Field(default=None, ge=2048, le=131072)
+    instalar_ollama_auto: bool = True

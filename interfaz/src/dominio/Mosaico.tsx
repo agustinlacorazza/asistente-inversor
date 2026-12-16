@@ -31,7 +31,9 @@ export function Mosaico({
   className,
 }: PropiedadesMosaico) {
   return (
-    <Tarjeta className={cn("flex flex-col justify-between gap-2", className)}>
+    <Tarjeta
+      className={cn("flex flex-col justify-between gap-2 hover:border-borde-fuerte", className)}
+    >
       <div className="flex items-start justify-between gap-2">
         <span className="text-xs font-medium text-texto-2">{etiqueta}</span>
         {variacion !== null ? <Variacion valor={variacion} modo={modoVariacion} /> : null}
@@ -45,7 +47,7 @@ export function Mosaico({
           decimales={decimales}
           unidad={unidad}
           procedencia={procedencia}
-          className="text-xl font-semibold"
+          className="text-2xl font-bold tracking-tight"
         />
         {serieChispa && serieChispa.length >= 2 ? (
           <Chispa

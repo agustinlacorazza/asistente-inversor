@@ -112,7 +112,7 @@ export function useEstadoIALocal(habilitado = true) {
     enabled: habilitado,
     queryFn: async () => extraerDatos(await api.GET("/api/v1/ia/local/estado")),
     retry: false,
-    refetchInterval: (q) => (q.state.data?.descarga?.en_curso ? 1500 : false),
+    refetchInterval: (q) => (q.state.data?.descarga?.en_curso ? 1000 : false),
   });
 }
 

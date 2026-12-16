@@ -430,6 +430,7 @@ def preparar_local_ia(pedido: PrepararLocalPedido) -> EstadoLocalAPI:
             pedido.modelo,
             usar_gpu=pedido.usar_gpu,
             contexto_tokens=pedido.contexto_tokens,
+            instalar_ollama_auto=pedido.instalar_ollama_auto,
         )
     except deps.OllamaNoInstaladoError as exc:
         raise ErrorAPI(

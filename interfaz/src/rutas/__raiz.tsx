@@ -130,11 +130,15 @@ export function MarcoAplicacion() {
                   className={cn(
                     "flex items-center gap-2.5 rounded-[var(--radio-md)] px-2.5 py-2 text-sm no-underline transition-colors min-h-9",
                     activo
-                      ? "bg-elevado font-semibold text-texto"
+                      ? "bg-elevado font-semibold text-texto ring-1 ring-borde-fuerte/70"
                       : "text-texto-2 hover:bg-elevado/60 hover:text-texto",
                   )}
                 >
-                  <Icono nombre={item.icono} size={18} className="shrink-0" />
+                  <Icono
+                    nombre={item.icono}
+                    size={18}
+                    className={cn("shrink-0", activo ? "text-acento" : undefined)}
+                  />
                   {!colapsada ? <span className="truncate">{item.etiqueta}</span> : null}
                 </Link>
               );
@@ -199,7 +203,7 @@ export function MarcoAplicacion() {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[var(--z-cabecera)] flex flex-wrap items-center justify-between gap-3 border-b border-borde bg-superficie/95 px-4 py-3 backdrop-blur-xs">
+        <header className="sticky top-0 z-[var(--z-cabecera)] flex flex-wrap items-center justify-between gap-3 border-b border-borde bg-superficie/80 px-4 py-3 backdrop-blur-md">
           <div className="flex items-center gap-2.5 min-w-0">
             {!esBienvenida ? (
               <BotonIcono

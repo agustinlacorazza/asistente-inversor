@@ -18,6 +18,7 @@ export interface PropiedadesTabla<T> {
   ordenInicial?: { clave: string; direccion: "asc" | "desc" };
   nombreArchivoCsv?: string;
   etiquetaTabla?: string;
+  accionesCabecera?: ReactNode;
 }
 
 function escaparCsv(celda: string): string {
@@ -32,6 +33,7 @@ export function Tabla<T>({
   ordenInicial,
   nombreArchivoCsv,
   etiquetaTabla,
+  accionesCabecera,
 }: PropiedadesTabla<T>) {
   const [orden, setOrden] = useState(ordenInicial ?? null);
 
@@ -70,17 +72,20 @@ export function Tabla<T>({
 
   return (
     <div className="flex flex-col gap-2">
-      {nombreArchivoCsv ? (
-        <div className="flex justify-end">
-          <Boton variante="fantasma" tamano="sm" icono="Download" onClick={exportarCsv}>
-            Exportar CSV
-          </Boton>
+      {nombreArchivoCsv || accionesCabecera ? (
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {accionesCabecera}
+          {nombreArchivoCsv ? (
+            <Boton variante="fantasma" tamano="sm" icono="Download" onClick={exportarCsv}>
+              Exportar CSV
+            </Boton>
+          ) : null}
         </div>
       ) : null}
-      <div className="overflow-x-auto rounded-[var(--radio-md)] border border-borde bg-superficie">
+      <div className="overflow-x-auto rounded-[var(--radio-md)] border border-borde bg-hundido/60">
         <table aria-label={etiquetaTabla} className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-borde bg-hundido text-xs text-texto-2">
+            <tr className="border-b border-borde bg-hundido text-[11px] uppercase tracking-wider text-texto-3">
               {columnas.map((col) => {
                 const activo = orden?.clave === col.clave;
                 const ariaSort = !col.ordenarPor

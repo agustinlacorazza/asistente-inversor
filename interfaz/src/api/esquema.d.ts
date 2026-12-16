@@ -2457,9 +2457,23 @@ export interface components {
       actualizacion: components["schemas"]["ActualizacionLocalAPI"];
       /** Carpeta Modelos */
       carpeta_modelos: string;
+      /** Catalogo Completo */
+      catalogo_completo?: components["schemas"]["ModeloLocalRecomendadoAPI"][];
+      /**
+       * Contexto Recomendado
+       * @default 8192
+       */
+      contexto_recomendado: number;
       /** Contexto Tokens */
       contexto_tokens: number;
+      /** Cpu Nucleos */
+      cpu_nucleos?: number | null;
       descarga: components["schemas"]["ProgresoDescargaLocalAPI"];
+      /**
+       * Etiqueta Perfil
+       * @default Modo CPU
+       */
+      etiqueta_perfil: string;
       gpu: components["schemas"]["GpuLocalAPI"];
       /** Modelo Configurado */
       modelo_configurado?: string | null;
@@ -2471,6 +2485,14 @@ export interface components {
       ollama_corriendo: boolean;
       /** Ollama Instalado */
       ollama_instalado: boolean;
+      /**
+       * Perfil Hardware
+       * @default cpu_estandar
+       * @enum {string}
+       */
+      perfil_hardware: "gpu_alta" | "gpu_media" | "cpu_estandar";
+      /** Ram Total Gb */
+      ram_total_gb?: number | null;
       /** Recomendados */
       recomendados: components["schemas"]["ModeloLocalRecomendadoAPI"][];
       /** Ruta Ollama */
@@ -3074,6 +3096,16 @@ export interface components {
       nombre: string;
       /** Orden */
       orden: number;
+      /**
+       * Perfil
+       * @default gpu_alta
+       */
+      perfil: string;
+      /**
+       * Ram Min Gb
+       * @default 12
+       */
+      ram_min_gb: number;
       /** Tamano Gb */
       tamano_gb: number;
       /** Vram Min Mb */
@@ -3364,11 +3396,13 @@ export interface components {
     };
     /** PrepararLocalPedido */
     PrepararLocalPedido: {
+      /** Contexto Tokens */
+      contexto_tokens?: number | null;
       /**
-       * Contexto Tokens
-       * @default 16384
+       * Instalar Ollama Auto
+       * @default true
        */
-      contexto_tokens: number;
+      instalar_ollama_auto: boolean;
       /** Modelo */
       modelo: string;
       /**
@@ -3451,8 +3485,23 @@ export interface components {
       error?: string | null;
       /** Estado */
       estado: string;
+      /**
+       * Etapa
+       * @default inactivo
+       */
+      etapa: string;
       /** Modelo */
       modelo?: string | null;
+      /**
+       * Paso Actual
+       * @default 0
+       */
+      paso_actual: number;
+      /**
+       * Pasos Totales
+       * @default 0
+       */
+      pasos_totales: number;
       /**
        * Porcentaje
        * @default 0

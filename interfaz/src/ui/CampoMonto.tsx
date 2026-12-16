@@ -83,7 +83,7 @@ export function CampoMonto({
         }}
         onKeyDown={manejarTecla}
         className={cn(
-          "tabular-nums h-9 w-full rounded-[var(--radio-md)] border bg-superficie px-3 text-right text-sm text-texto transition-colors",
+          "tabular-nums h-10 w-full rounded-[var(--radio-md)] border bg-hundido px-3.5 text-right text-base font-semibold text-texto transition-colors",
           error ? "border-negativo" : "border-borde focus:border-acento",
         )}
       />

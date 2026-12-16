@@ -12,8 +12,8 @@
 - **Aviso legal dentro de la app:** antes de usar cualquier pantalla, hay que marcar "Leí y entendí este aviso"
   y aceptar. La aceptación queda guardada y versionada; si la consulta de preferencias falla, la app no se
   bloquea (el aviso es informativo, no un control de seguridad).
-- **Modelo local de IA:** además de Claude, OpenAI, Gemini y OpenRouter, ahora se puede usar un modelo local
-  (Ollama/LM Studio) sin costo y sin que nada salga de la computadora.
+- **Modelo local de IA adaptativo y en 1 clic:** además de Claude, OpenAI, Gemini y OpenRouter, ahora detecta automáticamente tu hardware (GPU NVIDIA y VRAM, o notebook/PC sin GPU por CPU + RAM), recomienda el Top 3 gratuito óptimo (`qwen3:14b`/`gemma3:12b`/`deepseek-r1:14b` para GPU o `qwen3:8b`/`gemma3:4b`/`qwen3:4b` para CPU de 16 GB RAM), instala Ollama silenciosamente si falta, descarga el modelo con barra de progreso por etapas y valida el modelo antes de cada corrida sin costo ni tokens.
+- **Rediseño visual Fintech (Fey × Mercury × Copilot Money):** nueva paleta oscura y clara de alto contraste (`#07090f` / `#0f131c`), tipografía numérica tabular de alto impacto, tabla de compras unificada y reemplazo del bloque naranja de avisos sobre los datos por una barra compacta desplegable (`BandaAvisosDatos`) con resúmenes humanos por fuente.
 - **Catálogo de fuentes depurado:** se sacaron 7 fuentes oficiales sin una dirección RSS verificable (no se
   dejan feeds fantasma con el botón de activar deshabilitado para siempre).
 - **Progreso en vivo al actualizar noticias:** "Actualizar noticias" ahora muestra fuente por fuente a medida

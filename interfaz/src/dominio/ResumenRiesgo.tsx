@@ -1,5 +1,5 @@
 import { dolares, pesos, porcentaje } from "../formato";
-import { Chip, Tarjeta } from "../ui";
+import { Chip } from "../ui";
 
 export interface PropiedadesResumenRiesgo {
   rendimientoPct?: number | null;
@@ -24,45 +24,56 @@ export function ResumenRiesgo({
   liquidezUsd = null,
   coberturaHistorica = null,
 }: PropiedadesResumenRiesgo) {
+  const colorRendimiento =
+    rendimientoPct === null
+      ? "text-texto"
+      : rendimientoPct > 0
+        ? "text-positivo"
+        : rendimientoPct < 0
+          ? "text-negativo"
+          : "text-texto";
+
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Tarjeta>
+      <div className="rounded-[var(--radio-md)] border border-borde bg-hundido/70 px-4 py-3.5">
         <p className="m-0 text-xs font-medium text-texto-2">Rendimiento esperado</p>
-        <p className="tabular-nums m-0 mt-1 text-lg font-semibold text-texto">
+        <p
+          className={`tabular-nums m-0 mt-1 text-2xl font-bold tracking-tight ${colorRendimiento}`}
+        >
           {porcentaje(rendimientoPct, 1)}
         </p>
-        <p className="tabular-nums m-0 text-xs text-texto-3">
+        <p className="tabular-nums m-0 mt-0.5 text-xs text-texto-3">
           {rendimientoUsd !== null ? dolares(rendimientoUsd) : "s/d"}
           {p10Pct !== null && p90Pct !== null
             ? ` · rango ${porcentaje(p10Pct, 1)} a ${porcentaje(p90Pct, 1)}`
             : ""}
         </p>
         {coberturaHistorica ? (
-          <div className="mt-1.5">
+          <div className="mt-2">
             <Chip tono="info">{coberturaHistorica}</Chip>
           </div>
         ) : null}
-      </Tarjeta>
+      </div>
 
-      <Tarjeta>
+      <div className="rounded-[var(--radio-md)] border border-borde bg-hundido/70 px-4 py-3.5">
         <p className="m-0 text-xs font-medium text-texto-2">Pérdida en los peores casos</p>
-        <p className="tabular-nums m-0 mt-1 text-lg font-semibold text-negativo">
+        <p className="tabular-nums m-0 mt-1 text-2xl font-bold tracking-tight text-negativo">
           {cvarArs !== null ? pesos(cvarArs) : "s/d"}
         </p>
-        <p className="tabular-nums m-0 text-xs text-texto-3">
+        <p className="tabular-nums m-0 mt-0.5 text-xs text-texto-3">
           {cvarUsd !== null ? `${dolares(cvarUsd)} (CVaR 95%)` : "CVaR 95%"}
         </p>
-      </Tarjeta>
+      </div>
 
-      <Tarjeta>
+      <div className="rounded-[var(--radio-md)] border border-borde bg-hundido/70 px-4 py-3.5">
         <p className="m-0 text-xs font-medium text-texto-2">Liquidez y reserva</p>
-        <p className="tabular-nums m-0 mt-1 text-lg font-semibold text-texto">
+        <p className="tabular-nums m-0 mt-1 text-2xl font-bold tracking-tight text-texto">
           {porcentaje(liquidezPct, 0)}
         </p>
-        <p className="tabular-nums m-0 text-xs text-texto-3">
+        <p className="tabular-nums m-0 mt-0.5 text-xs text-texto-3">
           {liquidezUsd !== null ? `${dolares(liquidezUsd)} disponibles` : "Colchón de la cartera"}
         </p>
-      </Tarjeta>
+      </div>
     </div>
   );
 }

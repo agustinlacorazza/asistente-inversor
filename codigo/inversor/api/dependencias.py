@@ -188,14 +188,21 @@ def estado_ia_local() -> dict:
     return GESTOR_LOCAL.estado(cfg.proveedores["local"])
 
 
-def preparar_ia_local(modelo: str, *, usar_gpu: bool = True, contexto_tokens: int = 16384) -> dict:
-    """Activa un modelo local ya instalado o inicia su descarga y configuración automática con GPU/CPU."""
+def preparar_ia_local(
+    modelo: str,
+    *,
+    usar_gpu: bool = True,
+    contexto_tokens: int | None = None,
+    instalar_ollama_auto: bool = True,
+) -> dict:
+    """Activa un modelo local ya instalado o inicia instalación/descarga automática con GPU/CPU."""
     cfg = cargar_ia_config()
     return GESTOR_LOCAL.preparar(
         modelo,
         cfg_local=cfg.proveedores["local"],
         usar_gpu=usar_gpu,
         contexto_tokens=contexto_tokens,
+        instalar_ollama_auto=instalar_ollama_auto,
         guardar_cb=_guardar_preferencias_local_usuario,
         auditar_cb=_auditar_evento_local,
     )

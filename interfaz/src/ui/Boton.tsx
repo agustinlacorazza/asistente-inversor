@@ -4,11 +4,12 @@ import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
 const variantesBoton = cva(
-  "inline-flex items-center justify-center gap-2 rounded-[var(--radio-md)] font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50 min-h-8",
+  "inline-flex items-center justify-center gap-2 rounded-[var(--radio-md)] font-medium tracking-tight transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50 min-h-8",
   {
     variants: {
       variante: {
-        primario: "bg-primario-fondo text-primario-texto hover:bg-primario-hover",
+        primario:
+          "bg-primario-fondo text-primario-texto shadow-[var(--sombra-1)] hover:bg-primario-hover",
         secundario:
           "border border-borde bg-superficie text-texto hover:bg-elevado hover:border-borde-fuerte",
         fantasma: "bg-transparent text-texto-2 hover:bg-elevado hover:text-texto",

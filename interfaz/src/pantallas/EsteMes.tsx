@@ -5,6 +5,7 @@ import { api, extraerDatos } from "../api/cliente";
 import { ErrorApi } from "../api/errores";
 import type { components } from "../api/esquema";
 import {
+  BandaAvisosDatos,
   BarraAsignacion,
   BloqueIA,
   ListaCompras,
@@ -453,19 +454,7 @@ export default function EsteMes() {
           {c}
         </Alerta>
       ))}
-      {inf.avisos.length > 0 ? (
-        <Alerta variante="cautela" titulo="Avisos sobre los datos">
-          {inf.avisos.length === 1 ? (
-            inf.avisos[0]
-          ) : (
-            <ul className="m-0 list-disc pl-4">
-              {inf.avisos.map((av, idx) => (
-                <li key={idx}>{av}</li>
-              ))}
-            </ul>
-          )}
-        </Alerta>
-      ) : null}
+      <BandaAvisosDatos avisos={inf.avisos} />
 
       {planCalc?.estado === "sin_plan" && planCalc.motivo ? (
         <Alerta variante="cautela" titulo="Sin plan para ese tope de riesgo">
@@ -486,7 +475,7 @@ export default function EsteMes() {
       <Tarjeta
         titulo="Tu aporte actual"
         subtitulo={`Al ${fechaCorta(inf.fecha)} · ${inf.estado}`}
-        className="border-acento/40"
+        className="border-borde-fuerte"
         accion={
           varianteIA ? (
             <Segmentado

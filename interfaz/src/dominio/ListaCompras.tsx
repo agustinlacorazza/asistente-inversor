@@ -86,23 +86,20 @@ export function ListaCompras({
   )}`;
 
   return (
-    <Tarjeta
-      titulo={titulo}
-      subtitulo={pieTexto}
-      accion={
-        compras.length > 0 ? (
-          <Boton variante="fantasma" tamano="sm" icono="Copy" onClick={() => void copiarLista()}>
-            Copiar lista
-          </Boton>
-        ) : null
-      }
-    >
+    <Tarjeta titulo={titulo} subtitulo={pieTexto}>
       <Tabla
         filas={compras}
         columnas={columnas}
         claveFila={(c) => `${c.ticker}-${c.monto}`}
         nombreArchivoCsv="compras_mes.csv"
         etiquetaTabla={titulo}
+        accionesCabecera={
+          compras.length > 0 ? (
+            <Boton variante="fantasma" tamano="sm" icono="Copy" onClick={() => void copiarLista()}>
+              Copiar lista
+            </Boton>
+          ) : null
+        }
       />
     </Tarjeta>
   );
