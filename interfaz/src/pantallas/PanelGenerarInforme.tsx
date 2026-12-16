@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
-import { nombreProveedor } from "../dominio";
-import { useEstadoIA } from "../funciones/informe";
+import { nombreProveedor, PanelIALocal } from "../dominio";
+import { useEstadoIA, type EstadoLocalApi } from "../funciones/informe";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import {
   Alerta,
@@ -39,6 +39,9 @@ export function PanelGenerarInforme({
   const [usarIA, setUsarIA] = useState(false);
   const [proveedorElegido, setProveedorElegido] = useState<string>("gemini");
   const [claveRapida, setClaveRapida] = useState("");
+  const [modeloLocalSel, setModeloLocalSel] = useState<string>("qwen3:14b");
+  const [usarGpuLocal, setUsarGpuLocal] = useState<boolean>(true);
+  const [estadoLocal, setEstadoLocal] = useState<EstadoLocalApi | undefined>(undefined);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,6 +85,53 @@ export function PanelGenerarInforme({
         usarIA || modo === "solo_ia"
           ? (proveedorElegido as "gemini" | "claude" | "openai" | "openrouter" | "local")
           : null;
+      if (prov === "local") {
+        if (estadoLocal && !estadoLocal.ollama_instalado) {
+          setErrorMsg(
+            "Falta instalar Ollama en tu PC para usar IA local gratuita. Descargalo desde el botón arriba y comprobá de nuevo.",
+          );
+          return;
+        }
+        if (estadoLocal?.descarga?.en_curso) {
+          setErrorMsg(
+            `El modelo ${estadoLocal.descarga.modelo ?? modeloLocalSel} se está descargando (${estadoLocal.descarga.porcentaje}%). Esperá a que termine para generar el informe.`,
+          );
+          return;
+        }
+        const yaInstalado = estadoLocal?.modelos_instalados?.some(
+          (m) => m.toLowerCase() === modeloLocalSel.toLowerCase(),
+        );
+        if (estadoLocal && !yaInstalado) {
+          const respPrep = extraerDatos(
+            await api.POST("/api/v1/ia/local/preparar", {
+              body: {
+                modelo: modeloLocalSel,
+                usar_gpu: usarGpuLocal,
+                contexto_tokens: 16384,
+              },
+            }),
+          );
+          qc.setQueryData(["ia", "local", "estado"], respPrep);
+          avisar.info(
+            `Descarga automática de ${modeloLocalSel} iniciada. Cuando termine podés generar el informe sin gastar tokens.`,
+          );
+          return;
+        }
+        if (
+          estadoLocal &&
+          (estadoLocal.modelo_configurado !== modeloLocalSel ||
+            estadoLocal.usar_gpu_configurado !== usarGpuLocal)
+        ) {
+          await api.POST("/api/v1/ia/local/preparar", {
+            body: {
+              modelo: modeloLocalSel,
+              usar_gpu: usarGpuLocal,
+              contexto_tokens: 16384,
+            },
+          });
+          void qc.invalidateQueries({ queryKey: ["ia"] });
+        }
+      }
       if (modo === "solo_ia" && corridaActualId) {
         await lanzarAnalisisIA(corridaActualId, { proveedor: prov, forzar: true });
       } else {
@@ -170,6 +220,16 @@ export function PanelGenerarInforme({
                 }
               />
             ))}
+
+            {provSeleccionado?.proveedor === "local" ? (
+              <PanelIALocal
+                modeloSeleccionado={modeloLocalSel}
+                alCambiarModelo={setModeloLocalSel}
+                usarGpu={usarGpuLocal}
+                alCambiarUsarGpu={setUsarGpuLocal}
+                enEstado={setEstadoLocal}
+              />
+            ) : null}
 
             {provSeleccionado &&
             !provSeleccionado.origen_clave &&

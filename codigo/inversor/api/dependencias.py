@@ -27,7 +27,9 @@ from inversor.adaptadores.fuentes.http import ClienteHttp
 from inversor.adaptadores.fuentes.noticias.adaptador import DescargadorNoticias
 from inversor.adaptadores.fuentes.noticias.urls import host_de_url, validar_url_publica_https
 from inversor.adaptadores.ia import (
+    GESTOR_LOCAL,
     ErrorIA,
+    OllamaNoInstaladoError,
     PasarelaLegada,
     agregar_telemetria_periodo,
     construir_pasarela,
@@ -152,6 +154,53 @@ def _persistir_modelo_actualizado(proveedor: str, anterior: str, nuevo: str) -> 
         repo.cerrar()
 
 
+def _guardar_preferencias_local_usuario(campos: dict) -> None:
+    ruta_usr = rutas.DATOS / "ia_usuario.json"
+    datos: dict = {}
+    if ruta_usr.is_file():
+        try:
+            leido = json.loads(ruta_usr.read_text(encoding="utf-8-sig"))
+            if isinstance(leido, dict):
+                datos = leido
+        except (OSError, ValueError):
+            datos = {}
+    provs = dict(datos.get("proveedores") or {})
+    prov_act = dict(provs.get("local") or {})
+    for k in ("activo", "nivel", "modelo_principal", "url_base", "usar_gpu", "contexto_tokens"):
+        if k in campos:
+            prov_act[k] = campos[k]
+    provs["local"] = prov_act
+    datos["proveedores"] = provs
+    guardar_ia_config(datos)
+
+
+def _auditar_evento_local(evento: str, detalle: dict) -> None:
+    repo = abrir_repositorio()
+    try:
+        repo.registrar_auditoria(evento, "local", detalle)
+    finally:
+        repo.cerrar()
+
+
+def estado_ia_local() -> dict:
+    """Detecta hardware GPU NVIDIA, Ollama instalado/activo, modelos locales y actualizaciones gratuitas."""
+    cfg = cargar_ia_config()
+    return GESTOR_LOCAL.estado(cfg.proveedores["local"])
+
+
+def preparar_ia_local(modelo: str, *, usar_gpu: bool = True, contexto_tokens: int = 16384) -> dict:
+    """Activa un modelo local ya instalado o inicia su descarga y configuración automática con GPU/CPU."""
+    cfg = cargar_ia_config()
+    return GESTOR_LOCAL.preparar(
+        modelo,
+        cfg_local=cfg.proveedores["local"],
+        usar_gpu=usar_gpu,
+        contexto_tokens=contexto_tokens,
+        guardar_cb=_guardar_preferencias_local_usuario,
+        auditar_cb=_auditar_evento_local,
+    )
+
+
 def servicio_pin() -> ServicioPIN:
     return ServicioPIN(almacen=almacen_credenciales(), repo_factory=abrir_repositorio)
 
@@ -173,6 +222,11 @@ def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_
             resto = [d for d in ruta.destinos if d.proveedor != proveedor]
             ruta.destinos = [Destino(proveedor=proveedor, modelo=modelo_pref), *resto]
         cfg_copia.respaldo_general = [proveedor, *[p for p in cfg_copia.respaldo_general if p != proveedor]]
+        if proveedor == "local":
+            GESTOR_LOCAL.asegurar_modelo_para_corrida(
+                cfg_copia.proveedores["local"],
+                guardar_cb=_guardar_preferencias_local_usuario,
+            )
         cfg = cfg_copia
     return construir_pasarela(
         cfg,
@@ -789,6 +843,7 @@ __all__ = [
     "ClaveIncorrecta",
     "ErrorIA",
     "ErrorSecretos",
+    "OllamaNoInstaladoError",
     "abrir_carpeta_sistema",
     "abrir_repositorio",
     "actualizar_fuentes_ahora",
@@ -803,11 +858,13 @@ __all__ = [
     "corrida_mensual_adaptadores",
     "crear_pasarela_ia",
     "estado_ia",
+    "estado_ia_local",
     "estado_noticias_ahora",
     "ingestar_noticias_ahora",
     "leer_dossier_ahora",
     "migrar_comisiones_si_aplica",
     "preparar_dossier_ahora",
+    "preparar_ia_local",
     "probar_ia",
     "proveedor_valido",
     "sdk_instalado",

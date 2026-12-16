@@ -534,6 +534,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/ia/local/estado": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Estado Local Ia */
+    get: operations["estado_local_ia_api_v1_ia_local_estado_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ia/local/preparar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Preparar Local Ia */
+    post: operations["preparar_local_ia_api_v1_ia_local_preparar_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/ia/proveedores/{proveedor}": {
     parameters: {
       query?: never;
@@ -1508,6 +1542,17 @@ export interface components {
       /** Version */
       version: string;
     };
+    /** ActualizacionLocalAPI */
+    ActualizacionLocalAPI: {
+      /** Disponible */
+      disponible: boolean;
+      /** Modelo Actual */
+      modelo_actual?: string | null;
+      /** Modelo Sugerido */
+      modelo_sugerido?: string | null;
+      /** Motivo */
+      motivo?: string | null;
+    };
     /**
      * AgregadoTelemetria
      * @description Fila agregada de `GET /api/v1/ia/telemetria?periodo=24h|30d`.
@@ -2407,6 +2452,34 @@ export interface components {
       /** Tope Mensual Usd */
       tope_mensual_usd: string;
     };
+    /** EstadoLocalAPI */
+    EstadoLocalAPI: {
+      actualizacion: components["schemas"]["ActualizacionLocalAPI"];
+      /** Carpeta Modelos */
+      carpeta_modelos: string;
+      /** Contexto Tokens */
+      contexto_tokens: number;
+      descarga: components["schemas"]["ProgresoDescargaLocalAPI"];
+      gpu: components["schemas"]["GpuLocalAPI"];
+      /** Modelo Configurado */
+      modelo_configurado?: string | null;
+      /** Modelo Listo */
+      modelo_listo: boolean;
+      /** Modelos Instalados */
+      modelos_instalados: string[];
+      /** Ollama Corriendo */
+      ollama_corriendo: boolean;
+      /** Ollama Instalado */
+      ollama_instalado: boolean;
+      /** Recomendados */
+      recomendados: components["schemas"]["ModeloLocalRecomendadoAPI"][];
+      /** Ruta Ollama */
+      ruta_ollama?: string | null;
+      /** Url Descarga Ollama */
+      url_descarga_ollama: string;
+      /** Usar Gpu Configurado */
+      usar_gpu_configurado: boolean;
+    };
     /** EstadoObservatorioAPI */
     EstadoObservatorioAPI: {
       /** Documentos Del Periodo */
@@ -2609,6 +2682,19 @@ export interface components {
       nombre: string;
       /** Url */
       url: string;
+    };
+    /** GpuLocalAPI */
+    GpuLocalAPI: {
+      /** Driver */
+      driver?: string | null;
+      /** Nombre */
+      nombre?: string | null;
+      /** Tiene Nvidia */
+      tiene_nvidia: boolean;
+      /** Usar Gpu Recomendado */
+      usar_gpu_recomendado: boolean;
+      /** Vram Mb */
+      vram_mb?: number | null;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -2970,6 +3056,29 @@ export interface components {
       /** Nombre */
       nombre?: string | null;
     };
+    /** ModeloLocalRecomendadoAPI */
+    ModeloLocalRecomendadoAPI: {
+      /** Cabe En Gpu */
+      cabe_en_gpu: boolean;
+      /** Contexto Tokens */
+      contexto_tokens: number;
+      /** Descripcion */
+      descripcion: string;
+      /** Id */
+      id: string;
+      /** Instalado */
+      instalado: boolean;
+      /** Licencia */
+      licencia: string;
+      /** Nombre */
+      nombre: string;
+      /** Orden */
+      orden: number;
+      /** Tamano Gb */
+      tamano_gb: number;
+      /** Vram Min Mb */
+      vram_min_mb: number;
+    };
     /**
      * ModelosProveedorResp
      * @description Respuesta de `GET /api/v1/ia/proveedores/{proveedor}/modelos`.
@@ -3253,6 +3362,21 @@ export interface components {
       /** Preguntas */
       preguntas: [string, string];
     };
+    /** PrepararLocalPedido */
+    PrepararLocalPedido: {
+      /**
+       * Contexto Tokens
+       * @default 16384
+       */
+      contexto_tokens: number;
+      /** Modelo */
+      modelo: string;
+      /**
+       * Usar Gpu
+       * @default true
+       */
+      usar_gpu: boolean;
+    };
     /** PrevisualizarCsvPedido */
     PrevisualizarCsvPedido: {
       /**
@@ -3307,6 +3431,34 @@ export interface components {
       /** Referencia */
       referencia: string;
     };
+    /** ProgresoDescargaLocalAPI */
+    ProgresoDescargaLocalAPI: {
+      /**
+       * Bytes Descargados
+       * @default 0
+       */
+      bytes_descargados: number;
+      /**
+       * Bytes Totales
+       * @default 0
+       */
+      bytes_totales: number;
+      /** Detalle */
+      detalle?: string | null;
+      /** En Curso */
+      en_curso: boolean;
+      /** Error */
+      error?: string | null;
+      /** Estado */
+      estado: string;
+      /** Modelo */
+      modelo?: string | null;
+      /**
+       * Porcentaje
+       * @default 0
+       */
+      porcentaje: number;
+    };
     /**
      * ProveedorEntrada
      * @description Cuerpo de `PUT /api/v1/ia/proveedores/{proveedor}` (nunca incluye clave).
@@ -3314,6 +3466,8 @@ export interface components {
     ProveedorEntrada: {
       /** Activo */
       activo: boolean;
+      /** Contexto Tokens */
+      contexto_tokens?: number | null;
       /** Modelo Economico */
       modelo_economico?: string | null;
       /** Modelo Principal */
@@ -3321,6 +3475,8 @@ export interface components {
       nivel: components["schemas"]["Nivel"];
       /** Url Base */
       url_base?: string | null;
+      /** Usar Gpu */
+      usar_gpu?: boolean | null;
     };
     /** PuntoSerieAPI */
     PuntoSerieAPI: {
@@ -4937,6 +5093,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResultadoPrueba"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  estado_local_ia_api_v1_ia_local_estado_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstadoLocalAPI"];
+        };
+      };
+    };
+  };
+  preparar_local_ia_api_v1_ia_local_preparar_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PrepararLocalPedido"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstadoLocalAPI"];
         };
       };
       /** @description Validation Error */

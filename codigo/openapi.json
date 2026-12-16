@@ -103,6 +103,53 @@
         "title": "ActualizacionAPI",
         "type": "object"
       },
+      "ActualizacionLocalAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "disponible": {
+            "title": "Disponible",
+            "type": "boolean"
+          },
+          "modelo_actual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Actual"
+          },
+          "modelo_sugerido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Sugerido"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          }
+        },
+        "required": [
+          "disponible"
+        ],
+        "title": "ActualizacionLocalAPI",
+        "type": "object"
+      },
       "AgregadoTelemetria": {
         "additionalProperties": false,
         "description": "Fila agregada de `GET /api/v1/ia/telemetria?periodo=24h|30d`.",
@@ -2661,6 +2708,100 @@
         "title": "EstadoIAAPI",
         "type": "object"
       },
+      "EstadoLocalAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "actualizacion": {
+            "$ref": "#/components/schemas/ActualizacionLocalAPI"
+          },
+          "carpeta_modelos": {
+            "title": "Carpeta Modelos",
+            "type": "string"
+          },
+          "contexto_tokens": {
+            "title": "Contexto Tokens",
+            "type": "integer"
+          },
+          "descarga": {
+            "$ref": "#/components/schemas/ProgresoDescargaLocalAPI"
+          },
+          "gpu": {
+            "$ref": "#/components/schemas/GpuLocalAPI"
+          },
+          "modelo_configurado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Configurado"
+          },
+          "modelo_listo": {
+            "title": "Modelo Listo",
+            "type": "boolean"
+          },
+          "modelos_instalados": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modelos Instalados",
+            "type": "array"
+          },
+          "ollama_corriendo": {
+            "title": "Ollama Corriendo",
+            "type": "boolean"
+          },
+          "ollama_instalado": {
+            "title": "Ollama Instalado",
+            "type": "boolean"
+          },
+          "recomendados": {
+            "items": {
+              "$ref": "#/components/schemas/ModeloLocalRecomendadoAPI"
+            },
+            "title": "Recomendados",
+            "type": "array"
+          },
+          "ruta_ollama": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruta Ollama"
+          },
+          "url_descarga_ollama": {
+            "title": "Url Descarga Ollama",
+            "type": "string"
+          },
+          "usar_gpu_configurado": {
+            "title": "Usar Gpu Configurado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ollama_instalado",
+          "ollama_corriendo",
+          "carpeta_modelos",
+          "url_descarga_ollama",
+          "gpu",
+          "usar_gpu_configurado",
+          "contexto_tokens",
+          "modelo_listo",
+          "modelos_instalados",
+          "recomendados",
+          "actualizacion",
+          "descarga"
+        ],
+        "title": "EstadoLocalAPI",
+        "type": "object"
+      },
       "EstadoObservatorioAPI": {
         "additionalProperties": false,
         "properties": {
@@ -3217,6 +3358,58 @@
           "idioma"
         ],
         "title": "FuentePostPedido",
+        "type": "object"
+      },
+      "GpuLocalAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "tiene_nvidia": {
+            "title": "Tiene Nvidia",
+            "type": "boolean"
+          },
+          "usar_gpu_recomendado": {
+            "title": "Usar Gpu Recomendado",
+            "type": "boolean"
+          },
+          "vram_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vram Mb"
+          }
+        },
+        "required": [
+          "tiene_nvidia",
+          "usar_gpu_recomendado"
+        ],
+        "title": "GpuLocalAPI",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -4228,6 +4421,65 @@
         "title": "ModeloDisponible",
         "type": "object"
       },
+      "ModeloLocalRecomendadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cabe_en_gpu": {
+            "title": "Cabe En Gpu",
+            "type": "boolean"
+          },
+          "contexto_tokens": {
+            "title": "Contexto Tokens",
+            "type": "integer"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instalado": {
+            "title": "Instalado",
+            "type": "boolean"
+          },
+          "licencia": {
+            "title": "Licencia",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "orden": {
+            "title": "Orden",
+            "type": "integer"
+          },
+          "tamano_gb": {
+            "title": "Tamano Gb",
+            "type": "number"
+          },
+          "vram_min_mb": {
+            "title": "Vram Min Mb",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "orden",
+          "tamano_gb",
+          "contexto_tokens",
+          "vram_min_mb",
+          "licencia",
+          "descripcion",
+          "instalado",
+          "cabe_en_gpu"
+        ],
+        "title": "ModeloLocalRecomendadoAPI",
+        "type": "object"
+      },
       "ModelosProveedorResp": {
         "additionalProperties": false,
         "description": "Respuesta de `GET /api/v1/ia/proveedores/{proveedor}/modelos`.",
@@ -5040,6 +5292,34 @@
         "title": "PreguntasBoveda",
         "type": "object"
       },
+      "PrepararLocalPedido": {
+        "additionalProperties": false,
+        "properties": {
+          "contexto_tokens": {
+            "default": 16384,
+            "maximum": 131072.0,
+            "minimum": 2048.0,
+            "title": "Contexto Tokens",
+            "type": "integer"
+          },
+          "modelo": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Modelo",
+            "type": "string"
+          },
+          "usar_gpu": {
+            "default": true,
+            "title": "Usar Gpu",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "modelo"
+        ],
+        "title": "PrepararLocalPedido",
+        "type": "object"
+      },
       "PrevisualizarCsvPedido": {
         "additionalProperties": false,
         "properties": {
@@ -5207,6 +5487,73 @@
         "title": "ProcedenciaAPI",
         "type": "object"
       },
+      "ProgresoDescargaLocalAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes_descargados": {
+            "default": 0,
+            "title": "Bytes Descargados",
+            "type": "integer"
+          },
+          "bytes_totales": {
+            "default": 0,
+            "title": "Bytes Totales",
+            "type": "integer"
+          },
+          "detalle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
+          "en_curso": {
+            "title": "En Curso",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "porcentaje": {
+            "default": 0,
+            "title": "Porcentaje",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "en_curso",
+          "estado"
+        ],
+        "title": "ProgresoDescargaLocalAPI",
+        "type": "object"
+      },
       "ProveedorEntrada": {
         "additionalProperties": false,
         "description": "Cuerpo de `PUT /api/v1/ia/proveedores/{proveedor}` (nunca incluye clave).",
@@ -5214,6 +5561,19 @@
           "activo": {
             "title": "Activo",
             "type": "boolean"
+          },
+          "contexto_tokens": {
+            "anyOf": [
+              {
+                "maximum": 131072.0,
+                "minimum": 2048.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contexto Tokens"
           },
           "modelo_economico": {
             "anyOf": [
@@ -5253,6 +5613,17 @@
               }
             ],
             "title": "Url Base"
+          },
+          "usar_gpu": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usar Gpu"
           }
         },
         "required": [
@@ -8499,6 +8870,68 @@
           }
         },
         "summary": "Probar Conexion Ia",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/local/estado": {
+      "get": {
+        "operationId": "estado_local_ia_api_v1_ia_local_estado_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoLocalAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Estado Local Ia",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/local/preparar": {
+      "post": {
+        "operationId": "preparar_local_ia_api_v1_ia_local_preparar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepararLocalPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoLocalAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preparar Local Ia",
         "tags": [
           "ia"
         ]

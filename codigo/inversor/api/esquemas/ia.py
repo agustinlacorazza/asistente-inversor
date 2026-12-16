@@ -46,6 +46,8 @@ class ProveedorEntrada(Modelo):
     modelo_principal: str | None = Field(default=None, max_length=120)
     modelo_economico: str | None = Field(default=None, max_length=120)
     url_base: str | None = Field(default=None, max_length=300)
+    usar_gpu: bool | None = None
+    contexto_tokens: int | None = Field(default=None, ge=2048, le=131072)
 
 
 class ClaveEntrada(Modelo):
@@ -157,3 +159,65 @@ class RespuestaPruebaWrapper(Modelo):
     """Alias exportable para tests o respuestas compuestas si aplica."""
 
     resultado: ResultadoPrueba
+
+
+class GpuLocalAPI(Modelo):
+    tiene_nvidia: bool
+    nombre: str | None = None
+    vram_mb: int | None = None
+    driver: str | None = None
+    usar_gpu_recomendado: bool
+
+
+class ModeloLocalRecomendadoAPI(Modelo):
+    id: str
+    nombre: str
+    orden: int
+    tamano_gb: float
+    contexto_tokens: int
+    vram_min_mb: int
+    licencia: str
+    descripcion: str
+    instalado: bool
+    cabe_en_gpu: bool
+
+
+class ActualizacionLocalAPI(Modelo):
+    disponible: bool
+    modelo_actual: str | None = None
+    modelo_sugerido: str | None = None
+    motivo: str | None = None
+
+
+class ProgresoDescargaLocalAPI(Modelo):
+    en_curso: bool
+    modelo: str | None = None
+    estado: str
+    porcentaje: int = 0
+    bytes_descargados: int = 0
+    bytes_totales: int = 0
+    detalle: str | None = None
+    error: str | None = None
+
+
+class EstadoLocalAPI(Modelo):
+    ollama_instalado: bool
+    ollama_corriendo: bool
+    ruta_ollama: str | None = None
+    carpeta_modelos: str
+    url_descarga_ollama: str
+    gpu: GpuLocalAPI
+    usar_gpu_configurado: bool
+    contexto_tokens: int
+    modelo_configurado: str | None = None
+    modelo_listo: bool
+    modelos_instalados: list[str]
+    recomendados: list[ModeloLocalRecomendadoAPI]
+    actualizacion: ActualizacionLocalAPI
+    descarga: ProgresoDescargaLocalAPI
+
+
+class PrepararLocalPedido(Modelo):
+    modelo: str = Field(min_length=1, max_length=120)
+    usar_gpu: bool = True
+    contexto_tokens: int = Field(default=16384, ge=2048, le=131072)

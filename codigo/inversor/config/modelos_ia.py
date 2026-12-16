@@ -49,6 +49,8 @@ class ProveedorConfig(_ModeloConfig):
     modelo_principal: str | None = Field(default=None, min_length=1, max_length=200)
     modelo_economico: str | None = Field(default=None, min_length=1, max_length=200)
     url_base: str | None = Field(default=None, max_length=500)
+    usar_gpu: bool | None = None
+    contexto_tokens: int | None = Field(default=None, ge=2048, le=131072)
     modelos: dict[str, ModeloConfig] = Field(default_factory=dict)
 
 

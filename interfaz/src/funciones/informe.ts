@@ -104,6 +104,18 @@ export function useEstadoIA() {
   });
 }
 
+export type EstadoLocalApi = components["schemas"]["EstadoLocalAPI"];
+
+export function useEstadoIALocal(habilitado = true) {
+  return useQuery({
+    queryKey: ["ia", "local", "estado"],
+    enabled: habilitado,
+    queryFn: async () => extraerDatos(await api.GET("/api/v1/ia/local/estado")),
+    retry: false,
+    refetchInterval: (q) => (q.state.data?.descarga?.en_curso ? 1500 : false),
+  });
+}
+
 export function useListaPlanes() {
   return useQuery({
     queryKey: ["planes", "lista"],

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import time
 from typing import Any, Callable, Iterator
 
@@ -24,8 +26,11 @@ from inversor.aplicacion.modelos_ia import (
     RespuestaLLM,
     ResultadoPrueba,
     TipoError,
+    TipoTarea,
     Uso,
 )
+
+log = logging.getLogger("inversor.ia")
 
 
 class AdaptadorLocal:
@@ -39,11 +44,15 @@ class AdaptadorLocal:
         url_base: str = "http://127.0.0.1:11434/v1",
         clave: str | None = None,
         timeout_conexion_s: float = 2.0,
+        usar_gpu: bool | None = None,
+        contexto_tokens: int | None = None,
         cliente_fabrica: Callable[..., Any] | None = None,
     ) -> None:
         self._url_base = validar_url_local(url_base)
         self._clave = clave
         self._timeout_conexion_s = float(timeout_conexion_s)
+        self._usar_gpu = usar_gpu
+        self._contexto_tokens = int(contexto_tokens) if contexto_tokens is not None else 16384
         self._cliente_fabrica = cliente_fabrica
 
     def _crear_cliente(self, timeout_s: float) -> Any:
@@ -63,23 +72,74 @@ class AdaptadorLocal:
             timeout=float(timeout_s),
         )
 
-    def _preparar_parametros(self, modelo: str, pedido: PedidoLLM) -> dict[str, Any]:
+    def _preparar_parametros(
+        self,
+        modelo: str,
+        pedido: PedidoLLM,
+        *,
+        usar_json_schema: bool = True,
+    ) -> dict[str, Any]:
         sistema, dialogo = adaptar_mensajes(pedido)
-        mensajes = ([{"role": "system", "content": sistema}] if sistema else []) + dialogo
+        sistema_final = sistema
+        if pedido.esquema is not None:
+            instruccion_json = (
+                "\n\nDevuelve UNICAMENTE un objeto JSON valido (sin texto adicional ni bloques markdown) "
+                f"que cumpla exactamente con este esquema JSON:\n{json.dumps(pedido.esquema, ensure_ascii=False)}"
+            )
+            sistema_final = f"{sistema_final or ''}{instruccion_json}".strip()
+        mensajes = ([{"role": "system", "content": sistema_final}] if sistema_final else []) + dialogo
+
+        max_tokens = int(pedido.max_tokens_salida)
+        mod_low = str(modelo or "").lower()
+        if pedido.tarea != TipoTarea.PRUEBA and mod_low.startswith(("qwen3", "deepseek-r1")):
+            max_tokens = max(max_tokens, 8192)
+
+        opciones: dict[str, Any] = {"num_ctx": max(2048, int(self._contexto_tokens))}
+        if self._usar_gpu is True:
+            opciones["num_gpu"] = -1
+        elif self._usar_gpu is False:
+            opciones["num_gpu"] = 0
+
         kwargs: dict[str, Any] = {
             "model": modelo,
             "messages": mensajes,
-            "max_tokens": int(pedido.max_tokens_salida),
+            "max_tokens": max_tokens,
+            "extra_body": {"options": opciones},
         }
         if pedido.esquema is not None:
-            kwargs["response_format"] = {"type": "json_object"}
+            if usar_json_schema:
+                kwargs["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": pedido.herramienta or "salida",
+                        "schema": pedido.esquema,
+                    },
+                }
+            else:
+                kwargs["response_format"] = {"type": "json_object"}
         return kwargs
+
+    @staticmethod
+    def _es_error_schema_400(exc: Exception) -> bool:
+        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        if status != 400:
+            return False
+        low = str(exc).lower()
+        return any(tok in low for tok in ("response_format", "json_schema", "schema"))
 
     def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM:
         t0 = time.monotonic()
         cliente = self._crear_cliente(limite_s)
-        kwargs = self._preparar_parametros(modelo, pedido)
-        resp = cliente.chat.completions.create(**kwargs)
+        kwargs = self._preparar_parametros(modelo, pedido, usar_json_schema=True)
+        try:
+            resp = cliente.chat.completions.create(**kwargs)
+        except Exception as exc:
+            if pedido.esquema is not None and self._es_error_schema_400(exc):
+                log.warning("IA local %s rechazó json_schema (%s); reintentando con json_object.", modelo, exc)
+                kwargs = self._preparar_parametros(modelo, pedido, usar_json_schema=False)
+                resp = cliente.chat.completions.create(**kwargs)
+            else:
+                raise
         eleccion = (getattr(resp, "choices", None) or [None])[0]
         if eleccion is None:
             raise ExcepcionLLM(
@@ -202,8 +262,8 @@ class AdaptadorLocal:
             salida_estructurada=True,
             transmision=True,
             cache_prompt=False,
-            razonamiento=False,
-            contexto_max_tokens=32_000,
+            razonamiento=True,
+            contexto_max_tokens=self._contexto_tokens,
         )
 
     def clasificar_error(self, error: Exception) -> ErrorLLM:

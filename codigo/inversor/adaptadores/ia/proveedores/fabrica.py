@@ -86,6 +86,8 @@ def crear_adaptador_proveedor(
         return AdaptadorLocal(
             url_base=cfg_p.url_base or "http://127.0.0.1:11434/v1",
             clave=clave,
+            usar_gpu=cfg_p.usar_gpu,
+            contexto_tokens=cfg_p.contexto_tokens,
             cliente_fabrica=cliente_fabrica,
         )
     return None

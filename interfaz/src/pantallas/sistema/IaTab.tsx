@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, extraerDatos } from "../../api/cliente";
-import { EstadoProveedorIA, nombreProveedor, type ProveedorApi } from "../../dominio";
+import { EstadoProveedorIA, nombreProveedor, PanelIALocal, type ProveedorApi } from "../../dominio";
 import { useEstadoIA } from "../../funciones/informe";
 import { numero } from "../../formato";
 import {
@@ -12,6 +12,7 @@ import {
   Esqueleto,
   EstadoError,
   Interruptor,
+  PanelLateral,
   Tabla,
   Tarjeta,
   type ColumnaTabla,
@@ -157,6 +158,7 @@ export function IaTab() {
   const [pinNuevo, setPinNuevo] = useState("");
   const [pinMigracion, setPinMigracion] = useState("");
   const [modelosPorProv, setModelosPorProv] = useState<Record<string, string[]>>({});
+  const [localAbierto, setLocalAbierto] = useState(false);
 
   const inval = () => void qc.invalidateQueries({ queryKey: ["ia"] });
 
@@ -244,6 +246,16 @@ export function IaTab() {
       <Tarjeta
         titulo="Política general de IA y gasto"
         subtitulo={`Gasto acumulado del mes: US$ ${estado.gasto_mes_usd} de US$ ${estado.tope_mensual_usd}`}
+        accion={
+          <Boton
+            variante="secundario"
+            tamano="sm"
+            icono="Download"
+            onClick={() => setLocalAbierto(true)}
+          >
+            Modelos locales gratis
+          </Boton>
+        }
       >
         <Interruptor
           etiqueta="Un respaldo pago puede entrar si el gratuito se satura"
@@ -341,6 +353,15 @@ export function IaTab() {
           </Boton>
         </div>
       </Tarjeta>
+
+      <PanelLateral
+        abierto={localAbierto}
+        alCerrar={() => setLocalAbierto(false)}
+        titulo="Modelos locales gratuitos (Ollama + GPU NVIDIA)"
+        descripcion="Detecta modelos instalados en tu PC o descarga y configura el mejor con GPU sin gastar tokens"
+      >
+        <PanelIALocal />
+      </PanelLateral>
     </div>
   );
 }

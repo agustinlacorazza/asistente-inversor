@@ -20,10 +20,12 @@ from inversor.api.esquemas.ia import (
     ConfirmacionBorrado,
     DefinirPinEntrada,
     EstadoIAAPI,
+    EstadoLocalAPI,
     EstadoPinAPI,
     MigracionBoveda,
     ModelosProveedorResp,
     PreguntasBoveda,
+    PrepararLocalPedido,
     ProveedorEntrada,
     ResultadoMigracionBoveda,
     RutasIAEntrada,
@@ -255,6 +257,10 @@ def configurar_proveedor(proveedor: ProveedorId, pedido: ProveedorEntrada) -> Es
     p_dict["nivel"] = pedido.nivel.value if hasattr(pedido.nivel, "value") else str(pedido.nivel)
     p_dict["modelo_principal"] = pedido.modelo_principal
     p_dict["modelo_economico"] = pedido.modelo_economico
+    if pedido.usar_gpu is not None:
+        p_dict["usar_gpu"] = bool(pedido.usar_gpu)
+    if pedido.contexto_tokens is not None:
+        p_dict["contexto_tokens"] = int(pedido.contexto_tokens)
 
     crudo["proveedores"][proveedor] = p_dict
     try:
@@ -410,6 +416,31 @@ def probar_generacion_ia(proveedor: ProveedorId) -> ResultadoPrueba:
     if not res.ok:
         log_ia.warning("IA: prueba de generación fallida para %s (%s): %s", proveedor, res.estado, res.aviso)
     return res
+
+
+@router.get("/api/v1/ia/local/estado", response_model=EstadoLocalAPI)
+def estado_local_ia() -> EstadoLocalAPI:
+    return EstadoLocalAPI.model_validate(deps.estado_ia_local())
+
+
+@router.post("/api/v1/ia/local/preparar", response_model=EstadoLocalAPI)
+def preparar_local_ia(pedido: PrepararLocalPedido) -> EstadoLocalAPI:
+    try:
+        datos = deps.preparar_ia_local(
+            pedido.modelo,
+            usar_gpu=pedido.usar_gpu,
+            contexto_tokens=pedido.contexto_tokens,
+        )
+    except deps.OllamaNoInstaladoError as exc:
+        raise ErrorAPI(
+            "proveedor_no_instalado",
+            409,
+            "Falta instalar Ollama",
+            str(exc),
+        ) from exc
+    except (ValueError, ErrorConfiguracion) as exc:
+        raise ErrorAPI("validacion", 422, "Pedido de IA local inválido", str(exc)) from exc
+    return EstadoLocalAPI.model_validate(datos)
 
 
 @router.put("/api/v1/ia/rutas", response_model=EstadoIAAPI)
