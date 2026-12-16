@@ -216,19 +216,36 @@ def migrador_boveda_vieja() -> MigradorBovedaVieja:
     return MigradorBovedaVieja(boveda=boveda_ia(), almacen=almacen_credenciales(), repo_factory=abrir_repositorio)
 
 
-def crear_pasarela_ia(proveedor=None, cliente=None, *, on_aviso=None, cancelado_fn=None, trabajo_id=None):
+def crear_pasarela_ia(
+    proveedor=None,
+    cliente=None,
+    *,
+    on_aviso=None,
+    cancelado_fn=None,
+    trabajo_id=None,
+    permitir_respaldo_externo: bool = False,
+):
     if cliente is not None:
         return PasarelaLegada(cargar_perfil()["ia"], proveedor=proveedor, cliente=cliente)
     cfg = cargar_ia_config()
     if proveedor and proveedor in cfg.proveedores:
         cfg_copia = cfg.model_copy(deep=True)
         cfg_copia.proveedores[proveedor].activo = True  # type: ignore[index]
+        aislar_local = proveedor == "local" and not permitir_respaldo_externo
         for ruta in cfg_copia.rutas.values():
             dest_prov = next((d for d in ruta.destinos if d.proveedor == proveedor), None)
             modelo_pref = dest_prov.modelo if dest_prov is not None else "principal"
-            resto = [d for d in ruta.destinos if d.proveedor != proveedor]
-            ruta.destinos = [Destino(proveedor=proveedor, modelo=modelo_pref), *resto]
-        cfg_copia.respaldo_general = [proveedor, *[p for p in cfg_copia.respaldo_general if p != proveedor]]
+            if aislar_local:
+                ruta.destinos = [Destino(proveedor="local", modelo=modelo_pref)]
+                ruta.requiere = [r for r in ruta.requiere if r != "busqueda_web"]
+            else:
+                resto = [d for d in ruta.destinos if d.proveedor != proveedor]
+                ruta.destinos = [Destino(proveedor=proveedor, modelo=modelo_pref), *resto]
+        if aislar_local:
+            cfg_copia.respaldo_general = ["local"]
+            cfg_copia.max_espera_turno_s = max(float(cfg_copia.max_espera_turno_s), 600.0)
+        else:
+            cfg_copia.respaldo_general = [proveedor, *[p for p in cfg_copia.respaldo_general if p != proveedor]]
         if proveedor == "local":
             GESTOR_LOCAL.asegurar_modelo_para_corrida(
                 cfg_copia.proveedores["local"],

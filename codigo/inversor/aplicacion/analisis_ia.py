@@ -206,32 +206,31 @@ def _redactar_y_verificar_seccion(
             "redactor_resumen",
             "redactar_resumen",
             SeccionIA.RESUMEN,
-            "Eres el redactor de Resumen: escribe 3 a 5 frases del mes y los puntos clave de la cartera.",
+            agentes.SISTEMAS_REDACTOR["resumen"],
         ),
         "argentina": (
             "redactor_argentina",
             "redactar_region",
             SeccionIA.ARGENTINA,
-            "Eres el redactor de Argentina: describe en dos párrafos (último mes y último año) el contexto local.",
+            agentes.SISTEMAS_REDACTOR["argentina"],
         ),
         "mundo": (
             "redactor_mundo",
             "redactar_region",
             SeccionIA.MUNDO,
-            "Eres el redactor internacional: describe en dos párrafos (último mes y último año) el contexto global.",
+            agentes.SISTEMAS_REDACTOR["mundo"],
         ),
         "que_vigilar": (
             "redactor_que_vigilar",
             "redactar_vigilar",
             SeccionIA.QUE_VIGILAR,
-            "Eres el redactor de Riesgos y Qué vigilar: lista los eventos o variables concretas a monitorear.",
+            agentes.SISTEMAS_REDACTOR["que_vigilar"],
         ),
         "costos": (
             "redactor_costos",
             "redactar_costos",
             SeccionIA.COSTOS,
-            "Eres el redactor de Costos: explica el impacto de comisiones y costos estimados usando "
-            "solo las marcas provistas (nunca nombres reales de brokers ni montos en pesos).",
+            agentes.SISTEMAS_REDACTOR["costos"],
         ),
     }
     rol, herr, seccion_enum, sist = planes_spec[seccion_id]
@@ -241,8 +240,7 @@ def _redactar_y_verificar_seccion(
         try:
             ctrl = sesion.pedir(
                 "verificador",
-                "Eres el verificador de esta sección. Compara con los datos e informes; "
-                "señala afirmaciones sin respaldo o promesas.",
+                agentes.SISTEMA_VERIFICADOR,
                 f"{material}\n\nSección '{seccion_id}': {json.dumps(datos_crudos, ensure_ascii=False)}",
                 "verificar",
                 "high",
@@ -374,6 +372,7 @@ def ejecutar(
             modelo = cfg_p.modelo_principal
     log_ia.info("Análisis IA iniciado para corrida #%s (proveedor=%s, modelo=%s)", corrida_id, prov_nombre_id, modelo)
 
+    es_local = prov_nombre_id == "local"
     base_obs = getattr(repo, "conexion", None) if repo_obs is not None else None
     dossier_para_huella: dict[str, Any] | None = None
     docs_tot_obs = 0
@@ -633,6 +632,7 @@ def ejecutar(
                 reutilizar=True,
                 cache_por_eje=cache_por_eje_obs,
                 persistir=False,
+                max_trabajadores=1 if es_local else 4,
             )
             return res_l, None
         except Exception as exc:
@@ -642,7 +642,7 @@ def ejecutar(
     lectores_obs: dict[str, Any] | None = None
     err_lectores: str | None = None
 
-    with ThreadPoolExecutor(max_workers=2) as grupo_t0:
+    with ThreadPoolExecutor(max_workers=1 if es_local else 2) as grupo_t0:
         fut_planes = grupo_t0.submit(_correr_planes) if datos.get("planes") else None
         fut_lectores = grupo_t0.submit(_correr_lectores) if tiene_dossier_con_ejes else None
 
@@ -786,7 +786,7 @@ def ejecutar(
             }
 
     pensamiento_obs: dict[str, Any] | None = None
-    with ThreadPoolExecutor(max_workers=5) as grupo_t1:
+    with ThreadPoolExecutor(max_workers=1 if es_local else 5) as grupo_t1:
         fut_a_nombre: dict[Any, str] = {}
         for rol_a in analistas_faltantes:
             fut_a_nombre[grupo_t1.submit(_correr_analista, rol_a)] = rol_a
@@ -1059,17 +1059,11 @@ def ejecutar(
                 else ""
             )
         )
-        sistema_est = (
-            "Eres el estratega. Propón como máximo tres ajustes, en puntos porcentuales, sobre un "
-            "instrumento (su ticker) o una clase (mercado_amplio, tecnologia_ia, energia, refugio, "
-            "bonos_usd, pesos). Sin una razón clara apoyada en los datos o los informes, no ajustes "
-            "nada: una lista vacía es una respuesta correcta."
-            + (
-                " Si hay una tesis del Observatorio, cada ajuste necesita citar un hecho [[id]], un eje "
-                "(ej. AR-MON) o una marca {{...}}: sin eso se descarta."
-                if tesis_compacta_estratega is not None
-                else ""
-            )
+        sistema_est = agentes.SISTEMA_ESTRATEGA_BASE + (
+            "\n- Con tesis del Observatorio, cada ajuste debe citar un hecho [[id]], un eje "
+            "(ej. AR-MON) o una marca {{...}}; sin evidencia citada el código lo descarta."
+            if tesis_compacta_estratega is not None
+            else ""
         )
         propuesta_cruda = sesion.pedir("estratega", sistema_est, pedido_est, "proponer", "high")
         propuesta_cruda["ajustes"] = _filtrar_con_evidencia(list(propuesta_cruda.get("ajustes") or ()))
@@ -1078,10 +1072,9 @@ def ejecutar(
 
         revision = sesion.pedir(
             "riesgo",
-            "Eres el revisor de riesgo: busca el escenario en que esta propuesta sale mal, la "
-            "concentración escondida y los argumentos débiles. Observa solo si hay algo concreto."
+            agentes.SISTEMA_REVISOR_RIESGO_BASE
             + (
-                " Evaluá en especial qué pasa con esta propuesta si se da el escenario adverso de la tesis."
+                "\n- Evaluá específicamente el impacto del escenario adverso de la tesis sobre la propuesta."
                 if escenario_adverso_estratega is not None
                 else ""
             ),
@@ -1240,7 +1233,7 @@ def ejecutar(
                 mat = mat + "\n\n" + "\n".join(extra_v)
         return mat
 
-    with ThreadPoolExecutor(max_workers=5) as grupo_red:
+    with ThreadPoolExecutor(max_workers=1 if es_local else 5) as grupo_red:
         futuros_red = {
             grupo_red.submit(
                 _redactar_y_verificar_seccion,
@@ -1376,6 +1369,7 @@ def reintentar_seccion(
             quitadas=q_cnt,
         )
     elif seccion == "vision":
+        es_local_reint = prov_id == "local"
         base_obs = getattr(repo, "conexion", None) if repo_obs is not None else None
         dossier_v = repo_obs.leer_dossier(base_obs, corrida_id, perfil="normal") if base_obs is not None else None
         if (
@@ -1401,6 +1395,7 @@ def reintentar_seccion(
             documentos_por_tag=docs_tag,
             modelo_cache=parametros["modelo"],
             reutilizar=True,
+            max_trabajadores=1 if es_local_reint else 4,
         )
         hechos_v = res_l.get("hechos_validos") or []
         if not hechos_v:

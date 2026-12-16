@@ -107,9 +107,22 @@ def adaptar_mensajes(pedido: PedidoLLM) -> tuple[str | None, list[dict[str, str]
     return sistema_unido, dialogo
 
 
+_RE_BLOQUE_THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+
+
 def extraer_json_texto(texto: str) -> dict[str, Any]:
-    """Extrae un objeto JSON desde texto plano o bloques ```json ... ```."""
-    limpio = str(texto or "").strip()
+    """Extrae un objeto JSON desde texto plano, bloques ```json``` o respuestas con `<think>`."""
+    bruto = str(texto or "").strip()
+    limpio = _RE_BLOQUE_THINK.sub("", bruto).strip()
+    if "<think>" in limpio.lower():
+        idx_think = limpio.lower().find("<think>")
+        if idx_think >= 0:
+            # Si quedó un bloque <think> sin cerrar antes del JSON, recortar desde el primer '{' posterior válido
+            post = limpio[idx_think:]
+            llave = post.find("{")
+            if llave != -1:
+                limpio = f"{limpio[:idx_think]}\n{post[llave:]}".strip()
+
     if limpio.startswith("```"):
         lineas = limpio.splitlines()
         if len(lineas) >= 3:
@@ -121,12 +134,26 @@ def extraer_json_texto(texto: str) -> dict[str, Any]:
             return obj
     except json.JSONDecodeError:
         pass
-    inicio = limpio.find("{")
-    fin = limpio.rfind("}")
-    if inicio != -1 and fin > inicio:
-        obj = json.loads(limpio[inicio : fin + 1])
-        if isinstance(obj, dict):
-            return obj
+
+    dec = json.JSONDecoder()
+    mejor: dict[str, Any] | None = None
+    mejor_largo = -1
+    pos = 0
+    n = len(limpio)
+    while pos < n:
+        idx = limpio.find("{", pos)
+        if idx == -1:
+            break
+        try:
+            candidato, fin = dec.raw_decode(limpio, idx)
+            if isinstance(candidato, dict) and (fin - idx) > mejor_largo:
+                mejor = candidato
+                mejor_largo = fin - idx
+            pos = max(idx + 1, fin)
+        except json.JSONDecodeError:
+            pos = idx + 1
+    if mejor is not None:
+        return mejor
     raise ValueError("El modelo no devolvió un objeto JSON válido.")
 
 

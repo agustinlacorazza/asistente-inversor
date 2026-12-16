@@ -7,6 +7,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+import time_machine
 from inversor.api import dependencias as deps
 from inversor.nucleo import rutas
 
@@ -63,7 +64,8 @@ def test_corrida_no_abre_datos_ni_informes_reales(copia_base_sintetica, monkeypa
 
     repo = deps.abrir_repositorio(copia_base_sintetica)
     try:
-        datos = deps.correr_mensual(repo, actualizar_datos=False, ia=False, log=lambda _: None, guardar=True)
+        with time_machine.travel("2026-12-08 15:00:00-03:00", tick=False):
+            datos = deps.correr_mensual(repo, actualizar_datos=False, ia=False, log=lambda _: None, guardar=True)
         assert datos["recomendacion"]["filas"]
     finally:
         repo.cerrar()

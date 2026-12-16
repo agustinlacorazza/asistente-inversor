@@ -346,3 +346,181 @@ def test_rutas_api_ia_local_estado_y_error_sin_ollama(tmp_path: Path):
             assert "Ollama" in r_prep.json()["title"]
     finally:
         rutas.DATOS = ant_datos
+
+
+def test_aislamiento_estricto_local_no_deriva_a_gemini_si_ollama_falla(tmp_path: Path):
+    import pytest
+    from inversor.adaptadores.ia.proveedores.comun import ExcepcionLLM
+    from inversor.api import dependencias as deps
+    from inversor.aplicacion.modelos_ia import ErrorIA, ErrorLLM, TipoError
+    from inversor.config.carga import config as cargar_cfg
+    from inversor.config.modelos_ia import ConfigIA
+
+    datos_dir = tmp_path / "datos"
+    datos_dir.mkdir(parents=True, exist_ok=True)
+    bd = datos_dir / "inversor.db"
+    base_de_prueba.crear(bd).close()
+
+    cfg_base = ConfigIA.model_validate(cargar_cfg("ia"))
+    cfg_base.proveedores["gemini"].activo = True
+    cfg_base.proveedores["local"].activo = True
+    cfg_base.proveedores["local"].modelo_principal = "qwen3:8b"
+
+    llamadas_prov: list[str] = []
+
+    class _LocalRoto:
+        id = "local"
+
+        def generar(self, modelo, pedido, limite_s):
+            llamadas_prov.append(f"local:{modelo}")
+            raise ExcepcionLLM(
+                ErrorLLM(
+                    tipo=TipoError.TRANSITORIO, http_estado=None, mensaje_publico="Connection refused 127.0.0.1:11434"
+                )
+            )
+
+        def capacidades(self, _modelo):
+            return SimpleNamespace(busqueda_web=False, salida_estructurada=True, transmision=True)
+
+        def clasificar_error(self, exc):
+            return exc.error
+
+        def limites_informados(self, _exc):
+            return None
+
+    class _GeminiEspia:
+        id = "gemini"
+
+        def generar(self, modelo, pedido, limite_s):
+            llamadas_prov.append(f"gemini:{modelo}")
+            raise AssertionError("NUNCA debe caer automáticamente a Gemini si la persona eligió Local")
+
+        def capacidades(self, _modelo):
+            return SimpleNamespace(busqueda_web=True, salida_estructurada=True, transmision=True)
+
+        def clasificar_error(self, exc):
+            return ErrorLLM(tipo=TipoError.PEDIDO, mensaje_publico=str(exc))
+
+        def limites_informados(self, _exc):
+            return None
+
+    class _AlmacenFake:
+        def resolver_clave_ia(self, prov):
+            return ("AIzaFakeKeyParaProbarAislamiento", "almacen") if prov == "gemini" else (None, None)
+
+    ant_datos = rutas.DATOS
+    rutas.DATOS = datos_dir
+    try:
+        with (
+            mock.patch.object(deps, "cargar_ia_config", return_value=cfg_base),
+            mock.patch.object(deps, "almacen_credenciales", return_value=_AlmacenFake()),
+            mock.patch.object(deps, "abrir_repositorio", side_effect=lambda: RepositorioSQLite.abrir(bd)),
+            mock.patch.object(deps.GESTOR_LOCAL, "asegurar_modelo_para_corrida", return_value="qwen3:8b"),
+            mock.patch(
+                "inversor.adaptadores.ia.proveedores.fabrica.crear_proveedores_disponibles",
+                return_value=(
+                    {"local": _LocalRoto(), "gemini": _GeminiEspia()},
+                    {"gemini": "AIzaFakeKeyParaProbarAislamiento"},
+                    {"gemini": "almacen"},
+                ),
+            ),
+        ):
+            pas = deps.crear_pasarela_ia(proveedor="local")
+            assert pas._config.respaldo_general == ["local"]
+            assert pas._config.max_espera_turno_s >= 600.0
+            for ruta in pas._config.rutas.values():
+                assert [d.proveedor for d in ruta.destinos] == ["local"]
+                assert "busqueda_web" not in ruta.requiere
+
+            pedido_analista = PedidoLLM(
+                tarea=TipoTarea.ANALISTA_ARGENTINA,
+                mensajes=[Mensaje(rol="sistema", texto="Analista"), Mensaje(rol="usuario", texto="Macro")],
+                esquema={
+                    "type": "object",
+                    "properties": {"ultimo_mes": {"type": "string"}},
+                    "required": ["ultimo_mes"],
+                },
+                herramienta="entregar_informe",
+                buscar=True,
+                plazo_s=5.0,
+            )
+            with pytest.raises(ErrorIA):
+                pas.generar(pedido_analista)
+
+            assert all(x.startswith("local:") for x in llamadas_prov)
+            assert not any(x.startswith("gemini:") for x in llamadas_prov)
+    finally:
+        rutas.DATOS = ant_datos
+
+
+def test_extraer_json_texto_limpia_think_con_marcas_doble_llave_y_fallback_local():
+    from inversor.adaptadores.ia.proveedores.comun import extraer_json_texto
+
+    crudo = (
+        "<think>\nVoy a analizar {{ar.riesgo.valor}} y {{letra.S0001.tem}} paso a paso.\n"
+        "Cuidado con no inventar cifras.\n</think>\n"
+        "Aquí va el resultado:\n```json\n"
+        '{"ultimo_mes": "Inflación en {{ar.inflacion_mensual.valor}}", "claves": ["Con {{letra.S0001.tem}}"]}\n'
+        "```"
+    )
+    obj = extraer_json_texto(crudo)
+    assert obj["ultimo_mes"] == "Inflación en {{ar.inflacion_mensual.valor}}"
+    assert obj["claves"] == ["Con {{letra.S0001.tem}}"]
+
+    intentos: list[dict] = []
+
+    class _FakeOllamaCompat:
+        def create(self, **kwargs):
+            intentos.append(kwargs)
+            if len(intentos) == 1:
+                err = RuntimeError("500 internal error compiling json_schema grammar")
+                err.status_code = 500  # type: ignore[attr-defined]
+                raise err
+            if len(intentos) == 2:
+                err2 = RuntimeError("400 invalid response_format json_object")
+                err2.status_code = 400  # type: ignore[attr-defined]
+                raise err2
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        finish_reason="stop",
+                        message=SimpleNamespace(content='{"eje": "AR-MON"}', reasoning=None),
+                    )
+                ],
+                usage=SimpleNamespace(prompt_tokens=30, completion_tokens=15),
+            )
+
+    ad = AdaptadorLocal(
+        usar_gpu=True,
+        contexto_tokens=16384,
+        cliente_fabrica=lambda **_: SimpleNamespace(chat=SimpleNamespace(completions=_FakeOllamaCompat())),
+    )
+    pedido = PedidoLLM(
+        tarea=TipoTarea.ANALISTA_ARGENTINA,
+        mensajes=[Mensaje(rol="sistema", texto="Analista"), Mensaje(rol="usuario", texto="Macro")],
+        esquema={"type": "object", "properties": {"eje": {"type": "string"}}, "required": ["eje"]},
+        herramienta="entregar_informe",
+    )
+    resp = ad.generar("qwen3:14b", pedido, 30.0)
+    assert resp.datos == {"eje": "AR-MON"}
+    assert len(intentos) == 3
+    assert intentos[0]["temperature"] == 0.3
+    assert intentos[0]["extra_body"]["keep_alive"] == "10m"
+    assert intentos[0]["extra_body"]["think"] is False
+    assert intentos[0]["response_format"]["type"] == "json_schema"
+    assert intentos[1]["response_format"] == {"type": "json_object"}
+    assert "response_format" not in intentos[2]
+
+
+def test_protocolo_ia_cubre_riesgos_horizontes_e_inflacion():
+    from inversor.aplicacion import ia as app_ia
+    from inversor.aplicacion import protocolo_ia
+
+    assert protocolo_ia.PROTOCOLO_VERSION == "2.0"
+    assert app_ia.COMUN == protocolo_ia.COMUN
+    comun_low = protocolo_ia.COMUN.lower()
+    for termino in ("inflación", "riesgo bajo", "moderado", "corto plazo", "mediano plazo", "largo plazo"):
+        assert termino in comun_low
+    assert "analista_renta_fija" in protocolo_ia.ANALISTAS
+    assert "inflación" in protocolo_ia.SISTEMA_ESTRATEGA_BASE.lower()
+    assert "inflación" in protocolo_ia.SISTEMA_EXPLICAR_PLANES.lower()

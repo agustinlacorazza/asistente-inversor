@@ -97,6 +97,8 @@ def seleccionar_candidatos(
             else:
                 modelo_id = dest.modelo
             if not modelo_id:
+                if motivos_descarte is not None and pid not in motivos_descarte:
+                    motivos_descarte[pid] = "sin_modelo"
                 continue
 
             modelo_cfg = buscar_modelo_config(cfg_p.modelos, modelo_id)

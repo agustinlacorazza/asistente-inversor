@@ -78,6 +78,8 @@ class AdaptadorLocal:
         pedido: PedidoLLM,
         *,
         usar_json_schema: bool = True,
+        modo_formato: str | None = None,
+        usar_think_off: bool = True,
     ) -> dict[str, Any]:
         sistema, dialogo = adaptar_mensajes(pedido)
         sistema_final = sistema
@@ -100,14 +102,20 @@ class AdaptadorLocal:
         elif self._usar_gpu is False:
             opciones["num_gpu"] = 0
 
+        extra_body: dict[str, Any] = {"options": opciones, "keep_alive": "10m"}
+        if usar_think_off and mod_low.startswith("qwen3"):
+            extra_body["think"] = False
+
         kwargs: dict[str, Any] = {
             "model": modelo,
             "messages": mensajes,
             "max_tokens": max_tokens,
-            "extra_body": {"options": opciones},
+            "temperature": 0.3,
+            "extra_body": extra_body,
         }
-        if pedido.esquema is not None:
-            if usar_json_schema:
+        formato_ef = modo_formato or ("json_schema" if usar_json_schema else "json_object")
+        if pedido.esquema is not None and formato_ef != "ninguno":
+            if formato_ef == "json_schema":
                 kwargs["response_format"] = {
                     "type": "json_schema",
                     "json_schema": {
@@ -120,33 +128,79 @@ class AdaptadorLocal:
         return kwargs
 
     @staticmethod
-    def _es_error_schema_400(exc: Exception) -> bool:
+    def _es_error_compatibilidad_ollama(exc: Exception) -> bool:
         status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-        if status != 400:
-            return False
         low = str(exc).lower()
-        return any(tok in low for tok in ("response_format", "json_schema", "schema"))
+        if status in (400, 422, 500):
+            if any(tok in low for tok in ("response_format", "json_schema", "schema", "think", "grammar")):
+                return True
+            if status == 400:
+                return True
+        return False
+
+    @staticmethod
+    def _es_error_think(exc: Exception) -> bool:
+        return "think" in str(exc).lower()
 
     def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM:
         t0 = time.monotonic()
         cliente = self._crear_cliente(limite_s)
-        kwargs = self._preparar_parametros(modelo, pedido, usar_json_schema=True)
-        try:
-            resp = cliente.chat.completions.create(**kwargs)
-        except Exception as exc:
-            if pedido.esquema is not None and self._es_error_schema_400(exc):
-                log.warning("IA local %s rechazó json_schema (%s); reintentando con json_object.", modelo, exc)
-                kwargs = self._preparar_parametros(modelo, pedido, usar_json_schema=False)
+        modos = ("json_schema", "json_object", "ninguno") if pedido.esquema is not None else ("ninguno",)
+        usar_think_off = True
+        resp = None
+        ultima_exc: Exception | None = None
+
+        for idx_modo, modo in enumerate(modos):
+            kwargs = self._preparar_parametros(
+                modelo,
+                pedido,
+                modo_formato=modo,
+                usar_think_off=usar_think_off,
+            )
+            try:
                 resp = cliente.chat.completions.create(**kwargs)
-            else:
+                break
+            except Exception as exc:
+                ultima_exc = exc
+                if usar_think_off and self._es_error_think(exc):
+                    usar_think_off = False
+                    log.warning("IA local %s no aceptó think=false (%s); reintentando sin flag.", modelo, exc)
+                    kwargs = self._preparar_parametros(
+                        modelo,
+                        pedido,
+                        modo_formato=modo,
+                        usar_think_off=False,
+                    )
+                    try:
+                        resp = cliente.chat.completions.create(**kwargs)
+                        break
+                    except Exception as exc2:
+                        ultima_exc = exc2
+                        exc = exc2
+                if idx_modo + 1 < len(modos) and self._es_error_compatibilidad_ollama(exc):
+                    log.warning(
+                        "IA local %s falló con formato %s (%s); reintentando con %s.",
+                        modelo,
+                        modo,
+                        exc,
+                        modos[idx_modo + 1],
+                    )
+                    continue
                 raise
+
+        if resp is None:
+            assert ultima_exc is not None
+            raise ultima_exc
+
         eleccion = (getattr(resp, "choices", None) or [None])[0]
         if eleccion is None:
             raise ExcepcionLLM(
                 ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico="El modelo local devolvió respuesta vacía.")
             )
         msg = getattr(eleccion, "message", None)
+        finish_reason = getattr(eleccion, "finish_reason", None)
         texto_bruto = str(getattr(msg, "content", None) or "")
+        razonamiento = str(getattr(msg, "reasoning", None) or getattr(msg, "reasoning_content", None) or "")
         usage = getattr(resp, "usage", None)
         uso = Uso(
             entrada=int(getattr(usage, "prompt_tokens", 0) or 0),
@@ -156,11 +210,27 @@ class AdaptadorLocal:
             try:
                 datos: dict[str, Any] | None = extraer_json_texto(texto_bruto)
             except ValueError as err:
-                raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
+                if razonamiento.strip():
+                    try:
+                        datos = extraer_json_texto(razonamiento)
+                    except ValueError:
+                        datos = None
+                else:
+                    datos = None
+                if datos is None:
+                    log.warning(
+                        "IA local %s devolvió JSON inválido (finish=%s, len_content=%d, len_reasoning=%d): %s",
+                        modelo,
+                        finish_reason,
+                        len(texto_bruto),
+                        len(razonamiento),
+                        texto_bruto[:220],
+                    )
+                    raise ExcepcionLLM(ErrorLLM(tipo=TipoError.SALIDA_INVALIDA, mensaje_publico=str(err))) from err
             texto_out: str | None = None
         else:
             datos = None
-            texto_out = texto_bruto
+            texto_out = texto_bruto or razonamiento
         return RespuestaLLM(
             datos=datos,
             texto=texto_out,

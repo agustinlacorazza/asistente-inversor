@@ -52,6 +52,7 @@ _TEXTOS_ESTADO: dict[EstadoProveedorTipo, str] = {
     "sin_conexion": "Sin conexión (¿está abierto Ollama?)",
     "sin_precio": "Falta el precio del modelo: no se puede controlar el tope",
     "no_instalado": "Falta instalar el paquete del proveedor",
+    "sin_modelo": "No hay ningún modelo seleccionado o descargado",
     "desactivado": "Desactivado",
 }
 
@@ -311,7 +312,8 @@ class PasarelaUnificada:
                             f"Te quedan {rest} pedidos de {p} por hoy (de {lim}).",
                         ),
                     ) as ajustar_tokens:
-                        limite_llamada = min(60.0, max(1.0, plazo_fin - self._reloj.monotonic()))
+                        tope_llamada = 240.0 if cand.nivel == Nivel.LOCAL else 60.0
+                        limite_llamada = min(tope_llamada, max(1.0, plazo_fin - self._reloj.monotonic()))
                         if modo_stream and cand.capacidades and cand.capacidades.transmision:
                             resp_final: RespuestaLLM | None = None
                             for ev in adaptador.transmitir(modelo_activo, pedido_efectivo, limite_llamada):

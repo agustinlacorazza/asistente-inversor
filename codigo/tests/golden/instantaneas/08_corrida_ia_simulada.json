@@ -188,7 +188,7 @@
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
     "huella_foto": "0c118c6e15a19544987ffad6b5fd195bae30fc4ba95df5d5d3bf44fda4d63f97",
-    "huella_textos": "db10aac73f7e2500ec298dfb120ac32b65eb624d54fdeb450c967d32737e2d96",
+    "huella_textos": "e1f1da669b168d905e57d884c233bbc4891fd915cb54439a6a860f1d447730d9",
     "id": 1,
     "modelo": "claude-opus-5-5",
     "proveedor": "claude",
