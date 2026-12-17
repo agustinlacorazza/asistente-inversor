@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { ListaCompras } from "../dominio";
 import { fechaCorta } from "../formato";
@@ -10,13 +10,22 @@ import {
   Esqueleto,
   EstadoError,
   EstadoVacio,
+  PanelLateral,
   Tabla,
   Tarjeta,
   type ColumnaTabla,
 } from "../ui";
 
-export default function Historial() {
-  const [corridaSeleccionada, setCorridaSeleccionada] = useState<number | null>(null);
+export default function Historial({
+  corridaInicial = null,
+}: { corridaInicial?: number | null } = {}) {
+  const [corridaSeleccionada, setCorridaSeleccionada] = useState<number | null>(corridaInicial);
+
+  useEffect(() => {
+    if (corridaInicial !== null) {
+      setCorridaSeleccionada(corridaInicial);
+    }
+  }, [corridaInicial]);
 
   const listaQuery = useQuery({
     queryKey: ["informes", "lista"],
@@ -97,15 +106,21 @@ export default function Historial() {
         />
       </Tarjeta>
 
-      {corridaSeleccionada !== null && detalleQuery.data ? (
-        <div className="flex flex-col gap-3">
+      <PanelLateral
+        abierto={corridaSeleccionada !== null && Boolean(detalleQuery.data)}
+        alCerrar={() => setCorridaSeleccionada(null)}
+        ancho="amplio"
+        titulo={detalleQuery.data ? `Corrida #${detalleQuery.data.corrida}` : "Detalle de corrida"}
+        descripcion={detalleQuery.data ? fechaCorta(detalleQuery.data.fecha) : undefined}
+      >
+        {detalleQuery.data ? (
           <ListaCompras
             compras={detalleQuery.data.recomendacion.compras}
             sinAsignar={detalleQuery.data.recomendacion.sin_asignar}
             titulo={`Detalle corrida #${detalleQuery.data.corrida} (${fechaCorta(detalleQuery.data.fecha)})`}
           />
-        </div>
-      ) : null}
+        ) : null}
+      </PanelLateral>
     </div>
   );
 }

@@ -1,0 +1,24 @@
+{
+  "clases": [
+    "bonos_usd",
+    "energia",
+    "liquidez",
+    "mercado_amplio",
+    "pesos",
+    "refugio",
+    "tecnologia_ia"
+  ],
+  "tipos_instrumento": [
+    "accion_ar",
+    "bono_cer",
+    "bono_dl",
+    "bono_dual",
+    "bono_tamar",
+    "bono_usd",
+    "bopreal",
+    "cedear",
+    "fci",
+    "letra",
+    "on"
+  ]
+}

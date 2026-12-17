@@ -2,13 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
-import { AvisoActualizacion, AvisoLegalGate, FrescuraDatos, TarjetaProgreso } from "../dominio";
+import {
+  AvisoActualizacion,
+  AvisoLegalGate,
+  IndicadorDatos,
+  SelectorMoneda,
+  TarjetaProgreso,
+} from "../dominio";
 import { useActualizacionEstado, useUltimoInforme } from "../funciones/informe";
 import {
   buscarMetaRuta,
   GRUPOS_NAVEGACION,
   ITEMS_PIE_NAVEGACION,
   todosLosItemsNavegacion,
+  type ItemNavegacion,
 } from "../funciones/navegacion";
 import {
   aplicarPreferenciasIniciales,
@@ -25,7 +32,6 @@ import {
   Globo,
   Icono,
   PaletaComandos,
-  PanelLateral,
   type ComandoItem,
 } from "../ui";
 
@@ -57,11 +63,13 @@ function esCampoEditable(target: EventTarget | null): boolean {
 
 export function MarcoAplicacion() {
   const navegar = useNavigate();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const ubicacion = useRouterState({
+    select: (s) => ({ pathname: s.location.pathname, searchStr: s.location.searchStr }),
+  });
+  const { pathname, searchStr } = ubicacion;
   const [colapsada, setColapsada] = useState<boolean>(leerBarraColapsadaInicial);
   const [menuMovil, setMenuMovil] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
-  const [avisosAbiertos, setAvisosAbiertos] = useState(false);
   const [generarAbierto, setGenerarAbierto] = useState(false);
   const [tema, setTema] = useState<TemaPreferencia>(prefsIniciales.tema);
   const secuenciaGDesdeRef = useRef<number>(0);
@@ -78,7 +86,7 @@ export function MarcoAplicacion() {
 
   const esDepuracion = Boolean(saludQuery.data?.depurar);
   const esBienvenida = pathname.startsWith("/bienvenida");
-  const meta = buscarMetaRuta(pathname);
+  const meta = buscarMetaRuta(pathname, searchStr);
 
   const alternarColapso = useCallback(() => {
     setColapsada((prev) => {
@@ -108,7 +116,7 @@ export function MarcoAplicacion() {
         secuenciaGDesdeRef.current = 0;
         if (tecla === "r") {
           e.preventDefault();
-          void navegar({ to: "/mes" });
+          void navegar({ to: "/decidir" });
           return;
         }
         if (tecla === "o") {
@@ -142,7 +150,7 @@ export function MarcoAplicacion() {
         grupo: item.grupoTitulo,
         icono: item.icono,
         alEjecutar: () => {
-          void navegar({ to: item.ruta });
+          void navegar({ to: item.ruta, search: item.search as never });
         },
       }));
 
@@ -195,22 +203,31 @@ export function MarcoAplicacion() {
         ? TEXTOS.navegacion.temaOscuro
         : TEXTOS.navegacion.temaSistema;
 
-  const esItemActivo = (rutaItem: string) =>
-    pathname === rutaItem ||
-    (rutaItem !== "/" &&
-      pathname.startsWith(`${rutaItem}/`) &&
-      !(rutaItem === "/sistema" && pathname.startsWith("/sistema/muestrario"))) ||
-    (pathname === "/" && rutaItem === "/mes");
+  const esItemActivo = (item: ItemNavegacion) => {
+    if (item.id === "configuracion") {
+      return pathname.startsWith("/observatorio") && searchStr.includes("pestana=configuracion");
+    }
+    if (item.id === "observatorio") {
+      return pathname.startsWith("/observatorio") && !searchStr.includes("pestana=configuracion");
+    }
+    if (item.id === "decidir") {
+      return pathname === "/" || pathname.startsWith("/decidir");
+    }
+    return (
+      pathname === item.ruta ||
+      (item.ruta !== "/" &&
+        pathname.startsWith(`${item.ruta}/`) &&
+        !(item.ruta === "/sistema" && pathname.startsWith("/sistema/muestrario")))
+    );
+  };
 
-  const renderEnlaceNav = (
-    item: (typeof GRUPOS_NAVEGACION)[number]["items"][number],
-    barraColapsada: boolean,
-  ) => {
-    const activo = esItemActivo(item.ruta);
+  const renderEnlaceNav = (item: ItemNavegacion, barraColapsada: boolean) => {
+    const activo = esItemActivo(item);
     const enlace = (
       <Link
         key={item.id}
         to={item.ruta}
+        search={item.search as never}
         onClick={() => setMenuMovil(false)}
         aria-current={activo ? "page" : undefined}
         aria-label={barraColapsada ? item.etiqueta : undefined}
@@ -320,7 +337,7 @@ export function MarcoAplicacion() {
           >
             {!colapsada ? (
               <Link
-                to="/mes"
+                to="/decidir"
                 className="flex items-center gap-2 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto no-underline"
               >
                 <img src="/iconos/inversor.svg" alt="" className="h-5 w-5 shrink-0" />
@@ -389,7 +406,7 @@ export function MarcoAplicacion() {
               aria-label={TEXTOS.navegacion.rutaLabel}
               className="flex min-w-0 items-center text-[length:var(--texto-cuerpo-sm)] leading-[20px]"
             >
-              {meta.grupo && meta.etiqueta !== TEXTOS.navegacion.items.inicioMes ? (
+              {meta.grupo && meta.etiqueta !== TEXTOS.navegacion.items.decidirHoy ? (
                 <>
                   <span className="truncate text-texto-3">{meta.grupo}</span>
                   <span aria-hidden="true" className="mx-1.5 text-texto-3">
@@ -402,10 +419,21 @@ export function MarcoAplicacion() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {!esBienvenida ? <SelectorMoneda /> : null}
+            {!esBienvenida ? (
+              <IndicadorDatos
+                fechaFallback={ultimoQuery.data?.fecha}
+                avisosFallbackCount={avisosLista.length}
+              />
+            ) : null}
             {estadoTrabajo?.enCurso ? (
               <Link
-                to="/actividad/$trabajo"
-                params={{ trabajo: estadoTrabajo.trabajoId }}
+                to="/observatorio"
+                search={{
+                  pestana: "salud",
+                  seccion: "trabajos",
+                  trabajo: estadoTrabajo.trabajoId,
+                }}
                 className="inline-flex h-6 items-center gap-1.5 rounded-[var(--radio-sm)] border border-info-borde bg-info-fondo px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-info no-underline"
               >
                 <span
@@ -414,14 +442,6 @@ export function MarcoAplicacion() {
                 />
                 <span>{`${estadoTrabajo.titulo} · ${estadoTrabajo.hechos} de ${estadoTrabajo.total}`}</span>
               </Link>
-            ) : null}
-
-            {!esBienvenida ? (
-              <FrescuraDatos
-                fecha={ultimoQuery.data?.fecha}
-                avisosCount={avisosLista.length}
-                alAbrirAvisos={() => setAvisosAbiertos(true)}
-              />
             ) : null}
 
             <button
@@ -485,44 +505,6 @@ export function MarcoAplicacion() {
         alCambiarAbierta={setPaletaAbierta}
         comandos={comandos}
       />
-
-      <PanelLateral
-        abierto={avisosAbiertos}
-        alCerrar={() => setAvisosAbiertos(false)}
-        titulo={TEXTOS.cabecera.panelAvisosTitulo}
-        descripcion={TEXTOS.cabecera.panelAvisosDescripcion}
-        pie={
-          <Link
-            to="/sistema/$seccion"
-            params={{ seccion: "fuentes" }}
-            onClick={() => setAvisosAbiertos(false)}
-            className="text-[length:var(--texto-cuerpo-sm)] font-medium text-acento no-underline hover:underline"
-          >
-            {TEXTOS.cabecera.verFuentes}
-          </Link>
-        }
-      >
-        {avisosLista.length === 0 ? (
-          <p className="m-0 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
-            {TEXTOS.cabecera.sinAvisos}
-          </p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {avisosLista.map((av, idx) => (
-              <li
-                key={`${idx}-${av.slice(0, 24)}`}
-                className="flex items-start gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie p-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cautela"
-                />
-                <span>{av}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </PanelLateral>
 
       <TarjetaProgreso estado={estadoTrabajo} alCancelar={(id) => void cancelarTrabajo(id)} />
       {generarAbierto ? (

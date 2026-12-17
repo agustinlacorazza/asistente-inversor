@@ -5,17 +5,18 @@ import { api, extraerDatos } from "../api/cliente";
 import { ErrorApi } from "../api/errores";
 import type { components } from "../api/esquema";
 import {
-  BandaAvisosDatos,
   BarraAsignacion,
   BloqueIA,
   ListaCompras,
   Mosaico,
   ResumenRiesgo,
+  useSaludDatos,
   type CompraApi,
   type Procedencia,
   type SeccionApi,
 } from "../dominio";
 import { fechaCorta, porcentaje } from "../formato";
+import { etiquetaClase } from "../textos/etiquetas";
 import {
   normalizarClases,
   normalizarCompras,
@@ -74,10 +75,11 @@ function procPorDefecto(ref: string, fecha: string): Procedencia {
   };
 }
 
-export default function EsteMes() {
+export default function EsteMes({ alAbrirInforme }: { alAbrirInforme?: () => void } = {}) {
   const qc = useQueryClient();
   const infQuery = useUltimoInforme();
   const inf = infQuery.data;
+  const saludDatosQuery = useSaludDatos();
   const analisisQuery = useAnalisisInforme(inf?.corrida ?? null, inf?.analisis?.version ?? null);
 
   const [panelAbierto, setPanelAbierto] = useState(false);
@@ -277,7 +279,8 @@ export default function EsteMes() {
                 Generar informe
               </Boton>
               <Link
-                to="/registros"
+                to="/observatorio"
+                search={{ pestana: "salud", seccion: "registros" }}
                 className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radio-md)] border border-borde bg-superficie px-2.5 text-xs font-medium text-texto no-underline transition hover:bg-fondo"
               >
                 Ver registros
@@ -392,8 +395,8 @@ export default function EsteMes() {
       clave: "clase",
       titulo: "Clase",
       ordenarPor: (f) => f.clase,
-      renderizar: (f) => <Chip tono="neutral">{f.clase}</Chip>,
-      textoCsv: (f) => f.clase,
+      renderizar: (f) => <Chip tono="neutral">{etiquetaClase(f.clase)}</Chip>,
+      textoCsv: (f) => etiquetaClase(f.clase),
     },
     {
       clave: "peso",
@@ -443,6 +446,11 @@ export default function EsteMes() {
               Aprobar corrida
             </Boton>
           ) : null}
+          {alAbrirInforme ? (
+            <Boton variante="secundario" icono="FileText" onClick={alAbrirInforme}>
+              Ver informe completo
+            </Boton>
+          ) : null}
           <Boton variante="primario" icono="RefreshCw" onClick={() => setPanelAbierto(true)}>
             Generar informe
           </Boton>
@@ -454,7 +462,13 @@ export default function EsteMes() {
           {c}
         </Alerta>
       ))}
-      <BandaAvisosDatos avisos={inf.avisos} />
+      {saludDatosQuery.data?.estado === "critico" ? (
+        <Alerta variante="peligro" titulo="Faltan datos críticos para recomendar">
+          {(saludDatosQuery.data.avisos ?? []).length > 0
+            ? (saludDatosQuery.data.avisos ?? []).map((a) => a.texto).join(" · ")
+            : "Falta una fuente crítica del mercado. Revisá Salud de datos en la barra superior."}
+        </Alerta>
+      ) : null}
 
       {planCalc?.estado === "sin_plan" && planCalc.motivo ? (
         <Alerta variante="cautela" titulo="Sin plan para ese tope de riesgo">

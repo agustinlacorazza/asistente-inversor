@@ -10,18 +10,19 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MarcoAplicacion } from "../rutas/__raiz";
+import { MonedaVistaProvider } from "./moneda";
 import { GRUPOS_NAVEGACION, ITEMS_PIE_NAVEGACION } from "./navegacion";
+import { aplicarPreferenciasIniciales } from "./preferencias";
 import { TrabajoEnCursoProvider } from "./trabajos";
 
 function crearEnrutadorPrueba(rutaInicial: string) {
   const root = createRootRoute({ component: MarcoAplicacion });
-  const rutas = ["/mes", "/observatorio", "/sistema", "/registros", "/cartera", "/costos"].map(
-    (p) =>
-      createRoute({
-        getParentRoute: () => root,
-        path: p,
-        component: () => <div>{`Contenido ${p}`}</div>,
-      }),
+  const rutas = ["/decidir", "/cartera", "/mercados", "/estrategia", "/observatorio"].map((p) =>
+    createRoute({
+      getParentRoute: () => root,
+      path: p,
+      component: () => <div>{`Contenido ${p}`}</div>,
+    }),
   );
   return createRouter({
     routeTree: root.addChildren(rutas),
@@ -29,49 +30,60 @@ function crearEnrutadorPrueba(rutaInicial: string) {
   });
 }
 
-describe("Navegación y MarcoAplicacion (E31)", () => {
-  it("estructura 18 ítems en 4 grupos + pie fijo sin incluir 'Órdenes'", () => {
+describe("Navegación y MarcoAplicacion (v4 Fase 1)", () => {
+  it("estructura exactamente 5 hubs principales + pie con Configuración y oscuro por defecto", () => {
     const visiblesPrincipales = GRUPOS_NAVEGACION.flatMap((g) => g.items);
     const visiblesPie = ITEMS_PIE_NAVEGACION.filter((it) => !it.soloDepuracion);
-    const todos = [...visiblesPrincipales, ...visiblesPie];
 
-    expect(GRUPOS_NAVEGACION).toHaveLength(4);
-    expect(todos).toHaveLength(18);
-    expect(todos.some((it) => it.etiqueta.includes("Órdenes") || it.ruta === "/ordenes")).toBe(
-      false,
-    );
+    expect(GRUPOS_NAVEGACION).toHaveLength(1);
+    expect(visiblesPrincipales).toHaveLength(5);
+    expect(visiblesPrincipales.map((i) => i.ruta)).toEqual([
+      "/decidir",
+      "/cartera",
+      "/mercados",
+      "/estrategia",
+      "/observatorio",
+    ]);
+    expect(visiblesPie.map((i) => i.id)).toEqual(["configuracion"]);
+
+    window.localStorage.removeItem("inversor.tema");
+    expect(aplicarPreferenciasIniciales().tema).toBe("oscuro");
   });
 
-  it("marca el ítem activo con aria-current='page', oculta 'Órdenes' y colapsa mostrando globos", async () => {
+  it("marca el ítem activo con aria-current='page', muestra moneda e indicador de datos y colapsa con globos", async () => {
     const user = userEvent.setup();
     window.localStorage.setItem("inversor.barraLateral", "expandida");
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const router = crearEnrutadorPrueba("/mes");
+    const router = crearEnrutadorPrueba("/decidir");
 
     render(
       <QueryClientProvider client={qc}>
-        <TrabajoEnCursoProvider>
-          <RouterProvider router={router} />
-        </TrabajoEnCursoProvider>
+        <MonedaVistaProvider>
+          <TrabajoEnCursoProvider>
+            <RouterProvider router={router} />
+          </TrabajoEnCursoProvider>
+        </MonedaVistaProvider>
       </QueryClientProvider>,
     );
 
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Resumen actual" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Decidir hoy" });
     expect(h1).toBeTruthy();
-    expect(screen.queryByText("Órdenes")).toBeNull();
 
-    const linkActivo = screen.getByRole("link", { name: "Resumen actual" });
+    // Selector global de moneda e indicador de salud de datos en barra superior
+    expect(screen.getByRole("radiogroup", { name: "Moneda de visualización" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Sin corrida reciente/ })).toBeTruthy();
+
+    const linkActivo = screen.getByRole("link", { name: "Decidir hoy" });
     expect(linkActivo.getAttribute("aria-current")).toBe("page");
 
     const btnColapsar = screen.getByRole("button", { name: "Colapsar menú" });
     await user.click(btnColapsar);
     expect(screen.getByRole("button", { name: "Expandir menú" })).toBeTruthy();
 
-    // En modo colapsado los ítems conservan aria-label accesible y Globo envolviendo el enlace
-    const linkColapsado = screen.getByRole("link", { name: "Observatorio" });
-    expect(linkColapsado.getAttribute("aria-label")).toBe("Observatorio");
+    const linkColapsado = screen.getByRole("link", { name: "Observatorio y sistema" });
+    expect(linkColapsado.getAttribute("aria-label")).toBe("Observatorio y sistema");
 
-    // Sin respuesta de /api/v1/salud no se muestra "v3.1.0" hardcodeado
+    // Sin respuesta de /api/v1/salud no se muestra versión fija
     expect(screen.queryByText("v3.1.0")).toBeNull();
 
     // Colapsar desde la paleta persiste en localStorage

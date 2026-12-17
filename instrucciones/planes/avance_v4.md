@@ -1,6 +1,6 @@
 # Avance de ejecución — Rediseño E31, Línea de Tiempo E32 e Inversor v4
 
-- **Rama actual:** `v4/f01-fundaciones` (encadenada desde `v3/e32-progreso-ia`; `main` intacta en `77aca27`)
+- **Rama actual:** `v4/f02-evidencia` (encadenada desde `v4/f01-fundaciones`; `main` intacta en `77aca27`)
 - **Guía de continuación:** `instrucciones/planes/retomar_v4.md`
 - **Documentos rectores:**
   - `AGENTS.md`
@@ -17,8 +17,8 @@
 | **E31 Paso 0** | `v3/e31-rediseno-interfaz` | Hecha | Limpieza git/test-results, `--sombra-1: none`, foco `forced-colors`, atajo `N` abre `PanelGenerarInforme`, colapso único, versión sin hardcodear, textos en `TEXTOS`, 30 snapshots actualizados y revisados, `scripts\verificar.ps1` `12/12 OK`. |
 | **E31 Paso 1 (A Fase 2)** | `v3/e31-rediseno-interfaz` | Hecha | Componentes core (`KpiCard`, `TablaFinanciera`, gráficos crosshair, `Boton`, formularios, capas flotantes, `Esqueleto`, `Muestrario`). `verificar.ps1` `12/12 OK` (`646` pytest, `44` Vitest, `9` Playwright). |
 | **E32 (C completo)** | `v3/e32-progreso-ia` | Hecha | Estimación pre-corrida + línea de tiempo en vivo y en detalle de trabajo + timeout adaptativo local (`verificar.ps1` `12/12 OK`, `656` pytest, `47` Vitest, `9` Playwright). |
-| **v4 Fase 1** | `v4/f01-fundaciones` | En curso | 5 hubs, redirecciones, oscuro por defecto, `IndicadorDatos`, `SelectorMoneda`, diccionario `etiquetas.ts`/`metricas.ts`, `Sin dato`. |
-| **v4 Fase 2** | `v4/f02-evidencia` | Pendiente | `evidencia.py`, `esquema_proponer` v2, `construir_detallado`, migración 17, `propuestas_ia`, SSE `propuesta_lista`. |
+| **v4 Fase 1** | `v4/f01-fundaciones` | Hecha | 5 hubs, redirecciones Zod, oscuro por defecto, `IndicadorDatos`, `SelectorMoneda`, `etiquetas.ts`/`metricas.ts`, ESLint anti-`snake_case`, `Sin dato` en `Cifra`, `verificar.ps1` `12/12 OK` (`659` pytest, `49` Vitest, `9` Playwright). |
+| **v4 Fase 2** | `v4/f02-evidencia` | En curso | `evidencia.py`, `esquema_proponer` v2, `construir_detallado`, migración 17, `propuestas_ia`, SSE `propuesta_lista`. |
 | **v4 Fase 3** | `v4/f03-motor` | Pendiente | `compras_con_costos.py`, `interfaz/src/motor/*`, 500 vectores de paridad, `GET /api/v1/decidir/contexto`, paso 13 en `verificar.ps1`. |
 | **v4 Fase 4** | `v4/f04-decidir` | Pendiente | `DecidirHoy.tsx` (3 pasos + `LineaTiempoIA`), `TarjetaPropuesta`, `BarraLimites`, `POST /api/v1/decidir/aprobaciones`. |
 | **v4 Fase 5** | `v4/f05-consultas` | Pendiente | `consulta_ia.py` + saneamiento 20+ casos, `PreguntaleIA.tsx`, `PresupuestoIA.tsx`, `/api/v1/ia/calidad`. |

@@ -109,20 +109,32 @@ async function asegurarTema(page: Page, tema: "claro" | "oscuro") {
 }
 
 const PANTALLAS_PRINCIPALES: ReadonlyArray<{ slug: string; ruta: string; titulo: string }> = [
-  { slug: "este-mes", ruta: "/mes", titulo: "Resumen actual" },
-  { slug: "bonos", ruta: "/bonos", titulo: "Bonos soberanos" },
-  { slug: "observatorio", ruta: "/observatorio", titulo: "Observatorio económico" },
-  { slug: "planes", ruta: "/planes", titulo: "Planes 3 y 6 meses" },
-  { slug: "proyecciones", ruta: "/proyecciones", titulo: "Proyecciones" },
-  { slug: "estrategias", ruta: "/estrategias", titulo: "Reglas y pruebas" },
-  { slug: "sistema-perfil", ruta: "/sistema/perfil", titulo: "Configuración" },
-  { slug: "sistema-ia", ruta: "/sistema/ia", titulo: "Configuración" },
+  { slug: "este-mes", ruta: "/decidir", titulo: "Decidir hoy" },
+  { slug: "bonos", ruta: "/mercados?pestana=bonos", titulo: "Bonos en dólares" },
+  { slug: "observatorio", ruta: "/observatorio", titulo: "Observatorio y sistema" },
+  { slug: "planes", ruta: "/estrategia?pestana=planes", titulo: "Planes" },
+  { slug: "proyecciones", ruta: "/estrategia?pestana=proyecciones", titulo: "Proyecciones" },
+  { slug: "estrategias", ruta: "/estrategia?pestana=reglas", titulo: "Reglas" },
+  {
+    slug: "sistema-perfil",
+    ruta: "/observatorio?pestana=configuracion&seccion=perfil",
+    titulo: "Configuración",
+  },
+  {
+    slug: "sistema-ia",
+    ruta: "/observatorio?pestana=configuracion&seccion=ia",
+    titulo: "Configuración",
+  },
 ];
 
 const PANTALLAS_COMPACTAS: ReadonlyArray<{ slug: string; ruta: string; titulo: string }> = [
-  { slug: "este-mes", ruta: "/mes", titulo: "Resumen actual" },
-  { slug: "planes", ruta: "/planes", titulo: "Planes 3 y 6 meses" },
-  { slug: "sistema-ia", ruta: "/sistema/ia", titulo: "Configuración" },
+  { slug: "este-mes", ruta: "/decidir", titulo: "Decidir hoy" },
+  { slug: "planes", ruta: "/estrategia?pestana=planes", titulo: "Planes" },
+  {
+    slug: "sistema-ia",
+    ruta: "/observatorio?pestana=configuracion&seccion=ia",
+    titulo: "Configuración",
+  },
 ];
 
 test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro", async ({
@@ -133,7 +145,7 @@ test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro",
   try {
     await page.setViewportSize({ width: 1280, height: 820 });
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
 
     for (const tema of ["claro", "oscuro"] as const) {
       await asegurarTema(page, tema);
@@ -172,24 +184,25 @@ test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro",
 
 const PESTANAS_OBSERVATORIO: ReadonlyArray<{ slug: string; nombre: string }> = [
   { slug: "hoy", nombre: "Hoy" },
-  { slug: "vision", nombre: "Visión de la IA" },
-  { slug: "escenarios", nombre: "Escenarios y señales" },
-  { slug: "historial", nombre: "Historial" },
+  { slug: "vision", nombre: "Visión" },
+  { slug: "escenarios", nombre: "Señales" },
+  { slug: "historial", nombre: "Fuentes" },
 ];
 
 test("regresión visual: pestañas del Observatorio en 1280x820 y 1024x680", async ({ page }) => {
   test.setTimeout(60_000);
   const srv = await iniciarServidorSembrado();
   try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await asegurarTema(page, "claro");
     for (const tamano of [
       { ancho: 1280, alto: 820 },
       { ancho: 1024, alto: 680 },
     ] as const) {
       await page.setViewportSize({ width: tamano.ancho, height: tamano.alto });
-      await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
       await page.goto(`${srv.info.urlBase}/observatorio`, { waitUntil: "networkidle" });
       await expect(
-        page.getByRole("heading", { level: 1, name: "Observatorio económico" }),
+        page.getByRole("heading", { level: 1, name: "Observatorio y sistema" }),
       ).toBeVisible();
 
       for (const pestana of PESTANAS_OBSERVATORIO) {

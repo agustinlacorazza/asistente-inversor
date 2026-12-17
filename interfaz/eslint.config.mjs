@@ -42,6 +42,14 @@ export default tseslint.config(
           selector: "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
           message: "Usá tokens CSS de 08 §2 en lugar de colores hexadecimales sueltos.",
         },
+        {
+          selector: "JSXText[value=/^\\s*[a-z]+(_[a-z]+)+\\s*$/]",
+          message: "No muestres claves internas en snake_case en JSX; usá textos/etiquetas.ts.",
+        },
+        {
+          selector: "JSXExpressionContainer > Literal[value=/^[a-z]+(_[a-z]+)+$/]",
+          message: "No muestres claves internas en snake_case en JSX; usá textos/etiquetas.ts.",
+        },
       ],
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },

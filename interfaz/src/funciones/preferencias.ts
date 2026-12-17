@@ -2,17 +2,29 @@ import { api } from "../api/cliente";
 
 export type TemaPreferencia = "claro" | "oscuro" | "sistema";
 export type DensidadPreferencia = "comoda" | "compacta";
+export type MonedaVista = "ARS" | "USD" | "ARS_REAL";
+
+export type ClavePreferencia =
+  | "tema"
+  | "densidad"
+  | "sin_solo_color"
+  | "moneda_vista"
+  | "objetivo_vista"
+  | "aporte_inteligente"
+  | "modo_rebalanceo"
+  | "broker_vista";
 
 const CLAVE_TEMA = "inversor:tema";
 const CLAVE_DENSIDAD = "inversor:densidad";
 const CLAVE_TRAMA = "inversor:sin_solo_color";
+const CLAVE_MONEDA = "inversor:moneda_vista";
 
 function temaResuelto(tema: TemaPreferencia): "claro" | "oscuro" {
   if (tema === "claro" || tema === "oscuro") return tema;
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "oscuro";
   }
-  return "claro";
+  return "oscuro";
 }
 
 export function leerPreferenciaLocal<T extends string>(clave: string, defecto: T): T {
@@ -22,6 +34,11 @@ export function leerPreferenciaLocal<T extends string>(clave: string, defecto: T
   } catch {
     return defecto;
   }
+}
+
+export function leerMonedaVistaInicial(): MonedaVista {
+  const cruda = leerPreferenciaLocal<string>(CLAVE_MONEDA, "ARS");
+  return cruda === "USD" || cruda === "ARS_REAL" ? cruda : "ARS";
 }
 
 export function aplicarTemaDom(tema: TemaPreferencia): void {
@@ -37,30 +54,37 @@ export function aplicarPreferenciasIniciales(): {
   tema: TemaPreferencia;
   densidad: DensidadPreferencia;
   sinSoloColor: boolean;
+  monedaVista: MonedaVista;
 } {
-  const tema = leerPreferenciaLocal<TemaPreferencia>(CLAVE_TEMA, "sistema");
+  // B §3.1: oscuro por defecto cuando no hay preferencia guardada
+  const tema = leerPreferenciaLocal<TemaPreferencia>(CLAVE_TEMA, "oscuro");
   const densidad = leerPreferenciaLocal<DensidadPreferencia>(CLAVE_DENSIDAD, "comoda");
   const sinSoloColor = leerPreferenciaLocal<string>(CLAVE_TRAMA, "0") === "1";
+  const monedaVista = leerMonedaVistaInicial();
   aplicarTemaDom(tema);
   aplicarDensidadDom(densidad);
-  return { tema, densidad, sinSoloColor };
+  return { tema, densidad, sinSoloColor, monedaVista };
 }
 
 export async function guardarPreferencia(
-  clave: "tema" | "densidad" | "sin_solo_color",
+  clave: ClavePreferencia,
   valor: string | boolean,
 ): Promise<void> {
-  const mapLocal = {
+  const mapLocal: Partial<Record<ClavePreferencia, string>> = {
     tema: CLAVE_TEMA,
     densidad: CLAVE_DENSIDAD,
     sin_solo_color: CLAVE_TRAMA,
-  } as const;
+    moneda_vista: CLAVE_MONEDA,
+  };
 
-  const serializado = typeof valor === "boolean" ? (valor ? "1" : "0") : valor;
-  try {
-    window.localStorage.setItem(mapLocal[clave], serializado);
-  } catch {
-    // Sin acceso a storage en entorno restringido
+  const claveLocal = mapLocal[clave];
+  if (claveLocal) {
+    const serializado = typeof valor === "boolean" ? (valor ? "1" : "0") : valor;
+    try {
+      window.localStorage.setItem(claveLocal, serializado);
+    } catch {
+      // Sin acceso a storage en entorno restringido
+    }
   }
 
   if (clave === "tema") aplicarTemaDom(valor as TemaPreferencia);

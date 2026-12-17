@@ -5,8 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { z } from "zod";
 import { asegurarSesion } from "./api/sesion";
+
+z.config({ jitless: true });
 import { reportarErrorCliente } from "./api/registroCliente";
+import { MonedaVistaProvider } from "./funciones/moneda";
 import { TrabajoEnCursoProvider } from "./funciones/trabajos";
 import { enrutador } from "./rutas/enrutador";
 
@@ -115,9 +119,11 @@ function createRootFromDom(raiz: HTMLElement) {
     <StrictMode>
       <LimiteErrores>
         <QueryClientProvider client={clienteConsultas}>
-          <TrabajoEnCursoProvider>
-            <RouterProvider router={enrutador} />
-          </TrabajoEnCursoProvider>
+          <MonedaVistaProvider>
+            <TrabajoEnCursoProvider>
+              <RouterProvider router={enrutador} />
+            </TrabajoEnCursoProvider>
+          </MonedaVistaProvider>
         </QueryClientProvider>
       </LimiteErrores>
     </StrictMode>,

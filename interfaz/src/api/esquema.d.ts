@@ -1269,6 +1269,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/salud/datos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Obtener Salud Datos
+     * @description Resumen compacto de frescura, fuentes y avisos de calidad (`B` §1.3.2 y §5.1).
+     */
+    get: operations["obtener_salud_datos_api_v1_salud_datos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seguridad/pin": {
     parameters: {
       query?: never;
@@ -1748,6 +1768,19 @@ export interface components {
       momento: string;
       /** Objeto */
       objeto?: string | null;
+    };
+    /** AvisoSaludDatosAPI */
+    AvisoSaludDatosAPI: {
+      /** Instrumento */
+      instrumento?: string | null;
+      /**
+       * Nivel
+       * @default cautela
+       * @enum {string}
+       */
+      nivel: "info" | "cautela" | "negativo";
+      /** Texto */
+      texto: string;
     };
     /** BorradoTotalPedidoAPI */
     BorradoTotalPedidoAPI: {
@@ -2820,6 +2853,23 @@ export interface components {
       nombre: string;
       /** Url */
       url: string;
+    };
+    /** FuenteSaludAPI */
+    FuenteSaludAPI: {
+      /**
+       * Estado
+       * @default ok
+       * @enum {string}
+       */
+      estado: "ok" | "vieja" | "error" | "pendiente";
+      /** Id */
+      id: string;
+      /** Nombre */
+      nombre: string;
+      /** Texto */
+      texto?: string | null;
+      /** Ultimo Dato */
+      ultimo_dato?: string | null;
     };
     /** GpuLocalAPI */
     GpuLocalAPI: {
@@ -3941,6 +3991,20 @@ export interface components {
       modo: "instalado" | "desarrollo" | "prueba";
       /** Version */
       version: string;
+    };
+    /** SaludDatosAPI */
+    SaludDatosAPI: {
+      /** Avisos */
+      avisos?: components["schemas"]["AvisoSaludDatosAPI"][];
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "al_dia" | "con_avisos" | "critico";
+      /** Fecha Datos */
+      fecha_datos?: string | null;
+      /** Fuentes */
+      fuentes?: components["schemas"]["FuenteSaludAPI"][];
     };
     /** SaludFuenteAPI */
     SaludFuenteAPI: {
@@ -6729,6 +6793,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SaludAPI"];
+        };
+      };
+    };
+  };
+  obtener_salud_datos_api_v1_salud_datos_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaludDatosAPI"];
         };
       };
     };

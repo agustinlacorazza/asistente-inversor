@@ -253,13 +253,13 @@ export default function Bienvenida() {
               icono="RefreshCw"
               onClick={() =>
                 void lanzarTrabajo("informe_mensual", { descargar: false }).then(() =>
-                  navegar({ to: "/mes" }),
+                  navegar({ to: "/decidir" }),
                 )
               }
             >
               Generar el primer informe
             </Boton>
-            <Boton variante="secundario" onClick={() => void navegar({ to: "/mes" })}>
+            <Boton variante="secundario" onClick={() => void navegar({ to: "/decidir" })}>
               Ir al inicio
             </Boton>
           </div>

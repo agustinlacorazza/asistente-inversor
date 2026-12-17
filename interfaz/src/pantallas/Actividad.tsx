@@ -5,9 +5,11 @@ import { api, extraerDatos } from "../api/cliente";
 import { LineaTiempoIA, RegistroActividad, type LineaActividad } from "../dominio";
 import { Boton, Chip, Esqueleto, EstadoError, EstadoVacio, Tarjeta } from "../ui";
 
-export default function Actividad() {
+export default function Actividad({ trabajoInicial }: { trabajoInicial?: string | null } = {}) {
   const params = useParams({ strict: false }) as { trabajo?: string };
-  const [seleccionado, setSeleccionado] = useState<string | null>(params.trabajo ?? null);
+  const [seleccionado, setSeleccionado] = useState<string | null>(
+    trabajoInicial ?? params.trabajo ?? null,
+  );
 
   const listaQuery = useQuery({
     queryKey: ["actividad"],
@@ -126,7 +128,11 @@ export default function Actividad() {
           titulo={detalleQuery.data ? `Trabajo ${detalleQuery.data.id.slice(0, 8)}` : "Detalle"}
           accion={
             <div className="flex items-center gap-2">
-              <Link to="/registros" className="no-underline">
+              <Link
+                to="/observatorio"
+                search={{ pestana: "salud", seccion: "registros" }}
+                className="no-underline"
+              >
                 <Boton variante="secundario" tamano="sm" icono="ScrollText">
                   Ver registros técnicos
                 </Boton>

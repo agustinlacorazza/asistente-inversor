@@ -1,6 +1,6 @@
 import type { components } from "../api/esquema";
 import { fechaCorta, numero, pesos, dolares, porcentaje } from "../formato";
-import { cn, Globo, Icono } from "../ui";
+import { Chip, cn, Globo, Icono } from "../ui";
 
 export type Procedencia = components["schemas"]["ProcedenciaAPI"];
 
@@ -13,6 +13,7 @@ export interface PropiedadesCifra {
   decimales?: number;
   procedencia?: Procedencia | null;
   unidad?: string;
+  motivoSinDato?: string;
   className?: string;
 }
 
@@ -32,7 +33,7 @@ export function formatearCifra(
 }
 
 export function textoProcedencia(proc?: Procedencia | null): string {
-  if (!proc) return "Procedencia no informada";
+  if (!proc) return "La fuente no informó este dato";
   const partes = [`Fuente: ${proc.fuente}`];
   if (proc.referencia) partes.push(proc.referencia);
   if (proc.fecha_dato) partes.push(`Dato del: ${fechaCorta(proc.fecha_dato)}`);
@@ -47,13 +48,28 @@ export function Cifra({
   decimales = 2,
   procedencia,
   unidad,
+  motivoSinDato,
   className,
 }: PropiedadesCifra) {
   const texto = formatearCifra(valor, formato, decimales);
-  const completo = unidad && texto !== "s/d" ? `${texto} ${unidad}` : texto;
   const info = textoProcedencia(procedencia);
 
-  const cuerpo = (
+  if (texto === "s/d") {
+    const motivo = motivoSinDato ?? (procedencia ? info : "La fuente no informó este dato");
+    return (
+      <span data-procedencia={motivo} className={cn("inline-flex items-center gap-1", className)}>
+        <Globo contenido={motivo}>
+          <span className="inline-flex">
+            <Chip tono="neutral">Sin dato</Chip>
+          </span>
+        </Globo>
+      </span>
+    );
+  }
+
+  const completo = unidad ? `${texto} ${unidad}` : texto;
+
+  return (
     <span
       data-procedencia={info}
       className={cn(
@@ -75,6 +91,4 @@ export function Cifra({
       ) : null}
     </span>
   );
-
-  return cuerpo;
 }

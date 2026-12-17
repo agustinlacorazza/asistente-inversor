@@ -314,7 +314,7 @@ describe("componentes de dominio y gráficos D3", () => {
     );
 
     expect(screen.getByText("$ 500.000")).toBeTruthy();
-    expect(screen.getByText("s/d")).toBeTruthy();
+    expect(screen.getByText("Sin dato")).toBeTruthy();
     const svg = container.querySelector("svg");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
 

@@ -18,6 +18,12 @@ CLAVES_PREFERENCIAS = frozenset(
         "actualizaciones_origen",
         "actualizaciones_automaticas",
         "aviso_legal_version",
+        "sin_solo_color",
+        "moneda_vista",
+        "objetivo_vista",
+        "aporte_inteligente",
+        "modo_rebalanceo",
+        "broker_vista",
     }
 )
 

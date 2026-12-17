@@ -724,35 +724,55 @@ function TabFuentes() {
   );
 }
 
-export default function Observatorio() {
+export type PestanaObservatorio =
+  "hoy" | "vision" | "escenarios" | "agenda" | "historial" | "fuentes";
+
+export interface PropiedadesObservatorio {
+  pestana?: PestanaObservatorio;
+  ocultarBarraPestanas?: boolean;
+}
+
+export default function Observatorio({
+  pestana,
+  ocultarBarraPestanas = false,
+}: PropiedadesObservatorio = {}) {
   const [panelAbierto, setPanelAbierto] = useState(false);
   const infQuery = useUltimoInforme();
   const corridaActualId = infQuery.data?.corrida ?? null;
   const analisisVersion = infQuery.data?.analisis?.version ?? null;
   const abrirIA = () => setPanelAbierto(true);
 
+  const listaPestanas = [
+    { valor: "hoy", etiqueta: "Hoy", contenido: <TabHoy alAbrirIA={abrirIA} /> },
+    {
+      valor: "vision",
+      etiqueta: "Visión de la IA",
+      contenido: (
+        <TabVision
+          alAbrirIA={abrirIA}
+          corridaActualId={corridaActualId}
+          analisisVersion={analisisVersion}
+        />
+      ),
+    },
+    { valor: "escenarios", etiqueta: "Escenarios y señales", contenido: <TabEscenarios /> },
+    { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },
+    { valor: "historial", etiqueta: "Historial", contenido: <TabHistorial /> },
+    { valor: "fuentes", etiqueta: "Fuentes", contenido: <TabFuentes /> },
+  ];
+
+  const tabActiva =
+    listaPestanas.find((p) => p.valor === pestana)?.contenido ??
+    listaPestanas[0]?.contenido ??
+    null;
+
   return (
     <>
-      <Pestanas
-        pestanas={[
-          { valor: "hoy", etiqueta: "Hoy", contenido: <TabHoy alAbrirIA={abrirIA} /> },
-          {
-            valor: "vision",
-            etiqueta: "Visión de la IA",
-            contenido: (
-              <TabVision
-                alAbrirIA={abrirIA}
-                corridaActualId={corridaActualId}
-                analisisVersion={analisisVersion}
-              />
-            ),
-          },
-          { valor: "escenarios", etiqueta: "Escenarios y señales", contenido: <TabEscenarios /> },
-          { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },
-          { valor: "historial", etiqueta: "Historial", contenido: <TabHistorial /> },
-          { valor: "fuentes", etiqueta: "Fuentes", contenido: <TabFuentes /> },
-        ]}
-      />
+      {ocultarBarraPestanas ? (
+        tabActiva
+      ) : (
+        <Pestanas valorPorDefecto={pestana ?? "hoy"} pestanas={listaPestanas} />
+      )}
       {panelAbierto ? (
         <PanelGenerarInforme
           abierto={panelAbierto}

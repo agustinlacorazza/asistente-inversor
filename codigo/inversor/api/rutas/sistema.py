@@ -14,7 +14,9 @@ from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.comunes import a_momento
 from inversor.api.esquemas.sistema import (
     AuditoriaItemAPI,
+    AvisoSaludDatosAPI,
     DiagnosticoAPI,
+    FuenteSaludAPI,
     ListaAuditoriaAPI,
     ListaRegistrosAPI,
     PreferenciaPedido,
@@ -23,6 +25,7 @@ from inversor.api.esquemas.sistema import (
     RegistroClienteEntrada,
     RegistroEntradaAPI,
     RespaldoCreadoAPI,
+    SaludDatosAPI,
 )
 from inversor.api.rutas._comun import obtener_estado
 from inversor.aplicacion.actualizaciones import validar_origen_actualizacion
@@ -199,3 +202,103 @@ def registrar_error_cliente(pedido: RegistroClienteEntrada) -> Response:
     else:
         log_interfaz.error("%s", texto)
     return Response(status_code=204)
+
+
+def _normalizar_fuente_salud(raw: Any) -> FuenteSaludAPI:
+    if not isinstance(raw, dict):
+        nombre = str(raw)
+        return FuenteSaludAPI(id=nombre.lower(), nombre=nombre, estado="pendiente")
+    fid = str(raw.get("id") or raw.get("fuente") or raw.get("nombre") or "fuente").strip()
+    nombre = str(raw.get("nombre") or raw.get("fuente") or fid)
+    est_raw = str(raw.get("estado") or ("ok" if raw.get("ok", True) else "error")).lower()
+    if est_raw in ("ok", "actualizada"):
+        est: Any = "ok"
+    elif est_raw in ("vieja", "desactualizada", "cache"):
+        est = "vieja"
+    elif est_raw in ("error", "fallida", "caida"):
+        est = "error"
+    else:
+        est = "pendiente"
+    ultimo = raw.get("ultimo_dato") or raw.get("fecha") or raw.get("fecha_dato")
+    texto = raw.get("texto") or raw.get("detalle") or raw.get("error")
+    return FuenteSaludAPI(
+        id=fid,
+        nombre=nombre,
+        ultimo_dato=str(ultimo) if ultimo else None,
+        estado=est,
+        texto=str(texto)[:220] if texto else None,
+    )
+
+
+def _parsear_aviso_salud(raw: Any, nivel_defecto: str = "cautela") -> AvisoSaludDatosAPI:
+    if isinstance(raw, dict):
+        return AvisoSaludDatosAPI(
+            instrumento=str(raw["instrumento"]) if raw.get("instrumento") else None,
+            texto=str(raw.get("texto") or raw.get("mensaje") or ""),
+            nivel=raw.get("nivel") if raw.get("nivel") in ("info", "cautela", "negativo") else nivel_defecto,  # type: ignore[arg-type]
+        )
+    txt = str(raw)
+    instrumento: str | None = None
+    if ":" in txt:
+        pref = txt.split(":", 1)[0].strip()
+        if 2 <= len(pref) <= 12 and " " not in pref:
+            instrumento = pref
+    return AvisoSaludDatosAPI(instrumento=instrumento, texto=txt, nivel=nivel_defecto)  # type: ignore[arg-type]
+
+
+@router.get("/api/v1/salud/datos", response_model=SaludDatosAPI)
+def obtener_salud_datos() -> SaludDatosAPI:
+    """Resumen compacto de frescura, fuentes y avisos de calidad (`B` §1.3.2 y §5.1)."""
+    repo = deps.abrir_repositorio()
+    try:
+        corrida = repo.ultima_corrida()
+        foto_fuentes, fecha_foto = repo.leer_foto("fuentes")
+        if not foto_fuentes:
+            reciente = repo.salud_fuentes_reciente(limite=20)
+            vistos: dict[str, dict[str, Any]] = {}
+            for r in reciente:
+                fid = str(r.get("fuente") or "")
+                if fid and fid not in vistos:
+                    vistos[fid] = {
+                        "id": fid,
+                        "nombre": fid,
+                        "estado": "ok" if r.get("ok") else "error",
+                        "ultimo_dato": r.get("momento"),
+                        "texto": r.get("detalle"),
+                    }
+            foto_fuentes = list(vistos.values())
+    finally:
+        repo.cerrar()
+
+    fuentes_api = [_normalizar_fuente_salud(f) for f in (foto_fuentes or ())]
+    if corrida is None:
+        return SaludDatosAPI(
+            estado="con_avisos",
+            fecha_datos=str(fecha_foto) if fecha_foto else None,
+            fuentes=fuentes_api,
+            avisos=[],
+        )
+
+    fecha_datos = str(corrida.get("fecha") or fecha_foto or "") or None
+    criticos_raw = list(corrida.get("criticos") or ())
+    avisos_raw = list(corrida.get("avisos") or ())
+    avisos_api = [_parsear_aviso_salud(c, "negativo") for c in criticos_raw] + [
+        _parsear_aviso_salud(a, "cautela") for a in avisos_raw
+    ]
+
+    sin_ccl = corrida.get("ccl") is None
+    sin_bonos = len(corrida.get("bonos") or ()) == 0
+    corrida_fallida = str(corrida.get("estado") or "").lower() == "fallida"
+    if criticos_raw or corrida_fallida or (sin_ccl and sin_bonos):
+        estado: Any = "critico"
+    elif avisos_api or any(f.estado != "ok" for f in fuentes_api):
+        estado = "con_avisos"
+    else:
+        estado = "al_dia"
+
+    return SaludDatosAPI(
+        estado=estado,
+        fecha_datos=fecha_datos,
+        fuentes=fuentes_api,
+        avisos=avisos_api,
+    )

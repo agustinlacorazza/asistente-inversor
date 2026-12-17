@@ -127,7 +127,7 @@ test("recorrido 1: primer uso / bienvenida y estados vacíos en servidor vacío"
     await page.getByRole("button", { name: "Guardar configuración" }).click();
     await expect(page.getByText("Todo listo")).toBeVisible();
     await page.getByRole("button", { name: "Ir al inicio" }).click();
-    await expect(page).toHaveURL(/\/mes$/);
+    await expect(page).toHaveURL(/\/decidir$/);
   } finally {
     srv.cerrar();
   }
@@ -162,10 +162,26 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     const resp401 = await page.request.get(`${srv.info.urlBase}/api/v1/informes`);
     expect(resp401.status()).toBe(401);
 
-    // Arranque con #k= y R-4: procedencia en todas las cifras de mercado de "Este mes"
+    // Arranque con #k= y R-4: procedencia en todas las cifras de mercado de "Decidir hoy"
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
     await expect(page.getByText("Qué comprar ahora")).toBeVisible();
+    // En v4 Fase 1 la banda fija de avisos no aparece salvo estado crítico; vive en IndicadorDatos
+    await expect(page.getByText("Avisos sobre los datos")).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Moneda de visualización" })).toBeVisible();
+    await page.getByRole("button", { name: /Datos al/ }).click();
+    await expect(page.getByRole("heading", { name: "Salud de datos" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Captura en tema claro
+    for (let i = 0; i < 3; i++) {
+      const temaActual = await page.evaluate(() =>
+        document.documentElement.getAttribute("data-tema"),
+      );
+      if (temaActual !== "oscuro") break;
+      await page.getByRole("button", { name: /Tema/ }).click();
+      await page.waitForTimeout(150);
+    }
 
     const cifras = page.locator("[data-procedencia]");
     expect(await cifras.count()).toBeGreaterThanOrEqual(4);
@@ -209,31 +225,42 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     });
     expect(resp403.status()).toBe(403);
 
-    // R-9: Paleta de comandos Ctrl+K -> Planes y guardar plan
+    // R-9: Paleta de comandos Ctrl+K -> Estrategia y futuro y guardar plan
     await page.keyboard.press("Control+k");
-    await page.getByPlaceholder("Ir a una pantalla o acción...").fill("Planes");
+    await page.getByPlaceholder("Ir a una pantalla o acción...").fill("Estrategia");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/planes/);
+    await expect(page).toHaveURL(/\/estrategia/);
     await expect(page.getByText("Comparador de planes")).toBeVisible();
     await page.getByRole("button", { name: "Guardar plan" }).first().click();
 
-    // R-5: Gráfico -> Ver como tabla + cambiar plazo + cambiar tema
+    // R-5: Gráfico -> Ver como tabla + cambiar plazo + cambiar tema (redirección /argentina)
     await page.goto(`${srv.info.urlBase}/argentina`, { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/mercados\?pestana=argentina/);
     await page.getByRole("radio", { name: "3 m" }).click();
     await page.getByRole("button", { name: "Ver como tabla" }).first().click();
     await expect(page.getByRole("table").first()).toBeVisible();
-    await page.getByRole("button", { name: /Tema/ }).click();
+    for (let i = 0; i < 3; i++) {
+      const temaLuego = await page.evaluate(() =>
+        document.documentElement.getAttribute("data-tema"),
+      );
+      if (temaLuego === "oscuro") break;
+      await page.getByRole("button", { name: /Tema/ }).click();
+      await page.waitForTimeout(150);
+    }
     await page.waitForTimeout(250);
     await page.screenshot({
       path: path.join(carpetaCapturas, "argentina_oscuro.png"),
       fullPage: true,
     });
 
-    // R-15: Informe del mes (7 secciones) y Actividad
+    // R-15: Informe completo (/informe -> /decidir?panel=informe) y Salud -> Trabajos
     await page.goto(`${srv.info.urlBase}/informe`, { waitUntil: "networkidle" });
-    await expect(page.getByText("7. Impacto de comisiones y costos")).toBeVisible();
+    await expect(page).toHaveURL(/\/decidir\?panel=informe/);
+    await expect(
+      page.getByRole("dialog").getByText("7. Impacto de comisiones y costos"),
+    ).toBeVisible();
 
-    await page.goto(`${srv.info.urlBase}/mes`, { waitUntil: "networkidle" });
+    await page.goto(`${srv.info.urlBase}/decidir`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Generar informe" }).click();
     await expect(page.getByText("Generar informe a demanda")).toBeVisible();
     await page.getByText("Recalcular sin descargar").click();
@@ -241,18 +268,22 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     await page.waitForTimeout(400);
 
     await page.goto(`${srv.info.urlBase}/actividad`, { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/observatorio\?pestana=salud&seccion=trabajos/);
     await expect(page.getByText("Corridas y tareas")).toBeVisible();
 
-    // R-16: Costos y brokers
+    // R-16: Costos (/costos -> /cartera?pestana=costos)
     await page.goto(`${srv.info.urlBase}/costos`, { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/cartera\?pestana=costos/);
     await expect(page.getByText("Simulador de costos por operación")).toBeVisible();
 
-    // R-10: Historial y Registros técnicos
+    // R-10: Historial (/estrategia?pestana=seguimiento) y Registros técnicos
     await page.goto(`${srv.info.urlBase}/historial`, { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/estrategia\?pestana=seguimiento/);
     await expect(page.getByRole("table", { name: "Historial de informes" })).toBeVisible();
 
     await page.goto(`${srv.info.urlBase}/registros`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 1, name: "Registros" })).toBeVisible();
+    await expect(page).toHaveURL(/\/observatorio\?pestana=salud&seccion=registros/);
+    await expect(page.getByRole("heading", { level: 1, name: "Salud" })).toBeVisible();
     await expect(page.getByText("Registros técnicos")).toBeVisible();
 
     // R-6: Sistema -> Perfil (error suma != 100 y guardado correcto)
@@ -302,7 +333,7 @@ test("recorrido 12: cartera real y tenencias con CSV sintético", async ({ page 
 
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
     await page.goto(`${srv.info.urlBase}/cartera`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 1, name: "Tenencias" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Mi cartera" })).toBeVisible();
 
     const csvSintetico = [
       "Fecha;Especie;Cantidad;Moneda;PrecioPromedio;Titular",
@@ -352,7 +383,7 @@ test("recorrido 13b: generar informe muestra TarjetaProgreso sin desmontar el á
     const tarjeta = page.locator('aside[aria-label="Progreso de tarea en curso"]');
     await expect(tarjeta).toBeVisible();
     await expect(tarjeta.getByRole("link", { name: "Ver detalle" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
     expect(erroresJs).toEqual([]);
   } finally {
     srv.cerrar();
@@ -369,11 +400,11 @@ test("recorrido 18: Observatorio — historias, nota de hecho y fuente propia in
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
     await page.goto(`${srv.info.urlBase}/observatorio`, { waitUntil: "networkidle" });
     await expect(
-      page.getByRole("heading", { level: 1, name: "Observatorio económico" }),
+      page.getByRole("heading", { level: 1, name: "Observatorio y sistema" }),
     ).toBeVisible();
     await expect(page.getByText("El BCRA compró reservas en el mercado oficial")).toBeVisible();
 
-    await page.getByRole("tab", { name: "Visión de la IA" }).click();
+    await page.getByRole("tab", { name: "Visión" }).click();
     await expect(
       page.getByText(/compra de reservas del BCRA reduce la presión cambiaria/),
     ).toBeVisible();

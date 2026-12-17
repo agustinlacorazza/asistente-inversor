@@ -163,3 +163,24 @@ class RegistroClienteEntrada(Modelo):
     mensaje: str = Field(min_length=1, max_length=600)
     detalle: str | None = Field(default=None, max_length=1500)
     ruta: str | None = Field(default=None, max_length=200)
+
+
+class FuenteSaludAPI(Modelo):
+    id: str
+    nombre: str
+    ultimo_dato: str | None = None
+    estado: Literal["ok", "vieja", "error", "pendiente"] = "ok"
+    texto: str | None = None
+
+
+class AvisoSaludDatosAPI(Modelo):
+    instrumento: str | None = None
+    texto: str
+    nivel: Literal["info", "cautela", "negativo"] = "cautela"
+
+
+class SaludDatosAPI(Modelo):
+    estado: Literal["al_dia", "con_avisos", "critico"]
+    fecha_datos: str | None = None
+    fuentes: list[FuenteSaludAPI] = Field(default_factory=list)
+    avisos: list[AvisoSaludDatosAPI] = Field(default_factory=list)

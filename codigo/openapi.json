@@ -632,6 +632,41 @@
         "title": "AuditoriaItemAPI",
         "type": "object"
       },
+      "AvisoSaludDatosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "instrumento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrumento"
+          },
+          "nivel": {
+            "default": "cautela",
+            "enum": [
+              "info",
+              "cautela",
+              "negativo"
+            ],
+            "title": "Nivel",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "title": "AvisoSaludDatosAPI",
+        "type": "object"
+      },
       "BorradoTotalPedidoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -3751,6 +3786,58 @@
           "idioma"
         ],
         "title": "FuentePostPedido",
+        "type": "object"
+      },
+      "FuenteSaludAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "estado": {
+            "default": "ok",
+            "enum": [
+              "ok",
+              "vieja",
+              "error",
+              "pendiente"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
+          },
+          "ultimo_dato": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Dato"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "title": "FuenteSaludAPI",
         "type": "object"
       },
       "GpuLocalAPI": {
@@ -6963,6 +7050,50 @@
           "huella"
         ],
         "title": "SaludAPI",
+        "type": "object"
+      },
+      "SaludDatosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoSaludDatosAPI"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
+          "estado": {
+            "enum": [
+              "al_dia",
+              "con_avisos",
+              "critico"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha_datos": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Datos"
+          },
+          "fuentes": {
+            "items": {
+              "$ref": "#/components/schemas/FuenteSaludAPI"
+            },
+            "title": "Fuentes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "SaludDatosAPI",
         "type": "object"
       },
       "SaludFuenteAPI": {
@@ -11709,6 +11840,28 @@
         "summary": "Salud",
         "tags": [
           "sesion"
+        ]
+      }
+    },
+    "/api/v1/salud/datos": {
+      "get": {
+        "description": "Resumen compacto de frescura, fuentes y avisos de calidad (`B` §1.3.2 y §5.1).",
+        "operationId": "obtener_salud_datos_api_v1_salud_datos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaludDatosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Salud Datos",
+        "tags": [
+          "sistema"
         ]
       }
     },

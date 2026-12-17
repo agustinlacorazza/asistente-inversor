@@ -1,29 +1,57 @@
 import { useQuery } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, Navigate } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Navigate,
+  useParams,
+} from "@tanstack/react-router";
 import { lazy, Suspense, type ReactNode } from "react";
+import { z } from "zod";
 import { api, extraerDatos } from "../api/cliente";
 import { Esqueleto, EstadoVacio } from "../ui";
 import { MarcoAplicacion } from "./__raiz";
 
-const EsteMesLazy = lazy(() => import("../pantallas/EsteMes"));
+z.config({ jitless: true });
+
+const DecidirHubLazy = lazy(() => import("../pantallas/hubs/DecidirHub"));
+const CarteraHubLazy = lazy(() => import("../pantallas/hubs/CarteraHub"));
+const MercadosHubLazy = lazy(() => import("../pantallas/hubs/MercadosHub"));
+const EstrategiaHubLazy = lazy(() => import("../pantallas/hubs/EstrategiaHub"));
+const ObservatorioHubLazy = lazy(() => import("../pantallas/hubs/ObservatorioSistemaHub"));
 const InformeMesLazy = lazy(() => import("../pantallas/InformeMes"));
-const ActividadLazy = lazy(() => import("../pantallas/Actividad"));
-const CostosBrokersLazy = lazy(() => import("../pantallas/CostosBrokers"));
-const RegionLazy = lazy(() => import("../pantallas/ArgentinaMundo"));
-const AccionesLazy = lazy(() => import("../pantallas/Acciones"));
-const BonosLazy = lazy(() => import("../pantallas/Bonos"));
-const PesosLazy = lazy(() => import("../pantallas/Pesos"));
-const FondosLazy = lazy(() => import("../pantallas/Fondos"));
-const ObservatorioLazy = lazy(() => import("../pantallas/Observatorio"));
 const PlanesLazy = lazy(() => import("../pantallas/Planes"));
-const ProyeccionesLazy = lazy(() => import("../pantallas/Proyecciones"));
-const EstrategiasLazy = lazy(() => import("../pantallas/Estrategias"));
-const HistorialLazy = lazy(() => import("../pantallas/Historial"));
-const CarteraLazy = lazy(() => import("../pantallas/Cartera"));
-const SistemaLazy = lazy(() => import("../pantallas/sistema/Sistema"));
-const RegistrosLazy = lazy(() => import("../pantallas/Registros"));
 const BienvenidaLazy = lazy(() => import("../pantallas/Bienvenida"));
 const MuestrarioLazy = lazy(() => import("./Muestrario"));
+
+const esquemaBuscarDecidir = z.object({
+  panel: z.literal("informe").optional().catch(undefined),
+});
+
+const esquemaBuscarCartera = z.object({
+  pestana: z.enum(["tenencias", "costos", "ordenes"]).optional().catch("tenencias"),
+});
+
+const esquemaBuscarMercados = z.object({
+  pestana: z
+    .enum(["argentina", "mundo", "acciones", "bonos", "pesos", "fondos"])
+    .optional()
+    .catch("argentina"),
+});
+
+const esquemaBuscarEstrategia = z.object({
+  pestana: z.enum(["planes", "proyecciones", "reglas", "seguimiento"]).optional().catch("planes"),
+  corrida: z.coerce.number().int().positive().optional().catch(undefined),
+});
+
+const esquemaBuscarObservatorio = z.object({
+  pestana: z
+    .enum(["hoy", "vision", "senales", "agenda", "fuentes", "salud", "configuracion"])
+    .optional()
+    .catch("hoy"),
+  seccion: z.string().optional().catch(undefined),
+  trabajo: z.string().optional().catch(undefined),
+});
 
 function ConSuspense({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Esqueleto className="h-64 w-full" />}>{children}</Suspense>;
@@ -56,6 +84,44 @@ function MuestrarioCondicional() {
   );
 }
 
+function RedirigirInformeCorrida() {
+  const { corrida } = useParams({ strict: false }) as { corrida: string };
+  return <Navigate to="/decidir/informe/$corrida" params={{ corrida }} replace />;
+}
+
+function RedirigirActividadTrabajo() {
+  const { trabajo } = useParams({ strict: false }) as { trabajo: string };
+  return (
+    <Navigate
+      to="/observatorio"
+      search={{ pestana: "salud", seccion: "trabajos", trabajo }}
+      replace
+    />
+  );
+}
+
+function RedirigirPlanesId() {
+  const { id } = useParams({ strict: false }) as { id: string };
+  return <Navigate to="/estrategia/planes/$id" params={{ id }} replace />;
+}
+
+function RedirigirHistorialCorrida() {
+  const { corrida } = useParams({ strict: false }) as { corrida: string };
+  const n = Number(corrida);
+  return (
+    <Navigate
+      to="/estrategia"
+      search={{ pestana: "seguimiento", corrida: Number.isFinite(n) && n > 0 ? n : undefined }}
+      replace
+    />
+  );
+}
+
+function RedirigirSistemaSeccion() {
+  const { seccion } = useParams({ strict: false }) as { seccion: string };
+  return <Navigate to="/observatorio" search={{ pestana: "configuracion", seccion }} replace />;
+}
+
 const rutaRaiz = createRootRoute({
   component: MarcoAplicacion,
 });
@@ -64,219 +130,82 @@ const rutasPantalla = [
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/",
-    component: () => <Navigate to="/mes" replace />,
+    component: () => <Navigate to="/decidir" replace />,
   }),
+  // 5 hubs v4
   createRoute({
     getParentRoute: () => rutaRaiz,
-    path: "/mes",
+    path: "/decidir",
+    validateSearch: (search) => esquemaBuscarDecidir.parse(search),
     component: () => (
       <ConSuspense>
-        <EsteMesLazy />
+        <DecidirHubLazy />
       </ConSuspense>
     ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
-    path: "/informe",
+    path: "/decidir/informe/$corrida",
     component: () => (
       <ConSuspense>
         <InformeMesLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/informe/$corrida",
-    component: () => (
-      <ConSuspense>
-        <InformeMesLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/actividad",
-    component: () => (
-      <ConSuspense>
-        <ActividadLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/actividad/$trabajo",
-    component: () => (
-      <ConSuspense>
-        <ActividadLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/costos",
-    component: () => (
-      <ConSuspense>
-        <CostosBrokersLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/argentina",
-    component: () => (
-      <ConSuspense>
-        <RegionLazy region="argentina" />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/mundo",
-    component: () => (
-      <ConSuspense>
-        <RegionLazy region="mundo" />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/acciones",
-    component: () => (
-      <ConSuspense>
-        <AccionesLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/bonos",
-    component: () => (
-      <ConSuspense>
-        <BonosLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/pesos",
-    component: () => (
-      <ConSuspense>
-        <PesosLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/fondos",
-    component: () => (
-      <ConSuspense>
-        <FondosLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/observatorio",
-    component: () => (
-      <ConSuspense>
-        <ObservatorioLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/planes",
-    component: () => (
-      <ConSuspense>
-        <PlanesLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/planes/$id",
-    component: () => (
-      <ConSuspense>
-        <PlanesLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/proyecciones",
-    component: () => (
-      <ConSuspense>
-        <ProyeccionesLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/estrategias",
-    component: () => (
-      <ConSuspense>
-        <EstrategiasLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/historial",
-    component: () => (
-      <ConSuspense>
-        <HistorialLazy />
-      </ConSuspense>
-    ),
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/historial/$corrida",
-    component: () => (
-      <ConSuspense>
-        <HistorialLazy />
       </ConSuspense>
     ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/cartera",
+    validateSearch: (search) => esquemaBuscarCartera.parse(search),
     component: () => (
       <ConSuspense>
-        <CarteraLazy />
+        <CarteraHubLazy />
       </ConSuspense>
     ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
-    path: "/sistema",
+    path: "/mercados",
+    validateSearch: (search) => esquemaBuscarMercados.parse(search),
     component: () => (
       <ConSuspense>
-        <SistemaLazy />
+        <MercadosHubLazy />
       </ConSuspense>
     ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
-    path: "/registros",
+    path: "/estrategia",
+    validateSearch: (search) => esquemaBuscarEstrategia.parse(search),
     component: () => (
       <ConSuspense>
-        <RegistrosLazy />
+        <EstrategiaHubLazy />
       </ConSuspense>
     ),
   }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/estrategia/planes/$id",
+    component: () => (
+      <ConSuspense>
+        <PlanesLazy />
+      </ConSuspense>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/observatorio",
+    validateSearch: (search) => esquemaBuscarObservatorio.parse(search),
+    component: () => (
+      <ConSuspense>
+        <ObservatorioHubLazy />
+      </ConSuspense>
+    ),
+  }),
+  // Vistas especiales
   createRoute({
     getParentRoute: () => rutaRaiz,
     path: "/sistema/muestrario",
     component: MuestrarioCondicional,
-  }),
-  createRoute({
-    getParentRoute: () => rutaRaiz,
-    path: "/sistema/$seccion",
-    component: () => (
-      <ConSuspense>
-        <SistemaLazy />
-      </ConSuspense>
-    ),
   }),
   createRoute({
     getParentRoute: () => rutaRaiz,
@@ -285,6 +214,116 @@ const rutasPantalla = [
       <ConSuspense>
         <BienvenidaLazy />
       </ConSuspense>
+    ),
+  }),
+  // Redirecciones obligatorias v3 -> v4
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/mes",
+    component: () => <Navigate to="/decidir" replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/informe",
+    component: () => <Navigate to="/decidir" search={{ panel: "informe" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/informe/$corrida",
+    component: RedirigirInformeCorrida,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/actividad",
+    component: () => (
+      <Navigate to="/observatorio" search={{ pestana: "salud", seccion: "trabajos" }} replace />
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/actividad/$trabajo",
+    component: RedirigirActividadTrabajo,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/costos",
+    component: () => <Navigate to="/cartera" search={{ pestana: "costos" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/argentina",
+    component: () => <Navigate to="/mercados" search={{ pestana: "argentina" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/mundo",
+    component: () => <Navigate to="/mercados" search={{ pestana: "mundo" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/acciones",
+    component: () => <Navigate to="/mercados" search={{ pestana: "acciones" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/bonos",
+    component: () => <Navigate to="/mercados" search={{ pestana: "bonos" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/pesos",
+    component: () => <Navigate to="/mercados" search={{ pestana: "pesos" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/fondos",
+    component: () => <Navigate to="/mercados" search={{ pestana: "fondos" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/planes",
+    component: () => <Navigate to="/estrategia" search={{ pestana: "planes" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/planes/$id",
+    component: RedirigirPlanesId,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/proyecciones",
+    component: () => <Navigate to="/estrategia" search={{ pestana: "proyecciones" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/estrategias",
+    component: () => <Navigate to="/estrategia" search={{ pestana: "reglas" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/historial",
+    component: () => <Navigate to="/estrategia" search={{ pestana: "seguimiento" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/historial/$corrida",
+    component: RedirigirHistorialCorrida,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/sistema",
+    component: () => <Navigate to="/observatorio" search={{ pestana: "configuracion" }} replace />,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/sistema/$seccion",
+    component: RedirigirSistemaSeccion,
+  }),
+  createRoute({
+    getParentRoute: () => rutaRaiz,
+    path: "/registros",
+    component: () => (
+      <Navigate to="/observatorio" search={{ pestana: "salud", seccion: "registros" }} replace />
     ),
   }),
 ];

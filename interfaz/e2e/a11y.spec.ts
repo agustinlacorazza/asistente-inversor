@@ -80,6 +80,16 @@ test.afterAll(() => {
   }
 });
 
+async function asegurarTema(page: import("@playwright/test").Page, tema: "claro" | "oscuro") {
+  for (let i = 0; i < 3; i++) {
+    const actual = await page.evaluate(() => document.documentElement.getAttribute("data-tema"));
+    if (tema === "claro" && actual !== "oscuro") return;
+    if (tema === "oscuro" && actual === "oscuro") return;
+    await page.getByRole("button", { name: /Tema/ }).click();
+    await page.waitForTimeout(150);
+  }
+}
+
 test("accesibilidad WCAG 2.2 AA, teclado, CSP y capturas claro/oscuro", async ({ page }) => {
   const erroresCsp: string[] = [];
   await page.addInitScript(() => {
@@ -98,7 +108,7 @@ test("accesibilidad WCAG 2.2 AA, teclado, CSP y capturas claro/oscuro", async ({
   });
 
   await page.goto(servidor.urlArranque, { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
   expect(page.url()).not.toContain("#k=");
 
   await page.keyboard.press("Tab");
@@ -113,6 +123,8 @@ test("accesibilidad WCAG 2.2 AA, teclado, CSP y capturas claro/oscuro", async ({
 
   await page.goto(`${servidor.urlBase}/sistema/muestrario`, { waitUntil: "networkidle" });
   await expect(page.getByText("Acciones, campos y controles")).toBeVisible();
+  await asegurarTema(page, "claro");
+  await page.waitForTimeout(250);
 
   const axeClaro = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
@@ -123,11 +135,7 @@ test("accesibilidad WCAG 2.2 AA, teclado, CSP y capturas claro/oscuro", async ({
     fullPage: true,
   });
 
-  await page.getByRole("button", { name: /Tema/ }).click();
-  const temaActual = await page.evaluate(() => document.documentElement.getAttribute("data-tema"));
-  if (temaActual !== "oscuro") {
-    await page.getByRole("button", { name: /Tema/ }).click();
-  }
+  await asegurarTema(page, "oscuro");
   await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
   await page.waitForTimeout(300);
 
@@ -151,30 +159,22 @@ test("accesibilidad WCAG 2.2 AA del Observatorio en claro y oscuro", async ({ pa
   await page.goto(servidor.urlArranque, { waitUntil: "networkidle" });
   await page.goto(`${servidor.urlBase}/observatorio`, { waitUntil: "networkidle" });
   await expect(
-    page.getByRole("heading", { level: 1, name: "Observatorio económico" }),
+    page.getByRole("heading", { level: 1, name: "Observatorio y sistema" }),
   ).toBeVisible();
+  await asegurarTema(page, "claro");
+  await page.waitForTimeout(250);
 
   const axeClaro = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
     .analyze();
   expect(axeClaro.violations).toEqual([]);
 
-  for (const pestana of [
-    "Visión de la IA",
-    "Escenarios y señales",
-    "Agenda",
-    "Historial",
-    "Fuentes",
-  ]) {
+  for (const pestana of ["Visión", "Señales", "Agenda", "Fuentes"]) {
     await page.getByRole("tab", { name: pestana }).click();
     await page.waitForTimeout(150);
   }
 
-  await page.getByRole("button", { name: /Tema/ }).click();
-  const temaActual = await page.evaluate(() => document.documentElement.getAttribute("data-tema"));
-  if (temaActual !== "oscuro") {
-    await page.getByRole("button", { name: /Tema/ }).click();
-  }
+  await asegurarTema(page, "oscuro");
   await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
   await page.waitForTimeout(300);
 
