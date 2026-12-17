@@ -66,3 +66,23 @@ def ultima_aprobacion(base: Any, corrida_id: int | None = None) -> dict[str, Any
         "coincide": bool(fila[5]),
         "momento": str(fila[6]),
     }
+
+
+def leer_aprobacion(base: Any, aprobacion_id: int) -> dict[str, Any] | None:
+    """Devuelve una aprobación registrada por ID o `None`."""
+    fila = base.execute(
+        "SELECT id, corrida_id, huella_contexto, entrada_json, resultado_json, coincide, momento "
+        "FROM aprobaciones_decision WHERE id=?",
+        (int(aprobacion_id),),
+    ).fetchone()
+    if not fila:
+        return None
+    return {
+        "aprobacion_id": int(fila[0]),
+        "corrida_id": int(fila[1]),
+        "huella_contexto": str(fila[2]),
+        "entrada": json.loads(fila[3]),
+        "resultado": json.loads(fila[4]),
+        "coincide": bool(fila[5]),
+        "momento": str(fila[6]),
+    }

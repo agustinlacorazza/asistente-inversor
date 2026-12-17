@@ -170,6 +170,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
   const [seleccionPropuestas, setSeleccionPropuestas] = useState<Record<number, boolean>>({});
   const [recalculadoSeq, setRecalculadoSeq] = useState(0);
   const [aprobacionExito, setAprobacionExito] = useState(false);
+  const [ultimaAprobacionId, setUltimaAprobacionId] = useState<number | null>(null);
 
   const ctx = ctxQuery.data ?? null;
   const montoDefecto = Number(inf?.recomendacion.aporte ?? 0) || 0;
@@ -260,6 +261,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
 
   const marcarRecalculo = () => {
     setAprobacionExito(false);
+    setUltimaAprobacionId(null);
     setRecalculadoSeq((n) => n + 1);
   };
 
@@ -321,6 +323,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
       if (!resp) return;
       setConfirmarAprobar(false);
       setAprobacionExito(true);
+      setUltimaAprobacionId(resp.aprobacion_id);
       avisar.exito(TEXTOS.decidir.aprobadaExito);
       void qc.invalidateQueries({ queryKey: ["informe"] });
     },
@@ -336,6 +339,31 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
         return;
       }
       avisar.error(err instanceof Error ? err.message : "No pudimos guardar la aprobación.");
+    },
+  });
+
+  const crearLoteMut = useMutation({
+    mutationFn: async () => {
+      if (ultimaAprobacionId == null) {
+        throw new Error("Aprobá esta compra primero para armar el lote manual.");
+      }
+      return extraerDatos(
+        await api.POST("/api/v1/ordenes/lotes", {
+          body: {
+            aprobacion_id: ultimaAprobacionId,
+            broker: brokerSel || undefined,
+            entorno: "manual",
+          },
+        }),
+      );
+    },
+    onSuccess: (lote) => {
+      void qc.invalidateQueries({ queryKey: ["ordenes"] });
+      avisar.exito(`Lote #${lote.id} creado para carga manual.`);
+      void navegar({ to: "/cartera", search: { pestana: "ordenes" } });
+    },
+    onError: (err) => {
+      avisar.error(err instanceof Error ? err.message : "No pudimos armar el lote de órdenes.");
     },
   });
 
@@ -605,7 +633,21 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
 
       {aprobacionExito ? (
         <Alerta variante="exito" titulo="Decisión aprobada">
-          Registramos tu compra aprobada en el historial y la dejamos lista para cargar órdenes.
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Registramos tu compra aprobada en el historial y la dejamos lista para cargar órdenes.
+            </span>
+            {ultimaAprobacionId != null ? (
+              <Boton
+                variante="secundario"
+                tamano="sm"
+                cargando={crearLoteMut.isPending}
+                onClick={() => crearLoteMut.mutate()}
+              >
+                {TEXTOS.decidir.pasarAOrdenes}
+              </Boton>
+            ) : null}
+          </div>
         </Alerta>
       ) : null}
 
@@ -854,7 +896,14 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
                 <Boton
                   variante="secundario"
                   tamano="sm"
-                  onClick={() => void navegar({ to: "/cartera", search: { pestana: "ordenes" } })}
+                  disabled={ultimaAprobacionId === null || crearLoteMut.isPending}
+                  cargando={crearLoteMut.isPending}
+                  title={
+                    ultimaAprobacionId === null
+                      ? "Aprobá esta compra primero para armar el lote manual"
+                      : undefined
+                  }
+                  onClick={() => crearLoteMut.mutate()}
                 >
                   {TEXTOS.decidir.pasarAOrdenes}
                 </Boton>

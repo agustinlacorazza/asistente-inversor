@@ -3983,6 +3983,51 @@
         "title": "EventoAgendaAPI",
         "type": "object"
       },
+      "EventoOrdenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "detalle": {
+            "additionalProperties": true,
+            "title": "Detalle",
+            "type": "object"
+          },
+          "estado": {
+            "enum": [
+              "borrador",
+              "confirmada",
+              "enviada",
+              "aceptada",
+              "rechazada",
+              "ejecutada",
+              "ejecutada_manual",
+              "cancelada",
+              "vencida"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "momento": {
+            "title": "Momento",
+            "type": "string"
+          },
+          "orden_id": {
+            "title": "Orden Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "orden_id",
+          "estado",
+          "momento"
+        ],
+        "title": "EventoOrdenAPI",
+        "type": "object"
+      },
       "EvidenciaItemAPI": {
         "additionalProperties": false,
         "properties": {
@@ -5469,6 +5514,57 @@
         "title": "ListaResultadosAPI",
         "type": "object"
       },
+      "LoteOrdenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aprobacion_id": {
+            "title": "Aprobacion Id",
+            "type": "integer"
+          },
+          "broker": {
+            "title": "Broker",
+            "type": "string"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "entorno": {
+            "enum": [
+              "manual",
+              "ppi_prueba",
+              "ppi_real"
+            ],
+            "title": "Entorno",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ordenes": {
+            "items": {
+              "$ref": "#/components/schemas/OrdenItemAPI"
+            },
+            "title": "Ordenes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "corrida_id",
+          "aprobacion_id",
+          "broker",
+          "entorno",
+          "creado"
+        ],
+        "title": "LoteOrdenAPI",
+        "type": "object"
+      },
       "MapeoImportacionAPI": {
         "additionalProperties": false,
         "properties": {
@@ -5811,6 +5907,152 @@
         "title": "OpcionesInforme",
         "type": "object"
       },
+      "OrdenItemAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aprobacion_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aprobacion Id"
+          },
+          "broker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker"
+          },
+          "cantidad": {
+            "title": "Cantidad",
+            "type": "integer"
+          },
+          "corrida_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrida Id"
+          },
+          "costo_estimado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Estimado"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "entorno": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual",
+                  "ppi_prueba",
+                  "ppi_real"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entorno"
+          },
+          "estado": {
+            "enum": [
+              "borrador",
+              "confirmada",
+              "enviada",
+              "aceptada",
+              "rechazada",
+              "ejecutada",
+              "ejecutada_manual",
+              "cancelada",
+              "vencida"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoOrdenAPI"
+            },
+            "title": "Eventos",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lado": {
+            "enum": [
+              "compra",
+              "venta"
+            ],
+            "title": "Lado",
+            "type": "string"
+          },
+          "lote_id": {
+            "title": "Lote Id",
+            "type": "integer"
+          },
+          "monto_estimado": {
+            "title": "Monto Estimado",
+            "type": "string"
+          },
+          "precio_limite": {
+            "title": "Precio Limite",
+            "type": "string"
+          },
+          "precio_referencia": {
+            "title": "Precio Referencia",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "tolerancia_pct": {
+            "title": "Tolerancia Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "lote_id",
+          "ticker",
+          "lado",
+          "cantidad",
+          "precio_limite",
+          "precio_referencia",
+          "tolerancia_pct",
+          "monto_estimado",
+          "creado",
+          "estado"
+        ],
+        "title": "OrdenItemAPI",
+        "type": "object"
+      },
       "PanoramaAPI": {
         "additionalProperties": false,
         "properties": {
@@ -6074,6 +6316,19 @@
         "title": "PedidoCalculoPlan",
         "type": "object"
       },
+      "PedidoCancelarOrdenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "motivo": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "title": "PedidoCancelarOrdenAPI",
+        "type": "object"
+      },
       "PedidoConsultaAPI": {
         "additionalProperties": false,
         "properties": {
@@ -6183,6 +6438,81 @@
           "lado"
         ],
         "title": "PedidoCosto",
+        "type": "object"
+      },
+      "PedidoCrearLoteAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aprobacion_id": {
+            "minimum": 1.0,
+            "title": "Aprobacion Id",
+            "type": "integer"
+          },
+          "broker": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker"
+          },
+          "entorno": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "ppi_prueba",
+              "ppi_real"
+            ],
+            "title": "Entorno",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aprobacion_id"
+        ],
+        "title": "PedidoCrearLoteAPI",
+        "type": "object"
+      },
+      "PedidoEditarPrecioOrdenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "precio_limite": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Precio Limite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "precio_limite"
+        ],
+        "title": "PedidoEditarPrecioOrdenAPI",
+        "type": "object"
+      },
+      "PedidoEjecucionManualAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cantidad": {
+            "minimum": 1.0,
+            "title": "Cantidad",
+            "type": "integer"
+          },
+          "precio": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Precio",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cantidad",
+          "precio"
+        ],
+        "title": "PedidoEjecucionManualAPI",
         "type": "object"
       },
       "PedidoGuardarPlan": {
@@ -7499,6 +7829,26 @@
         "title": "RespuestaCosto",
         "type": "object"
       },
+      "RespuestaListaLotesAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "lotes": {
+            "items": {
+              "$ref": "#/components/schemas/LoteOrdenAPI"
+            },
+            "title": "Lotes",
+            "type": "array"
+          },
+          "resumen_topes": {
+            "$ref": "#/components/schemas/ResumenTopesOrdenesAPI"
+          }
+        },
+        "required": [
+          "resumen_topes"
+        ],
+        "title": "RespuestaListaLotesAPI",
+        "type": "object"
+      },
       "RespuestaPropuestasAPI": {
         "additionalProperties": false,
         "properties": {
@@ -7902,6 +8252,69 @@
           "mapa_ejes"
         ],
         "title": "ResumenTesisAPI",
+        "type": "object"
+      },
+      "ResumenTopesOrdenesAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mensual_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Mensual Ars"
+          },
+          "max_por_orden_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Por Orden Ars"
+          },
+          "restante_mes_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restante Mes Ars"
+          },
+          "tolerancia_max_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerancia Max Pct"
+          },
+          "topes_configurados": {
+            "title": "Topes Configurados",
+            "type": "boolean"
+          },
+          "usado_mes_ars": {
+            "title": "Usado Mes Ars",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topes_configurados",
+          "usado_mes_ars"
+        ],
+        "title": "ResumenTopesOrdenesAPI",
         "type": "object"
       },
       "Ruta": {
@@ -12792,6 +13205,288 @@
         "summary": "Listar Historial Tesis",
         "tags": [
           "observatorio"
+        ]
+      }
+    },
+    "/api/v1/ordenes/lotes": {
+      "get": {
+        "operationId": "listar_lotes_ordenes_api_v1_ordenes_lotes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaListaLotesAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Lotes Ordenes",
+        "tags": [
+          "ordenes"
+        ]
+      },
+      "post": {
+        "operationId": "crear_lote_ordenes_api_v1_ordenes_lotes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCrearLoteAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoteOrdenAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Lote Ordenes",
+        "tags": [
+          "ordenes"
+        ]
+      }
+    },
+    "/api/v1/ordenes/lotes/{lote_id}": {
+      "get": {
+        "operationId": "obtener_lote_ordenes_api_v1_ordenes_lotes__lote_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoteOrdenAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Lote Ordenes",
+        "tags": [
+          "ordenes"
+        ]
+      }
+    },
+    "/api/v1/ordenes/{orden_id}": {
+      "patch": {
+        "operationId": "editar_precio_orden_api_v1_ordenes__orden_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orden_id",
+            "required": true,
+            "schema": {
+              "title": "Orden Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoEditarPrecioOrdenAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenItemAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Precio Orden",
+        "tags": [
+          "ordenes"
+        ]
+      }
+    },
+    "/api/v1/ordenes/{orden_id}/cancelacion": {
+      "post": {
+        "operationId": "cancelar_orden_manual_api_v1_ordenes__orden_id__cancelacion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orden_id",
+            "required": true,
+            "schema": {
+              "title": "Orden Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCancelarOrdenAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenItemAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancelar Orden Manual",
+        "tags": [
+          "ordenes"
+        ]
+      }
+    },
+    "/api/v1/ordenes/{orden_id}/ejecucion-manual": {
+      "post": {
+        "operationId": "registrar_ejecucion_manual_api_v1_ordenes__orden_id__ejecucion_manual_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orden_id",
+            "required": true,
+            "schema": {
+              "title": "Orden Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoEjecucionManualAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenItemAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registrar Ejecucion Manual",
+        "tags": [
+          "ordenes"
         ]
       }
     },

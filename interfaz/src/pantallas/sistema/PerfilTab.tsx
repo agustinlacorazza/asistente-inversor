@@ -30,6 +30,9 @@ export function PerfilTab() {
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [principal, setPrincipal] = useState<string | null>(null);
   const [planes, setPlanes] = useState<Record<string, string>>({});
+  const [maxPorOrden, setMaxPorOrden] = useState("");
+  const [maxMensual, setMaxMensual] = useState("");
+  const [toleranciaMax, setToleranciaMax] = useState("");
 
   useEffect(() => {
     const p = perfilQuery.data as Record<string, unknown> | undefined;
@@ -42,6 +45,16 @@ export function PerfilTab() {
     const bk = (p.brokers ?? {}) as Record<string, unknown>;
     if (bk.planes && typeof bk.planes === "object") {
       setPlanes(bk.planes as Record<string, string>);
+    }
+    const lo = (p.limites_ordenes ?? null) as Record<string, unknown> | null;
+    if (lo) {
+      setMaxPorOrden(lo.max_por_orden_ars != null ? String(lo.max_por_orden_ars) : "");
+      setMaxMensual(lo.max_mensual_ars != null ? String(lo.max_mensual_ars) : "");
+      setToleranciaMax(lo.tolerancia_max_pct != null ? String(lo.tolerancia_max_pct) : "");
+    } else {
+      setMaxPorOrden("");
+      setMaxMensual("");
+      setToleranciaMax("");
     }
   }, [perfilQuery.data]);
 
@@ -58,6 +71,36 @@ export function PerfilTab() {
       if (Math.round(suma) !== 100) {
         throw new Error(`La asignación por clase suma ${suma}% y debe sumar 100%.`);
       }
+      const camposLimites = [maxPorOrden.trim(), maxMensual.trim(), toleranciaMax.trim()];
+      const algunoCargado = camposLimites.some((v) => v.length > 0);
+      let limitesOrdenes: {
+        max_por_orden_ars: number;
+        max_mensual_ars: number;
+        tolerancia_max_pct: number;
+      } | null = null;
+      if (algunoCargado) {
+        const nOrden = Number(maxPorOrden);
+        const nMes = Number(maxMensual);
+        const nTol = Number(toleranciaMax || "2");
+        if (
+          !Number.isFinite(nOrden) ||
+          nOrden <= 0 ||
+          !Number.isFinite(nMes) ||
+          nMes <= 0 ||
+          !Number.isFinite(nTol) ||
+          nTol <= 0 ||
+          nTol > 20
+        ) {
+          throw new Error(
+            "Los límites de órdenes deben ser positivos (tolerancia máxima hasta 20 %).",
+          );
+        }
+        limitesOrdenes = {
+          max_por_orden_ars: nOrden,
+          max_mensual_ars: nMes,
+          tolerancia_max_pct: nTol,
+        };
+      }
       const actual = (perfilQuery.data ?? {}) as Record<string, unknown>;
       const iaActual = (actual.ia as Record<string, unknown> | undefined) ?? {};
       const bkActual = (actual.brokers as Record<string, unknown> | undefined) ?? {};
@@ -72,6 +115,7 @@ export function PerfilTab() {
           principal,
           planes,
         },
+        limites_ordenes: limitesOrdenes,
       };
       extraerDatos(await api.PUT("/api/v1/perfil", { body: nuevoPerfil }));
     },
@@ -79,6 +123,7 @@ export function PerfilTab() {
       setErrorPerfil(null);
       void qc.invalidateQueries({ queryKey: ["perfil"] });
       void qc.invalidateQueries({ queryKey: ["brokers"] });
+      void qc.invalidateQueries({ queryKey: ["ordenes"] });
       avisar.exito("Perfil y brokers guardados (se creó respaldo previo).");
     },
     onError: (err) => {
@@ -176,6 +221,45 @@ export function PerfilTab() {
             setPlanes(s.planes);
           }}
         />
+      </Tarjeta>
+
+      <Tarjeta
+        titulo="Límites de órdenes"
+        subtitulo="Topes necesarios para habilitar la confirmación manual de órdenes"
+      >
+        <div className="grid gap-3 md:grid-cols-3">
+          <Campo
+            etiqueta="Máximo por orden (ARS)"
+            type="number"
+            min={1}
+            value={maxPorOrden}
+            placeholder="Ej.: 1000000"
+            onChange={(e) => setMaxPorOrden(e.target.value)}
+          />
+          <Campo
+            etiqueta="Máximo mensual (ARS)"
+            type="number"
+            min={1}
+            value={maxMensual}
+            placeholder="Ej.: 3000000"
+            onChange={(e) => setMaxMensual(e.target.value)}
+          />
+          <Campo
+            etiqueta="Tolerancia máxima (%)"
+            type="number"
+            min={0.1}
+            max={20}
+            step="0.1"
+            value={toleranciaMax}
+            placeholder="Ej.: 2"
+            onChange={(e) => setToleranciaMax(e.target.value)}
+          />
+        </div>
+        <div className="mt-4 flex justify-end">
+          <Boton variante="primario" cargando={guardar.isPending} onClick={() => guardar.mutate()}>
+            Guardar límites
+          </Boton>
+        </div>
       </Tarjeta>
     </div>
   );

@@ -4,12 +4,15 @@ from pathlib import Path
 
 from inversor.adaptadores.base import (
     analisis_repo,
+    aprobaciones_repo,
     auditoria,
+    cartera_repo,
     comisiones_repo,
     conexion,
     consultas_repo,
     migraciones,
     observatorio_repo,
+    ordenes_repo,
     preferencias,
     propuestas_repo,
     repositorios,
@@ -363,3 +366,30 @@ class RepositorioSQLite:
 
     def listar_hechos_validos_obs(self, corrida_id: int):
         return observatorio_repo.listar_hechos_validos(self.conexion, corrida_id)
+
+    def leer_aprobacion_decision(self, aprobacion_id: int):
+        return aprobaciones_repo.leer_aprobacion(self.conexion, aprobacion_id)
+
+    def crear_lote_ordenes(self, **campos):
+        return ordenes_repo.crear_lote_con_ordenes(self.conexion, **campos)
+
+    def leer_lote_ordenes(self, lote_id: int):
+        return ordenes_repo.leer_lote(self.conexion, lote_id)
+
+    def listar_lotes_ordenes(self, limite: int = 20):
+        return ordenes_repo.listar_lotes(self.conexion, limite=limite)
+
+    def leer_orden_v4(self, orden_id: int):
+        return ordenes_repo.leer_orden(self.conexion, orden_id)
+
+    def agregar_evento_orden_v4(self, orden_id: int, *, estado: str, detalle: dict):
+        return ordenes_repo.agregar_evento_orden(self.conexion, orden_id, estado=estado, detalle=detalle)
+
+    def listar_ordenes_para_tope_mensual(self):
+        return ordenes_repo.listar_ordenes_para_tope_mensual(self.conexion)
+
+    def agregar_tenencia_cartera(self, **campos):
+        return cartera_repo.agregar_tenencia(self.conexion, **campos)
+
+    def registrar_operacion_manual(self, **campos):
+        return ordenes_repo.registrar_operacion_manual(self.conexion, **campos)

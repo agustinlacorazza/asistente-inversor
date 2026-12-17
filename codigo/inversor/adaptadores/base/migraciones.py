@@ -550,6 +550,44 @@ MIGRACIONES = [
             "CREATE INDEX trabajos_por_carril ON trabajos (carril, creado)",
         ],
     ),
+    (
+        19,
+        [
+            """CREATE TABLE lotes_orden (
+            id INTEGER PRIMARY KEY,
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            aprobacion_id INTEGER NOT NULL,
+            broker TEXT NOT NULL,
+            entorno TEXT NOT NULL CHECK (entorno IN ('manual','ppi_prueba','ppi_real')),
+            creado TEXT NOT NULL) STRICT""",
+            *_triggers_inmutable("lotes_orden", "lotes de órdenes"),
+            """CREATE TABLE ordenes_v4 (
+            id INTEGER PRIMARY KEY,
+            lote_id INTEGER NOT NULL REFERENCES lotes_orden(id),
+            ticker TEXT NOT NULL,
+            lado TEXT NOT NULL CHECK (lado IN ('compra','venta')),
+            cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+            precio_limite TEXT NOT NULL,
+            tolerancia_pct TEXT NOT NULL,
+            monto_estimado TEXT NOT NULL,
+            costo_estimado TEXT,
+            creado TEXT NOT NULL) STRICT""",
+            *_triggers_inmutable("ordenes_v4", "órdenes"),
+            """CREATE TABLE eventos_orden (
+            id INTEGER PRIMARY KEY,
+            orden_id INTEGER NOT NULL REFERENCES ordenes_v4(id),
+            estado TEXT NOT NULL CHECK (
+                estado IN (
+                    'borrador','confirmada','enviada','aceptada','rechazada',
+                    'ejecutada','ejecutada_manual','cancelada','vencida'
+                )
+            ),
+            detalle_json TEXT NOT NULL,
+            momento TEXT NOT NULL) STRICT""",
+            "CREATE INDEX idx_eventos_orden_orden ON eventos_orden (orden_id, id)",
+            *_triggers_inmutable("eventos_orden", "eventos de órdenes"),
+        ],
+    ),
 ]
 
 

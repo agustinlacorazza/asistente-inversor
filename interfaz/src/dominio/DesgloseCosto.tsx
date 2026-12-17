@@ -47,7 +47,7 @@ export function DesgloseCosto({ desglose }: { desglose: DesgloseCostoApi }) {
         <dd className="tabular-nums m-0 text-right font-semibold text-texto">
           {desglose.total_ars != null
             ? `${pesos(Number(desglose.total_ars))} (${porcentaje(desglose.total_fraccion, 2)})`
-            : "s/d"}
+            : "Sin dato"}
         </dd>
       </dl>
       {desglose.motivo_sd ? (

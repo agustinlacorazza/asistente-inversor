@@ -1234,6 +1234,92 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/ordenes/lotes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Lotes Ordenes */
+    get: operations["listar_lotes_ordenes_api_v1_ordenes_lotes_get"];
+    put?: never;
+    /** Crear Lote Ordenes */
+    post: operations["crear_lote_ordenes_api_v1_ordenes_lotes_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ordenes/lotes/{lote_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Lote Ordenes */
+    get: operations["obtener_lote_ordenes_api_v1_ordenes_lotes__lote_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ordenes/{orden_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Editar Precio Orden */
+    patch: operations["editar_precio_orden_api_v1_ordenes__orden_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/ordenes/{orden_id}/cancelacion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancelar Orden Manual */
+    post: operations["cancelar_orden_manual_api_v1_ordenes__orden_id__cancelacion_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ordenes/{orden_id}/ejecucion-manual": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Registrar Ejecucion Manual */
+    post: operations["registrar_ejecucion_manual_api_v1_ordenes__orden_id__ejecucion_manual_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/perfil": {
     parameters: {
       query?: never;
@@ -3029,6 +3115,33 @@ export interface components {
       /** Titulo */
       titulo: string;
     };
+    /** EventoOrdenAPI */
+    EventoOrdenAPI: {
+      /** Detalle */
+      detalle?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado:
+        | "borrador"
+        | "confirmada"
+        | "enviada"
+        | "aceptada"
+        | "rechazada"
+        | "ejecutada"
+        | "ejecutada_manual"
+        | "cancelada"
+        | "vencida";
+      /** Id */
+      id: number;
+      /** Momento */
+      momento: string;
+      /** Orden Id */
+      orden_id: number;
+    };
     /** EvidenciaItemAPI */
     EvidenciaItemAPI: {
       /** Id */
@@ -3578,6 +3691,26 @@ export interface components {
       /** Items */
       items: components["schemas"]["ResultadoCorridaAPI"][];
     };
+    /** LoteOrdenAPI */
+    LoteOrdenAPI: {
+      /** Aprobacion Id */
+      aprobacion_id: number;
+      /** Broker */
+      broker: string;
+      /** Corrida Id */
+      corrida_id: number;
+      /** Creado */
+      creado: string;
+      /**
+       * Entorno
+       * @enum {string}
+       */
+      entorno: "manual" | "ppi_prueba" | "ppi_real";
+      /** Id */
+      id: number;
+      /** Ordenes */
+      ordenes?: components["schemas"]["OrdenItemAPI"][];
+    };
     /** MapeoImportacionAPI */
     MapeoImportacionAPI: {
       /** Broker */
@@ -3694,6 +3827,58 @@ export interface components {
        */
       reutilizar_analistas: boolean;
     };
+    /** OrdenItemAPI */
+    OrdenItemAPI: {
+      /** Aprobacion Id */
+      aprobacion_id?: number | null;
+      /** Broker */
+      broker?: string | null;
+      /** Cantidad */
+      cantidad: number;
+      /** Corrida Id */
+      corrida_id?: number | null;
+      /** Costo Estimado */
+      costo_estimado?: string | null;
+      /** Creado */
+      creado: string;
+      /** Entorno */
+      entorno?: ("manual" | "ppi_prueba" | "ppi_real") | null;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado:
+        | "borrador"
+        | "confirmada"
+        | "enviada"
+        | "aceptada"
+        | "rechazada"
+        | "ejecutada"
+        | "ejecutada_manual"
+        | "cancelada"
+        | "vencida";
+      /** Eventos */
+      eventos?: components["schemas"]["EventoOrdenAPI"][];
+      /** Id */
+      id: number;
+      /**
+       * Lado
+       * @enum {string}
+       */
+      lado: "compra" | "venta";
+      /** Lote Id */
+      lote_id: number;
+      /** Monto Estimado */
+      monto_estimado: string;
+      /** Precio Limite */
+      precio_limite: string;
+      /** Precio Referencia */
+      precio_referencia: string;
+      /** Ticker */
+      ticker: string;
+      /** Tolerancia Pct */
+      tolerancia_pct: string;
+    };
     /** PanoramaAPI */
     PanoramaAPI: {
       /** Internacional */
@@ -3781,6 +3966,14 @@ export interface components {
       /** Tope */
       tope?: number | null;
     };
+    /** PedidoCancelarOrdenAPI */
+    PedidoCancelarOrdenAPI: {
+      /**
+       * Motivo
+       * @default
+       */
+      motivo: string;
+    };
     /** PedidoConsultaAPI */
     PedidoConsultaAPI: {
       /** Analisis Version */
@@ -3816,6 +4009,31 @@ export interface components {
       lado: "compra" | "venta";
       /** Monto Ars */
       monto_ars: number | string;
+    };
+    /** PedidoCrearLoteAPI */
+    PedidoCrearLoteAPI: {
+      /** Aprobacion Id */
+      aprobacion_id: number;
+      /** Broker */
+      broker?: string | null;
+      /**
+       * Entorno
+       * @default manual
+       * @enum {string}
+       */
+      entorno: "manual" | "ppi_prueba" | "ppi_real";
+    };
+    /** PedidoEditarPrecioOrdenAPI */
+    PedidoEditarPrecioOrdenAPI: {
+      /** Precio Limite */
+      precio_limite: string;
+    };
+    /** PedidoEjecucionManualAPI */
+    PedidoEjecucionManualAPI: {
+      /** Cantidad */
+      cantidad: number;
+      /** Precio */
+      precio: string;
     };
     /** PedidoGuardarPlan */
     PedidoGuardarPlan: {
@@ -4268,6 +4486,12 @@ export interface components {
       /** Mas Barato */
       mas_barato?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro") | null;
     };
+    /** RespuestaListaLotesAPI */
+    RespuestaListaLotesAPI: {
+      /** Lotes */
+      lotes?: components["schemas"]["LoteOrdenAPI"][];
+      resumen_topes: components["schemas"]["ResumenTopesOrdenesAPI"];
+    };
     /** RespuestaPropuestasAPI */
     RespuestaPropuestasAPI: {
       /** Analisis Version */
@@ -4396,6 +4620,21 @@ export interface components {
       id: number;
       /** Mapa Ejes */
       mapa_ejes: components["schemas"]["ResumenEjeAPI"][];
+    };
+    /** ResumenTopesOrdenesAPI */
+    ResumenTopesOrdenesAPI: {
+      /** Max Mensual Ars */
+      max_mensual_ars?: string | null;
+      /** Max Por Orden Ars */
+      max_por_orden_ars?: string | null;
+      /** Restante Mes Ars */
+      restante_mes_ars?: string | null;
+      /** Tolerancia Max Pct */
+      tolerancia_max_pct?: string | null;
+      /** Topes Configurados */
+      topes_configurados: boolean;
+      /** Usado Mes Ars */
+      usado_mes_ars: string;
     };
     /** Ruta */
     Ruta: {
@@ -7181,6 +7420,206 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResumenTesisAPI"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_lotes_ordenes_api_v1_ordenes_lotes_get: {
+    parameters: {
+      query?: {
+        limite?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaListaLotesAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  crear_lote_ordenes_api_v1_ordenes_lotes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoCrearLoteAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoteOrdenAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  obtener_lote_ordenes_api_v1_ordenes_lotes__lote_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lote_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoteOrdenAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  editar_precio_orden_api_v1_ordenes__orden_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orden_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoEditarPrecioOrdenAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrdenItemAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancelar_orden_manual_api_v1_ordenes__orden_id__cancelacion_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orden_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoCancelarOrdenAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrdenItemAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  registrar_ejecucion_manual_api_v1_ordenes__orden_id__ejecucion_manual_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        orden_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoEjecucionManualAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrdenItemAPI"];
         };
       };
       /** @description Validation Error */

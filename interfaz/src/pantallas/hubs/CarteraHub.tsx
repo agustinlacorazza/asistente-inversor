@@ -1,7 +1,8 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { EstadoVacio, Pestanas } from "../../ui";
+import { Pestanas } from "../../ui";
 import Cartera from "../Cartera";
 import CostosBrokers from "../CostosBrokers";
+import Ordenes from "../cartera/Ordenes";
 
 export type PestanaCartera = "tenencias" | "costos" | "ordenes";
 
@@ -26,13 +27,7 @@ export default function CarteraHub() {
         {
           valor: "ordenes",
           etiqueta: "Órdenes",
-          contenido: (
-            <EstadoVacio
-              icono="ListChecks"
-              titulo="Checklist manual de órdenes"
-              descripcion="Acá vas a poder revisar, marcar y conciliar las órdenes que ejecutás manualmente en tu broker."
-            />
-          ),
+          contenido: <Ordenes />,
         },
       ]}
     />

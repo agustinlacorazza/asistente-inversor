@@ -52,10 +52,17 @@ from inversor.adaptadores.secretos.boveda import (
     ClaveIncorrecta,
     ErrorSecretos,
 )
-from inversor.aplicacion import analisis_ia, aprobacion_decision, consulta_ia, corrida_mensual, estimacion_ia
+from inversor.aplicacion import (
+    analisis_ia,
+    aprobacion_decision,
+    consulta_ia,
+    corrida_mensual,
+    estimacion_ia,
+)
 from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
+from inversor.aplicacion import ordenes as app_ordenes
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import (
@@ -327,6 +334,34 @@ def calidad_ia_metricas(repo, *, meses: int = 3) -> dict:
         "por_analisis": por_analisis,
         "alerta_sin_respaldo": alerta_sr,
     }
+
+
+def resumen_topes_ordenes(repo) -> dict:
+    return app_ordenes.resumen_topes_mensuales(repo)
+
+
+def listar_lotes_ordenes(repo, *, limite: int = 20) -> list[dict]:
+    return repo.listar_lotes_ordenes(limite=limite)
+
+
+def obtener_lote_ordenes(repo, lote_id: int) -> dict | None:
+    return repo.leer_lote_ordenes(lote_id)
+
+
+def crear_lote_ordenes_manual(repo, *, aprobacion_id: int, broker: str | None = None, entorno: str = "manual") -> dict:
+    return app_ordenes.crear_lote_manual(repo, aprobacion_id=aprobacion_id, broker=broker, entorno=entorno)
+
+
+def editar_precio_orden_manual(repo, orden_id: int, *, precio_limite: str) -> dict:
+    return app_ordenes.actualizar_precio_borrador(repo, orden_id, precio_limite=precio_limite)
+
+
+def ejecutar_orden_manual(repo, orden_id: int, *, cantidad: int, precio: str) -> dict:
+    return app_ordenes.ejecutar_orden_manual(repo, orden_id, cantidad=cantidad, precio=precio)
+
+
+def cancelar_orden_manual(repo, orden_id: int, *, motivo: str = "") -> dict:
+    return app_ordenes.cancelar_orden(repo, orden_id, motivo=motivo)
 
 
 _PERFIL_HW_CACHE: str | None = None

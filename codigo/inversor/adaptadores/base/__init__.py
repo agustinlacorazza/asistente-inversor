@@ -8,6 +8,7 @@ from inversor.adaptadores.base import (
     comisiones_repo,
     consultas_repo,
     observatorio_repo,
+    ordenes_repo,
     preferencias,
     trabajos_repo,
 )
@@ -58,6 +59,7 @@ __all__ = [
     "consultas_repo",
     "copiar",
     "observatorio_repo",
+    "ordenes_repo",
     "preferencias",
     "trabajos_repo",
     "existe_plan",

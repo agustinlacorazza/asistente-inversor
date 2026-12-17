@@ -1,6 +1,6 @@
 """Paquete de rutas FastAPI de Inversor."""
 
-from . import analisis, costos, decidir, estaticos, ia, informes, mercado, planes, sesion, sistema, trabajos
+from . import analisis, costos, decidir, estaticos, ia, informes, mercado, ordenes, planes, sesion, sistema, trabajos
 
 __all__ = [
     "analisis",
@@ -10,6 +10,7 @@ __all__ = [
     "ia",
     "informes",
     "mercado",
+    "ordenes",
     "planes",
     "sesion",
     "sistema",

@@ -304,6 +304,14 @@ class ComisionPropiaPerfil(_ModeloBase):
     nota: str = Field(default="", max_length=200)
 
 
+class LimitesOrdenesConfig(_ModeloBase):
+    """Topes operativos definidos por la persona para confirmar órdenes (`v4` §4.4)."""
+
+    max_por_orden_ars: NumeroFinito = Field(gt=0, le=1_000_000_000)
+    max_mensual_ars: NumeroFinito = Field(gt=0, le=5_000_000_000)
+    tolerancia_max_pct: NumeroFinito = Field(gt=0, le=20)
+
+
 class BrokersPerfil(_ModeloBase):
     """Brokers elegidos por la persona y preferencias de cálculo de costos."""
 
@@ -338,6 +346,7 @@ class Perfil(_ModeloBase):
     proyecciones: ProyeccionesConfigPerfil
     ia: IAConfigPerfil
     brokers: BrokersPerfil = Field(default_factory=BrokersPerfil)
+    limites_ordenes: LimitesOrdenesConfig | None = None
 
 
 class DerechoMercado(_ModeloBase):

@@ -408,6 +408,37 @@
       "title": "IAConfigPerfil",
       "type": "object"
     },
+    "LimitesOrdenesConfig": {
+      "additionalProperties": false,
+      "description": "Topes operativos definidos por la persona para confirmar órdenes (`v4` §4.4).",
+      "properties": {
+        "max_por_orden_ars": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000,
+          "title": "Max Por Orden Ars",
+          "type": "number"
+        },
+        "max_mensual_ars": {
+          "exclusiveMinimum": 0,
+          "maximum": 5000000000,
+          "title": "Max Mensual Ars",
+          "type": "number"
+        },
+        "tolerancia_max_pct": {
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "title": "Tolerancia Max Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "max_por_orden_ars",
+        "max_mensual_ars",
+        "tolerancia_max_pct"
+      ],
+      "title": "LimitesOrdenesConfig",
+      "type": "object"
+    },
     "LimitesPerfil": {
       "additionalProperties": false,
       "description": "Límites de riesgo y bandas de tolerancia del perfil.",
@@ -682,6 +713,17 @@
     },
     "brokers": {
       "$ref": "#/$defs/BrokersPerfil"
+    },
+    "limites_ordenes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LimitesOrdenesConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

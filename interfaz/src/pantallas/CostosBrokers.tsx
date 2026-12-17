@@ -130,7 +130,7 @@ export default function CostosBrokers() {
           </div>
         ) : (
           <Alerta variante="info" className="mt-3">
-            Los valores faltantes o sin confirmar en el catálogo figuran como s/d.
+            Los valores faltantes o sin confirmar en el catálogo figuran como Sin dato.
           </Alerta>
         )}
       </Tarjeta>
