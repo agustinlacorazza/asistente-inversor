@@ -27,6 +27,18 @@
   "bonos": { "cantidad": 2, "duracion_maxima": 6, "al_menos_uno_ley_ny": true },
   "pesos": { "dias_minimos": 20, "dias_maximos": 200, "volumen_minimo_ars": 1000000000 },
   "backtest": { "costo_por_operacion_pct": 0.6, "ventana_meses": 36, "minimo_ventanas_ganadas_pct": 60 },
+  "reglas": {
+    "carry_pesos": {
+      "tasa_real_min_mensual_pct": 0.5,
+      "max_suba_brecha_mensual_pct": 5.0,
+      "ajuste_pp": 5.0
+    },
+    "valor_bonos": {
+      "ventana_mediana_meses": 12,
+      "ajuste_pp": 5.0,
+      "tercio": 0.3333
+    }
+  },
   "proyecciones": {
     "caminos": 3000,
     "probabilidad_default_anual_pct": 3,

@@ -175,6 +175,35 @@
       "title": "BrokersPerfil",
       "type": "object"
     },
+    "CarryPesosConfig": {
+      "additionalProperties": false,
+      "description": "Parámetros fijados de la estrategia carry_pesos (`v4` §4.3).",
+      "properties": {
+        "tasa_real_min_mensual_pct": {
+          "default": 0.5,
+          "maximum": 20.0,
+          "minimum": -5.0,
+          "title": "Tasa Real Min Mensual Pct",
+          "type": "number"
+        },
+        "max_suba_brecha_mensual_pct": {
+          "default": 5.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Max Suba Brecha Mensual Pct",
+          "type": "number"
+        },
+        "ajuste_pp": {
+          "default": 5.0,
+          "maximum": 25.0,
+          "minimum": 0.0,
+          "title": "Ajuste Pp",
+          "type": "number"
+        }
+      },
+      "title": "CarryPesosConfig",
+      "type": "object"
+    },
     "ComisionPropiaPerfil": {
       "additionalProperties": false,
       "description": "Comisión propia cargada por la persona hasta que exista la tabla en migración 6.",
@@ -630,6 +659,49 @@
       "title": "ProyeccionesConfigPerfil",
       "type": "object"
     },
+    "ReglasConfig": {
+      "additionalProperties": false,
+      "description": "Parámetros fijados previo a la prueba histórica de reglas nuevas.",
+      "properties": {
+        "carry_pesos": {
+          "$ref": "#/$defs/CarryPesosConfig"
+        },
+        "valor_bonos": {
+          "$ref": "#/$defs/ValorBonosConfig"
+        }
+      },
+      "title": "ReglasConfig",
+      "type": "object"
+    },
+    "ValorBonosConfig": {
+      "additionalProperties": false,
+      "description": "Parámetros fijados de la estrategia valor_bonos (`v4` §4.3).",
+      "properties": {
+        "ventana_mediana_meses": {
+          "default": 12,
+          "maximum": 60,
+          "minimum": 3,
+          "title": "Ventana Mediana Meses",
+          "type": "integer"
+        },
+        "ajuste_pp": {
+          "default": 5.0,
+          "maximum": 25.0,
+          "minimum": 0.0,
+          "title": "Ajuste Pp",
+          "type": "number"
+        },
+        "tercio": {
+          "default": 0.3333,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Tercio",
+          "type": "number"
+        }
+      },
+      "title": "ValorBonosConfig",
+      "type": "object"
+    },
     "VehiculosPerfil": {
       "additionalProperties": false,
       "description": "Instrumentos fijos para las clases de renta variable.",
@@ -718,6 +790,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/LimitesOrdenesConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reglas": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReglasConfig"
         },
         {
           "type": "null"

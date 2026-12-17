@@ -367,6 +367,29 @@ class BrokersPerfil(_ModeloBase):
         return self
 
 
+class CarryPesosConfig(_ModeloBase):
+    """Parámetros fijados de la estrategia carry_pesos (`v4` §4.3)."""
+
+    tasa_real_min_mensual_pct: NumeroFinito = Field(default=0.5, ge=-5.0, le=20.0)
+    max_suba_brecha_mensual_pct: NumeroFinito = Field(default=5.0, ge=0.0, le=100.0)
+    ajuste_pp: NumeroFinito = Field(default=5.0, ge=0.0, le=25.0)
+
+
+class ValorBonosConfig(_ModeloBase):
+    """Parámetros fijados de la estrategia valor_bonos (`v4` §4.3)."""
+
+    ventana_mediana_meses: EnteroEstricto = Field(default=12, ge=3, le=60)
+    ajuste_pp: NumeroFinito = Field(default=5.0, ge=0.0, le=25.0)
+    tercio: NumeroFinito = Field(default=0.3333, gt=0.0, lt=0.5)
+
+
+class ReglasConfig(_ModeloBase):
+    """Parámetros fijados previo a la prueba histórica de reglas nuevas."""
+
+    carry_pesos: CarryPesosConfig = Field(default_factory=CarryPesosConfig)
+    valor_bonos: ValorBonosConfig = Field(default_factory=ValorBonosConfig)
+
+
 class Perfil(_ModeloBase):
     """Perfil completo del inversor."""
 
@@ -383,6 +406,7 @@ class Perfil(_ModeloBase):
     ia: IAConfigPerfil
     brokers: BrokersPerfil = Field(default_factory=BrokersPerfil)
     limites_ordenes: LimitesOrdenesConfig | None = None
+    reglas: ReglasConfig | None = None
 
 
 class DerechoMercado(_ModeloBase):
