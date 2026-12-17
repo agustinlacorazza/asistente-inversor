@@ -46,3 +46,50 @@ class ResultadoPlanesListaAPI(Modelo):
     planes: list[dict[str, Any]]
     acierto: dict[str, Any] | list[Any] | float | int | None = None
     avisos: list[str] = Field(default_factory=list)
+
+
+class SeguimientoFilaAPI(Modelo):
+    corrida_id: int
+    fecha: str
+    horizonte_meses: Literal[1, 3, 6, 12]
+    fecha_evaluacion: str
+    rend_recomendada: str | None = None
+    rend_fija: str | None = None
+    rend_sp500: str | None = None
+    incluye_flujos: bool
+    procedencia: list[dict[str, Any]] = Field(default_factory=list)
+    version_metodo: int
+
+
+class SeguimientoResumenAPI(Modelo):
+    ganadas_vs_fija: int
+    total: int
+
+
+class RespuestaSeguimientoAPI(Modelo):
+    horizonte: Literal[1, 3, 6, 12]
+    filas: list[SeguimientoFilaAPI] = Field(default_factory=list)
+    resumen: SeguimientoResumenAPI
+
+
+class EstrategiaAmpliadaItemAPI(Modelo):
+    clave: str
+    nombre: str
+    descripcion: str
+    estado: str
+    cagr: float | None = None
+    vol: float | None = None
+    caida: float | None = None
+    sharpe: float | None = None
+    ventanas_ganadas: float | None = None
+    ultimos_3: float | None = None
+    curva: list[list[Any]] = Field(default_factory=list)
+    criterio: dict[str, Any] | None = None
+
+
+class RespuestaEstrategiasAmpliadasAPI(Modelo):
+    estrategias: list[EstrategiaAmpliadaItemAPI] = Field(default_factory=list)
+    meses: int = 0
+    desde: str | None = None
+    nota: str = ""
+    total_reglas_evaluadas: int = 0

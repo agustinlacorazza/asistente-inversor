@@ -499,6 +499,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/estrategias": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Estrategias Ampliadas */
+    get: operations["listar_estrategias_ampliadas_api_v1_estrategias_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/fuentes": {
     parameters: {
       query?: never;
@@ -978,6 +995,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/mercado/instrumentos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Instrumentos Mercado */
+    get: operations["listar_instrumentos_mercado_api_v1_mercado_instrumentos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mercado/instrumentos/{ticker}/flujos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leer Flujos Instrumento */
+    get: operations["leer_flujos_instrumento_api_v1_mercado_instrumentos__ticker__flujos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/mercado/series/{serie}": {
     parameters: {
       query?: never;
@@ -987,6 +1038,23 @@ export interface paths {
     };
     /** Leer Serie Mercado */
     get: operations["leer_serie_mercado_api_v1_mercado_series__serie__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mercado/verificaciones": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Verificaciones Mercado */
+    get: operations["listar_verificaciones_mercado_api_v1_mercado_verificaciones_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1470,6 +1538,23 @@ export interface paths {
      * @description Resumen compacto de frescura, fuentes y avisos de calidad (`B` §1.3.2 y §5.1).
      */
     get: operations["obtener_salud_datos_api_v1_salud_datos_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seguimiento": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Seguimiento Recomendaciones */
+    get: operations["listar_seguimiento_recomendaciones_api_v1_seguimiento_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3056,6 +3141,35 @@ export interface components {
       /** Tok S Salida Estimado */
       tok_s_salida_estimado: number;
     };
+    /** EstrategiaAmpliadaItemAPI */
+    EstrategiaAmpliadaItemAPI: {
+      /** Cagr */
+      cagr?: number | null;
+      /** Caida */
+      caida?: number | null;
+      /** Clave */
+      clave: string;
+      /** Criterio */
+      criterio?: {
+        [key: string]: unknown;
+      } | null;
+      /** Curva */
+      curva?: unknown[][];
+      /** Descripcion */
+      descripcion: string;
+      /** Estado */
+      estado: string;
+      /** Nombre */
+      nombre: string;
+      /** Sharpe */
+      sharpe?: number | null;
+      /** Ultimos 3 */
+      ultimos_3?: number | null;
+      /** Ventanas Ganadas */
+      ventanas_ganadas?: number | null;
+      /** Vol */
+      vol?: number | null;
+    };
     /** EtapaLineaTiempoAPI */
     EtapaLineaTiempoAPI: {
       /** Duracion Estimada S */
@@ -3236,6 +3350,20 @@ export interface components {
       precio_promedio?: string | null;
       /** Ticker */
       ticker: string;
+    };
+    /** FlujoInstrumentoAPI */
+    FlujoInstrumentoAPI: {
+      /** Capital */
+      capital: number;
+      /** Fecha */
+      fecha: string;
+      /** Interes */
+      interes: number;
+      /** Moneda */
+      moneda: string;
+      /** Monto */
+      monto: number;
+      procedencia: components["schemas"]["ProcedenciaAPI"];
     };
     /** FuenteAPI */
     FuenteAPI: {
@@ -3587,6 +3715,53 @@ export interface components {
     IngestaRespuesta: {
       /** Trabajo Id */
       trabajo_id: string;
+    };
+    /** InstrumentoMercadoAPI */
+    InstrumentoMercadoAPI: {
+      /** Aviso */
+      aviso?: string | null;
+      /** Duracion */
+      duracion?: number | null;
+      /** Emisor */
+      emisor: string;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "analizado" | "sin_cronograma" | "sin_precio";
+      /** Fuente Prospecto */
+      fuente_prospecto?: string | null;
+      /** Indexacion */
+      indexacion: string;
+      /** Lamina Minima */
+      lamina_minima?: string | null;
+      /** Ley */
+      ley?: ("ny" | "ar") | null;
+      /** Moneda Emision */
+      moneda_emision: string;
+      /** Moneda Pago */
+      moneda_pago: string;
+      /** Paridad */
+      paridad?: number | null;
+      /** Precio */
+      precio?: number | null;
+      procedencia?: components["schemas"]["ProcedenciaAPI"] | null;
+      /** Tem */
+      tem?: number | null;
+      /** Ticker */
+      ticker: string;
+      /** Tipo */
+      tipo: string;
+      /** Tir */
+      tir?: number | null;
+      /** Tna */
+      tna?: number | null;
+      /** Valor Tecnico */
+      valor_tecnico?: number | null;
+      /** Vencimiento */
+      vencimiento?: string | null;
+      /** Volumen */
+      volumen?: number | null;
     };
     /** LimitePropuestaAPI */
     LimitePropuestaAPI: {
@@ -4131,6 +4306,13 @@ export interface components {
        */
       tipo: "informe_mensual" | "planes" | "actualizar_datos" | "ingesta_noticias";
     };
+    /** PendienteCronogramaAPI */
+    PendienteCronogramaAPI: {
+      /** Motivo */
+      motivo: string;
+      /** Ticker */
+      ticker: string;
+    };
     /** PosicionValuadaAPI */
     PosicionValuadaAPI: {
       /** Broker */
@@ -4486,6 +4668,61 @@ export interface components {
       /** Mas Barato */
       mas_barato?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro") | null;
     };
+    /** RespuestaEstrategiasAmpliadasAPI */
+    RespuestaEstrategiasAmpliadasAPI: {
+      /** Desde */
+      desde?: string | null;
+      /** Estrategias */
+      estrategias?: components["schemas"]["EstrategiaAmpliadaItemAPI"][];
+      /**
+       * Meses
+       * @default 0
+       */
+      meses: number;
+      /**
+       * Nota
+       * @default
+       */
+      nota: string;
+      /**
+       * Total Reglas Evaluadas
+       * @default 0
+       */
+      total_reglas_evaluadas: number;
+    };
+    /** RespuestaFlujosInstrumentoAPI */
+    RespuestaFlujosInstrumentoAPI: {
+      /** Aviso */
+      aviso?: string | null;
+      /** Emisor */
+      emisor: string;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "analizado" | "sin_cronograma" | "sin_precio";
+      /** Flujos */
+      flujos?: components["schemas"]["FlujoInstrumentoAPI"][];
+      /** Fuente Prospecto */
+      fuente_prospecto?: string | null;
+      /** Indexacion */
+      indexacion: string;
+      /** Moneda Pago */
+      moneda_pago: string;
+      /** Ticker */
+      ticker: string;
+      /** Tipo */
+      tipo: string;
+    };
+    /** RespuestaInstrumentosAPI */
+    RespuestaInstrumentosAPI: {
+      /** Fecha Liquidacion */
+      fecha_liquidacion: string;
+      /** Items */
+      items?: components["schemas"]["InstrumentoMercadoAPI"][];
+      /** Pendientes Cronograma */
+      pendientes_cronograma?: string[];
+    };
     /** RespuestaListaLotesAPI */
     RespuestaListaLotesAPI: {
       /** Lotes */
@@ -4502,6 +4739,29 @@ export interface components {
       propuestas: components["schemas"]["PropuestaTarjetaAPI"][];
       /** Veredicto Revisor */
       veredicto_revisor?: string | null;
+    };
+    /** RespuestaSeguimientoAPI */
+    RespuestaSeguimientoAPI: {
+      /** Filas */
+      filas?: components["schemas"]["SeguimientoFilaAPI"][];
+      /**
+       * Horizonte
+       * @enum {integer}
+       */
+      horizonte: 1 | 3 | 6 | 12;
+      resumen: components["schemas"]["SeguimientoResumenAPI"];
+    };
+    /** RespuestaVerificacionesAPI */
+    RespuestaVerificacionesAPI: {
+      /**
+       * Faltan Referencias Broker
+       * @default true
+       */
+      faltan_referencias_broker: boolean;
+      /** Pendientes */
+      pendientes?: components["schemas"]["PendienteCronogramaAPI"][];
+      /** Verificaciones */
+      verificaciones?: components["schemas"]["VerificacionCronogramaItemAPI"][];
     };
     /** ResultadoCorridaAPI */
     ResultadoCorridaAPI: {
@@ -4815,6 +5075,41 @@ export interface components {
         [key: string]: unknown;
       };
     };
+    /** SeguimientoFilaAPI */
+    SeguimientoFilaAPI: {
+      /** Corrida Id */
+      corrida_id: number;
+      /** Fecha */
+      fecha: string;
+      /** Fecha Evaluacion */
+      fecha_evaluacion: string;
+      /**
+       * Horizonte Meses
+       * @enum {integer}
+       */
+      horizonte_meses: 1 | 3 | 6 | 12;
+      /** Incluye Flujos */
+      incluye_flujos: boolean;
+      /** Procedencia */
+      procedencia?: {
+        [key: string]: unknown;
+      }[];
+      /** Rend Fija */
+      rend_fija?: string | null;
+      /** Rend Recomendada */
+      rend_recomendada?: string | null;
+      /** Rend Sp500 */
+      rend_sp500?: string | null;
+      /** Version Metodo */
+      version_metodo: number;
+    };
+    /** SeguimientoResumenAPI */
+    SeguimientoResumenAPI: {
+      /** Ganadas Vs Fija */
+      ganadas_vs_fija: number;
+      /** Total */
+      total: number;
+    };
     /** SenalAPI */
     SenalAPI: {
       cambio_en_sigmas?: components["schemas"]["Cifra_float_"] | null;
@@ -5103,6 +5398,31 @@ export interface components {
       proyeccion?: components["schemas"]["ResumenProyeccionAPI"] | null;
       /** Recortes */
       recortes: string[];
+    };
+    /** VerificacionCronogramaItemAPI */
+    VerificacionCronogramaItemAPI: {
+      /** Campo */
+      campo: string;
+      /** Creado */
+      creado: string;
+      /** Esperado */
+      esperado?: string | null;
+      /** Fecha */
+      fecha: string;
+      /** Id */
+      id: number;
+      /** Obtenido */
+      obtenido?: string | null;
+      /** Referencia */
+      referencia: string;
+      /** Resultado */
+      resultado: string;
+      /** Ticker */
+      ticker: string;
+      /** Tipo */
+      tipo: string;
+      /** Tolerancia */
+      tolerancia?: string | null;
     };
     /**
      * VerificarPinEntrada
@@ -6009,6 +6329,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_estrategias_ampliadas_api_v1_estrategias_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaEstrategiasAmpliadasAPI"];
         };
       };
     };
@@ -6956,6 +7296,68 @@ export interface operations {
       };
     };
   };
+  listar_instrumentos_mercado_api_v1_mercado_instrumentos_get: {
+    parameters: {
+      query?: {
+        tipo?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaInstrumentosAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leer_flujos_instrumento_api_v1_mercado_instrumentos__ticker__flujos_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticker: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaFlujosInstrumentoAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   leer_serie_mercado_api_v1_mercado_series__serie__get: {
     parameters: {
       query?: {
@@ -6985,6 +7387,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listar_verificaciones_mercado_api_v1_mercado_verificaciones_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaVerificacionesAPI"];
         };
       };
     };
@@ -7939,6 +8361,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SaludDatosAPI"];
+        };
+      };
+    };
+  };
+  listar_seguimiento_recomendaciones_api_v1_seguimiento_get: {
+    parameters: {
+      query?: {
+        horizonte?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaSeguimientoAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

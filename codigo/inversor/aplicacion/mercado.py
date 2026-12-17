@@ -95,7 +95,7 @@ def series_graficos(repo, hoy=None):
     return series_graficos_desde_datos(series, hoy)
 
 
-def backtest_correr(repo, perfil=None, corrida_id=None):
+def backtest_correr(repo, perfil=None, corrida_id=None, *, incluir_ampliadas: bool = False):
     perfil = perfil or cargar_perfil()
     base = pesos_base(perfil)
     series = {t: repo.leer_serie(f"px:{t}") for t in set(base) | set(SECTORES) | {"SPY"}}
@@ -104,6 +104,14 @@ def backtest_correr(repo, perfil=None, corrida_id=None):
     reglas_pub = config("universo").get("publicacion")
     feriados = repo.leer_feriados() if hasattr(repo, "leer_feriados") else frozenset()
     huellas_previas = repo.huellas_reglas_probadas() if hasattr(repo, "huellas_reglas_probadas") else set()
+    contexto_amp = None
+    if incluir_ampliadas:
+        contexto_amp = {
+            "ccl": repo.leer_serie("dolar:ccl"),
+            "oficial": repo.leer_serie("dolar:oficial"),
+            "rem_12m": repo.leer_serie("bcra:rem_12m"),
+            "badlar": repo.leer_serie("bcra:badlar"),
+        }
     res = correr_desde_datos(
         series,
         efectivo,
@@ -111,8 +119,10 @@ def backtest_correr(repo, perfil=None, corrida_id=None):
         reglas_publicacion=reglas_pub,
         feriados=feriados,
         huellas_previas=huellas_previas,
+        incluir_ampliadas=incluir_ampliadas,
+        contexto_ampliado=contexto_amp,
     )
-    if hasattr(repo, "registrar_prueba_regla"):
+    if hasattr(repo, "registrar_prueba_regla") and not incluir_ampliadas:
         for reg in res.get("pruebas_registro", []):
             repo.registrar_prueba_regla({**reg, "corrida_id": corrida_id})
     return res

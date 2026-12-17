@@ -3813,6 +3813,121 @@
         "title": "EstimacionIAAPI",
         "type": "object"
       },
+      "EstrategiaAmpliadaItemAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "caida": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caida"
+          },
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "criterio": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criterio"
+          },
+          "curva": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Curva",
+            "type": "array"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "ultimos_3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimos 3"
+          },
+          "ventanas_ganadas": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ventanas Ganadas"
+          },
+          "vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol"
+          }
+        },
+        "required": [
+          "clave",
+          "nombre",
+          "descripcion",
+          "estado"
+        ],
+        "title": "EstrategiaAmpliadaItemAPI",
+        "type": "object"
+      },
       "EtapaLineaTiempoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -4294,6 +4409,44 @@
           "moneda"
         ],
         "title": "FilaCsvValidadaAPI",
+        "type": "object"
+      },
+      "FlujoInstrumentoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "capital": {
+            "title": "Capital",
+            "type": "number"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "interes": {
+            "title": "Interes",
+            "type": "number"
+          },
+          "moneda": {
+            "title": "Moneda",
+            "type": "string"
+          },
+          "monto": {
+            "title": "Monto",
+            "type": "number"
+          },
+          "procedencia": {
+            "$ref": "#/components/schemas/ProcedenciaAPI"
+          }
+        },
+        "required": [
+          "fecha",
+          "interes",
+          "capital",
+          "monto",
+          "moneda",
+          "procedencia"
+        ],
+        "title": "FlujoInstrumentoAPI",
         "type": "object"
       },
       "FuenteAPI": {
@@ -5173,6 +5326,212 @@
           "trabajo_id"
         ],
         "title": "IngestaRespuesta",
+        "type": "object"
+      },
+      "InstrumentoMercadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso"
+          },
+          "duracion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracion"
+          },
+          "emisor": {
+            "title": "Emisor",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "analizado",
+              "sin_cronograma",
+              "sin_precio"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "fuente_prospecto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente Prospecto"
+          },
+          "indexacion": {
+            "title": "Indexacion",
+            "type": "string"
+          },
+          "lamina_minima": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lamina Minima"
+          },
+          "ley": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ny",
+                  "ar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ley"
+          },
+          "moneda_emision": {
+            "title": "Moneda Emision",
+            "type": "string"
+          },
+          "moneda_pago": {
+            "title": "Moneda Pago",
+            "type": "string"
+          },
+          "paridad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paridad"
+          },
+          "precio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio"
+          },
+          "procedencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcedenciaAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tem": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tem"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tir": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tir"
+          },
+          "tna": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tna"
+          },
+          "valor_tecnico": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Tecnico"
+          },
+          "vencimiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vencimiento"
+          },
+          "volumen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volumen"
+          }
+        },
+        "required": [
+          "ticker",
+          "tipo",
+          "emisor",
+          "moneda_emision",
+          "moneda_pago",
+          "indexacion",
+          "estado"
+        ],
+        "title": "InstrumentoMercadoAPI",
         "type": "object"
       },
       "LimitePropuestaAPI": {
@@ -6771,6 +7130,25 @@
         "title": "PedidoTrabajo",
         "type": "object"
       },
+      "PendienteCronogramaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "motivo"
+        ],
+        "title": "PendienteCronogramaAPI",
+        "type": "object"
+      },
       "PosicionValuadaAPI": {
         "additionalProperties": false,
         "properties": {
@@ -7829,6 +8207,147 @@
         "title": "RespuestaCosto",
         "type": "object"
       },
+      "RespuestaEstrategiasAmpliadasAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "desde": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "estrategias": {
+            "items": {
+              "$ref": "#/components/schemas/EstrategiaAmpliadaItemAPI"
+            },
+            "title": "Estrategias",
+            "type": "array"
+          },
+          "meses": {
+            "default": 0,
+            "title": "Meses",
+            "type": "integer"
+          },
+          "nota": {
+            "default": "",
+            "title": "Nota",
+            "type": "string"
+          },
+          "total_reglas_evaluadas": {
+            "default": 0,
+            "title": "Total Reglas Evaluadas",
+            "type": "integer"
+          }
+        },
+        "title": "RespuestaEstrategiasAmpliadasAPI",
+        "type": "object"
+      },
+      "RespuestaFlujosInstrumentoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso"
+          },
+          "emisor": {
+            "title": "Emisor",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "analizado",
+              "sin_cronograma",
+              "sin_precio"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "flujos": {
+            "items": {
+              "$ref": "#/components/schemas/FlujoInstrumentoAPI"
+            },
+            "title": "Flujos",
+            "type": "array"
+          },
+          "fuente_prospecto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente Prospecto"
+          },
+          "indexacion": {
+            "title": "Indexacion",
+            "type": "string"
+          },
+          "moneda_pago": {
+            "title": "Moneda Pago",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "tipo",
+          "emisor",
+          "moneda_pago",
+          "indexacion",
+          "estado"
+        ],
+        "title": "RespuestaFlujosInstrumentoAPI",
+        "type": "object"
+      },
+      "RespuestaInstrumentosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "fecha_liquidacion": {
+            "title": "Fecha Liquidacion",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InstrumentoMercadoAPI"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pendientes_cronograma": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pendientes Cronograma",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fecha_liquidacion"
+        ],
+        "title": "RespuestaInstrumentosAPI",
+        "type": "object"
+      },
       "RespuestaListaLotesAPI": {
         "additionalProperties": false,
         "properties": {
@@ -7891,6 +8410,63 @@
           "propuestas"
         ],
         "title": "RespuestaPropuestasAPI",
+        "type": "object"
+      },
+      "RespuestaSeguimientoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/SeguimientoFilaAPI"
+            },
+            "title": "Filas",
+            "type": "array"
+          },
+          "horizonte": {
+            "enum": [
+              1,
+              3,
+              6,
+              12
+            ],
+            "title": "Horizonte",
+            "type": "integer"
+          },
+          "resumen": {
+            "$ref": "#/components/schemas/SeguimientoResumenAPI"
+          }
+        },
+        "required": [
+          "horizonte",
+          "resumen"
+        ],
+        "title": "RespuestaSeguimientoAPI",
+        "type": "object"
+      },
+      "RespuestaVerificacionesAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "faltan_referencias_broker": {
+            "default": true,
+            "title": "Faltan Referencias Broker",
+            "type": "boolean"
+          },
+          "pendientes": {
+            "items": {
+              "$ref": "#/components/schemas/PendienteCronogramaAPI"
+            },
+            "title": "Pendientes",
+            "type": "array"
+          },
+          "verificaciones": {
+            "items": {
+              "$ref": "#/components/schemas/VerificacionCronogramaItemAPI"
+            },
+            "title": "Verificaciones",
+            "type": "array"
+          }
+        },
+        "title": "RespuestaVerificacionesAPI",
         "type": "object"
       },
       "ResultadoCorridaAPI": {
@@ -8864,6 +9440,111 @@
         "title": "SeccionVisionAPI",
         "type": "object"
       },
+      "SeguimientoFilaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "fecha_evaluacion": {
+            "title": "Fecha Evaluacion",
+            "type": "string"
+          },
+          "horizonte_meses": {
+            "enum": [
+              1,
+              3,
+              6,
+              12
+            ],
+            "title": "Horizonte Meses",
+            "type": "integer"
+          },
+          "incluye_flujos": {
+            "title": "Incluye Flujos",
+            "type": "boolean"
+          },
+          "procedencia": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Procedencia",
+            "type": "array"
+          },
+          "rend_fija": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rend Fija"
+          },
+          "rend_recomendada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rend Recomendada"
+          },
+          "rend_sp500": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rend Sp500"
+          },
+          "version_metodo": {
+            "title": "Version Metodo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corrida_id",
+          "fecha",
+          "horizonte_meses",
+          "fecha_evaluacion",
+          "incluye_flujos",
+          "version_metodo"
+        ],
+        "title": "SeguimientoFilaAPI",
+        "type": "object"
+      },
+      "SeguimientoResumenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "ganadas_vs_fija": {
+            "title": "Ganadas Vs Fija",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ganadas_vs_fija",
+          "total"
+        ],
+        "title": "SeguimientoResumenAPI",
+        "type": "object"
+      },
       "SenalAPI": {
         "additionalProperties": false,
         "properties": {
@@ -9678,6 +10359,88 @@
           "recortes"
         ],
         "title": "VarianteAPI",
+        "type": "object"
+      },
+      "VerificacionCronogramaItemAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "esperado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esperado"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "obtenido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obtenido"
+          },
+          "referencia": {
+            "title": "Referencia",
+            "type": "string"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tolerancia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerancia"
+          }
+        },
+        "required": [
+          "id",
+          "ticker",
+          "fecha",
+          "tipo",
+          "referencia",
+          "campo",
+          "resultado",
+          "creado"
+        ],
+        "title": "VerificacionCronogramaItemAPI",
         "type": "object"
       },
       "VerificarPinEntrada": {
@@ -10900,6 +11663,27 @@
         "summary": "Obtener Propuestas Decidir",
         "tags": [
           "decidir"
+        ]
+      }
+    },
+    "/api/v1/estrategias": {
+      "get": {
+        "operationId": "listar_estrategias_ampliadas_api_v1_estrategias_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaEstrategiasAmpliadasAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Estrategias Ampliadas",
+        "tags": [
+          "planes"
         ]
       }
     },
@@ -12318,6 +13102,97 @@
         ]
       }
     },
+    "/api/v1/mercado/instrumentos": {
+      "get": {
+        "operationId": "listar_instrumentos_mercado_api_v1_mercado_instrumentos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaInstrumentosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Instrumentos Mercado",
+        "tags": [
+          "mercado"
+        ]
+      }
+    },
+    "/api/v1/mercado/instrumentos/{ticker}/flujos": {
+      "get": {
+        "operationId": "leer_flujos_instrumento_api_v1_mercado_instrumentos__ticker__flujos_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticker",
+            "required": true,
+            "schema": {
+              "title": "Ticker",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaFlujosInstrumentoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leer Flujos Instrumento",
+        "tags": [
+          "mercado"
+        ]
+      }
+    },
     "/api/v1/mercado/series/{serie}": {
       "get": {
         "operationId": "leer_serie_mercado_api_v1_mercado_series__serie__get",
@@ -12372,6 +13247,27 @@
           }
         },
         "summary": "Leer Serie Mercado",
+        "tags": [
+          "mercado"
+        ]
+      }
+    },
+    "/api/v1/mercado/verificaciones": {
+      "get": {
+        "operationId": "listar_verificaciones_mercado_api_v1_mercado_verificaciones_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaVerificacionesAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Verificaciones Mercado",
         "tags": [
           "mercado"
         ]
@@ -13884,6 +14780,49 @@
         "summary": "Obtener Salud Datos",
         "tags": [
           "sistema"
+        ]
+      }
+    },
+    "/api/v1/seguimiento": {
+      "get": {
+        "operationId": "listar_seguimiento_recomendaciones_api_v1_seguimiento_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "horizonte",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "title": "Horizonte",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSeguimientoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Seguimiento Recomendaciones",
+        "tags": [
+          "planes"
         ]
       }
     },

@@ -64,6 +64,7 @@ from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion import ordenes as app_ordenes
 from inversor.aplicacion import renta_fija as app_renta_fija
+from inversor.aplicacion import seguimiento as app_seguimiento
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import (
@@ -107,6 +108,7 @@ def corrida_mensual_adaptadores():
         "ingestar_noticias_fn": _ingestar_noticias_en_corrida,
         "preparar_dossier_fn": _preparar_dossiers_de_corrida,
         "evaluar_seguimiento_fn": _evaluar_seguimiento_de_corrida,
+        "evaluar_pendientes_fn": _evaluar_pendientes_de_corrida,
     }
 
 
@@ -1175,6 +1177,20 @@ def _evaluar_seguimiento_de_corrida(repo, corrida_id: int, datos: dict) -> None:
     if not cfg.activo:
         return
     evaluar_seguimiento_ahora(repo, fecha_corrida=datos.get("fecha"))
+
+
+def _evaluar_pendientes_de_corrida(repo, *, hoy=None) -> None:
+    app_seguimiento.evaluar_pendientes(repo, hoy=hoy)
+
+
+def listar_seguimiento_recomendaciones(repo, *, horizonte: int = 3):
+    return app_seguimiento.listar_seguimiento(repo, horizonte=horizonte)
+
+
+def correr_estrategias_ampliadas(repo):
+    from inversor.aplicacion import mercado
+
+    return mercado.backtest_correr(repo, cargar_perfil(), incluir_ampliadas=True)
 
 
 def listar_instrumentos_mercado(repo, *, tipo: str | None = None):

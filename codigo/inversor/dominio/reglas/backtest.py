@@ -5,16 +5,28 @@ from __future__ import annotations
 import json
 import statistics
 from bisect import bisect_right
-from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 
 from inversor.dominio.mercado.rezagos import disponible_en
+from inversor.dominio.reglas.ampliadas import (
+    armar_decisor_regla_ampliada,
+    carry_pesos,
+    reparto_igual,
+    seleccionar_pesos_valor_bonos,
+    valor_bonos,
+)
+from inversor.dominio.reglas.criterio import (
+    ajuste_holm,
+    evaluar_criterio_regla,
+    p_valor_bootstrap_estacionario,
+)
 from inversor.dominio.renta_variable.metricas import metricas_serie
-from inversor.dominio.riesgo.bootstrap import bootstrap_estacionario_indices
 from inversor.nucleo.fechas import valor_en
 from inversor.nucleo.huella import huella_json
+
+__all_reexport = (seleccionar_pesos_valor_bonos, evaluar_criterio_regla)
 
 SECTORES = ("XLF", "XLV", "XLI", "XLY", "XLP", "XLU", "XLB", "XLE", "XLK", "XLC")
 
@@ -72,7 +84,21 @@ ESTRATEGIAS = {
         momentum_sectores,
     ),
     "sp500": ("Comprar S&P 500", "Referencia: comprar SPY y no tocar.", solo_sp500),
+    "carry_pesos": (
+        "Carry en pesos",
+        "Inclina +5 pp a pesos cuando la tasa real supera el mínimo y la brecha se mantiene acotada.",
+        carry_pesos,
+    ),
+    "valor_bonos": (
+        "Valor en bonos",
+        "Sobrepondera el tercio de bonos con mayor spread por duración respecto a la mediana 12m.",
+        valor_bonos,
+    ),
+    "reparto_igual": ("Reparto igual (1/N)", "Referencia de pesos iguales entre clases/instrumentos.", reparto_igual),
 }
+_CLAVES_CLASICAS = ("estrategica_fija", "tendencia", "momentum_sectores", "sp500")
+_REGLAS_CLASICAS = ("tendencia", "momentum_sectores")
+_REGLAS_AMPLIADAS = ("tendencia", "momentum_sectores", "carry_pesos", "valor_bonos")
 
 
 def fines_de_mes(serie):
@@ -153,84 +179,48 @@ def ventanas_ganadas(propia, referencia, largo):
     return sum(acumulado(propia[i : i + largo]) > acumulado(referencia[i : i + largo]) for i in range(total)) / total
 
 
-def p_valor_bootstrap_estacionario(
-    excesos: Sequence[float],
-    bloque_medio: float = 6.0,
-    remuestreos: int = 5000,
-    semilla: int = 7,
-) -> float:
-    """p-valor unilateral (H0: media <= 0) por bootstrap estacionario centrado en cero."""
-    arr = np.asarray(excesos, dtype=np.float64)
-    if len(arr) < 2:
-        return 1.0
-    media_obs = float(np.mean(arr))
-    centrados = arr - media_obs
-    idx = bootstrap_estacionario_indices(len(centrados), len(centrados), remuestreos, bloque_medio, semilla)
-    medias_boot = np.mean(centrados[idx], axis=1)
-    return float(np.mean(medias_boot >= media_obs))
-
-
-def ajuste_holm(p_valores: Sequence[float], total_pruebas: int | None = None) -> list[float]:
-    """Ajuste secuencial de Holm-Bonferroni considerando `total_pruebas` acumuladas."""
-    if not p_valores:
-        return []
-    m = max(len(p_valores), int(total_pruebas or 0))
-    ordenados = sorted(enumerate(p_valores), key=lambda par: par[1])
-    salida = [1.0] * len(p_valores)
-    acum_max = 0.0
-    for rango, (idx_orig, p) in enumerate(ordenados):
-        factor = max(1, m - rango)
-        ajustado = min(1.0, float(p) * factor)
-        acum_max = max(acum_max, ajustado)
-        salida[idx_orig] = round(acum_max, 8)
-    return salida
-
-
-def evaluar_criterio_regla(
-    *,
-    excesos: Sequence[float],
-    ventanas_ganadas_frac: float | None,
-    minimo_ventanas_pct: float,
-    caida_regla: float,
-    caida_referencia: float,
-    total_reglas_distintas: int = 1,
-    remuestreos: int = 5000,
-    semilla: int = 7,
-) -> dict[str, Any]:
-    """Evalúa las 4 condiciones de aprobación de `05` §6.2."""
-    mitad = len(excesos) // 2
-    ex_1 = float(np.mean(excesos[:mitad])) if mitad > 0 else 0.0
-    ex_2 = float(np.mean(excesos[mitad:])) if len(excesos) - mitad > 0 else 0.0
-    p_val = p_valor_bootstrap_estacionario(excesos, bloque_medio=6.0, remuestreos=remuestreos, semilla=semilla)
-    p_holm = ajuste_holm([p_val], total_pruebas=max(1, total_reglas_distintas))[0]
-
-    cond_ventanas = bool(ventanas_ganadas_frac is not None and ventanas_ganadas_frac * 100 >= minimo_ventanas_pct)
-    cond_confianza = p_holm <= 0.05
-    cond_riesgo = caida_regla >= caida_referencia - 0.05
-    cond_estabilidad = ex_1 > 0.0 and ex_2 > 0.0
-    aprueba = cond_ventanas and cond_confianza and cond_riesgo and cond_estabilidad
-    return {
-        "ventanas_ganadas_pct": None if ventanas_ganadas_frac is None else round(ventanas_ganadas_frac * 100, 4),
-        "cond_ventanas": cond_ventanas,
-        "p_valor": round(p_val, 8),
-        "p_valor_holm": round(p_holm, 8),
-        "cond_confianza": cond_confianza,
-        "caida_regla_pct": round(caida_regla * 100, 4),
-        "caida_referencia_pct": round(caida_referencia * 100, 4),
-        "cond_riesgo": cond_riesgo,
-        "exceso_primera_mitad": round(ex_1, 8),
-        "exceso_segunda_mitad": round(ex_2, 8),
-        "cond_estabilidad": cond_estabilidad,
-        "aprueba": aprueba,
-        "semilla": semilla,
-    }
-
-
 def _parametros_regla(clave: str, perfil: dict[str, Any]) -> dict[str, Any]:
     bt = perfil.get("backtest", {})
+    reglas_cfg = perfil.get("reglas") or {}
     if clave == "tendencia":
         return {"regla": clave, "dias_media": 200, "costo_pct": bt.get("costo_por_operacion_pct")}
+    if clave == "carry_pesos":
+        cp = dict(reglas_cfg.get("carry_pesos") or {})
+        return {"regla": clave, **cp, "costo_pct": bt.get("costo_por_operacion_pct")}
+    if clave == "valor_bonos":
+        vb = dict(reglas_cfg.get("valor_bonos") or {})
+        return {"regla": clave, **vb, "costo_pct": bt.get("costo_por_operacion_pct")}
     return {"regla": clave, "ventana_dias": 260, "sectores": 4, "costo_pct": bt.get("costo_por_operacion_pct")}
+
+
+def _correr_carry_o_valor(
+    clave: str,
+    funcion: Any,
+    series: dict[str, Any],
+    efectivo: Any,
+    base: dict[str, float],
+    costo: float,
+    fechas: list[Any],
+    perfil: dict[str, Any],
+    contexto_ampliado: dict[str, Any] | None,
+    reglas_publicacion: Any,
+    feriados: Any,
+) -> list[tuple[Any, float]]:
+    decisor = (
+        armar_decisor_regla_ampliada(clave, funcion, perfil, contexto_ampliado)
+        if clave in ("carry_pesos", "valor_bonos")
+        else funcion
+    )
+    return simular(
+        series,
+        efectivo,
+        decisor,
+        base,
+        costo,
+        fechas,
+        reglas_publicacion=reglas_publicacion,
+        feriados=feriados,
+    )
 
 
 def correr_desde_datos(
@@ -241,6 +231,8 @@ def correr_desde_datos(
     reglas_publicacion=None,
     feriados=frozenset(),
     huellas_previas: set[str] | None = None,
+    incluir_ampliadas: bool = False,
+    contexto_ampliado: dict[str, Any] | None = None,
 ):
     base = pesos_base(perfil)
     reglas = perfil["backtest"]
@@ -261,30 +253,42 @@ def correr_desde_datos(
             "nota": f"Faltan series: {', '.join(faltan)}",
             "pruebas_registro": [],
         }
+    claves_activas = tuple(ESTRATEGIAS.keys()) if incluir_ampliadas else _CLAVES_CLASICAS
+    claves_reglas = _REGLAS_AMPLIADAS if incluir_ampliadas else _REGLAS_CLASICAS
     inicio = max(series[t][0][0] for t in base)
     fechas = [d for d in fines_de_mes(series["SPY"]) if (d - inicio).days > 300]
+    if len(fechas) < 2:
+        return {
+            "estrategias": [],
+            "meses": 0,
+            "desde": None,
+            "nota": "No alcanza el historial para correr la prueba histórica.",
+            "pruebas_registro": [],
+        }
     corridas = {
-        clave: simular(
+        clave: _correr_carry_o_valor(
+            clave,
+            ESTRATEGIAS[clave][2],
             series,
             efectivo,
-            funcion,
             base,
             reglas["costo_por_operacion_pct"] / 100,
             fechas,
-            reglas_publicacion=reglas_publicacion,
-            feriados=feriados,
+            perfil,
+            contexto_ampliado,
+            reglas_publicacion,
+            feriados,
         )
-        for clave, (_, _, funcion) in ESTRATEGIAS.items()
+        for clave in claves_activas
     }
     referencia = corridas["estrategica_fija"]
     caida_referencia = resumen(referencia, efectivo)["caida"]
 
-    claves_reglas = ("tendencia", "momentum_sectores")
     huellas_reglas = {c: huella_json(_parametros_regla(c, perfil)) for c in claves_reglas}
     todas_huellas = set(huellas_previas or ()) | set(huellas_reglas.values())
     total_distintas = max(1, len(todas_huellas))
 
-    datos_por_clave = {clave: resumen(corridas[clave], efectivo) for clave in ESTRATEGIAS}
+    datos_por_clave = {clave: resumen(corridas[clave], efectivo) for clave in claves_activas}
     p_brutos: dict[str, float] = {}
     excesos_por_regla: dict[str, list[float]] = {}
     for clave in claves_reglas:
@@ -297,7 +301,8 @@ def correr_desde_datos(
 
     salida = []
     registros: list[dict[str, Any]] = []
-    for clave, (nombre, descripcion, _) in ESTRATEGIAS.items():
+    for clave in claves_activas:
+        nombre, descripcion, _ = ESTRATEGIAS[clave]
         datos = datos_por_clave[clave]
         ganadas = ventanas_ganadas(corridas[clave], referencia, reglas["ventana_meses"])
         es_regla = clave in claves_reglas
@@ -342,7 +347,7 @@ def correr_desde_datos(
                 "nombre": nombre,
                 "descripcion": descripcion,
                 "estado": estado,
-                "ventanas_ganadas": ganadas if es_regla or clave == "sp500" else None,
+                "ventanas_ganadas": ganadas if es_regla or clave in ("sp500", "reparto_igual") else None,
                 "ultimos_3": resumen(corridas[clave][-36:], efectivo)["cagr"],
                 "criterio": criterio,
                 **datos,

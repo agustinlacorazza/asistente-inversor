@@ -1,5 +1,8 @@
-import { useUltimoInforme } from "../funciones/informe";
+import { useQuery } from "@tanstack/react-query";
+import { api, extraerDatos } from "../api/cliente";
 import { numero, porcentaje } from "../formato";
+import { useUltimoInforme } from "../funciones/informe";
+import { TEXTOS } from "../textos";
 import {
   Chip,
   Esqueleto,
@@ -11,7 +14,9 @@ import {
 } from "../ui";
 
 interface ReglaRow {
+  clave?: string;
   nombre: string;
+  estado?: string;
   aprobada?: boolean;
   sharpe?: number | null;
   retorno_anual?: number | null;
@@ -21,12 +26,27 @@ interface ReglaRow {
 
 export default function Estrategias() {
   const infQuery = useUltimoInforme();
-  if (infQuery.isLoading) return <Esqueleto className="h-64 w-full" />;
-  if (infQuery.isError) {
-    return <EstadoError error={infQuery.error} alReintentar={() => void infQuery.refetch()} />;
+  const estQuery = useQuery({
+    queryKey: ["estrategias", "ampliadas"],
+    queryFn: async () => extraerDatos(await api.GET("/api/v1/estrategias")),
+    retry: false,
+  });
+
+  if (infQuery.isLoading && estQuery.isLoading) return <Esqueleto className="h-64 w-full" />;
+  if (infQuery.isError && estQuery.isError) {
+    return (
+      <EstadoError
+        error={infQuery.error ?? estQuery.error}
+        alReintentar={() => {
+          void infQuery.refetch();
+          void estQuery.refetch();
+        }}
+      />
+    );
   }
   const inf = infQuery.data;
-  if (!inf) {
+  const ampliadas = estQuery.data?.estrategias ?? [];
+  if (!inf && ampliadas.length === 0) {
     return (
       <EstadoVacio
         titulo="Sin pruebas históricas disponibles"
@@ -35,8 +55,21 @@ export default function Estrategias() {
     );
   }
 
-  const bt = inf.backtests as { reglas?: ReglaRow[]; total_probadas?: number };
-  const reglas = bt.reglas ?? [];
+  const bt = (inf?.backtests ?? {}) as { reglas?: ReglaRow[]; total_probadas?: number };
+  const reglasClasicas: ReglaRow[] = bt.reglas ?? [];
+  const clavesClasicas = new Set(reglasClasicas.map((r) => r.clave ?? r.nombre));
+  const reglasExtras: ReglaRow[] = ampliadas
+    .filter((e) => !clavesClasicas.has(e.clave) && !clavesClasicas.has(e.nombre))
+    .map((e) => ({
+      clave: e.clave,
+      nombre: e.nombre,
+      estado: e.estado,
+      aprobada: e.estado === "aprobada",
+      sharpe: e.sharpe ?? null,
+      retorno_anual: e.cagr ?? null,
+      max_caida: e.caida ?? null,
+    }));
+  const reglas = [...reglasClasicas, ...reglasExtras];
 
   const columnas: ColumnaTabla<ReglaRow>[] = [
     {
@@ -48,15 +81,25 @@ export default function Estrategias() {
     {
       clave: "estado",
       titulo: "Criterio histórico",
-      renderizar: (r) =>
-        r.aprobada ? (
-          <Chip tono="positivo" conIcono>
-            Aprobada
-          </Chip>
-        ) : (
-          <Chip tono="neutral">No aprobó</Chip>
-        ),
-      textoCsv: (r) => (r.aprobada ? "Aprobada" : "No aprobó"),
+      renderizar: (r) => {
+        if (r.aprobada) {
+          return (
+            <Chip tono="positivo" conIcono>
+              {TEXTOS.estrategias.aprobada}
+            </Chip>
+          );
+        }
+        if (r.estado === "referencia") {
+          return <Chip tono="neutral">{TEXTOS.estrategias.referencia}</Chip>;
+        }
+        return <Chip tono="neutral">{TEXTOS.estrategias.informativa}</Chip>;
+      },
+      textoCsv: (r) =>
+        r.aprobada
+          ? TEXTOS.estrategias.aprobada
+          : r.estado === "referencia"
+            ? TEXTOS.estrategias.referencia
+            : TEXTOS.estrategias.informativa,
     },
     {
       clave: "sharpe",
@@ -81,19 +124,21 @@ export default function Estrategias() {
     },
   ];
 
+  const totalProbadas = estQuery.data?.total_reglas_evaluadas || bt.total_probadas;
+
   return (
     <Tarjeta
       titulo="Reglas y pruebas históricas"
       subtitulo={
-        bt.total_probadas != null
-          ? `Se probaron ${bt.total_probadas} reglas desde el inicio.`
+        totalProbadas != null
+          ? `Se probaron ${totalProbadas} reglas desde el inicio (las no aprobadas quedan informativas).`
           : "Una regla solo entra en la recomendación si aprueba todas las condiciones."
       }
     >
       <Tabla
         filas={reglas}
         columnas={columnas}
-        claveFila={(r) => r.nombre}
+        claveFila={(r) => r.clave ?? r.nombre}
         nombreArchivoCsv="reglas_pruebas.csv"
         etiquetaTabla="Reglas evaluadas"
       />

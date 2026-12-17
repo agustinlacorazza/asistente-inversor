@@ -4,6 +4,7 @@ import { api, extraerDatos } from "../api/cliente";
 import { ListaCompras } from "../dominio";
 import { fechaCorta } from "../formato";
 import { useInformePorId } from "../funciones/informe";
+import Seguimiento from "./Seguimiento";
 import {
   Boton,
   Chip,
@@ -96,6 +97,7 @@ export default function Historial({
 
   return (
     <div className="flex flex-col gap-4">
+      <Seguimiento />
       <Tarjeta titulo="Historial de informes">
         <Tabla
           filas={items}

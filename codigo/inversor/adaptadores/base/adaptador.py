@@ -18,6 +18,7 @@ from inversor.adaptadores.base import (
     renta_fija_repo,
     repositorios,
     respaldos,
+    seguimiento_repo,
     telemetria_repo,
     trabajos_repo,
 )
@@ -400,6 +401,22 @@ class RepositorioSQLite:
 
     def listar_verificaciones_cronograma(self, limite: int = 50):
         return renta_fija_repo.listar_verificaciones(self.conexion, limite=limite)
+
+    def listar_corridas_aprobadas_para_seguimiento(self):
+        return seguimiento_repo.listar_corridas_aprobadas(self.conexion)
+
+    def existe_seguimiento_recomendacion(self, corrida_id: int, horizonte_meses: int, version_metodo: int = 1) -> bool:
+        return seguimiento_repo.existe_seguimiento(
+            self.conexion, corrida_id, horizonte_meses, version_metodo=version_metodo
+        )
+
+    def guardar_seguimiento_recomendacion(self, item: dict):
+        return seguimiento_repo.guardar_seguimiento(self.conexion, item)
+
+    def listar_seguimiento_recomendaciones(self, horizonte_meses: int = 3, version_metodo: int = 1):
+        return seguimiento_repo.listar_seguimiento(
+            self.conexion, horizonte_meses=horizonte_meses, version_metodo=version_metodo
+        )
 
     def agregar_tenencia_cartera(self, **campos):
         return cartera_repo.agregar_tenencia(self.conexion, **campos)

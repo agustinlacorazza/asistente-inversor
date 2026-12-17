@@ -16,6 +16,8 @@ from inversor.api.esquemas.planes import (
     PedidoCalculoPlan,
     PedidoGuardarPlan,
     PedidoSimulacion,
+    RespuestaEstrategiasAmpliadasAPI,
+    RespuestaSeguimientoAPI,
     ResultadoPlanesListaAPI,
 )
 from inversor.aplicacion import mercado
@@ -196,5 +198,35 @@ def simular(pedido: PedidoSimulacion) -> dict[str, Any]:
         )
         resultado["estres"] = estres(historia, perfil, pesos)
         return resultado
+    finally:
+        repo.cerrar()
+
+
+@router.get("/api/v1/seguimiento", response_model=RespuestaSeguimientoAPI)
+def listar_seguimiento_recomendaciones(
+    horizonte: int = Query(default=3),
+) -> RespuestaSeguimientoAPI:
+    if horizonte not in (1, 3, 6, 12):
+        raise ErrorAPI("validacion", 422, "Horizonte inválido", "Elegí 1, 3, 6 o 12 meses.")
+    repo = deps.abrir_repositorio()
+    try:
+        datos = deps.listar_seguimiento_recomendaciones(repo, horizonte=horizonte)
+        return RespuestaSeguimientoAPI(**datos)
+    finally:
+        repo.cerrar()
+
+
+@router.get("/api/v1/estrategias", response_model=RespuestaEstrategiasAmpliadasAPI)
+def listar_estrategias_ampliadas() -> RespuestaEstrategiasAmpliadasAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        datos = deps.correr_estrategias_ampliadas(repo)
+        return RespuestaEstrategiasAmpliadasAPI(
+            estrategias=datos.get("estrategias") or [],
+            meses=int(datos.get("meses") or 0),
+            desde=datos.get("desde"),
+            nota=str(datos.get("nota") or ""),
+            total_reglas_evaluadas=int(datos.get("total_reglas_evaluadas") or 0),
+        )
     finally:
         repo.cerrar()
