@@ -534,6 +534,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/ia/estimacion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Estimacion Ia */
+    get: operations["obtener_estimacion_ia_api_v1_ia_estimacion_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/ia/local/estado": {
     parameters: {
       query?: never;
@@ -2069,10 +2086,26 @@ export interface components {
     };
     /** DatosIAAvance */
     DatosIAAvance: {
+      /** Detalle Subpaso */
+      detalle_subpaso?: string | null;
+      /** Eta P50 Segundos */
+      eta_p50_segundos?: number | null;
+      /** Eta P85 Segundos */
+      eta_p85_segundos?: number | null;
+      /** Etapas */
+      etapas?: components["schemas"]["EtapaLineaTiempoAPI"][] | null;
+      /** Etiqueta Eta */
+      etiqueta_eta?: string | null;
       /** Modelo */
       modelo: string;
       /** Palabras */
       palabras: number;
+      /** Paso Indice */
+      paso_indice?: number | null;
+      /** Pasos Totales Estimados */
+      pasos_totales_estimados?: number | null;
+      /** Progreso Ponderado */
+      progreso_ponderado?: number | null;
       /**
        * Proveedor
        * @enum {string}
@@ -2176,6 +2209,19 @@ export interface components {
       total_ars?: string | null;
       /** Total Fraccion */
       total_fraccion?: number | null;
+    };
+    /** DesgloseEstimacionIAAPI */
+    DesgloseEstimacionIAAPI: {
+      /** Analistas Y Secciones */
+      analistas_y_secciones: number;
+      /** Incluye Carga Modelo */
+      incluye_carga_modelo: boolean;
+      /** Lectores Observatorio */
+      lectores_observatorio: number;
+      /** Llamadas Cacheadas */
+      llamadas_cacheadas: number;
+      /** Llamadas Totales */
+      llamadas_totales: number;
     };
     /** Destino */
     Destino: {
@@ -2592,6 +2638,70 @@ export interface components {
      */
     EstadoTrabajo:
       "en_cola" | "corriendo" | "terminado" | "fallido" | "cancelado" | "interrumpido" | "colgado";
+    /** EstimacionIAAPI */
+    EstimacionIAAPI: {
+      /** Advertencia Cpu */
+      advertencia_cpu?: string | null;
+      desglose: components["schemas"]["DesgloseEstimacionIAAPI"];
+      /** Es Local */
+      es_local: boolean;
+      /** Es Modelo Razonador */
+      es_modelo_razonador: boolean;
+      /** Etapas */
+      etapas?: components["schemas"]["EtapaLineaTiempoAPI"][];
+      /** Etiqueta Rango */
+      etiqueta_rango: string;
+      /** Modelo */
+      modelo: string;
+      /** Muestras Equipo */
+      muestras_equipo: number;
+      /** Nota Razonamiento */
+      nota_razonamiento?: string | null;
+      /** Nota Transparencia */
+      nota_transparencia: string;
+      /**
+       * Origen
+       * @enum {string}
+       */
+      origen: "calibrado" | "prior_hardware";
+      /** P50 Segundos */
+      p50_segundos: number;
+      /** P85 Segundos */
+      p85_segundos: number;
+      /** Paralelismo */
+      paralelismo: number;
+      /** Perfil Hardware */
+      perfil_hardware: string;
+      /**
+       * Proveedor
+       * @enum {string}
+       */
+      proveedor: "gemini" | "claude" | "openai" | "openrouter" | "local";
+      /** Tok S Salida Estimado */
+      tok_s_salida_estimado: number;
+    };
+    /** EtapaLineaTiempoAPI */
+    EtapaLineaTiempoAPI: {
+      /** Duracion Estimada S */
+      duracion_estimada_s: number;
+      /** Duracion Real Ms */
+      duracion_real_ms?: number | null;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "hecha" | "en_curso" | "pendiente" | "fallida" | "omitida";
+      /** Etiqueta */
+      etiqueta: string;
+      /** Id */
+      id: string;
+      /** Orden */
+      orden: number;
+      /** Pasos Hechos */
+      pasos_hechos: number;
+      /** Pasos Totales */
+      pasos_totales: number;
+    };
     /** EventoAPI */
     EventoAPI: {
       /** Datos */
@@ -2994,6 +3104,42 @@ export interface components {
     IngestaRespuesta: {
       /** Trabajo Id */
       trabajo_id: string;
+    };
+    /** LineaTiempoIAAPI */
+    LineaTiempoIAAPI: {
+      /** Eta P50 Segundos */
+      eta_p50_segundos: number;
+      /** Eta P85 Segundos */
+      eta_p85_segundos: number;
+      /** Etapas */
+      etapas?: components["schemas"]["EtapaLineaTiempoAPI"][];
+      /** Etiqueta Eta */
+      etiqueta_eta: string;
+      /** Etiqueta Rango */
+      etiqueta_rango: string;
+      /** Modelo */
+      modelo: string;
+      /**
+       * Origen
+       * @enum {string}
+       */
+      origen: "calibrado" | "prior_hardware";
+      /** P50 Segundos */
+      p50_segundos: number;
+      /** P85 Segundos */
+      p85_segundos: number;
+      /** Paso Indice */
+      paso_indice: number;
+      /** Pasos Totales Estimados */
+      pasos_totales_estimados: number;
+      /** Perfil Hardware */
+      perfil_hardware: string;
+      /** Progreso Ponderado */
+      progreso_ponderado: number;
+      /** Proveedor */
+      proveedor: string;
+      /** Transcurrido Total Ms */
+      transcurrido_total_ms: number;
     };
     /** ListaActividadAPI */
     ListaActividadAPI: {
@@ -4130,6 +4276,7 @@ export interface components {
       id: string;
       /** Iniciado */
       iniciado?: string | null;
+      linea_tiempo?: components["schemas"]["LineaTiempoIAAPI"] | null;
       /** Padre Id */
       padre_id?: string | null;
       /** Paso Actual */
@@ -5148,6 +5295,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResultadoPrueba"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  obtener_estimacion_ia_api_v1_ia_estimacion_get: {
+    parameters: {
+      query?: {
+        corrida_id?: number | null;
+        proveedor?: ("gemini" | "claude" | "openai" | "openrouter" | "local") | null;
+        modelo?: string | null;
+        reutilizar_analistas?: boolean;
+        forzar?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstimacionIAAPI"];
         };
       };
       /** @description Validation Error */

@@ -104,6 +104,35 @@ class DatosAviso(Modelo):
     codigo: str | None = None
 
 
+class EtapaLineaTiempoAPI(Modelo):
+    id: str
+    etiqueta: str
+    orden: int
+    estado: Literal["hecha", "en_curso", "pendiente", "fallida", "omitida"]
+    pasos_hechos: int
+    pasos_totales: int
+    duracion_estimada_s: int
+    duracion_real_ms: int | None = None
+
+
+class LineaTiempoIAAPI(Modelo):
+    proveedor: str
+    modelo: str
+    perfil_hardware: str
+    origen: Literal["calibrado", "prior_hardware"]
+    p50_segundos: int
+    p85_segundos: int
+    etiqueta_rango: str
+    paso_indice: int
+    pasos_totales_estimados: int
+    progreso_ponderado: float
+    eta_p50_segundos: int
+    eta_p85_segundos: int
+    etiqueta_eta: str
+    transcurrido_total_ms: int
+    etapas: list[EtapaLineaTiempoAPI] = Field(default_factory=list)
+
+
 class DatosIAAvance(Modelo):
     tarea: TipoTarea
     seccion: SeccionIA | None = None
@@ -112,6 +141,14 @@ class DatosIAAvance(Modelo):
     tokens_salida: int
     palabras: int
     transcurrido_ms: int
+    paso_indice: int | None = None
+    pasos_totales_estimados: int | None = None
+    progreso_ponderado: float | None = None
+    eta_p50_segundos: int | None = None
+    eta_p85_segundos: int | None = None
+    etiqueta_eta: str | None = None
+    detalle_subpaso: str | None = None
+    etapas: list[EtapaLineaTiempoAPI] | None = None
 
 
 class DatosSeccionLista(Modelo):
@@ -159,6 +196,7 @@ class TrabajoAPI(Modelo):
 
 class TrabajoDetalleAPI(TrabajoAPI):
     eventos: list[EventoAPI] = Field(default_factory=list)
+    linea_tiempo: LineaTiempoIAAPI | None = None
 
 
 class ListaActividadAPI(Modelo):

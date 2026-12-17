@@ -48,7 +48,7 @@ from inversor.adaptadores.secretos.boveda import (
     ClaveIncorrecta,
     ErrorSecretos,
 )
-from inversor.aplicacion import analisis_ia, corrida_mensual
+from inversor.aplicacion import analisis_ia, corrida_mensual, estimacion_ia
 from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
@@ -182,6 +182,30 @@ def _auditar_evento_local(evento: str, detalle: dict) -> None:
         repo.cerrar()
 
 
+_PERFIL_HW_CACHE: str | None = None
+
+
+def perfil_hardware_local_rapido(*, forzar: bool = False) -> str:
+    """Detecta perfil de hardware local (`gpu_alta`/`gpu_media`/`cpu_estandar`) con caché en memoria."""
+    global _PERFIL_HW_CACHE
+    if _PERFIL_HW_CACHE is not None and not forzar:
+        return _PERFIL_HW_CACHE
+    try:
+        from inversor.adaptadores.ia.local_gestor import (
+            clasificar_perfil_hardware,
+            detectar_equipo,
+            detectar_gpu_nvidia,
+        )
+
+        gpu = detectar_gpu_nvidia()
+        equipo = detectar_equipo()
+        perfil_hw, _, _, _ = clasificar_perfil_hardware(gpu, equipo)
+    except Exception:
+        perfil_hw = "gpu_alta"
+    _PERFIL_HW_CACHE = perfil_hw
+    return perfil_hw
+
+
 def estado_ia_local() -> dict:
     """Detecta hardware GPU NVIDIA, Ollama instalado/activo, modelos locales y actualizaciones gratuitas."""
     cfg = cargar_ia_config()
@@ -252,6 +276,7 @@ def crear_pasarela_ia(
                 guardar_cb=_guardar_preferencias_local_usuario,
             )
         cfg = cfg_copia
+    perfil_hw_loc = perfil_hardware_local_rapido() if (proveedor == "local" or "local" in cfg.proveedores) else None
     return construir_pasarela(
         cfg,
         almacen_credenciales(),
@@ -260,7 +285,41 @@ def crear_pasarela_ia(
         cancelado_fn=cancelado_fn,
         trabajo_id=trabajo_id,
         on_modelo_actualizado=_persistir_modelo_actualizado,
+        perfil_hw_local=perfil_hw_loc,
     )
+
+
+def estimar_tiempo_ia(
+    *,
+    corrida_id: int | None = None,
+    proveedor: str | None = None,
+    modelo: str | None = None,
+    reutilizar_analistas: bool = False,
+    forzar: bool = False,
+) -> dict:
+    """Calcula banda pre-corrida P50/P85 y etapas ordenadas desde SQLite y perfil de hardware."""
+    cfg = cargar_ia_config()
+    prov_id = str(proveedor or "gemini")
+    if prov_id not in cfg.proveedores:
+        prov_id = "gemini" if "gemini" in cfg.proveedores else next(iter(cfg.proveedores))
+    cfg_p = cfg.proveedores[prov_id]  # type: ignore[index]
+    modelo_id = str(modelo or cfg_p.modelo_principal or prov_id)
+    perfil_hw = perfil_hardware_local_rapido() if prov_id == "local" else "nube"
+    repo = abrir_repositorio()
+    try:
+        est = estimacion_ia.estimar_analisis_ia(
+            repo,
+            repo_obs=observatorio_repo,
+            corrida_id=corrida_id,
+            proveedor=prov_id,
+            modelo=modelo_id,
+            perfil_hw=perfil_hw,
+            reutilizar_analistas=reutilizar_analistas,
+            forzar=forzar,
+        )
+        return estimacion_ia.serializar_estimacion(est)
+    finally:
+        repo.cerrar()
 
 
 def correr_analisis_ia(
@@ -283,6 +342,8 @@ def correr_analisis_ia(
         cancelado_fn=cancelado,
         trabajo_id=trabajo_id,
     )
+    prov_ef = proveedor or getattr(pasarela, "proveedor_id", None) or cargar_perfil()["ia"].get("proveedor")
+    perfil_hw = perfil_hardware_local_rapido() if prov_ef == "local" and cliente is None else "nube"
     return analisis_ia.ejecutar(
         repo,
         corrida_id,
@@ -299,6 +360,7 @@ def correr_analisis_ia(
         sin_seguimiento=sin_seguimiento,
         repo_obs=observatorio_repo,
         preparar_dossier_fn=_preparar_dossiers_de_corrida,
+        perfil_hw=perfil_hw,
     )
 
 

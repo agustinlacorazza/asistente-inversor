@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import queue
 import threading
@@ -11,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from inversor.aplicacion.estimacion_ia import reconstruir_linea_tiempo_trabajo
 from inversor.nucleo.errores import Conflicto, RegistroNoEncontrado
 from inversor.nucleo.fechas import ahora_utc
 from inversor.nucleo.registro import redactar_texto
@@ -105,12 +107,20 @@ class ContextoTrabajo:
         avance: float | None = None,
         metricas: dict[str, int | float | str] | None = None,
     ) -> None:
+        m_dict = dict(metricas or {})
         self._gestor._tocar_actividad(self.trabajo_id, paso=paso, ultima_linea=texto)
+        if paso == "linea_tiempo" and isinstance(m_dict.get("snapshot_json"), str):
+            try:
+                snap = json.loads(str(m_dict["snapshot_json"]))
+                if isinstance(snap, dict):
+                    self._gestor._actualizar_progreso_ia(self.trabajo_id, snap)
+            except ValueError:
+                pass
         self._gestor.emitir_evento(
             self.trabajo_id,
             "detalle",
             paso,
-            {"texto": texto[:200], "avance": avance, "metricas": dict(metricas or {})},
+            {"texto": texto[:200], "avance": avance, "metricas": m_dict},
         )
 
     def aviso(
@@ -148,21 +158,42 @@ class ContextoTrabajo:
         tokens_salida: int,
         palabras: int,
         transcurrido_ms: int,
+        extra: dict[str, Any] | None = None,
     ) -> None:
-        self._gestor._tocar_actividad(self.trabajo_id, paso=tarea)
+        subpaso = (extra or {}).get("detalle_subpaso")
+        self._gestor._tocar_actividad(
+            self.trabajo_id,
+            paso=tarea,
+            ultima_linea=str(subpaso) if subpaso else None,
+        )
+        datos_ev: dict[str, Any] = {
+            "tarea": tarea,
+            "seccion": seccion,
+            "proveedor": proveedor,
+            "modelo": modelo,
+            "tokens_salida": tokens_salida,
+            "palabras": palabras,
+            "transcurrido_ms": transcurrido_ms,
+        }
+        if extra:
+            for k in (
+                "paso_indice",
+                "pasos_totales_estimados",
+                "progreso_ponderado",
+                "eta_p50_segundos",
+                "eta_p85_segundos",
+                "etiqueta_eta",
+                "detalle_subpaso",
+                "etapas",
+            ):
+                if k in extra and extra[k] is not None:
+                    datos_ev[k] = extra[k]
+            self._gestor._actualizar_progreso_ia(self.trabajo_id, extra)
         self._gestor.emitir_evento(
             self.trabajo_id,
             "ia_avance",
             tarea,
-            {
-                "tarea": tarea,
-                "seccion": seccion,
-                "proveedor": proveedor,
-                "modelo": modelo,
-                "tokens_salida": tokens_salida,
-                "palabras": palabras,
-                "transcurrido_ms": transcurrido_ms,
-            },
+            datos_ev,
         )
 
     def log(self, texto: str) -> None:
@@ -545,6 +576,37 @@ class GestorTrabajos:
             vivo["ultimo_evento_dt"] = ahora
             vivo["ultimo_latido_dt"] = ahora
 
+    def _actualizar_progreso_ia(self, tid: str, info: dict[str, Any]) -> None:
+        with self._cerrojo:
+            vivo = self._estado_vivo.get(tid)
+            if not vivo:
+                return
+            if info.get("progreso_ponderado") is not None:
+                vivo["progreso_ponderado"] = float(info["progreso_ponderado"])
+            if info.get("etapas") is not None and info.get("p50_segundos") is not None:
+                vivo["linea_tiempo"] = info
+            elif info.get("etapas") is not None:
+                base_lt = dict(vivo.get("linea_tiempo") or {})
+                base_lt.update(
+                    {
+                        k: v
+                        for k, v in info.items()
+                        if k
+                        in (
+                            "paso_indice",
+                            "pasos_totales_estimados",
+                            "progreso_ponderado",
+                            "eta_p50_segundos",
+                            "eta_p85_segundos",
+                            "etiqueta_eta",
+                            "etapas",
+                        )
+                        and v is not None
+                    }
+                )
+                if "proveedor" in base_lt:
+                    vivo["linea_tiempo"] = base_lt
+
     def emitir_evento(self, tid: str, tipo: str, paso: str, datos: dict[str, Any]) -> dict[str, Any]:
         datos_limpios = _limpiar_diccionario(datos)
         paso_limpio = redactar_texto(paso)
@@ -695,7 +757,12 @@ class GestorTrabajos:
             or sum(1 for e in eventos if e["tipo"] == "paso" and e["datos"].get("estado") in ("termina", "omitido"))
         )
         paso_actual = vivo.get("paso_actual") or (eventos[-1]["paso"] if eventos else None)
-        avance = round(min(1.0, hechos / total), 4) if total else None
+        avance = (
+            round(min(1.0, float(vivo["progreso_ponderado"])), 4)
+            if vivo.get("progreso_ponderado") is not None
+            else (round(min(1.0, hechos / total), 4) if total else None)
+        )
+        linea_tiempo = vivo.get("linea_tiempo") or reconstruir_linea_tiempo_trabajo(eventos)
         analisis = (job["corrida_id"], job["analisis_id"]) if job.get("corrida_id") and job.get("analisis_id") else None
         return {
             **job,
@@ -704,6 +771,7 @@ class GestorTrabajos:
             "pasos_hechos": hechos,
             "pasos_total": total,
             "avance": avance,
+            "linea_tiempo": linea_tiempo,
             "eventos": eventos,
             "ultima_linea": vivo.get("ultima_linea", ""),
             "ultimo_movimiento": _iso_utc(vivo["ultimo_evento_dt"])

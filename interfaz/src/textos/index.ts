@@ -124,6 +124,21 @@ export const TEXTOS = {
     minimizar: "Minimizar progreso",
     expandir: "Expandir progreso",
   },
+  lineaTiempoIA: {
+    titulo: "Línea de tiempo del análisis con IA",
+    estimacionTitulo: "Tiempo estimado antes de empezar",
+    calibrado: "Calibrado en tu equipo",
+    priorHardware: "Estimación inicial por perfil",
+    sinGpuTitulo: "Sin placa NVIDIA dedicada",
+    razonamientoTitulo: "Modelo con razonamiento interno",
+    estados: {
+      hecha: "Hecha",
+      en_curso: "En curso",
+      pendiente: "Pendiente",
+      fallida: "Fallida",
+      omitida: "Omitida",
+    },
+  },
   estados: {
     enConstruccionTitulo: "Esta pantalla está en construcción",
     enConstruccionDetalle:

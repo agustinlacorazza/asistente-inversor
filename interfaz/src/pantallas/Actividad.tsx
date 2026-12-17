@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
-import { RegistroActividad, type LineaActividad } from "../dominio";
+import { LineaTiempoIA, RegistroActividad, type LineaActividad } from "../dominio";
 import { Boton, Chip, Esqueleto, EstadoError, EstadoVacio, Tarjeta } from "../ui";
 
 export default function Actividad() {
@@ -108,7 +108,20 @@ export default function Actividad() {
         </Tarjeta>
       </div>
 
-      <div className="lg:col-span-8">
+      <div className="flex flex-col gap-4 lg:col-span-8">
+        {detalleQuery.data?.linea_tiempo ? (
+          <LineaTiempoIA
+            etapas={detalleQuery.data.linea_tiempo.etapas ?? []}
+            progresoPonderado={detalleQuery.data.linea_tiempo.progreso_ponderado}
+            etiquetaEta={detalleQuery.data.linea_tiempo.etiqueta_eta}
+            etiquetaRango={detalleQuery.data.linea_tiempo.etiqueta_rango}
+            origen={detalleQuery.data.linea_tiempo.origen}
+            transcurridoTotalMs={detalleQuery.data.linea_tiempo.transcurrido_total_ms}
+            enCurso={
+              detalleQuery.data.estado === "corriendo" || detalleQuery.data.estado === "en_cola"
+            }
+          />
+        ) : null}
         <Tarjeta
           titulo={detalleQuery.data ? `Trabajo ${detalleQuery.data.id.slice(0, 8)}` : "Detalle"}
           accion={

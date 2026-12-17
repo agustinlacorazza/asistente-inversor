@@ -335,4 +335,50 @@ describe("PanelGenerarInforme - IA Local", () => {
     expect(await screen.findByRole("progressbar")).toBeTruthy();
     expect(screen.getByText(/Paso 1 de 4 · Descargando instalador oficial de Ollama/)).toBeTruthy();
   });
+
+  it("muestra banda estimada pre-corrida, advertencia sin GPU y nota de razonamiento al elegir IA", async () => {
+    servidorMsw.use(
+      http.get("*/api/v1/ia", () => HttpResponse.json(ESTADO_IA)),
+      http.get("*/api/v1/ia/local/estado", () => HttpResponse.json(ESTADO_LOCAL_CPU)),
+      http.get("*/api/v1/ia/estimacion", () =>
+        HttpResponse.json({
+          proveedor: "local",
+          modelo: "qwen3:14b",
+          perfil_hardware: "cpu_estandar",
+          es_local: true,
+          es_modelo_razonador: true,
+          paralelismo: 1,
+          p50_segundos: 1200,
+          p85_segundos: 1800,
+          etiqueta_rango: "20 a 30 minutos",
+          origen: "prior_hardware",
+          muestras_equipo: 0,
+          tok_s_salida_estimado: 11.0,
+          desglose: {
+            llamadas_totales: 19,
+            llamadas_cacheadas: 2,
+            lectores_observatorio: 12,
+            analistas_y_secciones: 7,
+            incluye_carga_modelo: true,
+          },
+          advertencia_cpu: "Sin placa NVIDIA dedicada: puede demorar varios minutos.",
+          nota_razonamiento: "qwen3:14b genera razonamiento interno antes de responder.",
+          nota_transparencia: "Estimación inicial por perfil (CPU sin GPU, ~11 tok/s).",
+          etapas: [],
+        }),
+      ),
+    );
+
+    renderPanel();
+    await userEvent.click(await screen.findByText("Sumar análisis con IA"));
+    await userEvent.click(await screen.findByText(/Servidor local \(Ollama\)/));
+
+    expect(await screen.findByText("Tiempo estimado antes de empezar")).toBeTruthy();
+    expect(screen.getByText("20 a 30 minutos")).toBeTruthy();
+    expect(screen.getByText("Sin placa NVIDIA dedicada")).toBeTruthy();
+    expect(screen.getByText(/qwen3:14b genera razonamiento interno/)).toBeTruthy();
+    expect(
+      screen.getByText(/19 llamadas pendientes \(12 ejes del Observatorio\) · 2 en caché/),
+    ).toBeTruthy();
+  });
 });

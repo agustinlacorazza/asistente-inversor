@@ -65,7 +65,11 @@ def obtener_trabajo(trabajo_id: str, request: Request) -> TrabajoDetalleAPI:
         raise ErrorAPI("no_encontrado", 404, "Trabajo no encontrado", f"No existe el trabajo {trabajo_id}.")
     base_api = trabajo_dict_a_api(info)
     eventos_api = [evento_dict_a_api(ev) for ev in info.get("eventos", ())]
-    return TrabajoDetalleAPI(**base_api.model_dump(), eventos=eventos_api)
+    return TrabajoDetalleAPI(
+        **base_api.model_dump(),
+        eventos=eventos_api,
+        linea_tiempo=info.get("linea_tiempo"),
+    )
 
 
 @router.post("/api/v1/trabajos/{trabajo_id}/cancelacion", status_code=202)

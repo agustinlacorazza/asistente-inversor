@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { nombreProveedor, PanelIALocal } from "../dominio";
 import { useEstadoIA, type EstadoLocalApi } from "../funciones/informe";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
+import { TEXTOS } from "../textos";
 import {
   Alerta,
   avisar,
@@ -77,6 +78,37 @@ export function PanelGenerarInforme({
   const provSeleccionado = proveedores.find((p) => p.proveedor === proveedorElegido);
   const gastoMes = iaQuery.data?.gasto_mes_usd ?? "0";
   const topeMes = iaQuery.data?.tope_mensual_usd ?? "5";
+  const modeloEstimado =
+    proveedorElegido === "local"
+      ? modeloLocalSel
+      : (provSeleccionado?.modelo_principal ?? undefined);
+  const estimacionQuery = useQuery({
+    queryKey: [
+      "ia",
+      "estimacion",
+      corridaActualId ?? null,
+      proveedorElegido,
+      modeloEstimado ?? null,
+      modo,
+    ],
+    enabled: abierto && (usarIA || modo === "solo_ia"),
+    retry: false,
+    queryFn: async () =>
+      extraerDatos(
+        await api.GET("/api/v1/ia/estimacion", {
+          params: {
+            query: {
+              corrida_id: corridaActualId ?? undefined,
+              proveedor: proveedorElegido as
+                "gemini" | "claude" | "openai" | "openrouter" | "local",
+              modelo: modeloEstimado,
+              forzar: modo === "solo_ia",
+            },
+          },
+        }),
+      ),
+  });
+  const estimacion = estimacionQuery.data;
 
   const ejecutar = async () => {
     setErrorMsg(null);
@@ -228,6 +260,40 @@ export function PanelGenerarInforme({
                 alCambiarUsarGpu={setUsarGpuLocal}
                 enEstado={setEstadoLocal}
               />
+            ) : null}
+
+            {estimacion ? (
+              <div className="rounded-[var(--radio-md)] border border-borde bg-hundido p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-texto">
+                    {TEXTOS.lineaTiempoIA.estimacionTitulo}
+                  </span>
+                  <Chip tono="info">{estimacion.etiqueta_rango}</Chip>
+                </div>
+                <p className="mt-1.5 mb-0 text-texto-2">{estimacion.nota_transparencia}</p>
+                <p className="mt-1 mb-0 text-texto-3">
+                  {`${estimacion.desglose.llamadas_totales} llamadas pendientes`}
+                  {estimacion.desglose.lectores_observatorio > 0
+                    ? ` (${estimacion.desglose.lectores_observatorio} ejes del Observatorio)`
+                    : ""}
+                  {estimacion.desglose.llamadas_cacheadas > 0
+                    ? ` · ${estimacion.desglose.llamadas_cacheadas} en caché`
+                    : ""}
+                </p>
+                {estimacion.advertencia_cpu ? (
+                  <div className="mt-2">
+                    <Alerta variante="cautela" titulo={TEXTOS.lineaTiempoIA.sinGpuTitulo}>
+                      {estimacion.advertencia_cpu}
+                    </Alerta>
+                  </div>
+                ) : null}
+                {estimacion.nota_razonamiento ? (
+                  <p className="mt-2 mb-0 text-texto-2">
+                    <strong className="font-medium text-texto">{`${TEXTOS.lineaTiempoIA.razonamientoTitulo}: `}</strong>
+                    {estimacion.nota_razonamiento}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
 
             {provSeleccionado &&

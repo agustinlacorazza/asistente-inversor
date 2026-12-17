@@ -15,6 +15,12 @@ export { EstadoProveedorIA, nombreProveedor, type ProveedorApi } from "./EstadoP
 export { PanelIALocal } from "./PanelIALocal";
 export { FrescuraDatos } from "./FrescuraDatos";
 export { KpiCard, type PropiedadesKpiCard } from "./KpiCard";
+export {
+  LineaTiempoIA,
+  type EstimacionIAApi,
+  type EtapaLineaTiempoApi,
+  type LineaTiempoIAApi,
+} from "./LineaTiempoIA";
 export { ListaCompras, type CompraApi } from "./ListaCompras";
 export { Mosaico, type PropiedadesMosaico } from "./Mosaico";
 export { RegistroActividad, type LineaActividad } from "./RegistroActividad";

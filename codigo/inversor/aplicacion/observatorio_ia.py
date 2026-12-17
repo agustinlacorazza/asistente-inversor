@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -260,6 +261,7 @@ def leer_dossier_con_lectores(
     max_tokens_entrada: int = 3000,
     cancelado_cb: Callable[[], bool] | None = None,
     progreso_cb: Callable[[str, str], None] | None = None,
+    eje_completado_cb: Callable[[dict[str, Any]], None] | None = None,
     cache_por_eje: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
     persistir: bool = True,
     max_trabajadores: int = 4,
@@ -318,7 +320,11 @@ def leer_dossier_con_lectores(
                 progreso_cb(eid, f"Leyendo eje {eid}…")
             reutilizados += 1
             hb = huellas_eje[eid]
+            p_prov_c = None
+            p_mod_c = None
             for p in cache_local[eid]:
+                p_prov_c = p_prov_c or p.get("proveedor")
+                p_mod_c = p_mod_c or p.get("modelo")
                 cont = dict(p["contenido"])
                 if p["estado"] == "valido":
                     hechos_validos.append(cont)
@@ -338,6 +344,18 @@ def leer_dossier_con_lectores(
                         "reutilizado_de": p["id"],
                     }
                 )
+            if eje_completado_cb is not None:
+                eje_completado_cb(
+                    {
+                        "eje": eid,
+                        "ok": True,
+                        "desde_cache": True,
+                        "duracion_ms": 0,
+                        "uso": {"entrada": 0, "salida": 0, "busquedas": 0},
+                        "proveedor": p_prov_c,
+                        "modelo": p_mod_c,
+                    }
+                )
         else:
             ejes_a_llamar.append(eid)
 
@@ -346,6 +364,7 @@ def leer_dossier_con_lectores(
             return {"cancelado": True}
         if progreso_cb is not None:
             progreso_cb(eid, f"Leyendo eje {eid}…")
+        t0_eje = time.monotonic()
         eje_info = ejes_dict[eid]
         bloque = str(eje_info.get("bloque_texto") or "").strip()
         docs_meta = _docs_meta_de_eje(eje_info)
@@ -358,10 +377,23 @@ def leer_dossier_con_lectores(
                 max_tokens_entrada=max_tokens_entrada,
             )
         except Exception as exc:
+            dur_eje_ms = int((time.monotonic() - t0_eje) * 1000)
             log.warning("Observatorio lector %s falló por error del proveedor: %s", eid, exc)
             avisos_err = [f"Lector {eid}: omitido por error del proveedor ({exc})."]
             if _indica_corte_contexto(exc):
                 avisos_err.append(AVISO_CONTEXTO_OLLAMA)
+            if eje_completado_cb is not None:
+                eje_completado_cb(
+                    {
+                        "eje": eid,
+                        "ok": False,
+                        "desde_cache": False,
+                        "duracion_ms": dur_eje_ms,
+                        "uso": {"entrada": 0, "salida": 0, "busquedas": 0},
+                        "proveedor": None,
+                        "modelo": None,
+                    }
+                )
             return {
                 "llamada": False,
                 "uso": {"entrada": 0, "salida": 0, "busquedas": 0},
@@ -371,7 +403,20 @@ def leer_dossier_con_lectores(
                 "descartados": [],
                 "lote": [],
             }
+        dur_eje_ms = int((time.monotonic() - t0_eje) * 1000)
         if entrega is None:
+            if eje_completado_cb is not None:
+                eje_completado_cb(
+                    {
+                        "eje": eid,
+                        "ok": False,
+                        "desde_cache": False,
+                        "duracion_ms": dur_eje_ms,
+                        "uso": uso_eje,
+                        "proveedor": proveedor,
+                        "modelo": modelo,
+                    }
+                )
             return {
                 "llamada": True,
                 "uso": uso_eje,
@@ -381,6 +426,18 @@ def leer_dossier_con_lectores(
                 "descartados": [],
                 "lote": [],
             }
+        if eje_completado_cb is not None:
+            eje_completado_cb(
+                {
+                    "eje": eid,
+                    "ok": True,
+                    "desde_cache": False,
+                    "duracion_ms": dur_eje_ms,
+                    "uso": uso_eje,
+                    "proveedor": proveedor,
+                    "modelo": modelo,
+                }
+            )
         validos_eje, descartados_eje = verificar_hechos_eje(
             entrega,
             eje=eid,

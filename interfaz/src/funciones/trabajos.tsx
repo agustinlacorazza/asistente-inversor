@@ -10,7 +10,7 @@ import {
 } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
-import type { EstadoProgresoTrabajo } from "../dominio";
+import type { EstadoProgresoTrabajo, EtapaLineaTiempoApi } from "../dominio";
 import { avisar } from "../ui";
 
 interface ValorContextoTrabajo {
@@ -150,10 +150,35 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         if (ev.tipo === "ia_avance") {
           const tarea = String(d.tarea ?? ev.paso ?? "ia");
           const prov = d.proveedor ? ` (${String(d.proveedor)})` : "";
+          const progNuevo = typeof d.progreso_ponderado === "number" ? d.progreso_ponderado : null;
+          const progFinal =
+            progNuevo !== null
+              ? Math.max(base.progresoPonderado ?? 0, progNuevo)
+              : base.progresoPonderado;
+          const pasoIdx = typeof d.paso_indice === "number" ? d.paso_indice : base.pasoIndice;
+          const pasosTot =
+            typeof d.pasos_totales_estimados === "number"
+              ? d.pasos_totales_estimados
+              : base.pasosTotalesEstimados;
+          const etaTxt = typeof d.etiqueta_eta === "string" ? d.etiqueta_eta : base.etiquetaEta;
+          const subTxt =
+            typeof d.detalle_subpaso === "string" && d.detalle_subpaso.length > 0
+              ? d.detalle_subpaso
+              : `IA trabajando en ${tarea}${prov}...`;
+          const etapasEv = Array.isArray(d.etapas)
+            ? (d.etapas as EtapaLineaTiempoApi[])
+            : base.etapas;
           return {
             ...base,
             pasoActual: tarea,
-            ultimaLinea: `IA trabajando en ${tarea}${prov}...`,
+            hechos: pasoIdx ?? base.hechos,
+            total: pasosTot ?? base.total,
+            progresoPonderado: progFinal,
+            etiquetaEta: etaTxt,
+            pasoIndice: pasoIdx,
+            pasosTotalesEstimados: pasosTot,
+            etapas: etapasEv,
+            ultimaLinea: subTxt,
             ultimoLatidoMs: Date.now(),
           };
         }
@@ -173,6 +198,8 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
             ...base,
             enCurso: false,
             hechos: base.total,
+            progresoPonderado: base.progresoPonderado !== undefined ? 1 : undefined,
+            etiquetaEta: base.etiquetaEta ? "Finalizado" : undefined,
             ultimaLinea: String(d.resumen ?? d.error ?? "Listo"),
             ultimoLatidoMs: Date.now(),
           };

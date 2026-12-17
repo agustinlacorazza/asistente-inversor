@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { TEXTOS } from "../textos";
 import { Boton, BotonIcono, Chip, Icono } from "../ui";
+import { type EtapaLineaTiempoApi, LineaTiempoIA } from "./LineaTiempoIA";
 
 export interface EstadoProgresoTrabajo {
   trabajoId: string;
@@ -12,6 +13,11 @@ export interface EstadoProgresoTrabajo {
   ultimaLinea: string;
   ultimoLatidoMs: number;
   seccionesListas?: number;
+  progresoPonderado?: number;
+  etiquetaEta?: string;
+  pasoIndice?: number;
+  pasosTotalesEstimados?: number;
+  etapas?: EtapaLineaTiempoApi[];
   enCurso: boolean;
 }
 
@@ -35,7 +41,10 @@ export function TarjetaProgreso({
 
   const segsDesdeLatido = Math.max(0, Math.floor((ahora - estado.ultimoLatidoMs) / 1000));
   const alertaLento = estado.enCurso && segsDesdeLatido >= 15;
-  const pct = Math.min(100, Math.round((estado.hechos / Math.max(1, estado.total)) * 100));
+  const tienePonderado = estado.progresoPonderado !== undefined;
+  const pct = tienePonderado
+    ? Math.max(0, Math.min(100, Math.round((estado.progresoPonderado ?? 0) * 100)))
+    : Math.min(100, Math.round((estado.hechos / Math.max(1, estado.total)) * 100));
 
   if (minimizada) {
     return (
@@ -52,7 +61,9 @@ export function TarjetaProgreso({
           }
         />
         <span className="truncate text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto">
-          {`${estado.titulo} · ${estado.hechos} de ${estado.total}`}
+          {tienePonderado
+            ? `${estado.titulo} · ${pct}%${estado.etiquetaEta ? ` (${estado.etiquetaEta})` : ""}`
+            : `${estado.titulo} · ${estado.hechos} de ${estado.total}`}
         </span>
         <BotonIcono
           icono="Maximize2"
@@ -84,7 +95,7 @@ export function TarjetaProgreso({
         </div>
         <div className="flex items-center gap-1">
           <Chip tono={estado.enCurso ? "info" : "positivo"}>
-            {`${estado.hechos} de ${estado.total}`}
+            {tienePonderado ? `${pct}%` : `${estado.hechos} de ${estado.total}`}
           </Chip>
           <BotonIcono
             icono="Minimize2"
@@ -107,12 +118,25 @@ export function TarjetaProgreso({
         </p>
         <div className="flex items-center justify-between text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
           <span className={alertaLento ? "font-medium text-cautela" : ""}>
-            {estado.enCurso ? `Último movimiento: hace ${segsDesdeLatido} s` : "Finalizado"}
+            {estado.enCurso
+              ? (estado.etiquetaEta ?? `Último movimiento: hace ${segsDesdeLatido} s`)
+              : "Finalizado"}
           </span>
           {estado.seccionesListas !== undefined ? (
             <span>{`IA: ${estado.seccionesListas}/7 secciones`}</span>
           ) : null}
         </div>
+        {estado.etapas && estado.etapas.length > 0 ? (
+          <div className="mt-1 border-t border-borde pt-2">
+            <LineaTiempoIA
+              etapas={estado.etapas}
+              progresoPonderado={estado.progresoPonderado}
+              etiquetaEta={estado.etiquetaEta}
+              enCurso={estado.enCurso}
+              compacto
+            />
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-2 pt-1">
           <Link
             to="/actividad/$trabajo"

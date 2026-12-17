@@ -20,6 +20,7 @@ from inversor.dominio.ia.estimador import (
     normalizar_perfil_hardware,
     recalcular_eta_vivo,
 )
+from inversor.nucleo.fechas import ahora_utc
 
 ANALISTAS_IDS: tuple[str, ...] = (
     "analista_argentina",
@@ -113,7 +114,8 @@ def _ejes_y_cache_dossier(
     cid = corrida_id
     if cid is None and hasattr(repo, "ultima_corrida"):
         ult = repo.ultima_corrida()
-        cid = int(ult["id"]) if ult and ult.get("id") else None
+        raw_cid = ult.get("corrida") or ult.get("id") if ult else None
+        cid = int(raw_cid) if raw_cid else None
 
     dossier = repo_obs.leer_dossier(base_obs, cid, perfil="normal") if cid is not None else None
     ejes_dict = ((dossier or {}).get("contenido") or {}).get("ejes") or {}
@@ -317,7 +319,7 @@ def construir_plan_ejecucion(
             else None
         )
         ultimo_dt = _parsear_iso_utc(ultimo_txt)
-        ref_dt = ahora_dt or datetime.now(timezone.utc)
+        ref_dt = ahora_dt or ahora_utc()
         if ultimo_dt is None or (ref_dt - ultimo_dt).total_seconds() > 240.0:
             incluye_carga_modelo = True
 

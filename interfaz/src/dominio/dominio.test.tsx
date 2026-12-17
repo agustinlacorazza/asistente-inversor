@@ -14,6 +14,7 @@ import {
   Cifra,
   EstadoProveedorIA,
   KpiCard,
+  LineaTiempoIA,
   RegistroActividad,
   SeccionInforme,
   TarjetaProgreso,
@@ -360,5 +361,48 @@ describe("componentes de dominio y gráficos D3", () => {
     expect(screen.getByText("Generando informe · 3 de 8")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Expandir progreso" }));
     expect(screen.getByText("Bajando BCRA")).toBeTruthy();
+  });
+
+  it("LineaTiempoIA muestra etapas ordenadas con duración real o estimada y progreso ponderado", () => {
+    render(
+      <LineaTiempoIA
+        progresoPonderado={0.42}
+        etiquetaEta="~5–7 min restantes"
+        etiquetaRango="8 a 11 minutos"
+        origen="calibrado"
+        enCurso
+        notaTransparencia="Calibrado con 12 ejecuciones previas."
+        etapas={[
+          {
+            id: "observatorio_lectores",
+            etiqueta: "Lectura del Observatorio",
+            orden: 2,
+            estado: "en_curso",
+            pasos_hechos: 4,
+            pasos_totales: 17,
+            duracion_estimada_s: 340,
+            duracion_real_ms: null,
+          },
+          {
+            id: "planes",
+            etiqueta: "Explicación de planes",
+            orden: 1,
+            estado: "hecha",
+            pasos_hechos: 1,
+            pasos_totales: 1,
+            duracion_estimada_s: 28,
+            duracion_real_ms: 24000,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Calibrado en tu equipo")).toBeTruthy();
+    expect(screen.getByText("42%")).toBeTruthy();
+    expect(screen.getByText("~5–7 min restantes")).toBeTruthy();
+    expect(screen.getByText("1. Explicación de planes")).toBeTruthy();
+    expect(screen.getByText("24 s real")).toBeTruthy();
+    expect(screen.getByText("2. Lectura del Observatorio")).toBeTruthy();
+    expect(screen.getByText("(4/17)")).toBeTruthy();
   });
 });

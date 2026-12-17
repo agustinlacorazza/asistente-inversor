@@ -1589,6 +1589,64 @@
       "DatosIAAvance": {
         "additionalProperties": false,
         "properties": {
+          "detalle_subpaso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle Subpaso"
+          },
+          "eta_p50_segundos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta P50 Segundos"
+          },
+          "eta_p85_segundos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta P85 Segundos"
+          },
+          "etapas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EtapaLineaTiempoAPI"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etapas"
+          },
+          "etiqueta_eta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etiqueta Eta"
+          },
           "modelo": {
             "title": "Modelo",
             "type": "string"
@@ -1596,6 +1654,39 @@
           "palabras": {
             "title": "Palabras",
             "type": "integer"
+          },
+          "paso_indice": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paso Indice"
+          },
+          "pasos_totales_estimados": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pasos Totales Estimados"
+          },
+          "progreso_ponderado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progreso Ponderado"
           },
           "proveedor": {
             "enum": [
@@ -1915,6 +2006,40 @@
           "incierto"
         ],
         "title": "DesgloseCostoAPI",
+        "type": "object"
+      },
+      "DesgloseEstimacionIAAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analistas_y_secciones": {
+            "title": "Analistas Y Secciones",
+            "type": "integer"
+          },
+          "incluye_carga_modelo": {
+            "title": "Incluye Carga Modelo",
+            "type": "boolean"
+          },
+          "lectores_observatorio": {
+            "title": "Lectores Observatorio",
+            "type": "integer"
+          },
+          "llamadas_cacheadas": {
+            "title": "Llamadas Cacheadas",
+            "type": "integer"
+          },
+          "llamadas_totales": {
+            "title": "Llamadas Totales",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "llamadas_totales",
+          "llamadas_cacheadas",
+          "lectores_observatorio",
+          "analistas_y_secciones",
+          "incluye_carga_modelo"
+        ],
+        "title": "DesgloseEstimacionIAAPI",
         "type": "object"
       },
       "Destino": {
@@ -3119,6 +3244,186 @@
         "title": "EstadoTrabajo",
         "type": "string"
       },
+      "EstimacionIAAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "advertencia_cpu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advertencia Cpu"
+          },
+          "desglose": {
+            "$ref": "#/components/schemas/DesgloseEstimacionIAAPI"
+          },
+          "es_local": {
+            "title": "Es Local",
+            "type": "boolean"
+          },
+          "es_modelo_razonador": {
+            "title": "Es Modelo Razonador",
+            "type": "boolean"
+          },
+          "etapas": {
+            "items": {
+              "$ref": "#/components/schemas/EtapaLineaTiempoAPI"
+            },
+            "title": "Etapas",
+            "type": "array"
+          },
+          "etiqueta_rango": {
+            "title": "Etiqueta Rango",
+            "type": "string"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "muestras_equipo": {
+            "title": "Muestras Equipo",
+            "type": "integer"
+          },
+          "nota_razonamiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota Razonamiento"
+          },
+          "nota_transparencia": {
+            "title": "Nota Transparencia",
+            "type": "string"
+          },
+          "origen": {
+            "enum": [
+              "calibrado",
+              "prior_hardware"
+            ],
+            "title": "Origen",
+            "type": "string"
+          },
+          "p50_segundos": {
+            "title": "P50 Segundos",
+            "type": "integer"
+          },
+          "p85_segundos": {
+            "title": "P85 Segundos",
+            "type": "integer"
+          },
+          "paralelismo": {
+            "title": "Paralelismo",
+            "type": "integer"
+          },
+          "perfil_hardware": {
+            "title": "Perfil Hardware",
+            "type": "string"
+          },
+          "proveedor": {
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "openrouter",
+              "local"
+            ],
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "tok_s_salida_estimado": {
+            "title": "Tok S Salida Estimado",
+            "type": "number"
+          }
+        },
+        "required": [
+          "proveedor",
+          "modelo",
+          "perfil_hardware",
+          "es_local",
+          "es_modelo_razonador",
+          "paralelismo",
+          "p50_segundos",
+          "p85_segundos",
+          "etiqueta_rango",
+          "origen",
+          "muestras_equipo",
+          "tok_s_salida_estimado",
+          "desglose",
+          "nota_transparencia"
+        ],
+        "title": "EstimacionIAAPI",
+        "type": "object"
+      },
+      "EtapaLineaTiempoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "duracion_estimada_s": {
+            "title": "Duracion Estimada S",
+            "type": "integer"
+          },
+          "duracion_real_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracion Real Ms"
+          },
+          "estado": {
+            "enum": [
+              "hecha",
+              "en_curso",
+              "pendiente",
+              "fallida",
+              "omitida"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "etiqueta": {
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "orden": {
+            "title": "Orden",
+            "type": "integer"
+          },
+          "pasos_hechos": {
+            "title": "Pasos Hechos",
+            "type": "integer"
+          },
+          "pasos_totales": {
+            "title": "Pasos Totales",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "etiqueta",
+          "orden",
+          "estado",
+          "pasos_hechos",
+          "pasos_totales",
+          "duracion_estimada_s"
+        ],
+        "title": "EtapaLineaTiempoAPI",
+        "type": "object"
+      },
       "EventoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -4141,6 +4446,96 @@
           "trabajo_id"
         ],
         "title": "IngestaRespuesta",
+        "type": "object"
+      },
+      "LineaTiempoIAAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "eta_p50_segundos": {
+            "title": "Eta P50 Segundos",
+            "type": "integer"
+          },
+          "eta_p85_segundos": {
+            "title": "Eta P85 Segundos",
+            "type": "integer"
+          },
+          "etapas": {
+            "items": {
+              "$ref": "#/components/schemas/EtapaLineaTiempoAPI"
+            },
+            "title": "Etapas",
+            "type": "array"
+          },
+          "etiqueta_eta": {
+            "title": "Etiqueta Eta",
+            "type": "string"
+          },
+          "etiqueta_rango": {
+            "title": "Etiqueta Rango",
+            "type": "string"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "origen": {
+            "enum": [
+              "calibrado",
+              "prior_hardware"
+            ],
+            "title": "Origen",
+            "type": "string"
+          },
+          "p50_segundos": {
+            "title": "P50 Segundos",
+            "type": "integer"
+          },
+          "p85_segundos": {
+            "title": "P85 Segundos",
+            "type": "integer"
+          },
+          "paso_indice": {
+            "title": "Paso Indice",
+            "type": "integer"
+          },
+          "pasos_totales_estimados": {
+            "title": "Pasos Totales Estimados",
+            "type": "integer"
+          },
+          "perfil_hardware": {
+            "title": "Perfil Hardware",
+            "type": "string"
+          },
+          "progreso_ponderado": {
+            "title": "Progreso Ponderado",
+            "type": "number"
+          },
+          "proveedor": {
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "transcurrido_total_ms": {
+            "title": "Transcurrido Total Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proveedor",
+          "modelo",
+          "perfil_hardware",
+          "origen",
+          "p50_segundos",
+          "p85_segundos",
+          "etiqueta_rango",
+          "paso_indice",
+          "pasos_totales_estimados",
+          "progreso_ponderado",
+          "eta_p50_segundos",
+          "eta_p85_segundos",
+          "etiqueta_eta",
+          "transcurrido_total_ms"
+        ],
+        "title": "LineaTiempoIAAPI",
         "type": "object"
       },
       "ListaActividadAPI": {
@@ -7579,6 +7974,16 @@
             ],
             "title": "Iniciado"
           },
+          "linea_tiempo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineaTiempoIAAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "padre_id": {
             "anyOf": [
               {
@@ -8994,6 +9399,116 @@
           }
         },
         "summary": "Probar Conexion Ia",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/estimacion": {
+      "get": {
+        "operationId": "obtener_estimacion_ia_api_v1_ia_estimacion_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corrida Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "proveedor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "gemini",
+                    "claude",
+                    "openai",
+                    "openrouter",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Proveedor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "modelo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modelo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reutilizar_analistas",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Reutilizar Analistas",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forzar",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Forzar",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimacionIAAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Estimacion Ia",
         "tags": [
           "ia"
         ]

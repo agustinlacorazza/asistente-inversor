@@ -16,6 +16,7 @@ from inversor.aplicacion.modelos_ia import (
 from inversor.config.modelos_ia import Ruta
 
 from .comunes import DecimalTexto, Fraccion, Modelo, Momento, ProveedorId
+from .trabajos import EtapaLineaTiempoAPI
 
 
 class EstadoIAAPI(Modelo):
@@ -233,3 +234,31 @@ class PrepararLocalPedido(Modelo):
     usar_gpu: bool = True
     contexto_tokens: int | None = Field(default=None, ge=2048, le=131072)
     instalar_ollama_auto: bool = True
+
+
+class DesgloseEstimacionIAAPI(Modelo):
+    llamadas_totales: int
+    llamadas_cacheadas: int
+    lectores_observatorio: int
+    analistas_y_secciones: int
+    incluye_carga_modelo: bool
+
+
+class EstimacionIAAPI(Modelo):
+    proveedor: ProveedorId
+    modelo: str
+    perfil_hardware: str
+    es_local: bool
+    es_modelo_razonador: bool
+    paralelismo: int
+    p50_segundos: int
+    p85_segundos: int
+    etiqueta_rango: str
+    origen: Literal["calibrado", "prior_hardware"]
+    muestras_equipo: int
+    tok_s_salida_estimado: float
+    desglose: DesgloseEstimacionIAAPI
+    advertencia_cpu: str | None = None
+    nota_razonamiento: str | None = None
+    nota_transparencia: str
+    etapas: list[EtapaLineaTiempoAPI] = Field(default_factory=list)

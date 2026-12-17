@@ -22,6 +22,7 @@ from inversor.api.esquemas.ia import (
     EstadoIAAPI,
     EstadoLocalAPI,
     EstadoPinAPI,
+    EstimacionIAAPI,
     MigracionBoveda,
     ModelosProveedorResp,
     PreguntasBoveda,
@@ -493,6 +494,24 @@ def telemetria_ia(
         )
         for f in filas
     ]
+
+
+@router.get("/api/v1/ia/estimacion", response_model=EstimacionIAAPI)
+def obtener_estimacion_ia(
+    corrida_id: int | None = Query(default=None, ge=1),
+    proveedor: ProveedorId | None = Query(default=None),
+    modelo: str | None = Query(default=None, max_length=120),
+    reutilizar_analistas: bool = Query(default=False),
+    forzar: bool = Query(default=False),
+) -> EstimacionIAAPI:
+    est = deps.estimar_tiempo_ia(
+        corrida_id=corrida_id,
+        proveedor=proveedor,
+        modelo=modelo,
+        reutilizar_analistas=reutilizar_analistas,
+        forzar=forzar,
+    )
+    return EstimacionIAAPI(**est)
 
 
 @router.get("/api/v1/ia/boveda-vieja/preguntas", response_model=PreguntasBoveda)

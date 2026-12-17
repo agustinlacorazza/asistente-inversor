@@ -224,7 +224,7 @@ def listar_muestras_velocidad_ia(
            FROM llamadas_ia
            WHERE proveedor=? AND modelo=? AND estado='ok' AND COALESCE(desde_cache, 0)=0
                  AND COALESCE(latencia_ms, 0) > 0 AND COALESCE(tokens_salida, 0) > 0
-           ORDER BY id DESC
+           ORDER BY rowid DESC
            LIMIT ?""",
         (proveedor, modelo, int(max(1, limite))),
     ).fetchall()

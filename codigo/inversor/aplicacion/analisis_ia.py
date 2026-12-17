@@ -10,12 +10,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from decimal import Decimal
 from typing import Any, Callable
 
+from inversor.aplicacion import estimacion_ia, mercado, observatorio_ia
 from inversor.aplicacion import ia as agentes
-from inversor.aplicacion import mercado, observatorio_ia
 from inversor.aplicacion.modelos_ia import SeccionIA
 from inversor.config.carga import config
 from inversor.dominio.cartera.asignacion import compras, construir
 from inversor.dominio.costos import aplicar_costos_a_compras
+from inversor.dominio.ia.estimador import estimar_duracion_plan
 from inversor.dominio.informe.textos import clases
 from inversor.dominio.observatorio.modelos import Clase
 from inversor.dominio.proyecciones.simulacion import RIESGO, simular
@@ -354,6 +355,7 @@ def ejecutar(
     sin_seguimiento: Callable[[str], str] = lambda u: u,
     repo_obs: Any = None,
     preparar_dossier_fn: Callable[[Any, int, dict], Any] | None = None,
+    perfil_hw: str | None = None,
 ) -> dict[str, Any]:
     """Ejecuta el grafo de análisis IA paralelo sobre una corrida guardada y registra sus 8 secciones fijas.
 
@@ -478,6 +480,33 @@ def ejecutar(
                         datos={"seccion": sec_prev["seccion"], "version": ver_r, "estado": estado_s},
                     )
             repo.cerrar_analisis(aid_r, "reutilizado", "0")
+            if avisar is not None:
+                snap_reu = {
+                    "proveedor": previo.get("proveedor") or prov_nombre_id,
+                    "modelo": previo.get("modelo") or modelo,
+                    "perfil_hardware": "nube" if prov_nombre_id != "local" else (perfil_hw or "gpu_alta"),
+                    "origen": "prior_hardware",
+                    "p50_segundos": 0,
+                    "p85_segundos": 0,
+                    "etiqueta_rango": "Al instante (en caché)",
+                    "paso_indice": 0,
+                    "pasos_totales_estimados": 0,
+                    "progreso_ponderado": 1.0,
+                    "eta_p50_segundos": 0,
+                    "eta_p85_segundos": 0,
+                    "etiqueta_eta": "Finalizado",
+                    "transcurrido_total_ms": 0,
+                    "etapas": [],
+                }
+                avisar(
+                    tipo="detalle",
+                    paso="linea_tiempo",
+                    datos={
+                        "texto": "Análisis reutilizado desde caché",
+                        "avance": 1.0,
+                        "metricas": {"snapshot_json": json.dumps(snap_reu, ensure_ascii=False)},
+                    },
+                )
             log("IA: análisis reutilizado al instante (sin cambios en datos ni configuración).")
             return repo.leer_analisis(corrida_id, ver_r)
 
@@ -603,12 +632,118 @@ def ejecutar(
         }
 
     # Etapa t=0: `explicar_planes` + lectores del Observatorio por eje en paralelo (sin SQLite en hilos)
+    plan_est, muestras_est = estimacion_ia.construir_plan_ejecucion(
+        repo,
+        repo_obs=repo_obs,
+        corrida_id=corrida_id,
+        proveedor=prov_nombre_id,
+        modelo=modelo,
+        perfil_hw=perfil_hw or ("gpu_alta" if es_local else "nube"),
+        reutilizar_analistas=reutilizar_analistas,
+        forzar=forzar,
+        tiene_planes=bool(datos.get("planes")),
+        ejes_explicito=ejes_dossier if tiene_dossier_con_ejes else {},
+        ejes_cacheados_explicito=set(cache_por_eje_obs or ()),
+        analistas_cacheados_explicito=set(cache_analistas.keys()),
+    )
+    est_inicial = estimar_duracion_plan(plan_est, muestras_est)
+    rastreador = estimacion_ia.RastreadorProgresoIA(plan_est, est_inicial)
+
+    def _emitir_snapshot(snap: dict[str, Any], *, texto: str) -> None:
+        if avisar is None:
+            return
+        avisar(
+            tipo="detalle",
+            paso="linea_tiempo",
+            datos={
+                "texto": texto[:200],
+                "avance": float(snap.get("progreso_ponderado") or 0.0),
+                "metricas": {"snapshot_json": json.dumps(snap, ensure_ascii=False)},
+            },
+        )
+
+    def _emitir_ia_avance(
+        paso_id: str,
+        *,
+        tarea: str,
+        etapa_id: str,
+        seccion: str | None = None,
+        ok: bool = True,
+        duracion_ms: int = 0,
+        tokens_entrada: int = 0,
+        tokens_salida: int = 0,
+        palabras: int = 0,
+        detalle_subpaso: str | None = None,
+        proveedor_step: str | None = None,
+        modelo_step: str | None = None,
+        persistir: bool = False,
+    ) -> None:
+        snap = rastreador.registrar_paso(
+            paso_id,
+            ok=ok,
+            duracion_ms=duracion_ms,
+            tokens_entrada=tokens_entrada,
+            tokens_salida=tokens_salida,
+            etapa_id=etapa_id,
+        )
+        if avisar is None:
+            return
+        avisar(
+            tipo="ia_avance",
+            paso=tarea,
+            datos={
+                "tarea": tarea,
+                "seccion": seccion,
+                "proveedor": proveedor_step or prov_nombre_id,
+                "modelo": modelo_step or modelo,
+                "tokens_salida": int(tokens_salida),
+                "palabras": int(palabras),
+                "transcurrido_ms": int(duracion_ms),
+                "paso_indice": snap["paso_indice"],
+                "pasos_totales_estimados": snap["pasos_totales_estimados"],
+                "progreso_ponderado": snap["progreso_ponderado"],
+                "eta_p50_segundos": snap["eta_p50_segundos"],
+                "eta_p85_segundos": snap["eta_p85_segundos"],
+                "etiqueta_eta": snap["etiqueta_eta"],
+                "detalle_subpaso": detalle_subpaso,
+                "etapas": snap["etapas"],
+            },
+        )
+        if persistir:
+            _emitir_snapshot(snap, texto=detalle_subpaso or f"Avance IA: {tarea}")
+
+    if hasattr(pasarela, "generar") and avisar is not None:
+        snap_ini = rastreador.snapshot_actual()
+        avisar(
+            tipo="ia_avance",
+            paso="inicio",
+            datos={
+                "tarea": "planes" if datos.get("planes") else "analista_argentina",
+                "seccion": None,
+                "proveedor": prov_nombre_id,
+                "modelo": modelo,
+                "tokens_salida": 0,
+                "palabras": 0,
+                "transcurrido_ms": 0,
+                "paso_indice": snap_ini["paso_indice"],
+                "pasos_totales_estimados": snap_ini["pasos_totales_estimados"],
+                "progreso_ponderado": snap_ini["progreso_ponderado"],
+                "eta_p50_segundos": snap_ini["eta_p50_segundos"],
+                "eta_p85_segundos": snap_ini["eta_p85_segundos"],
+                "etiqueta_eta": snap_ini["etiqueta_eta"],
+                "detalle_subpaso": f"Estimado inicial: {snap_ini['etiqueta_rango']}",
+                "etapas": snap_ini["etapas"],
+            },
+        )
+        _emitir_snapshot(snap_ini, texto=f"Línea de tiempo iniciada ({snap_ini['etiqueta_rango']})")
+
     informes: dict[str, dict] = {}
     fuentes_por_a: dict[str, list[str]] = {}
     errores_analistas: list[str] = []
     planes_resuelto = False
 
     def _correr_planes() -> tuple[list[str], str | None]:
+        rastreador.iniciar_etapa("planes")
         try:
             parr = agentes.explicar_planes(datos["planes"], sesion, log)
             return parr, None
@@ -619,6 +754,37 @@ def ejecutar(
     def _correr_lectores() -> tuple[dict[str, Any] | None, str | None]:
         if not tiene_dossier_con_ejes or dossier_para_huella is None:
             return None, None
+        rastreador.iniciar_etapa("observatorio_lectores")
+        ejes_tot = max(1, len(ejes_dossier))
+        cont_lectores = {"n": 0}
+        cerrojo_lec = sesion._lock
+
+        def _on_eje_inicio(eid: str, texto_eje: str) -> None:
+            if avisar is not None:
+                avisar(tipo="detalle", paso="observatorio", datos={"texto": texto_eje})
+
+        def _on_eje_fin(info_eje: dict[str, Any]) -> None:
+            with cerrojo_lec:
+                cont_lectores["n"] += 1
+                idx_l = cont_lectores["n"]
+            eid = str(info_eje.get("eje") or "")
+            uso_l = info_eje.get("uso") or {}
+            t_sal_l = int(uso_l.get("salida") or 0)
+            _emitir_ia_avance(
+                f"lector:{eid}",
+                tarea="lector_noticias",
+                etapa_id="observatorio_lectores",
+                ok=bool(info_eje.get("ok")),
+                duracion_ms=int(info_eje.get("duracion_ms") or 0),
+                tokens_entrada=int(uso_l.get("entrada") or 0),
+                tokens_salida=t_sal_l,
+                palabras=int(t_sal_l * 0.7),
+                detalle_subpaso=f"Observatorio: eje {idx_l}/{ejes_tot} ({eid})",
+                proveedor_step=info_eje.get("proveedor") or prov_nombre_id,
+                modelo_step=info_eje.get("modelo") or modelo,
+                persistir=False,
+            )
+
         try:
             res_l = observatorio_ia.leer_dossier_con_lectores(
                 dossier_para_huella["contenido"],
@@ -630,6 +796,8 @@ def ejecutar(
                 documentos_por_tag=documentos_por_tag,
                 modelo_cache=modelo,
                 reutilizar=True,
+                progreso_cb=_on_eje_inicio,
+                eje_completado_cb=_on_eje_fin,
                 cache_por_eje=cache_por_eje_obs,
                 persistir=False,
                 max_trabajadores=1 if es_local else 4,
@@ -680,10 +848,30 @@ def ejecutar(
                     costo_usd=str(costo_s),
                     notificar_fn=notificar_seccion,
                 )
+            _emitir_ia_avance(
+                "planes",
+                tarea="planes",
+                etapa_id="planes",
+                seccion="planes",
+                ok=(err_p is None and bool(parr)),
+                duracion_ms=dur,
+                tokens_entrada=ent,
+                tokens_salida=sal,
+                palabras=sum(len(str(x).split()) for x in (parr or ())),
+                detalle_subpaso="Explicación de planes completada",
+                proveedor_step=p_s or prov_nombre_id,
+                modelo_step=m_s or modelo,
+                persistir=True,
+            )
             planes_resuelto = True
 
         if fut_lectores is not None:
             lectores_obs, err_lectores = fut_lectores.result()
+            rastreador.cerrar_etapa("observatorio_lectores")
+            _emitir_snapshot(
+                rastreador.snapshot_actual(),
+                texto="Lectura del Observatorio completada",
+            )
 
     if not planes_resuelto:
         _registrar_y_notificar(
@@ -786,6 +974,9 @@ def ejecutar(
             }
 
     pensamiento_obs: dict[str, Any] | None = None
+    rastreador.iniciar_etapa("analistas")
+    if hechos_validos:
+        rastreador.iniciar_etapa("observatorio_vision")
     with ThreadPoolExecutor(max_workers=1 if es_local else 5) as grupo_t1:
         fut_a_nombre: dict[Any, str] = {}
         for rol_a in analistas_faltantes:
@@ -797,8 +988,25 @@ def ejecutar(
             clave = fut_a_nombre[fut]
             if clave == "__pensador__":
                 pensamiento_obs = fut.result()
+                uso_v = (pensamiento_obs or {}).get("uso") or {}
+                _emitir_ia_avance(
+                    "vision",
+                    tarea="pensador",
+                    etapa_id="observatorio_vision",
+                    seccion="vision",
+                    ok=bool((pensamiento_obs or {}).get("estado") in ("lista", "parcial")),
+                    duracion_ms=int((pensamiento_obs or {}).get("duracion_ms") or 0),
+                    tokens_entrada=int(uso_v.get("entrada") or 0),
+                    tokens_salida=int(uso_v.get("salida") or 0),
+                    palabras=int(int(uso_v.get("salida") or 0) * 0.7),
+                    detalle_subpaso="Visión económica del Observatorio",
+                    proveedor_step=(pensamiento_obs or {}).get("proveedor") or prov_nombre_id,
+                    modelo_step=(pensamiento_obs or {}).get("modelo") or modelo,
+                    persistir=True,
+                )
             else:
                 res_a, err_a = fut.result()
+                ent_a, sal_a, dur_a, _, p_a, m_a = _uso_de_roles(sesion.registro, (clave,))
                 if res_a is not None:
                     informes[clave] = res_a
                     titulos.update(sesion.urls)
@@ -815,6 +1023,22 @@ def ejecutar(
                         )
                 elif err_a:
                     errores_analistas.append(f"{clave}: {err_a}")
+                _emitir_ia_avance(
+                    clave,
+                    tarea=clave,
+                    etapa_id="analistas",
+                    ok=(res_a is not None),
+                    duracion_ms=dur_a,
+                    tokens_entrada=ent_a,
+                    tokens_salida=sal_a,
+                    palabras=int(sal_a * 0.7),
+                    detalle_subpaso=f"Analista completado: {clave}",
+                    proveedor_step=p_a or prov_nombre_id,
+                    modelo_step=m_a or modelo,
+                    persistir=False,
+                )
+    rastreador.cerrar_etapa("analistas")
+    _emitir_snapshot(rastreador.snapshot_actual(), texto="Analistas especializados completados")
 
     # 3b. Sección `vision`: la tesis del Observatorio, si hubo material (`15/04` §2.4)
     tesis_para_estratega: dict[str, Any] | None = None
@@ -965,6 +1189,8 @@ def ejecutar(
                 notificar_fn=notificar_seccion,
             )
         sesion.guardar(corrida_id)
+        snap_sin = rastreador.finalizar_snapshot()
+        _emitir_snapshot(snap_sin, texto="Análisis IA finalizado sin analistas")
         estado_prev = "parcial" if repo.leer_analisis(corrida_id, version)["secciones_listas"] > 0 else "fallido"
         log_ia.error("Análisis IA #%s cerrado con estado=%s (sin analistas): %s", analisis_id, estado_prev, motivo_tot)
         repo.cerrar_analisis(analisis_id, estado_prev, str(Decimal(str(sesion.costo()))))
@@ -1047,6 +1273,7 @@ def ejecutar(
             if (efecto == "perjudica" and delta > 0) or (efecto == "favorece" and delta < 0):
                 a["contradice_tesis"] = True
 
+    rastreador.iniciar_etapa("propuesta")
     try:
         limites_json = json.dumps(perfil["limites"], ensure_ascii=False)
         pedido_est = (
@@ -1170,6 +1397,23 @@ def ejecutar(
         variante_base = _armar_variante(repo, datos, perfil, base_filas, base_filas, [], [])
         repo.guardar_variante_analisis(analisis_id, variante_base)
 
+    ent_p, sal_p, dur_p, _, p_p, m_p = _uso_de_roles(sesion.registro, ("estratega", "riesgo", "estratega_revision"))
+    _emitir_ia_avance(
+        "propuesta",
+        tarea="estratega",
+        etapa_id="propuesta",
+        seccion="propuesta",
+        ok=propuesta_ok,
+        duracion_ms=dur_p,
+        tokens_entrada=ent_p,
+        tokens_salida=sal_p,
+        palabras=int(sal_p * 0.7),
+        detalle_subpaso="Propuesta y revisión de riesgo",
+        proveedor_step=p_p or prov_nombre_id,
+        modelo_step=m_p or modelo,
+        persistir=True,
+    )
+
     # 5. Redacción y verificación en paralelo de las 5 secciones restantes
     disponibles.update(
         {f"cartera.{f['ticker']}.peso": (f"{num(f['peso'], 1)}%", f"peso de {f['ticker']}") for f in filas_cartera}
@@ -1233,6 +1477,7 @@ def ejecutar(
                 mat = mat + "\n\n" + "\n".join(extra_v)
         return mat
 
+    rastreador.iniciar_etapa("redaccion")
     with ThreadPoolExecutor(max_workers=1 if es_local else 5) as grupo_red:
         futuros_red = {
             grupo_red.submit(
@@ -1268,6 +1513,21 @@ def ejecutar(
                     quitadas=q_cnt,
                     notificar_fn=notificar_seccion,
                 )
+                _emitir_ia_avance(
+                    f"redaccion:{sec}",
+                    tarea=rol_esperado,
+                    etapa_id="redaccion",
+                    seccion=sec,
+                    ok=True,
+                    duracion_ms=int(meta.get("duracion_ms") or dur),
+                    tokens_entrada=ent,
+                    tokens_salida=sal,
+                    palabras=int(sal * 0.7),
+                    detalle_subpaso=f"Sección redactada: {sec}",
+                    proveedor_step=p_s or prov_nombre_id,
+                    modelo_step=m_s or modelo,
+                    persistir=False,
+                )
             except Exception as exc:
                 log_ia.warning("Análisis IA: sección %s falló: %s", sec, exc)
                 ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, (rol_esperado,))
@@ -1286,6 +1546,25 @@ def ejecutar(
                     costo_usd=str(costo_s),
                     notificar_fn=notificar_seccion,
                 )
+                _emitir_ia_avance(
+                    f"redaccion:{sec}",
+                    tarea=rol_esperado,
+                    etapa_id="redaccion",
+                    seccion=sec,
+                    ok=False,
+                    duracion_ms=dur,
+                    tokens_entrada=ent,
+                    tokens_salida=sal,
+                    palabras=0,
+                    detalle_subpaso=f"Sección fallida: {sec}",
+                    proveedor_step=p_s or prov_nombre_id,
+                    modelo_step=m_s or modelo,
+                    persistir=False,
+                )
+
+    rastreador.cerrar_etapa("redaccion")
+    snap_fin = rastreador.finalizar_snapshot()
+    _emitir_snapshot(snap_fin, texto=f"Línea de tiempo IA completada ({snap_fin['transcurrido_total_ms'] // 1000} s)")
 
     sesion.guardar(corrida_id)
     visibles = repo.leer_analisis(corrida_id, version)["secciones"]
@@ -1321,6 +1600,7 @@ def reintentar_seccion(
     avisar: Callable[..., Any] | None = None,
     repo_obs: Any = None,
     preparar_dossier_fn: Callable[[Any, int, dict], Any] | None = None,
+    perfil_hw: str | None = None,
 ) -> dict[str, Any]:
     """Reintenta una sección de un análisis `parcial` creando un intento nuevo (`16` D-19)."""
     actual = repo.leer_analisis(corrida_id, version)

@@ -105,7 +105,23 @@ def _ejecutor_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
                 ctx.log(f"Sección {datos['seccion']} ({datos['estado']}): {datos['motivo']}")
             ctx.seccion_lista(datos["seccion"], datos["version"], datos["estado"])
         elif tipo == "detalle" and datos.get("texto"):
-            ctx.detalle(paso, str(datos["texto"]), avance=datos.get("avance"))
+            ctx.detalle(
+                paso,
+                str(datos["texto"]),
+                avance=datos.get("avance"),
+                metricas=datos.get("metricas"),
+            )
+        elif tipo == "ia_avance":
+            ctx.ia_avance(
+                str(datos.get("tarea") or paso),
+                seccion=datos.get("seccion"),
+                proveedor=str(datos.get("proveedor") or ""),
+                modelo=str(datos.get("modelo") or ""),
+                tokens_salida=int(datos.get("tokens_salida") or 0),
+                palabras=int(datos.get("palabras") or 0),
+                transcurrido_ms=int(datos.get("transcurrido_ms") or 0),
+                extra=datos,
+            )
 
     analisis = deps.correr_analisis_ia(
         repo,
