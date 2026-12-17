@@ -20,7 +20,7 @@ export function ListaCompras({
   const copiarLista = async () => {
     const lineas = compras.map(
       (c) =>
-        `${c.ticker}: ${c.cantidad ?? "s/d"} u · ref ${pesos(c.precio ? Number(c.precio) : null)} · total ${pesos(Number(c.monto))}`,
+        `${c.ticker}: ${c.cantidad ?? "Sin dato"} u · ref ${pesos(c.precio ? Number(c.precio) : null)} · total ${pesos(Number(c.monto))}`,
     );
     try {
       await navigator.clipboard.writeText(lineas.join("\n"));
@@ -51,9 +51,9 @@ export function ListaCompras({
         c.cantidad === null || c.cantidad === undefined ? null : Number(c.cantidad),
       renderizar: (c) =>
         c.cantidad === null || c.cantidad === undefined
-          ? "s/d"
+          ? "Sin dato"
           : numero(Number(c.cantidad), Number.isInteger(Number(c.cantidad)) ? 0 : 2),
-      textoCsv: (c) => (c.cantidad != null ? String(c.cantidad) : "s/d"),
+      textoCsv: (c) => (c.cantidad != null ? String(c.cantidad) : "Sin dato"),
     },
     {
       clave: "precio",
@@ -61,7 +61,7 @@ export function ListaCompras({
       alineacion: "derecha",
       ordenarPor: (c) => (c.precio ? Number(c.precio) : null),
       renderizar: (c) => pesos(c.precio ? Number(c.precio) : null),
-      textoCsv: (c) => (c.precio != null ? String(c.precio) : "s/d"),
+      textoCsv: (c) => (c.precio != null ? String(c.precio) : "Sin dato"),
     },
     {
       clave: "monto",

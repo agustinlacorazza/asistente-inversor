@@ -103,7 +103,7 @@ export function RegistroActividad({ lineas }: { lineas: LineaActividad[] }) {
               >
                 <Icono nombre={iconoNivel} size={14} className={cn("shrink-0", colorNivel)} />
                 <span className="tabular-nums shrink-0 text-xs text-texto-3">{l.hora}</span>
-                <span className="shrink-0 rounded-[var(--radio-sm)] bg-superficie px-1.5 py-0.5 text-[11px] font-medium text-texto-2">
+                <span className="shrink-0 rounded-[var(--radio-sm)] bg-superficie px-1.5 py-0.5 text-xs font-medium text-texto-2">
                   {l.paso}
                 </span>
                 <span className="min-w-0 truncate text-texto">{l.mensaje}</span>

@@ -316,7 +316,7 @@ export function PanelIALocal({
             />
           </div>
           {est.descarga.detalle ? (
-            <p className="m-0 text-[11px] text-texto-2">{est.descarga.detalle}</p>
+            <p className="m-0 text-xs text-texto-2">{est.descarga.detalle}</p>
           ) : null}
         </div>
       ) : null}

@@ -16,7 +16,7 @@ export function CeldaCalor({ valor, sinSoloColor = false, className }: Propiedad
           className,
         )}
       >
-        s/d
+        Sin dato
       </span>
     );
   }

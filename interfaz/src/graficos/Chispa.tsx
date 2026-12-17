@@ -18,7 +18,7 @@ export function Chispa({
   positivo = true,
 }: PropiedadesChispa) {
   if (valores.length < 2) {
-    return <span className="text-xs text-texto-3">s/d</span>;
+    return <span className="text-xs text-texto-3">Sin dato</span>;
   }
 
   const [minV = 0, maxV = 1] = extent(valores);

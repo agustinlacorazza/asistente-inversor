@@ -15,7 +15,7 @@ export function Variacion({
   className,
 }: PropiedadesVariacion) {
   if (valor === null || valor === undefined || !Number.isFinite(valor)) {
-    return <span className={cn("tabular-nums text-xs text-texto-3", className)}>s/d</span>;
+    return <span className={cn("tabular-nums text-xs text-texto-3", className)}>Sin dato</span>;
   }
 
   const positivo = valor > 0.0005;

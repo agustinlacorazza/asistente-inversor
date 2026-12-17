@@ -109,7 +109,7 @@ export function GraficoLineas({
           titulo: s.etiqueta,
           alineacion: "derecha" as const,
           renderizar: (f: Record<string, string | number | null>) =>
-            typeof f[s.id] === "number" ? formatearY(f[s.id] as number) : "s/d",
+            typeof f[s.id] === "number" ? formatearY(f[s.id] as number) : "Sin dato",
           textoCsv: (f: Record<string, string | number | null>) =>
             typeof f[s.id] === "number" ? String(f[s.id]) : "",
         })),
@@ -260,7 +260,7 @@ export function GraficoLineas({
                         <span>{s.etiqueta}</span>
                       </span>
                       <span className="tabular-nums font-medium text-texto">
-                        {encontrado ? formatearY(encontrado.valor) : "s/d"}
+                        {encontrado ? formatearY(encontrado.valor) : "Sin dato"}
                       </span>
                     </div>
                   );

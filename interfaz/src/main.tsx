@@ -67,7 +67,7 @@ class LimiteErrores extends Component<{ children: ReactNode }, { error: Error | 
     if (this.state.error) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-plano p-6 text-texto">
-          <div className="max-w-md rounded-[var(--radio-lg)] border border-borde bg-superficie p-6 shadow-[var(--sombra-2)]">
+          <div className="max-w-md rounded-[var(--radio-lg)] border border-borde bg-superficie p-6">
             <h1 className="m-0 text-lg font-semibold text-texto">
               Algo salió mal en esta pantalla
             </h1>

@@ -125,7 +125,15 @@ export default function Planes() {
     {
       clave: "plan",
       titulo: "Plan",
-      renderizar: (g) => String(g.plan ?? "Sin dato"),
+      renderizar: (g) => {
+        const val = String(g.plan ?? "");
+        const mapa: Record<string, string> = {
+          moderado: "Moderado",
+          alto: "Más riesgo",
+          largo: "Largo plazo",
+        };
+        return mapa[val] ?? (val || "Sin dato");
+      },
       textoCsv: (g) => String(g.plan ?? ""),
     },
     {
@@ -144,11 +152,21 @@ export default function Planes() {
     {
       clave: "estado",
       titulo: "Estado",
-      renderizar: (g) => (
-        <Chip tono={g.estado === "vigente" ? "positivo" : "neutral"}>
-          {String(g.estado ?? "Sin dato")}
-        </Chip>
-      ),
+      renderizar: (g) => {
+        const st = String(g.estado ?? "");
+        const etiquetas: Record<string, string> = {
+          vigente: "Vigente",
+          cerrado: "Cerrado",
+          sin_plan: "Sin plan",
+          parcial: "Parcial",
+          vencido: "Vencido",
+        };
+        return (
+          <Chip tono={st === "vigente" ? "positivo" : "neutral"}>
+            {etiquetas[st] ?? (st || "Sin dato")}
+          </Chip>
+        );
+      },
       textoCsv: (g) => String(g.estado ?? ""),
     },
   ];
@@ -171,31 +189,38 @@ export default function Planes() {
           />
         ) : (
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {paquetes.map((p, idx) => (
-              <Tarjeta
-                key={`${p.plan}-${p.horizonte}-${idx}`}
-                titulo={`${p.plan.toUpperCase()} · ${p.horizonte} meses`}
-                accion={
-                  <Boton
-                    variante="secundario"
-                    tamano="sm"
-                    cargando={guardarPlan.isPending}
-                    onClick={() => guardarPlan.mutate(p)}
-                  >
-                    Guardar plan
-                  </Boton>
-                }
-              >
-                <p className="tabular-nums m-0 text-sm text-texto">
-                  {`Esperado: ${p.esperado != null ? porcentaje(p.esperado, 1) : "Sin dato"} · Banda ${p.p10 != null ? porcentaje(p.p10, 1) : "Sin dato"} a ${p.p90 != null ? porcentaje(p.p90, 1) : "Sin dato"}`}
-                </p>
-                {p.clases ? (
-                  <div className="mt-2">
-                    <BarraAsignacion segmentos={p.clases} compacta />
-                  </div>
-                ) : null}
-              </Tarjeta>
-            ))}
+            {paquetes.map((p, idx) => {
+              const nombrePlan: Record<string, string> = {
+                moderado: "Moderado",
+                alto: "Más riesgo",
+                largo: "Largo plazo",
+              };
+              return (
+                <Tarjeta
+                  key={`${p.plan}-${p.horizonte}-${idx}`}
+                  titulo={`${nombrePlan[p.plan] ?? p.plan} · ${p.horizonte} meses`}
+                  accion={
+                    <Boton
+                      variante="secundario"
+                      tamano="sm"
+                      cargando={guardarPlan.isPending}
+                      onClick={() => guardarPlan.mutate(p)}
+                    >
+                      Guardar plan
+                    </Boton>
+                  }
+                >
+                  <p className="tabular-nums m-0 text-sm text-texto">
+                    {`Esperado: ${p.esperado != null ? porcentaje(p.esperado, 1) : "Sin dato"} · Banda ${p.p10 != null ? porcentaje(p.p10, 1) : "Sin dato"} a ${p.p90 != null ? porcentaje(p.p90, 1) : "Sin dato"}`}
+                  </p>
+                  {p.clases ? (
+                    <div className="mt-2">
+                      <BarraAsignacion segmentos={p.clases} compacta />
+                    </div>
+                  ) : null}
+                </Tarjeta>
+              );
+            })}
           </div>
         )}
       </Tarjeta>

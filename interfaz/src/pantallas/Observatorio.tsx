@@ -38,6 +38,16 @@ type Hecho = {
   }[];
 };
 
+function etiquetaVerosimilitud(v: string): string {
+  const mapa: Record<string, string> = {
+    mas_probable: "Más probable",
+    probable: "Probable",
+    poco_probable: "Poco probable",
+    alternativo: "Alternativo",
+  };
+  return mapa[v] ?? v;
+}
+
 function TonoResultado({ resultado }: { resultado: string }) {
   const tono =
     resultado === "cumplida"
@@ -47,7 +57,13 @@ function TonoResultado({ resultado }: { resultado: string }) {
         : resultado === "sin_datos"
           ? "cautela"
           : "neutral";
-  return <Chip tono={tono}>{resultado}</Chip>;
+  const etiquetas: Record<string, string> = {
+    cumplida: "Cumplida",
+    no_cumplida: "No cumplida",
+    sin_datos: "Sin datos",
+    pendiente: "Pendiente",
+  };
+  return <Chip tono={tono}>{etiquetas[resultado] ?? resultado}</Chip>;
 }
 
 function NotaDeHecho({ hecho, alCerrar }: { hecho: Hecho | null; alCerrar: () => void }) {
@@ -73,7 +89,7 @@ function NotaDeHecho({ hecho, alCerrar }: { hecho: Hecho | null; alCerrar: () =>
                 <p className="m-0 italic text-texto">“{c.texto}”</p>
                 <div className="mt-1.5 flex items-center gap-2 text-texto-2">
                   <span>
-                    {c.fuente} {c.oficial ? <Chip tono="info">oficial</Chip> : null}
+                    {c.fuente} {c.oficial ? <Chip tono="info">Oficial</Chip> : null}
                   </span>
                   <span>{fechaCorta(c.fecha)}</span>
                   {c.url ? <EnlaceExterno href={c.url}>Ver fuente</EnlaceExterno> : null}
@@ -234,7 +250,7 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
                     {h.eje} · {h.fuentes_unicas} fuente(s) · {fechaCorta(h.ultima_fecha)}
                   </p>
                 </div>
-                {h.oficial ? <Chip tono="info">oficial</Chip> : null}
+                {h.oficial ? <Chip tono="info">Oficial</Chip> : null}
               </li>
             ))}
           </ul>
@@ -416,7 +432,7 @@ function TabEscenarios() {
               <div key={esc.nombre} className="border-b border-borde pb-3 last:border-0">
                 <div className="flex items-center gap-2">
                   <span className="font-medium capitalize text-texto">{esc.nombre}</span>
-                  <Chip tono="neutral">{esc.verosimilitud}</Chip>
+                  <Chip tono="neutral">{etiquetaVerosimilitud(esc.verosimilitud)}</Chip>
                 </div>
                 <p className="m-0 mt-1 text-sm text-texto-2">{esc.narrativa}</p>
               </div>
@@ -661,7 +677,7 @@ function TabFuentes() {
               >
                 <div>
                   <p className="m-0 text-texto">
-                    {f.nombre} {f.oficial ? <Chip tono="info">oficial</Chip> : null}{" "}
+                    {f.nombre} {f.oficial ? <Chip tono="info">Oficial</Chip> : null}{" "}
                     {f.propia ? <Chip tono="neutral">propia</Chip> : null}
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-texto-2">

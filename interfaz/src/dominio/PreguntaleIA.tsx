@@ -228,7 +228,7 @@ export function PreguntaleIA({
                 }}
                 className="h-9 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 pr-14 text-[length:var(--texto-cuerpo-sm)] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
               />
-              <span className="tabular-nums pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-texto-3">
+              <span className="tabular-nums pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-texto-3">
                 {texto.length}/280
               </span>
             </div>

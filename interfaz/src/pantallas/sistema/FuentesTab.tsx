@@ -36,14 +36,14 @@ export function FuentesTab() {
     {
       clave: "fecha",
       titulo: "Dato del",
-      renderizar: (f) => f.fecha_dato ?? "s/d",
+      renderizar: (f) => f.fecha_dato ?? "Sin dato",
       textoCsv: (f) => f.fecha_dato ?? "",
     },
     {
       clave: "ms",
       titulo: "Latencia (ms)",
       alineacion: "derecha",
-      renderizar: (f) => (f.ms != null ? String(f.ms) : "s/d"),
+      renderizar: (f) => (f.ms != null ? String(f.ms) : "Sin dato"),
       textoCsv: (f) => String(f.ms ?? ""),
     },
   ];

@@ -115,7 +115,7 @@ export default function Acciones() {
         ) : f.sobre_mm200 === false ? (
           <Chip tono="negativo">Debajo MM200</Chip>
         ) : (
-          <Chip tono="neutral">s/d</Chip>
+          <Chip tono="neutral">Sin dato</Chip>
         ),
       textoCsv: (f) => (f.sobre_mm200 ? "Sobre MM200" : "Debajo MM200"),
     },

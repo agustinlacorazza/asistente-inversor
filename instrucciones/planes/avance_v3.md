@@ -117,8 +117,11 @@ varias requieren una capacidad de consulta nueva en el backend que esta etapa no
 - **Etapas:** ninguna restante. Ampliación «Observatorio económico» (`E24`–`E30`) completa; cierre
   final en [`informe_final_observatorio.md`](informe_final_observatorio.md).
 - **Pendiente para después de E30 (fuera del modo autónomo salvo indicación en contrario):** las 9
-  integraciones de `04 §6.3` en pantallas existentes (ver «Cierre de E29» arriba) y los pendientes
-  humanos listados en `informe_final_observatorio.md` (Ollama real, medición de latencia real, E13).
+  integraciones de `04 §6.3` en pantallas existentes (ver «Cierre de E29» arriba), agregar las fuentes
+  locales `.woff2` (`InterVariable.woff2` y `JetBrainsMono-Variable.woff2` + `OFL.txt`) en
+  `interfaz/public/fuentes/` (no descargadas por política sin red en build; la interfaz usa pilas de sistema
+  mientras tanto) y los pendientes humanos listados en `informe_final_observatorio.md` (Ollama real,
+  medición de latencia real, E13).
 
 ### Cierre de E30
 

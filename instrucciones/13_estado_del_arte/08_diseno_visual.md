@@ -1,5 +1,7 @@
 # 08 · Diseño visual, experiencia, gráficos, iconos y textos
 
+> **Nota de vigencia (v4 / E31):** Para §2 (tokens y elevación), §3 (tipografía y layout), §6 y §7 en la versión 4 actual mandan [`instrucciones/18_rediseno_interfaz/DESIGN_SYSTEM_AND_UX_SPEC.md`](../18_rediseno_interfaz/DESIGN_SYSTEM_AND_UX_SPEC.md) y [`instrucciones/19_v4_estado_del_arte/SPEC_V4_ESTADO_DEL_ARTE.md`](../19_v4_estado_del_arte/SPEC_V4_ESTADO_DEL_ARTE.md) (arquitectura de 5 hubs). Este documento se conserva como referencia histórica de v3.
+
 ## 1. Personalidad
 
 **Un instrumento de precisión, sereno.** Inversor tiene que transmitir calma y confianza, no adrenalina. Es más

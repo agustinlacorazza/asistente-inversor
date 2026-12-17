@@ -1,6 +1,6 @@
 # Avance de ejecución — Rediseño E31, Línea de Tiempo E32 e Inversor v4
 
-- **Rama actual:** `v4/f07-renta-fija` (encadenada desde `v4/f06-cartera`; `main` intacta en `77aca27`)
+- **Rama actual:** `v4/f08-cierre` (encadenada desde `v4/f07-renta-fija`; `main` intacta en `77aca27`)
 - **Guía de continuación:** `instrucciones/planes/retomar_v4.md`
 - **Documentos rectores:**
   - `AGENTS.md`
@@ -24,7 +24,7 @@
 | **v4 Fase 5** | `v4/f05-consultas` | Hecha | `consulta_ia.py` + saneamiento 27 casos, privacidad sin montos, Migración 18 (`consulta_ia` en `trabajos`), `PreguntaleIA.tsx`, `PresupuestoIA.tsx`, `GET /api/v1/ia/calidad`, 8 capturas revisadas. `verificar.ps1` `13/13 OK` (`706` pytest, `64` Vitest, `10` Playwright). |
 | **v4 Fase 6** | `v4/f06-cartera` | Hecha | `dominio/ordenes/limites.py`, migración 19 (`lotes_orden`, `ordenes_v4`, `eventos_orden`), `aplicacion/ordenes.py` (`ppi_* -> 403`), `Ordenes.tsx`/`LoteOrdenes.tsx`, `Pasar a órdenes` en `DecidirHoy.tsx`, `limites_ordenes` en `PerfilTab.tsx`, `"Sin dato"` en costos. `verificar.ps1` `13/13 OK` (`711` pytest, `66` Vitest, `10` Playwright). |
 | **v4 Fase 7** | `v4/f07-renta-fija` | Hecha | Migraciones 20–21, `indexados.py`/`duales.py`/`dollar_linked.py`, `/api/v1/mercado/{instrumentos,flujos,verificaciones}`, `carry_pesos`+`valor_bonos` (parámetros commiteados antes del backtest)+`reparto_igual`, `seguimiento.py`+`/api/v1/seguimiento`, `Pesos.tsx`+`Seguimiento.tsx`+`Estrategias.tsx`. `verificar.ps1` `13/13 OK` (`732` pytest, `68` Vitest, `10` Playwright). |
-| **v4 Fase 8 + Cierre** | `v4/f08-cierre` | En curso | Solo "Pulido y cierre" (sin PPI), barrido §6, build `software/web`, capturas finales, manual, `ESTADO.md`, `NOVEDADES.md`, informe final. |
+| **v4 Fase 8 + Cierre** | `v4/f08-cierre` | Hecha | Solo "Pulido y cierre" (sin PPI), `EsteMes.tsx` eliminada, barrido §6 / Diseño Fase 4, 30 capturas visuales inspeccionadas, `software/web` compilada, manual + `ESTADO.md` + `NOVEDADES.md` (`4.0.0` sin publicar), [`informe_final_v4.md`](informe_final_v4.md) y `scripts\verificar.ps1` `13/13 OK`. |
 
 ## Pendientes humanos conocidos
 - Agregar manualmente `InterVariable.woff2`, `JetBrainsMono-Variable.woff2` y sus licencias `OFL.txt` en `interfaz/public/fuentes/` (`ADR-002`).

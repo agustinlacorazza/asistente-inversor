@@ -70,12 +70,9 @@ export function BandaAvisosDatos({
   return (
     <section
       aria-label="Avisos sobre los datos"
-      className={cn(
-        "rounded-[var(--radio-lg)] border border-borde bg-superficie/90 shadow-[var(--sombra-1)]",
-        className,
-      )}
+      className={cn("rounded-[var(--radio-lg)] border border-borde bg-superficie/90", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-cautela" />
           <span className="shrink-0 text-xs font-semibold text-texto">Avisos sobre los datos</span>
@@ -94,7 +91,7 @@ export function BandaAvisosDatos({
       </div>
 
       {expandido ? (
-        <ul className="m-0 flex list-none flex-col gap-2 border-t border-borde bg-hundido/60 px-3.5 py-3">
+        <ul className="m-0 flex list-none flex-col gap-2 border-t border-borde bg-hundido/60 px-4 py-3">
           {items.map((it, idx) => (
             <li
               key={idx}
@@ -107,10 +104,10 @@ export function BandaAvisosDatos({
               <p className="m-0 mt-1 text-texto-2">{it.resumen}</p>
               {it.detalleTecnico ? (
                 <details className="mt-1.5">
-                  <summary className="cursor-pointer text-[11px] font-medium text-texto-3 hover:text-texto-2">
+                  <summary className="cursor-pointer text-xs font-medium text-texto-3 hover:text-texto-2">
                     Ver detalle técnico
                   </summary>
-                  <p className="fuente-mono m-0 mt-1 break-all rounded-[var(--radio-sm)] bg-hundido p-2 text-[11px] text-texto-3">
+                  <p className="fuente-mono m-0 mt-1 break-all rounded-[var(--radio-sm)] bg-hundido p-2 text-xs text-texto-3">
                     {it.detalleTecnico}
                   </p>
                 </details>

@@ -157,7 +157,7 @@ export default function Registros() {
           {items.map((it, idx) => (
             <div
               key={`${it.momento}-${it.modulo}-${idx}`}
-              className="rounded-[var(--radio-md)] border border-borde bg-superficie px-3.5 py-2.5"
+              className="rounded-[var(--radio-md)] border border-borde bg-superficie px-4 py-2"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">

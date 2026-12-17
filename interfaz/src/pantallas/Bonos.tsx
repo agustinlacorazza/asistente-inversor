@@ -70,7 +70,12 @@ export default function Bonos() {
     {
       clave: "ley",
       titulo: "Ley",
-      renderizar: (b) => b.ley ?? "Sin dato",
+      renderizar: (b) => {
+        const key = String(b.ley ?? "").toLowerCase();
+        if (key === "local" || key === "ar") return "Local";
+        if (key === "ny") return "Nueva York";
+        return b.ley ?? "Sin dato";
+      },
       textoCsv: (b) => b.ley ?? "",
     },
     {

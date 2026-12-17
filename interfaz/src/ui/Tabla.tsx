@@ -306,7 +306,7 @@ export function TablaFinanciera<T>({
                           key={col.clave}
                           className={cn(
                             "text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto",
-                            compacta ? "py-1.5" : "py-2.5",
+                            compacta ? "py-1.5" : "py-2",
                             idxCol === 0
                               ? "sticky left-0 bg-inherit pl-5 pr-3"
                               : idxCol === columnas.length - 1 && !accionesFila

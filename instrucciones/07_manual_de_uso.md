@@ -1,8 +1,8 @@
-# 07 · Manual de uso de Inversor 3
+# 07 · Manual de uso de Inversor 4
 
-Inversor es una aplicación de escritorio local para ordenar tu decisión de inversión desde Argentina, cuando vos quieras: no hace falta esperar a fin de mes, cada corrida actualiza el sistema con los datos del momento. Todo corre en tu computadora: calcula el reparto recomendado, arma planes a 3 y 6 meses, valúa tus tenencias reales, estima comisiones por broker y, si querés, pide a una IA una explicación con contexto actual sin mandarle nunca tus montos ni tus tenencias.
+Inversor es una aplicación de escritorio local para ordenar tu decisión de inversión desde Argentina, cuando vos quieras: no hace falta esperar a fin de mes, cada corrida actualiza el sistema con los datos del momento. Todo corre en tu computadora: calcula el reparto recomendado con paridad exacta en Python y en el navegador, arma planes a 3 y 6 meses, valúa tus tenencias reales, estima comisiones por broker, genera propuestas explicables de la IA dentro de bandas de riesgo y, si querés, responde preguntas sin mandarle nunca tus montos ni tus tenencias.
 
-> No es asesoramiento financiero ni envía órdenes a ningún broker. Las proyecciones muestran escenarios posibles, no promesas.
+> No es asesoramiento financiero ni envía órdenes automáticas a ningún broker. Las proyecciones muestran escenarios posibles, no promesas.
 
 ---
 
@@ -24,83 +24,64 @@ Inversor es una aplicación de escritorio local para ordenar tu decisión de inv
 
 ---
 
-## 3. La rutina de cada mes
+## 3. Decidir hoy (la rutina a demanda en 3 pasos)
 
-1. Hacé clic en **Generar informe** (arriba a la derecha), preferentemente en un día hábil entre las 11 y las 17. Podés marcar:
-   - **Descargar datos nuevos** para traer precios, dólar CCL, bonos, letras y fondos.
-   - **Sumar análisis con IA** para que redacte el contexto del mes usando un proveedor conectado.
-2. Si querés ver el avance paso a paso, abrí **Actividad**: ahí ves en vivo cada etapa y cada sección redactada.
-3. En **Este mes** (referencia visual: [`este-mes-1280x820-claro`](../interfaz/e2e/visual.spec.ts-snapshots/este-mes-1280x820-claro-visual-win32.png)):
-   - Revisá los **avisos** amarillos si alguna fuente no respondió (el sistema usa los últimos datos guardados e indica su fecha) o alertas rojas si faltó un dato indispensable.
-   - Probá montos en **Tu aporte** para recalcular las cantidades sugeridas al instante.
-   - Cambiá entre **Largo plazo**, **Moderado** y **Alto** para comparar la recomendación de esta corrida con los planes a 3 y 6 meses.
-   - Revisá **Qué comprar este mes**, el **Reparto por clase**, los **Límites que actuaron** y **Por qué esta cartera**.
-4. Cuando estés conforme, tocá **Aprobar corrida** para dejar registrada tu decisión del mes y usá **Copiar lista** o **Exportar CSV** para cargar tus compras en tu broker.
+La aplicación se organiza en **5 espacios** en la barra lateral (`Decidir hoy`, `Mi cartera`, `Mercados`, `Estrategia y futuro` y `Observatorio y sistema`), con selector de moneda arriba (`ARS`, `USD`, `ARS reales`), semáforo de frescura de datos y paleta de comandos (`Ctrl+K`) más atajo `N` para abrir **Generar informe**.
 
----
-
-## 4. Pantallas principales
-
-- **Informe del mes**: vista completa para leer de punta a punta y listas para imprimir o guardar como PDF (`Ctrl+P` en tema claro automático).
-- **Mercados (Argentina, Mundo, Acciones y CEDEARs, Bonos soberanos, Pesos y tasas, Fondos)**: tablas ordenables y gráficos con botón **Ver como tabla** y descarga CSV compatible con Excel en español.
-- **Costos y brokers**: compará cuánto te cobra cada broker según el monto y el tipo de instrumento, y sobrescribí tus comisiones reales si tenés un plan bonificado.
-- **Planes 3 y 6 meses** (referencia en modo oscuro: [`planes-1280x820-oscuro`](../interfaz/e2e/visual.spec.ts-snapshots/planes-1280x820-oscuro-visual-win32.png)): compará niveles de pérdida tolerables (CVaR), guardá un plan y seguí sus vencimientos.
-- **Proyecciones**: abanico a 10 años (percentiles P10–P90) y prueba bajo escenarios históricos de estrés.
-- **Reglas y pruebas**: muestra exactamente qué reglas aprobaron la validación estadística histórica y cuáles quedaron apagadas.
-- **Historial**: consultá corridas anteriores aprobadas o pendientes.
+1. Hacé clic en **Generar informe** (arriba a la derecha o tecla `N`), preferentemente en un día hábil entre las 11 y las 17.
+   - Antes de lanzar: ves la **estimación de duración** en rango (`P50`–`P85`), cuántas llamadas quedan pendientes o cacheadas y de dónde sale el cálculo según tu hardware (`GPU` o `CPU`).
+   - Podés marcar **Descargar datos nuevos** y/o **Sumar análisis con IA** (con proveedor remoto o **IA local adaptativa** vía Ollama sin fuga a terceros).
+2. Mientras corre, la tarjeta flotante muestra la **línea de tiempo de la IA**: barra ponderada, tiempo restante humano (sin congelarse en cero ni dar segundos falsos cuando falta mucho) y cada etapa como hecha, en curso o pendiente; luego queda guardada en **Observatorio y sistema → Salud → Trabajos**.
+3. En **Decidir hoy** (referencia visual: [`este-mes-1280x820-claro`](../interfaz/e2e/visual.spec.ts-snapshots/este-mes-1280x820-claro-visual-win32.png)) completás la decisión en **3 pasos**:
+   - **Paso 1 · Tu aporte y objetivo**: ajustá tu monto, el interruptor **Tener en cuenta lo que ya tengo**, el objetivo (**Crecer a largo plazo**, **Rendir en 6 meses** o **Rendir en 3 meses**) y tu broker. Todo recálculo en el navegador es **instantáneo sin ir al servidor**.
+   - **Paso 2 · Propuestas de la IA y Preguntale a la IA**: cada sugerencia aparece como una tarjeta para **Aplicar** o **Ignorar**, con barra de impacto dentro de las bandas de riesgo y panel de evidencia con citas reales; si alguna propuesta supera los límites, se acota al máximo permitido. En la columna lateral podés usar **Preguntale a la IA** con chips o preguntas breves (hasta 280 caracteres, bloqueando cualquier texto que incluya montos en plata antes de salir).
+   - **Paso 3 · Qué comprar ahora y aprobación**: revisá la tabla unificada, las métricas esperadas/riesgo y tocá **Aprobar esta compra** (Python vuelve a calcular y confirma con la versión vigente). Desde ahí podés **Copiar lista**, **Exportar CSV** o **Pasar a órdenes**.
 
 ---
 
-## 5. Mi cartera (Tenencias reales y rebalanceo)
+## 4. Espacios principales
 
-1. Entrá a **Mi cartera → Tenencias** en la barra lateral.
-2. Podés cargar posiciones una por una arriba o usar **Importar CSV desde tu broker** en tres pasos:
-   1. Elegí tu archivo `.csv` (separado por `,` o `;`) y tu broker por defecto.
-   2. Confirmá qué columna corresponde a `ticker`, `cantidad`, `moneda`, `fecha`, `broker` y `precio promedio`. Columnas personales como titular, cuenta o CUIT se descartan automáticamente antes de guardar.
-   3. Revisá la vista previa y confirmá. Opcionalmente podés guardar ese mapeo para la próxima vez.
-3. Vas a ver el **valor total en pesos y en dólares**, el gráfico divergente de **desvío contra tu objetivo** (barras azules por arriba, rojas por debajo) y las sugerencias de **Aporte inteligente**:
-   - Por defecto el interruptor **Rebalancear también vendiendo** está apagado: el aporte nuevo compra únicamente lo que quedó por debajo del objetivo.
-   - Si lo encendés, también te muestra qué vender para acelerar el rebalanceo junto con su costo estimado.
-4. Ninguna tenencia, cantidad ni monto personal se envía a la IA ni se escribe en los archivos de registro.
+- **Mercados (`Argentina`, `Mundo`, `Acciones y CEDEARs`, `Bonos en dólares`, `Pesos, CER y ON`, `Fondos`)**: tablas ordenables y gráficos con botón **Ver como tabla**, crosshair y descarga CSV. En **Pesos, CER y ON** filtrás por tipo (CER, TAMAR, Dual, Dollar-linked, ON, BOPREAL, Letras) y abrís el **flujo de fondos proyectado** de cada bono; los instrumentos sin prospecto verificado figuran con aviso explícito y nunca se muestran cupones inventados.
+- **Estrategia y futuro (`Planes`, `Proyecciones`, `Reglas`, `Seguimiento`)**:
+  - **Planes** (referencia oscura: [`planes-1280x820-oscuro`](../interfaz/e2e/visual.spec.ts-snapshots/planes-1280x820-oscuro-visual-win32.png)): compará niveles de pérdida tolerables (CVaR), guardá un plan y seguí su estado.
+  - **Proyecciones**: abanico a 10 años (`P10`–`P90`) y escenarios históricos de estrés.
+  - **Reglas**: muestra qué estrategias aprobaron la prueba histórica (incluidas `Carry en pesos`, `Valor en bonos` y `Reparto igual (1/N)` sin sobreajustar parámetros) y cuáles quedaron informativas.
+  - **Seguimiento**: evalúa recomendaciones pasadas aprobadas a `1`, `3`, `6` y `12` meses en dólares CCL incluyendo flujos cobrados (siempre sin sesgo de futuro).
+- **Ver informe**: dentro de `Decidir hoy`, vista completa lista para imprimir o guardar como PDF (`Ctrl+P` en tema claro automático).
+
+---
+
+## 5. Mi cartera (`Tenencias`, `Rebalanceo`, `Costos y brokers` y `Órdenes`)
+
+1. Entrá a **Mi cartera** en la barra lateral.
+2. En **Tenencias** cargás posiciones una por una o con **Importar CSV desde tu broker** en tres pasos (descartando columnas personales como titular, cuenta o CUIT).
+3. En **Rebalanceo** ves el **valor total**, el **desvío contra tu objetivo** y los 3 modos de **Aporte inteligente** (`Aporte nuevo`, `Aporte con tope de venta` y `Rebalanceo completo`), calculados con las comisiones reales de tu broker.
+4. En **Costos y brokers** comparás aranceles vigentes; cuando falta un dato de arancel figura explícitamente `"Sin dato"` (nunca `0`).
+5. En **Órdenes** administrás tu **lista de carga manual**: lotes creados desde **Pasar a órdenes**, estados (`Pendiente`, `Cargada`, `Ejecutada`, `Parcial`, `Cancelada`) para marcar cada orden a medida que operás en tu broker y tus topes configurados en Configuración. Ninguna tenencia, cantidad ni monto personal se envía a la IA ni se escribe en los registros técnicos.
 
 ---
 
 ## 6. Configuración, claves de IA y datos
 
-Entrá a **Sistema → Configuración**:
-- **IA** (referencia visual: [`sistema-ia-1280x820-claro`](../interfaz/e2e/visual.spec.ts-snapshots/sistema-ia-1280x820-claro-visual-win32.png)): cargá tu clave de Gemini, Claude, OpenAI, OpenRouter o una dirección local de Ollama/LM Studio, probá la conexión con **Probar conexión**, definí el orden de respaldo y fijá un tope mensual de gasto en dólares. Tus claves se guardan cifradas en el **Administrador de credenciales de Windows**.
-- **Perfil y brokers**: editá tu aporte mensual, tus porcentajes de reparto objetivo y qué brokers usás.
-- **Apariencia**: tema claro/oscuro, densidad y opciones de lectura.
-- **Fuentes, Diagnóstico y Respaldos**: revisá qué descargó cada fuente y generá una copia de seguridad con un clic desde **Hacer copia ahora**.
-- **Datos**: abrí la carpeta donde viven tus datos o usá **Borrar datos y claves** (exige escribir `BORRAR`) si querés desinstalar dejando todo limpio.
+Entrá a **Observatorio y sistema → Configuración** (o desde el acceso directo inferior **Configuración**):
+- **Perfil y brokers**: editá tu aporte mensual, reparto objetivo, brokers elegidos y **Límites de órdenes** (máximo por orden, máximo mensual y tolerancia).
+- **IA y claves** (referencia visual: [`sistema-ia-1280x820-claro`](../interfaz/e2e/visual.spec.ts-snapshots/sistema-ia-1280x820-claro-visual-win32.png)): cargá claves en el **Administrador de credenciales de Windows**, probá la conexión con tilde verde, usá el botón **Modelos locales gratis** para detectar GPU/CPU y descargar Ollama, configurá rutas de respaldo y revisá el tablero de **Presupuesto del mes y calidad** (citas válidas, marcas reemplazadas, gasto proyectado).
+- **Fuentes, Apariencia, Diagnóstico y respaldos, Actualizaciones y datos**: administrá fuentes, tema claro/oscuro, copias de seguridad y borrado total (`BORRAR`).
 
-Atajos útiles: `Ctrl+K` abre la paleta rápida para ir a cualquier pantalla o ejecutar acciones; `Esc` cierra paneles y diálogos.
-
-Lámina de íconos verificados en [`instrucciones/planes/iconos-revision.png`](planes/iconos-revision.png).
+Atajos útiles: `Ctrl+K` abre la paleta rápida; `N` abre **Generar informe**; `Esc` cierra paneles y diálogos.
 
 ---
 
-## 7. Observatorio económico
+## 7. Observatorio y sistema
 
-El Observatorio lee noticias y comunicados oficiales de fuentes públicas (BCRA, Fed, BLS, BEA, EIA, BCE,
-Banco Central de Brasil y, si vos agregás una, cualquier otro RSS público que cumpla el chequeo de
-seguridad), los agrupa por 17 ejes económicos y, con IA, arma una lectura propia de la situación: qué
-está pasando, por qué, y qué escenarios y señales conviene vigilar. Vive en la pantalla **Observatorio**
-de la barra lateral, con 6 pestañas:
+En **Observatorio y sistema** convivís con las 7 pestañas (`Hoy`, `Visión`, `Señales`, `Agenda`, `Fuentes`, `Salud` y `Configuración`):
 
-- **Hoy**: estado de la última actualización (cuántas fuentes activas, cuántos documentos del período) y
-  las historias más recientes agrupadas. El botón **Actualizar noticias** dispara una nueva descarga.
-- **Visión de la IA**: el panorama nacional e internacional, una lectura por eje (con su estado y
-  convicción), los hechos citados que la sostienen —tocá uno para ver la cita textual y su fuente, con un
-  enlace que abre afuera de la app— y la autocrítica de la IA sobre su lectura anterior.
-- **Escenarios y señales**: los tres escenarios (base, favorable, adverso) con lo que implican para cada
-  clase de activo, y las señales numéricas concretas que la IA propuso vigilar (por ejemplo, "el dólar CCL
-  sube más de lo esperado en 30 días").
-- **Agenda**: próximos eventos relevantes (vencimientos de bonos, decisiones de tasas, publicaciones de
-  datos oficiales).
-- **Historial**: las lecturas de meses anteriores, para ver cómo cambió la Visión con el tiempo.
-- **Fuentes**: qué fuentes están activas, y un formulario para agregar una fuente propia (solo RSS
-  público por https; una dirección privada o insegura se rechaza con un mensaje claro).
+- **Hoy**: estado de la última actualización (cuántas fuentes activas, documentos del período), botón **Actualizar noticias** con progreso en vivo e historias agrupadas.
+- **Visión**: panorama nacional e internacional, lectura por eje (estado y convicción), hechos citados tocables para abrir la cita textual con enlace externo seguro y autocrítica.
+- **Señales**: escenarios (`Base`, `Favorable`, `Adverso`), señales numéricas a seguir y **Tablero de aciertos**.
+- **Agenda**: vencimientos de bonos y eventos oficiales.
+- **Fuentes**: fuentes activas y alta segura de RSS propios (`https` público validado).
+- **Salud (`Trabajos` y `Registros`)**: línea de tiempo completa de trabajos de IA (etapas y duraciones reales vs estimadas) y visor de registros técnicos con redacción de secretos.
 
 ### Qué significa el tablero de aciertos
 

@@ -1,5 +1,15 @@
 # Novedades de Inversor
 
+## Próxima versión 4.0.0 (sin publicar)
+
+- **Nueva arquitectura de 5 espacios (`Decidir hoy`, `Mi cartera`, `Mercados`, `Estrategia y futuro`, `Observatorio y sistema`):** reemplaza las 18 pantallas separadas por hubs con pestañas, barra superior de `48 px` con selector de moneda (`ARS` / `USD` / `ARS reales`) y semáforo de frescura de datos, tema oscuro por defecto y redirecciones automáticas desde rutas v3.
+- **Rediseño visual unificado (E31) y componentes financieros:** elevación estrictamente plana en tarjetas de primer nivel (`--sombra-1: none`), tipografía tabular global, `KpiCard`, `Tabla` financiera exportable a CSV, gráficos D3 con crosshair y tabla accesible alternativa, esqueletos reales y foco visible en modos de alto contraste (`forced-colors`).
+- **Línea de tiempo de la IA (E32):** estimación previa en rango (`P50`–`P85`) calibrada por hardware y telemetría (`GET /api/v1/ia/estimacion`), avance ponderado y tiempo restante humano en vivo sin congelarse en cero (`LineaTiempoIA`), timeout adaptativo para modelos locales y persistencia de la línea de tiempo en el detalle de cada trabajo.
+- **Decidir hoy en 3 pasos + motor local sin red:** ajuste instantáneo en el navegador (`interfaz/src/motor/` sobre `BigInt` con `3.000` vectores de paridad exacta contra Python en `< 50 ms p95`), tarjetas de propuestas con citas verificadas, barras de bandas de riesgo y aprobación final validada autoritativamente por Python (`POST /api/v1/decidir/aprobaciones`).
+- **Preguntale a la IA y tablero de presupuesto/calidad:** preguntas rápidas en `%` sobre la cartera con saneamiento estricto que rechaza en navegador y servidor cualquier mensaje con montos o tenencias personales, más métricas de citas válidas, marcas reemplazadas y gasto por rol/proveedor.
+- **Mi cartera y órdenes manuales:** 3 modos de **Aporte inteligente** (`Aporte nuevo`, `Aporte con tope de venta` y `Rebalanceo completo`), comparación de costos por broker sin tratar aranceles faltantes como cero (`"Sin dato"`), checklist manual de carga de órdenes con límites por orden/mensual/tolerancia y sin conexión automática a brokers.
+- **Renta fija ampliada, estrategias nuevas y seguimiento real:** soporte para bonos CER, TAMAR/BADLAR, duales, dollar-linked, ON y BOPREAL sin inventar cronogramas (cuando falta prospecto verificado figura `"sin_cronograma"`), estrategias `Carry en pesos`, `Valor en bonos` y `Reparto igual (1/N)` con parámetros fijados de antemano y evaluación de recomendaciones pasadas a `1`, `3`, `6` y `12` meses en US$ CCL con flujos.
+
 ## 3.1.0 · 11/12/2026
 
 - **Observatorio económico:** nueva pantalla que lee noticias de 15 fuentes RSS verificadas (BCRA, Fed, bancos
