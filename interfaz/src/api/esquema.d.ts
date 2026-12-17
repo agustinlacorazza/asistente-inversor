@@ -413,6 +413,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/decidir/contexto": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Contexto Decidir */
+    get: operations["obtener_contexto_decidir_api_v1_decidir_contexto_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/decidir/propuestas": {
     parameters: {
       query?: never;
@@ -2100,6 +2117,65 @@ export interface components {
       importacion_id: number;
       /** Mapeo Id */
       mapeo_id?: number | null;
+    };
+    /** ContextoDecisionAPI */
+    ContextoDecisionAPI: {
+      /** Bonos Disponibles */
+      bonos_disponibles: {
+        [key: string]: unknown;
+      }[];
+      /** Bonos Elegidos */
+      bonos_elegidos: {
+        [key: string]: unknown;
+      }[];
+      /** Comisiones */
+      comisiones: {
+        [key: string]: unknown;
+      };
+      /** Corrida Id */
+      corrida_id: number;
+      /** Etiquetas Version */
+      etiquetas_version: number;
+      /** Fecha */
+      fecha: string;
+      /** Huella */
+      huella: string;
+      /** Letra Elegida */
+      letra_elegida?: {
+        [key: string]: unknown;
+      } | null;
+      /** Letras Disponibles */
+      letras_disponibles: {
+        [key: string]: unknown;
+      }[];
+      /** Lotes */
+      lotes: {
+        [key: string]: number;
+      };
+      /** Perfil */
+      perfil: {
+        [key: string]: unknown;
+      };
+      /** Planes */
+      planes: {
+        [key: string]: unknown;
+      };
+      /** Precios */
+      precios: {
+        [key: string]: number;
+      };
+      /** Series Vista */
+      series_vista: {
+        [key: string]: unknown;
+      };
+      /** Tendencias */
+      tendencias?: {
+        [key: string]: boolean;
+      } | null;
+      /** Tenencias Valuadas */
+      tenencias_valuadas: {
+        [key: string]: unknown;
+      };
     };
     /** DatosAviso */
     DatosAviso: {
@@ -5220,6 +5296,37 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  obtener_contexto_decidir_api_v1_decidir_contexto_get: {
+    parameters: {
+      query?: {
+        corrida_id?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContextoDecisionAPI"];
+        };
       };
       /** @description Validation Error */
       422: {

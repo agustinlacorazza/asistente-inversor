@@ -50,6 +50,7 @@ from inversor.adaptadores.secretos.boveda import (
 )
 from inversor.aplicacion import analisis_ia, corrida_mensual, estimacion_ia
 from inversor.aplicacion import cartera as app_cartera
+from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
@@ -681,6 +682,20 @@ def agregar_tenencia_real(
     )
     auditoria.registrar(repo.conexion, "cartera.tenencia_agregada", None, {"origen": "manual"})
     return creada
+
+
+def obtener_contexto_decision(repo, *, corrida_id: int | None = None) -> dict | None:
+    """Devuelve la fotografía de contexto para el motor TS (`GET /api/v1/decidir/contexto`)."""
+    tenencias = cartera_repo.listar_tenencias(repo.conexion)
+    precios = cartera_repo.ultimos_precios_por_ticker(repo.conexion)
+    propias = comisiones_repo.listar_comisiones_persona(repo.conexion)
+    return app_contexto_decision.construir_contexto_decision(
+        repo,
+        corrida_id=corrida_id,
+        tenencias=tenencias,
+        precios_cartera=precios,
+        comisiones_persona=propias,
+    )
 
 
 def eliminar_tenencia_real(repo, tenencia_id: int) -> bool:

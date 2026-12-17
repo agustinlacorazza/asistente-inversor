@@ -149,3 +149,16 @@ forbidden_modules = [
   "velopack",
   "pyinstaller",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Modulos de IA no leen contexto de decision con montos ni tenencias"
+type = "forbidden"
+source_modules = [
+  "inversor.aplicacion.ia",
+  "inversor.aplicacion.analisis_ia",
+  "inversor.aplicacion.observatorio_ia",
+  "inversor.aplicacion.evaluacion_ia",
+  "inversor.aplicacion.evidencia",
+  "inversor.aplicacion.protocolo_ia",
+]
+forbidden_modules = ["inversor.aplicacion.contexto_decision"]

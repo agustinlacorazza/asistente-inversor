@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 from inversor.api import dependencias as deps
 from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.decidir import (
+    ContextoDecisionAPI,
     EvidenciaItemAPI,
     LimitePropuestaAPI,
     PataPropuestaAPI,
@@ -119,7 +120,7 @@ def obtener_propuestas_decidir(
         if cid is None:
             ultima = repo.ultima_corrida()
             if not ultima:
-                raise ErrorAPI(404, "sin_corrida", "Sin corrida", "Todavía no hay corridas guardadas.")
+                raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
             cid = int(ultima["corrida"])
 
         an = repo.leer_analisis(cid, analisis_version)
@@ -139,5 +140,19 @@ def obtener_propuestas_decidir(
             veredicto_revisor=veredicto,
             propuestas=tarjetas,
         )
+    finally:
+        repo.cerrar()
+
+
+@router.get("/contexto", response_model=ContextoDecisionAPI)
+def obtener_contexto_decidir(
+    corrida_id: int | None = Query(default=None, ge=1),
+) -> ContextoDecisionAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        ctx = deps.obtener_contexto_decision(repo, corrida_id=corrida_id)
+        if ctx is None:
+            raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
+        return ContextoDecisionAPI(**ctx)
     finally:
         repo.cerrar()

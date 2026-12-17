@@ -1,0 +1,255 @@
+"""Construye la fotografía inmutable del contexto de decisión para el motor cliente (`v4` §5.2)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Sequence
+from decimal import Decimal
+from typing import Any
+
+from inversor.config.carga import config
+from inversor.config.carga import perfil as cargar_perfil
+from inversor.dominio.cartera.asignacion import elegir_bonos, elegir_letra
+from inversor.dominio.cartera.rebalanceo import mapa_ticker_a_clase, objetivos_por_clase_desde_perfil, valuar_tenencias
+from inversor.dominio.reglas.backtest import aprobadas
+
+ETIQUETAS_VERSION = 1
+
+_PLAN_A_CLAVE = (
+    ("largo", "12"),
+    ("moderado", "6"),
+    ("alto", "6"),
+)
+
+
+def _huella_determinista(datos: Any) -> str:
+    texto = json.dumps(datos, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:16]
+
+
+def _extraer_precios_locales(corrida: dict[str, Any]) -> dict[str, float]:
+    precios: dict[str, float] = {}
+    for item in corrida.get("renta_variable") or ():
+        tk = str(item.get("ticker") or "").upper()
+        px = item.get("cedear")
+        if tk and isinstance(px, (int, float)) and px > 0:
+            precios[tk] = float(px)
+    for b in corrida.get("bonos") or ():
+        tk = str(b.get("ticker") or "").upper()
+        px = b.get("precio_ars")
+        if tk and isinstance(px, (int, float)) and px > 0:
+            precios[tk] = float(px) / 100.0
+    for letra in (corrida.get("pesos") or {}).get("letras") or ():
+        tk = str(letra.get("ticker") or "").upper()
+        px = letra.get("precio")
+        if tk and isinstance(px, (int, float)) and px > 0:
+            precios[tk] = float(px) / 100.0
+    return precios
+
+
+def _serializar_curva(curva_raw: Any) -> list[dict[str, Any]]:
+    salida: list[dict[str, Any]] = []
+    for pt in curva_raw or ():
+        if isinstance(pt, dict):
+            salida.append(
+                {
+                    "w": list(pt.get("w") or ()),
+                    "esperado": float(pt.get("esperado") or 0.0),
+                    "cvar": float(pt.get("cvar") or 0.0),
+                }
+            )
+        elif isinstance(pt, (list, tuple)) and len(pt) >= 3:
+            salida.append({"w": list(pt[0]), "esperado": float(pt[1]), "cvar": float(pt[2])})
+    return salida
+
+
+def _armar_planes_contexto(paquete: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    if not paquete or paquete.get("estado") != "ok":
+        return {}
+    escenarios_map = paquete.get("escenarios") or {}
+    limites_map = paquete.get("limites") or {}
+    frontera_map = paquete.get("frontera") or {}
+    topes_map = paquete.get("topes") or {}
+    robustez = float(paquete.get("robustez") or 0.005)
+
+    salida: dict[str, dict[str, Any]] = {}
+    for nombre, clave_defecto in _PLAN_A_CLAVE:
+        lim_h = limites_map.get(nombre) or {}
+        if not lim_h:
+            continue
+        clave = clave_defecto if clave_defecto in lim_h else next(iter(lim_h))
+        limites = lim_h[clave]
+        esc_raw = escenarios_map.get(clave)
+        escenarios = (
+            {
+                "R": esc_raw.get("R") or [],
+                "p": esc_raw.get("p") or [],
+                "nombres": esc_raw.get("nombres") or [],
+            }
+            if isinstance(esc_raw, dict) and esc_raw.get("R")
+            else None
+        )
+        tope_info = (topes_map.get(nombre) or {}).get(clave) or {}
+        curva_raw = (frontera_map.get(nombre) or {}).get(clave) or []
+        salida[nombre] = {
+            "horizonte": nombre,
+            "tope": float(tope_info["defecto"]) if tope_info.get("defecto") is not None else None,
+            "robustez": robustez,
+            "curvas": _serializar_curva(curva_raw),
+            "limites": limites,
+            "escenarios": escenarios,
+        }
+    return salida
+
+
+def _valuar_tenencias_contexto(
+    tenencias: Sequence[dict[str, Any]],
+    precios_cartera: dict[str, tuple[float, str, str]],
+    precios_corrida: dict[str, float],
+    corrida: dict[str, Any],
+    perfil: dict[str, Any],
+    universo: dict[str, Any],
+) -> dict[str, Any]:
+    precios_dec: dict[str, tuple[Decimal, str, str]] = {
+        tk.upper(): (Decimal(str(v)), str(f), str(src))
+        for tk, (v, f, src) in precios_cartera.items()
+        if v is not None and v > 0
+    }
+    fecha_c = str(corrida.get("fecha") or "")
+    for tk, px in precios_corrida.items():
+        tk_u = tk.upper()
+        if tk_u not in precios_dec and px > 0:
+            precios_dec[tk_u] = (Decimal(str(px)), fecha_c, "corrida")
+
+    ccl_val = corrida.get("ccl")
+    if isinstance(ccl_val, (int, float)) and ccl_val > 0:
+        ccl_dec = Decimal(str(ccl_val))
+    elif "CCL" in precios_dec:
+        ccl_dec = precios_dec["CCL"][0]
+    else:
+        ccl_dec = Decimal("1")
+
+    objetivos = objetivos_por_clase_desde_perfil(perfil)
+    mapa_clases = mapa_ticker_a_clase(perfil, universo)
+    posiciones, desvios, total_ars, _ = valuar_tenencias(
+        list(tenencias),
+        precios_dec,
+        mapa_clases,
+        objetivos,
+        ccl_dec,
+    )
+    items = [
+        {
+            "ticker": p.ticker,
+            "broker": p.broker,
+            "clase": p.clase,
+            "cantidad": format(p.cantidad, "f"),
+            "moneda": p.moneda,
+            "valor_ars": format(p.valor_ars, "f") if p.valor_ars is not None else None,
+        }
+        for p in posiciones
+    ]
+    por_clase = {d.clase: format(d.peso_actual_pct, "f") for d in desvios}
+    return {
+        "items": items,
+        "total_ars": format(total_ars, "f"),
+        "por_clase": por_clase,
+    }
+
+
+def construir_contexto_decision(
+    repo: Any,
+    *,
+    corrida_id: int | None = None,
+    perfil: dict[str, Any] | None = None,
+    catalogo_comisiones: dict[str, Any] | None = None,
+    universo: dict[str, Any] | None = None,
+    tenencias: Sequence[dict[str, Any]] = (),
+    precios_cartera: dict[str, tuple[float, str, str]] | None = None,
+    comisiones_persona: Sequence[dict[str, Any]] = (),
+) -> dict[str, Any] | None:
+    """Arma el contexto completo para el recálculo local en el navegador."""
+    corrida = repo.leer_corrida(corrida_id) if corrida_id is not None else repo.ultima_corrida()
+    if not corrida:
+        return None
+
+    cid = int(corrida["corrida"])
+    perfil_cfg = dict(perfil or cargar_perfil())
+    limites_perfil = dict(perfil_cfg.get("limites") or {})
+    limites_perfil.setdefault("umbral_rebalanceo_pp", 5)
+    perfil_out = {
+        "es_ejemplo": bool(perfil_cfg.get("es_ejemplo", False)),
+        "aporte_mensual_ars": perfil_cfg.get("aporte_mensual_ars"),
+        "asignacion": dict(perfil_cfg.get("asignacion") or {}),
+        "vehiculos": dict(perfil_cfg.get("vehiculos") or {}),
+        "limites": limites_perfil,
+        "bonos": dict(perfil_cfg.get("bonos") or {}),
+        "pesos": dict(perfil_cfg.get("pesos") or {}),
+        "brokers": dict(perfil_cfg.get("brokers") or {}),
+    }
+
+    bonos_disp = list(corrida.get("bonos") or ())
+    letras_disp = list((corrida.get("pesos") or {}).get("letras") or ())
+    bonos_elegidos = elegir_bonos(bonos_disp, perfil_out["bonos"]) if perfil_out["bonos"] else []
+    letra_elegida = elegir_letra(letras_disp, perfil_out["pesos"]) if perfil_out["pesos"] else None
+
+    tendencias: dict[str, bool] | None = None
+    pruebas = corrida.get("backtests")
+    tend_aprobada = (isinstance(pruebas, dict) and "tendencia" in aprobadas(pruebas)) or (
+        isinstance(pruebas, list)
+        and any(x.get("regla") == "tendencia" and x.get("estado") == "aprobada" for x in pruebas)
+    )
+    if tend_aprobada:
+        tendencias = {
+            str(x["ticker"]): bool(x["tendencia"])
+            for x in corrida.get("renta_variable") or ()
+            if "ticker" in x and "tendencia" in x
+        }
+
+    precios = _extraer_precios_locales(corrida)
+    lotes = {tk: 1 for tk in precios}
+    paquete_reg = repo.leer_paquete(cid)
+    paquete = (paquete_reg or {}).get("paquete") if isinstance(paquete_reg, dict) else None
+    planes = _armar_planes_contexto(paquete)
+
+    cat_com = catalogo_comisiones if catalogo_comisiones is not None else config("comisiones")
+    brokers_cfg = perfil_out["brokers"]
+    propias_combinadas = list(brokers_cfg.get("comisiones_propias") or ()) + list(comisiones_persona)
+    comisiones = {
+        "catalogo": cat_com,
+        "propias": propias_combinadas,
+        "seleccionados": list(brokers_cfg.get("seleccionados") or ()),
+        "principal": brokers_cfg.get("principal"),
+        "planes": dict(brokers_cfg.get("planes") or {}),
+    }
+
+    univ = universo if universo is not None else config("universo")
+    tenencias_val = _valuar_tenencias_contexto(
+        tenencias,
+        precios_cartera or {},
+        precios,
+        corrida,
+        perfil_cfg,
+        univ,
+    )
+
+    payload: dict[str, Any] = {
+        "corrida_id": cid,
+        "fecha": str(corrida.get("fecha") or ""),
+        "perfil": perfil_out,
+        "tendencias": tendencias,
+        "bonos_elegidos": bonos_elegidos,
+        "letra_elegida": letra_elegida,
+        "bonos_disponibles": bonos_disp,
+        "letras_disponibles": letras_disp,
+        "precios": precios,
+        "lotes": lotes,
+        "series_vista": dict(corrida.get("series") or {}),
+        "planes": planes,
+        "comisiones": comisiones,
+        "tenencias_valuadas": tenencias_val,
+        "etiquetas_version": ETIQUETAS_VERSION,
+    }
+    payload["huella"] = _huella_determinista(payload)
+    return payload

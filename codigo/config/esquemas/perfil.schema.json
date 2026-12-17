@@ -447,6 +447,13 @@
           "minimum": 0,
           "title": "Banda Instrumento Pp",
           "type": "number"
+        },
+        "umbral_rebalanceo_pp": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Umbral Rebalanceo Pp",
+          "type": "number"
         }
       },
       "required": [

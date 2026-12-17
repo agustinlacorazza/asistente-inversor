@@ -200,6 +200,7 @@ class LimitesPerfil(_ModeloBase):
     min_liquidez: NumeroFinito = Field(ge=0, le=50)
     banda_clase_pp: NumeroFinito = Field(ge=0, le=15)
     banda_instrumento_pp: NumeroFinito = Field(ge=0, le=10)
+    umbral_rebalanceo_pp: NumeroFinito = Field(default=5, ge=0, le=20)
 
 
 class BonosConfigPerfil(_ModeloBase):

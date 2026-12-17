@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from .comunes import Modelo
 
@@ -50,3 +50,22 @@ class RespuestaPropuestasAPI(Modelo):
     analisis_version: int | None = None
     veredicto_revisor: str | None = None
     propuestas: list[PropuestaTarjetaAPI]
+
+
+class ContextoDecisionAPI(Modelo):
+    huella: str
+    corrida_id: int
+    fecha: str
+    perfil: dict[str, Any]
+    tendencias: dict[str, bool] | None = None
+    bonos_elegidos: list[dict[str, Any]]
+    letra_elegida: dict[str, Any] | None = None
+    bonos_disponibles: list[dict[str, Any]]
+    letras_disponibles: list[dict[str, Any]]
+    precios: dict[str, float]
+    lotes: dict[str, int]
+    series_vista: dict[str, Any]
+    planes: dict[str, Any]
+    comisiones: dict[str, Any]
+    tenencias_valuadas: dict[str, Any]
+    etiquetas_version: int

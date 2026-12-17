@@ -1500,6 +1500,134 @@
         "title": "ConfirmarCsvResp",
         "type": "object"
       },
+      "ContextoDecisionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "bonos_disponibles": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Bonos Disponibles",
+            "type": "array"
+          },
+          "bonos_elegidos": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Bonos Elegidos",
+            "type": "array"
+          },
+          "comisiones": {
+            "additionalProperties": true,
+            "title": "Comisiones",
+            "type": "object"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "etiquetas_version": {
+            "title": "Etiquetas Version",
+            "type": "integer"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "huella": {
+            "title": "Huella",
+            "type": "string"
+          },
+          "letra_elegida": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letra Elegida"
+          },
+          "letras_disponibles": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Letras Disponibles",
+            "type": "array"
+          },
+          "lotes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Lotes",
+            "type": "object"
+          },
+          "perfil": {
+            "additionalProperties": true,
+            "title": "Perfil",
+            "type": "object"
+          },
+          "planes": {
+            "additionalProperties": true,
+            "title": "Planes",
+            "type": "object"
+          },
+          "precios": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Precios",
+            "type": "object"
+          },
+          "series_vista": {
+            "additionalProperties": true,
+            "title": "Series Vista",
+            "type": "object"
+          },
+          "tendencias": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tendencias"
+          },
+          "tenencias_valuadas": {
+            "additionalProperties": true,
+            "title": "Tenencias Valuadas",
+            "type": "object"
+          }
+        },
+        "required": [
+          "huella",
+          "corrida_id",
+          "fecha",
+          "perfil",
+          "bonos_elegidos",
+          "bonos_disponibles",
+          "letras_disponibles",
+          "precios",
+          "lotes",
+          "series_vista",
+          "planes",
+          "comisiones",
+          "tenencias_valuadas",
+          "etiquetas_version"
+        ],
+        "title": "ContextoDecisionAPI",
+        "type": "object"
+      },
       "DatosAviso": {
         "additionalProperties": false,
         "properties": {
@@ -9451,6 +9579,56 @@
         "summary": "Registrar Csp",
         "tags": [
           "sesion"
+        ]
+      }
+    },
+    "/api/v1/decidir/contexto": {
+      "get": {
+        "operationId": "obtener_contexto_decidir_api_v1_decidir_contexto_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corrida Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextoDecisionAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Contexto Decidir",
+        "tags": [
+          "decidir"
         ]
       }
     },

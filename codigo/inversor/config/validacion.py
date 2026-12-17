@@ -28,6 +28,7 @@ RANGOS_LIMITES: dict[str, tuple[int, int]] = {
     "min_liquidez": (0, 50),
     "banda_clase_pp": (0, 15),
     "banda_instrumento_pp": (0, 10),
+    "umbral_rebalanceo_pp": (0, 20),
 }
 
 
@@ -75,6 +76,8 @@ def validar_perfil(
     else:
         for clave, (minimo, maximo) in RANGOS_LIMITES.items():
             valor = limites.get(clave)
+            if clave == "umbral_rebalanceo_pp" and valor is None:
+                continue
             if not _numero(valor) or not minimo <= valor <= maximo:
                 errores.append(f"El límite {clave} tiene que estar entre {minimo} y {maximo}.")
 

@@ -128,6 +128,13 @@ if (Test-Path "scripts/validar_paleta.py") {
     Omitir-Paso "12" "validar_paleta.py" "todavía no existe scripts/validar_paleta.py (E11)"
 }
 
+# [13] Paridad de vectores del motor Python <-> TS (v4 Fase 3)
+if (Test-Path "scripts/exportar_vectores_motor.py") {
+    Ejecutar-Paso "13" "exportar_vectores_motor.py --verificar" { uv run python scripts/exportar_vectores_motor.py --verificar }
+} else {
+    Omitir-Paso "13" "exportar_vectores_motor.py" "todavía no existe scripts/exportar_vectores_motor.py"
+}
+
 $TotalSeg = [math]::Round(((Get-Date) - $InicioTotal).TotalSeconds, 2)
 Write-Host ""
 Write-Host "=== RESUMEN DE VERIFICACIÓN (${TotalSeg}s) ===" -ForegroundColor Green
