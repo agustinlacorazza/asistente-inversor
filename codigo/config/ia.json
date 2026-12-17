@@ -7,6 +7,7 @@
       "modelo_principal": "gemini-4-hydrogen",
       "modelo_economico": null,
       "url_base": null,
+      "esquema_enum": true,
       "modelos": {
         "gemini-2.5-flash": {
           "id": "gemini-2.5-flash",
@@ -268,6 +269,7 @@
       "modelo_principal": "claude-opus-5-5",
       "modelo_economico": null,
       "url_base": null,
+      "esquema_enum": true,
       "modelos": {}
     },
     "openai": {
@@ -276,6 +278,7 @@
       "modelo_principal": "gpt-6.2-sol",
       "modelo_economico": null,
       "url_base": null,
+      "esquema_enum": true,
       "modelos": {}
     },
     "openrouter": {
@@ -284,6 +287,7 @@
       "modelo_principal": null,
       "modelo_economico": null,
       "url_base": "https://openrouter.ai/api/v1",
+      "esquema_enum": false,
       "modelos": {}
     },
     "local": {
@@ -292,6 +296,7 @@
       "modelo_principal": null,
       "modelo_economico": null,
       "url_base": "http://127.0.0.1:11434/v1",
+      "esquema_enum": true,
       "modelos": {}
     }
   },

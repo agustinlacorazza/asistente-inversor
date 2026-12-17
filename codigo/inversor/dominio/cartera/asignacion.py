@@ -49,8 +49,15 @@ def elegir_letra(letras, reglas):
 
 def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
     """Devuelve (filas, recortes). Los pesos de las filas suman 100."""
+    filas, recortes, _ = construir_detallado(perfil, bonos, letras, tendencias=tendencias, ajustes=ajustes)
+    return filas, recortes
+
+
+def construir_detallado(perfil, bonos, letras, tendencias=None, ajustes=None):
+    """Devuelve `(filas, recortes, recortes_detalle)` sin alterar los textos de `recortes` (`v4` §2.4.2d)."""
     limites = perfil["limites"]
     recortes = []
+    recortes_detalle = []
     estrategico = {t: p for v in perfil["vehiculos"].values() for t, p in v.items()}
     clase_de = {t: c for c, v in perfil["vehiculos"].items() for t in v}
     nombre_clase = CLASES
@@ -69,17 +76,40 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
     cambiado = {}
     for a in ajustes or []:
         objetivo, delta = a["objetivo"], float(a["delta_pp"])
+        grupo = str(a.get("grupo") or "")
         if objetivo in pesos:
             banda = limites["banda_instrumento_pp"]
+            tipo_banda = "banda_instrumento"
         elif objetivo in objetivo_clase or objetivo in perfil["vehiculos"]:
             banda = limites["banda_clase_pp"]
+            tipo_banda = "banda_clase"
         else:
             anotar(f"Se ignoró un ajuste sobre '{objetivo}': no está en la cartera.")
+            recortes_detalle.append(
+                {
+                    "tipo": "fuera_de_cartera",
+                    "objetivo": objetivo,
+                    "pedido_pp": delta,
+                    "aplicado_pp": 0.0,
+                    "limite": None,
+                    "grupo": grupo,
+                }
+            )
             continue
         previo = cambiado.get(objetivo, 0)
         aplicado = max(-banda, min(banda, previo + delta)) - previo
         if abs(aplicado - delta) > 1e-9:
             anotar(f"Ajuste de {objetivo} recortado de {delta:+.1f} a {aplicado:+.1f} puntos (banda ±{banda}).")
+            recortes_detalle.append(
+                {
+                    "tipo": tipo_banda,
+                    "objetivo": objetivo,
+                    "pedido_pp": delta,
+                    "aplicado_pp": float(aplicado),
+                    "limite": float(banda),
+                    "grupo": grupo,
+                }
+            )
         cambiado[objetivo] = previo + aplicado
         if objetivo in pesos:
             pesos[objetivo] = max(0, pesos[objetivo] + aplicado)
@@ -94,12 +124,33 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
 
     for t in pesos:
         if pesos[t] > limites["max_por_instrumento"]:
+            antes = float(pesos[t])
             anotar(f"{t} limitado al {limites['max_por_instrumento']}% por instrumento.")
             pesos[t] = limites["max_por_instrumento"]
+            recortes_detalle.append(
+                {
+                    "tipo": "max_por_instrumento",
+                    "objetivo": t,
+                    "pedido_pp": antes,
+                    "aplicado_pp": float(pesos[t]),
+                    "limite": float(limites["max_por_instrumento"]),
+                    "grupo": "",
+                }
+            )
     for tema in TEMAS:
         total = sum(p for t, p in pesos.items() if clase_de[t] == tema)
         if total > limites["max_por_tema"]:
             anotar(f"{nombre_clase[tema]} limitado al {limites['max_por_tema']}% por tema.")
+            recortes_detalle.append(
+                {
+                    "tipo": "max_por_tema",
+                    "objetivo": tema,
+                    "pedido_pp": float(total),
+                    "aplicado_pp": float(limites["max_por_tema"]),
+                    "limite": float(limites["max_por_tema"]),
+                    "grupo": "",
+                }
+            )
             for t in pesos:
                 if clase_de[t] == tema:
                     pesos[t] *= limites["max_por_tema"] / total
@@ -119,6 +170,16 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
         tope = min(limites["max_por_instrumento"], limites["max_deuda_tesoro_ar"] / len(elegidos))
         if cada_uno > tope + 1e-9:
             anotar(f"Bonos limitados a {tope:.1f}% cada uno.")
+            recortes_detalle.append(
+                {
+                    "tipo": "max_por_instrumento",
+                    "objetivo": "bonos_usd",
+                    "pedido_pp": float(cada_uno),
+                    "aplicado_pp": float(tope),
+                    "limite": float(tope),
+                    "grupo": "",
+                }
+            )
             cada_uno = tope
         cupo_bonos = cada_uno * len(elegidos)
         for b in elegidos:
@@ -143,6 +204,16 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
             anotar(
                 f"Letra reducida de {deseado:.1f}% a {en_letra:.1f}%: la deuda del Tesoro argentino "
                 f"no puede superar {limites['max_deuda_tesoro_ar']}%."
+            )
+            recortes_detalle.append(
+                {
+                    "tipo": "max_por_instrumento",
+                    "objetivo": letra["ticker"],
+                    "pedido_pp": float(deseado),
+                    "aplicado_pp": float(en_letra),
+                    "limite": float(min(margen, limites["max_por_instrumento"])),
+                    "grupo": "",
+                }
             )
         if en_letra > 0:
             filas.append(
@@ -172,7 +243,7 @@ def construir(perfil, bonos, letras, tendencias=None, ajustes=None):
             "motivo": "Caución o fondo money market: reserva y excedente de los límites",
         }
     )
-    return filas, recortes
+    return filas, recortes, recortes_detalle
 
 
 def compras(filas, aporte, precios, lotes=None):

@@ -1828,6 +1828,32 @@
         "title": "DatosPaso",
         "type": "object"
       },
+      "DatosPropuestaLista": {
+        "additionalProperties": false,
+        "properties": {
+          "estado": {
+            "enum": [
+              "aplicable",
+              "acotada",
+              "contradice_tesis",
+              "sin_respaldo",
+              "fuera_de_cartera"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "propuesta_id": {
+            "title": "Propuesta Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "propuesta_id",
+          "estado"
+        ],
+        "title": "DatosPropuestaLista",
+        "type": "object"
+      },
       "DatosSeccionLista": {
         "additionalProperties": false,
         "properties": {
@@ -3483,6 +3509,9 @@
                 "$ref": "#/components/schemas/DatosSeccionLista"
               },
               {
+                "$ref": "#/components/schemas/DatosPropuestaLista"
+              },
+              {
                 "$ref": "#/components/schemas/DatosFin"
               }
             ],
@@ -3562,6 +3591,36 @@
           "referencia"
         ],
         "title": "EventoAgendaAPI",
+        "type": "object"
+      },
+      "EvidenciaItemAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "eje",
+              "hecho",
+              "marca",
+              "desconocido"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "titulo"
+        ],
+        "title": "EvidenciaItemAPI",
         "type": "object"
       },
       "FilaCarteraAPI": {
@@ -4535,6 +4594,38 @@
         "title": "IngestaRespuesta",
         "type": "object"
       },
+      "LimitePropuestaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "enum": [
+              "banda_instrumento",
+              "banda_clase",
+              "max_por_instrumento",
+              "max_por_tema",
+              "fuera_de_cartera"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "LimitePropuestaAPI",
+        "type": "object"
+      },
       "LineaTiempoIAAPI": {
         "additionalProperties": false,
         "properties": {
@@ -5238,6 +5329,40 @@
           "procedencia"
         ],
         "title": "ParteCosto",
+        "type": "object"
+      },
+      "PataPropuestaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aplicable_pp": {
+            "title": "Aplicable Pp",
+            "type": "number"
+          },
+          "objetivo": {
+            "title": "Objetivo",
+            "type": "string"
+          },
+          "pedido_pp": {
+            "title": "Pedido Pp",
+            "type": "number"
+          },
+          "tipo_objetivo": {
+            "enum": [
+              "clase",
+              "instrumento",
+              "desconocido"
+            ],
+            "title": "Tipo Objetivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "objetivo",
+          "tipo_objetivo",
+          "pedido_pp",
+          "aplicable_pp"
+        ],
+        "title": "PataPropuestaAPI",
         "type": "object"
       },
       "PedidoAnalisis": {
@@ -6160,6 +6285,82 @@
         "title": "ProgresoDescargaLocalAPI",
         "type": "object"
       },
+      "PropuestaTarjetaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aplicar_por_defecto": {
+            "title": "Aplicar Por Defecto",
+            "type": "boolean"
+          },
+          "estado": {
+            "enum": [
+              "aplicable",
+              "acotada",
+              "contradice_tesis",
+              "sin_respaldo",
+              "fuera_de_cartera"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "evidencia": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenciaItemAPI"
+            },
+            "title": "Evidencia",
+            "type": "array"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitePropuestaAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "origen": {
+            "enum": [
+              "analisis",
+              "consulta"
+            ],
+            "title": "Origen",
+            "type": "string"
+          },
+          "patas": {
+            "items": {
+              "$ref": "#/components/schemas/PataPropuestaAPI"
+            },
+            "title": "Patas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "origen",
+          "grupo",
+          "patas",
+          "motivo",
+          "evidencia",
+          "estado",
+          "aplicar_por_defecto"
+        ],
+        "title": "PropuestaTarjetaAPI",
+        "type": "object"
+      },
       "ProveedorEntrada": {
         "additionalProperties": false,
         "description": "Cuerpo de `PUT /api/v1/ia/proveedores/{proveedor}` (nunca incluye clave).",
@@ -6567,6 +6768,50 @@
           "desgloses"
         ],
         "title": "RespuestaCosto",
+        "type": "object"
+      },
+      "RespuestaPropuestasAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Version"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "propuestas": {
+            "items": {
+              "$ref": "#/components/schemas/PropuestaTarjetaAPI"
+            },
+            "title": "Propuestas",
+            "type": "array"
+          },
+          "veredicto_revisor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Veredicto Revisor"
+          }
+        },
+        "required": [
+          "corrida_id",
+          "propuestas"
+        ],
+        "title": "RespuestaPropuestasAPI",
         "type": "object"
       },
       "ResultadoCorridaAPI": {
@@ -7809,6 +8054,7 @@
           "detalle",
           "aviso",
           "seccion_lista",
+          "propuesta_lista",
           "fin",
           "latido",
           "ia_avance"
@@ -9205,6 +9451,73 @@
         "summary": "Registrar Csp",
         "tags": [
           "sesion"
+        ]
+      }
+    },
+    "/api/v1/decidir/propuestas": {
+      "get": {
+        "operationId": "obtener_propuestas_decidir_api_v1_decidir_propuestas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corrida Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "analisis_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Analisis Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaPropuestasAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Propuestas Decidir",
+        "tags": [
+          "decidir"
         ]
       }
     },

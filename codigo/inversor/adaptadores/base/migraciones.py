@@ -458,6 +458,64 @@ MIGRACIONES = [
             *_triggers_inmutable("evaluaciones_senal", "evaluaciones de señales"),
         ],
     ),
+    (
+        17,
+        [
+            """CREATE TABLE propuestas_ia (
+            id INTEGER PRIMARY KEY,
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            analisis_version INTEGER NOT NULL,
+            origen TEXT NOT NULL CHECK (origen IN ('analisis','consulta')),
+            consulta_id INTEGER,
+            grupo TEXT NOT NULL DEFAULT '',
+            objetivo TEXT NOT NULL,
+            tipo_objetivo TEXT NOT NULL CHECK (tipo_objetivo IN ('clase','instrumento','desconocido')),
+            pedido_pp REAL NOT NULL,
+            aplicable_pp REAL NOT NULL,
+            motivo TEXT NOT NULL,
+            evidencia_json TEXT NOT NULL,
+            estado TEXT NOT NULL CHECK (
+                estado IN ('aplicable','acotada','contradice_tesis','sin_respaldo','fuera_de_cartera')
+            ),
+            limite_json TEXT,
+            creado TEXT NOT NULL) STRICT""",
+            "CREATE INDEX idx_propuestas_ia_corrida ON propuestas_ia (corrida_id, analisis_version, id)",
+            *_triggers_inmutable("propuestas_ia", "propuestas de IA"),
+            """CREATE TABLE consultas_ia (
+            id INTEGER PRIMARY KEY,
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            analisis_version INTEGER,
+            chip TEXT,
+            pregunta_saneada TEXT,
+            estado TEXT NOT NULL CHECK (estado IN ('en_curso','lista','fallida','cancelada')),
+            respuesta_json TEXT,
+            proveedor TEXT,
+            costo_usd TEXT,
+            creado TEXT NOT NULL,
+            cerrado TEXT) STRICT""",
+            "CREATE INDEX idx_consultas_ia_corrida ON consultas_ia (corrida_id, id)",
+            "CREATE TRIGGER trg_consultas_ia_no_borrar BEFORE DELETE ON consultas_ia "
+            "BEGIN SELECT RAISE(ABORT, 'No se pueden borrar consultas de IA.'); END",
+            """CREATE TRIGGER trg_consultas_ia_solo_cierre BEFORE UPDATE ON consultas_ia
+            WHEN NEW.id IS NOT OLD.id
+              OR NEW.corrida_id IS NOT OLD.corrida_id
+              OR NEW.analisis_version IS NOT OLD.analisis_version
+              OR NEW.chip IS NOT OLD.chip
+              OR NEW.pregunta_saneada IS NOT OLD.pregunta_saneada
+              OR NEW.creado IS NOT OLD.creado
+            BEGIN SELECT RAISE(ABORT, 'Solo se puede actualizar el resultado de consultas de IA.'); END""",
+            """CREATE TABLE aprobaciones_decision (
+            id INTEGER PRIMARY KEY,
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            huella_contexto TEXT NOT NULL,
+            entrada_json TEXT NOT NULL,
+            resultado_json TEXT NOT NULL,
+            coincide INTEGER NOT NULL CHECK (coincide IN (0,1)),
+            momento TEXT NOT NULL) STRICT""",
+            "CREATE INDEX idx_aprobaciones_decision_corrida ON aprobaciones_decision (corrida_id, id)",
+            *_triggers_inmutable("aprobaciones_decision", "aprobaciones de decisión"),
+        ],
+    ),
 ]
 
 

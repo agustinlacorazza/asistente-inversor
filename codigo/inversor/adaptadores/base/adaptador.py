@@ -9,6 +9,7 @@ from inversor.adaptadores.base import (
     conexion,
     migraciones,
     preferencias,
+    propuestas_repo,
     repositorios,
     respaldos,
     telemetria_repo,
@@ -329,3 +330,9 @@ class RepositorioSQLite:
 
     def ultimo_uso_modelo_ia(self, proveedor: str, modelo: str) -> str | None:
         return telemetria_repo.ultimo_uso_modelo_ia(self.conexion, proveedor, modelo)
+
+    def guardar_propuestas_ia(self, corrida_id: int, analisis_version: int, propuestas: list[dict]):
+        return propuestas_repo.guardar_propuestas(self.conexion, corrida_id, analisis_version, propuestas)
+
+    def listar_propuestas_ia(self, corrida_id: int, analisis_version: int | None = None):
+        return propuestas_repo.listar_propuestas(self.conexion, corrida_id, analisis_version)

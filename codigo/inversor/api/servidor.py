@@ -104,6 +104,8 @@ def _ejecutor_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
             if datos.get("motivo"):
                 ctx.log(f"Sección {datos['seccion']} ({datos['estado']}): {datos['motivo']}")
             ctx.seccion_lista(datos["seccion"], datos["version"], datos["estado"])
+        elif tipo == "propuesta_lista":
+            ctx.propuesta_lista(int(datos["propuesta_id"]), str(datos["estado"]))
         elif tipo == "detalle" and datos.get("texto"):
             ctx.detalle(
                 paso,

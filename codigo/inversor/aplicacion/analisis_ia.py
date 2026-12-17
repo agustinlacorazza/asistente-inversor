@@ -12,9 +12,14 @@ from typing import Any, Callable
 
 from inversor.aplicacion import estimacion_ia, mercado, observatorio_ia
 from inversor.aplicacion import ia as agentes
-from inversor.aplicacion.modelos_ia import SeccionIA
-from inversor.config.carga import config
-from inversor.dominio.cartera.asignacion import compras, construir
+from inversor.aplicacion.evidencia import (
+    construir_catalogo,
+    formatear_bloque_evidencia,
+    validar_ajuste,
+)
+from inversor.aplicacion.modelos_ia import Mensaje, PedidoLLM, SeccionIA, TipoTarea
+from inversor.config.carga import cargar_ejes, config
+from inversor.dominio.cartera.asignacion import compras, construir_detallado
 from inversor.dominio.costos import aplicar_costos_a_compras
 from inversor.dominio.ia.estimador import estimar_duracion_plan
 from inversor.dominio.informe.textos import clases
@@ -59,6 +64,46 @@ def _precios_compra_desde_datos(filas: list[dict], datos: dict) -> dict[str, Any
         }
     )
     return {f["ticker"]: precios.get(f["ticker"]) for f in filas}
+
+
+def _tope_agotado_pasarela(pasarela: Any) -> bool:
+    if getattr(pasarela, "tope_agotado", False):
+        return True
+    if hasattr(pasarela, "estimar"):
+        try:
+            est = pasarela.estimar(
+                [
+                    PedidoLLM(
+                        tarea=TipoTarea.ESTRATEGA,
+                        mensajes=[Mensaje(rol="usuario", texto="evidencia")],
+                        max_tokens_salida=600,
+                    )
+                ]
+            )
+            if getattr(est, "entra_en_tope", None) is False:
+                return True
+        except Exception:
+            return False
+    return False
+
+
+def _tipo_objetivo_propuesta(objetivo: str, perfil: dict, datos: dict) -> str:
+    if objetivo in CLASES_CARTERA or objetivo in (perfil.get("vehiculos") or {}):
+        return "clase"
+    tickers_v = {t for v in (perfil.get("vehiculos") or {}).values() for t in v}
+    bonos_t = {b.get("ticker") for b in datos.get("bonos", ())}
+    letras_t = {lt.get("ticker") for lt in datos.get("pesos", {}).get("letras", ())}
+    if objetivo in tickers_v or objetivo in bonos_t or objetivo in letras_t:
+        return "instrumento"
+    return "desconocido"
+
+
+def _arma_ejes_meta() -> dict[str, str]:
+    try:
+        ejes_cfg = cargar_ejes()
+        return {str(e.id): str(e.nombre) for e in ejes_cfg.ejes}
+    except Exception:
+        return {}
 
 
 def _armar_variante(
@@ -427,6 +472,11 @@ def ejecutar(
         if repo_obs is not None
         else {}
     )
+    es_legada = type(pasarela).__name__ == "PasarelaLegada"
+    disponibles_pre = agentes.marcas(datos)
+    if not es_legada and (repo_obs is not None or hasattr(pasarela, "generar")):
+        cat_pre = construir_catalogo(None, (), disponibles_pre)
+        textos_observatorio["catalogo_evidencia_base"] = cat_pre.huella
     h_foto, h_cfg, h_txt = agentes.calcular_huellas_analisis(
         datos,
         perfil,
@@ -455,6 +505,17 @@ def ejecutar(
             ver_r = an_reu["version"]
             if previo.get("variante") is not None:
                 repo.guardar_variante_analisis(aid_r, previo["variante"])
+            if hasattr(repo, "listar_propuestas_ia") and hasattr(repo, "guardar_propuestas_ia"):
+                props_prev = repo.listar_propuestas_ia(corrida_id, int(previo["version"]))
+                if props_prev:
+                    copias_prop = repo.guardar_propuestas_ia(corrida_id, ver_r, props_prev)
+                    if avisar is not None:
+                        for pr in copias_prop:
+                            avisar(
+                                tipo="propuesta_lista",
+                                paso=f"propuesta:{pr['id']}",
+                                datos={"propuesta_id": pr["id"], "estado": pr["estado"]},
+                            )
             for sec_prev in previo.get("secciones", ()):
                 estado_s = sec_prev["estado"]
                 repo.registrar_seccion_ia(
@@ -555,10 +616,12 @@ def ejecutar(
     if "tendencia" in aprobadas(datos.get("backtests", {})):
         tendencias = {x["ticker"]: x["tendencia"] for x in datos.get("renta_variable", ())}
 
-    def armar(ajustes: list[dict]) -> tuple[list[dict], list[str]]:
-        return construir(perfil, datos.get("bonos", ()), datos.get("pesos", {}).get("letras", ()), tendencias, ajustes)
+    def armar_detallado(ajustes: list[dict]) -> tuple[list[dict], list[str], list[dict]]:
+        return construir_detallado(
+            perfil, datos.get("bonos", ()), datos.get("pesos", {}).get("letras", ()), tendencias, ajustes
+        )
 
-    base_filas, _ = armar([])
+    base_filas, _, _ = armar_detallado([])
     parametros_efectivos = {**parametros, "modelo": modelo}
     sesion = agentes.Sesion(pasarela, parametros_efectivos, repo=repo, log=log)
     disponibles = agentes.marcas(datos)
@@ -1248,21 +1311,6 @@ def ejecutar(
                 return f.get("clase")
         return None
 
-    recortes_evidencia: list[str] = []
-
-    def _filtrar_con_evidencia(ajustes_crudos: list[dict]) -> list[dict]:
-        """Sin tesis no exige nada nuevo; con tesis, un ajuste sin [[hecho]]/{{marca}} se descarta (`15/04` §2.2)."""
-        if tesis_compacta_estratega is None:
-            return ajustes_crudos
-        salida: list[dict] = []
-        for a in ajustes_crudos:
-            motivo = str(a.get("motivo") or "")
-            if agentes.MARCA.search(motivo) or agentes.REF_HECHO.search(motivo) or REF_EJE.search(motivo):
-                salida.append(a)
-            else:
-                recortes_evidencia.append(f"ajuste sobre {a.get('objetivo')} descartado: sin evidencia citada")
-        return salida
-
     def _marcar_coherencia(ajustes_marcar: list[dict]) -> None:
         if not implicancias_base_estratega:
             return
@@ -1273,10 +1321,67 @@ def ejecutar(
             if (efecto == "perjudica" and delta > 0) or (efecto == "favorece" and delta < 0):
                 a["contradice_tesis"] = True
 
+    catalogo_ev = construir_catalogo(
+        tesis_para_estratega,
+        hechos_validos,
+        disponibles,
+        base_filas=base_filas,
+        ejes_meta=_arma_ejes_meta(),
+    )
+    bloque_ev = formatear_bloque_evidencia(catalogo_ev)
+    usar_enum_esquema = True
+    if cfg_pas is not None and getattr(cfg_pas, "proveedores", None):
+        cfg_prov = cfg_pas.proveedores.get(prov_nombre_id)
+        if cfg_prov is not None:
+            usar_enum_esquema = bool(getattr(cfg_prov, "esquema_enum", True))
+    esquema_est = agentes.esquema_proponer(catalogo_ev.ids_citables, usar_enum=usar_enum_esquema)
+
+    def _evaluar_y_reparar_evidencia(ajustes_crudos: list[dict]) -> list[tuple[dict, Any]]:
+        evaluados = [(aj, validar_ajuste(aj, catalogo_ev)) for aj in ajustes_crudos]
+        indices_sin = [i for i, (_, res_e) in enumerate(evaluados) if res_e.estado == "sin_respaldo"]
+        if indices_sin and not es_legada and hasattr(pasarela, "generar") and not _tope_agotado_pasarela(pasarela):
+            pendientes = [
+                {
+                    "indice": i,
+                    "objetivo": str(evaluados[i][0].get("objetivo") or ""),
+                    "delta_pp": float(evaluados[i][0].get("delta_pp") or 0.0),
+                    "motivo": str(evaluados[i][0].get("motivo") or ""),
+                }
+                for i in indices_sin
+            ]
+            try:
+                resp_rep = sesion.pedir(
+                    "estratega_evidencia",
+                    agentes.SISTEMA_ESTRATEGA_BASE
+                    + "\n- Indicá el id exacto del bloque de evidencia que respalda cada ajuste.",
+                    f"{bloque_ev}\n\nAjustes sin evidencia válida:\n{json.dumps(pendientes, ensure_ascii=False)}",
+                    "reparar_evidencia",
+                    "medium",
+                    esquema=agentes.esquema_reparar_evidencia(catalogo_ev.ids_citables, usar_enum=usar_enum_esquema),
+                )
+                por_idx = {
+                    int(item["indice"]): list(item.get("evidencia") or ())
+                    for item in (resp_rep.get("ajustes") or ())
+                    if isinstance(item, dict) and "indice" in item
+                }
+                nuevos_ev = []
+                for idx_e, (aj_e, res_e) in enumerate(evaluados):
+                    if idx_e in por_idx and res_e.estado == "sin_respaldo":
+                        aj_copia = dict(aj_e)
+                        aj_copia["evidencia"] = por_idx[idx_e]
+                        nuevos_ev.append((aj_copia, validar_ajuste(aj_copia, catalogo_ev)))
+                    else:
+                        nuevos_ev.append((aj_e, res_e))
+                evaluados = nuevos_ev
+            except Exception as exc_rep:
+                log_ia.warning("Análisis IA: reparación de evidencia omitida (%s).", exc_rep)
+        return evaluados
+
     rastreador.iniciar_etapa("propuesta")
     try:
         limites_json = json.dumps(perfil["limites"], ensure_ascii=False)
         pedido_est = (
+            f"{bloque_ev}\n\n"
             f"{foto_compacta}\n\nInformes de los analistas:\n{json.dumps(informes, ensure_ascii=False)}\n\n"
             f"Cartera por reglas: {json.dumps([(f['ticker'], f['clase'], round(f['peso'], 1)) for f in base_filas])}\n"
             f"Límites que el código aplica siempre: {limites_json}"
@@ -1287,15 +1392,18 @@ def ejecutar(
             )
         )
         sistema_est = agentes.SISTEMA_ESTRATEGA_BASE + (
-            "\n- Con tesis del Observatorio, cada ajuste debe citar un hecho [[id]], un eje "
-            "(ej. AR-MON) o una marca {{...}}; sin evidencia citada el código lo descarta."
-            if tesis_compacta_estratega is not None
-            else ""
+            "\n- Cada ajuste debe citar al menos un ID exacto del bloque 'Evidencia que podés citar' en el campo "
+            "evidencia (y opcionalmente repetirlo en motivo como [[id]] o {{id}})."
         )
-        propuesta_cruda = sesion.pedir("estratega", sistema_est, pedido_est, "proponer", "high")
-        propuesta_cruda["ajustes"] = _filtrar_con_evidencia(list(propuesta_cruda.get("ajustes") or ()))
-        _marcar_coherencia(propuesta_cruda["ajustes"])
-        filas_cartera, recortes_cand = armar(propuesta_cruda["ajustes"])
+        propuesta_cruda = sesion.pedir("estratega", sistema_est, pedido_est, "proponer", "high", esquema=esquema_est)
+        ajustes_orig = list(propuesta_cruda.get("ajustes") or ())
+        evaluados_ev = _evaluar_y_reparar_evidencia(ajustes_orig)
+        ajustes_todos = [aj for aj, _ in evaluados_ev]
+        _marcar_coherencia(ajustes_todos)
+        exigir_estricto = (hasattr(pasarela, "generar") and not es_legada) or (tesis_para_estratega is not None)
+        ajustes_validos = [aj for aj, res_e in evaluados_ev if (res_e.estado == "ok" or not exigir_estricto)]
+        propuesta_cruda["ajustes"] = ajustes_validos
+        filas_cartera, recortes_cand, recortes_detalle = armar_detallado(ajustes_validos)
 
         revision = sesion.pedir(
             "riesgo",
@@ -1327,18 +1435,87 @@ def ejecutar(
                 "Corrige o mantén, explicando por qué.",
                 "proponer",
                 "high",
+                esquema=esquema_est,
             )
-            propuesta_cruda["ajustes"] = _filtrar_con_evidencia(list(propuesta_cruda.get("ajustes") or ()))
-            _marcar_coherencia(propuesta_cruda["ajustes"])
-            filas_cartera, recortes_cand = armar(propuesta_cruda["ajustes"])
+            evaluados_ev = _evaluar_y_reparar_evidencia(list(propuesta_cruda.get("ajustes") or ()))
+            ajustes_todos = [aj for aj, _ in evaluados_ev]
+            _marcar_coherencia(ajustes_todos)
+            ajustes_validos = [aj for aj, res_e in evaluados_ev if (res_e.estado == "ok" or not exigir_estricto)]
+            propuesta_cruda["ajustes"] = ajustes_validos
+            filas_cartera, recortes_cand, recortes_detalle = armar_detallado(ajustes_validos)
 
-        recortes_p = list(recortes_cand) + recortes_evidencia
+        recortes_p = list(recortes_cand)
         ajustes_finales = list(propuesta_cruda.get("ajustes") or ())
         q_prop = 0
-        for aj in ajustes_finales:
+        for aj in ajustes_todos:
             limp, mal = agentes.completar(aj.get("motivo", ""), disponibles, hechos_validos=hechos_arg)
             aj["motivo"] = limp or "Ajuste propuesto por la IA"
             q_prop += len(mal)
+
+        if hasattr(repo, "guardar_propuestas_ia") and evaluados_ev:
+            filas_prop_bd: list[dict[str, Any]] = []
+            for aj_ev, res_ev in evaluados_ev:
+                obj_p = str(aj_ev.get("objetivo") or "")
+                grupo_p = str(aj_ev.get("grupo") or "")
+                pedido_pp = float(aj_ev.get("delta_pp") or 0.0)
+                ev_lista = [
+                    {
+                        "id": it_id,
+                        "tipo": catalogo_ev.por_id[it_id].tipo,
+                        "titulo": catalogo_ev.por_id[it_id].titulo,
+                    }
+                    for it_id in res_ev.validos
+                    if it_id in catalogo_ev.por_id
+                ]
+                tipo_obj = _tipo_objetivo_propuesta(obj_p, perfil, datos)
+                det_match = next(
+                    (
+                        d
+                        for d in recortes_detalle
+                        if d.get("objetivo") == obj_p and (str(d.get("grupo") or "") == grupo_p or not d.get("grupo"))
+                    ),
+                    None,
+                )
+                limite_p: dict[str, Any] | None = None
+                if res_ev.estado == "sin_respaldo":
+                    est_p = "sin_respaldo"
+                    aplicable_pp = 0.0
+                elif det_match and det_match.get("tipo") == "fuera_de_cartera":
+                    est_p = "fuera_de_cartera"
+                    aplicable_pp = 0.0
+                elif det_match and det_match.get("tipo") in ("banda_instrumento", "banda_clase"):
+                    est_p = "acotada"
+                    aplicable_pp = float(det_match["aplicado_pp"])
+                    limite_p = {"tipo": det_match["tipo"], "valor": det_match["limite"]}
+                elif aj_ev.get("contradice_tesis"):
+                    est_p = "contradice_tesis"
+                    aplicable_pp = pedido_pp
+                else:
+                    est_p = "aplicable"
+                    aplicable_pp = pedido_pp
+                filas_prop_bd.append(
+                    {
+                        "origen": "analisis",
+                        "consulta_id": None,
+                        "grupo": grupo_p,
+                        "objetivo": obj_p,
+                        "tipo_objetivo": tipo_obj,
+                        "pedido_pp": pedido_pp,
+                        "aplicable_pp": aplicable_pp,
+                        "motivo": str(aj_ev.get("motivo") or ""),
+                        "evidencia": ev_lista,
+                        "estado": est_p,
+                        "limite": limite_p,
+                    }
+                )
+            guardadas_p = repo.guardar_propuestas_ia(corrida_id, version, filas_prop_bd)
+            if avisar is not None:
+                for pr_g in guardadas_p:
+                    avisar(
+                        tipo="propuesta_lista",
+                        paso=f"propuesta:{pr_g['id']}",
+                        datos={"propuesta_id": pr_g["id"], "estado": pr_g["estado"]},
+                    )
         razonamiento_p, q_r = agentes.limpiar_objeto_seccion(
             {"r": list(propuesta_cruda.get("razonamiento") or ())}, disponibles, hechos_validos=hechos_arg
         )
@@ -1350,7 +1527,9 @@ def ejecutar(
 
         variante = _armar_variante(repo, datos, perfil, base_filas, filas_cartera, recortes_p, ajustes_finales)
         repo.guardar_variante_analisis(analisis_id, variante)
-        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, ("estratega", "riesgo", "estratega_revision"))
+        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(
+            sesion.registro, ("estratega", "estratega_evidencia", "riesgo", "estratega_revision")
+        )
         _registrar_y_notificar(
             repo,
             analisis_id,
@@ -1376,7 +1555,9 @@ def ejecutar(
         propuesta_ok = True
     except Exception as exc:
         motivo_propuesta = str(exc)[:250]
-        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(sesion.registro, ("estratega", "riesgo", "estratega_revision"))
+        ent, sal, dur, costo_s, p_s, m_s = _uso_de_roles(
+            sesion.registro, ("estratega", "estratega_evidencia", "riesgo", "estratega_revision")
+        )
         _registrar_y_notificar(
             repo,
             analisis_id,

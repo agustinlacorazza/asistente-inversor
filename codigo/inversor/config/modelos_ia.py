@@ -51,6 +51,7 @@ class ProveedorConfig(_ModeloConfig):
     url_base: str | None = Field(default=None, max_length=500)
     usar_gpu: bool | None = None
     contexto_tokens: int | None = Field(default=None, ge=2048, le=131072)
+    esquema_enum: bool = True
     modelos: dict[str, ModeloConfig] = Field(default_factory=dict)
 
 

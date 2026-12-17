@@ -413,6 +413,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/decidir/propuestas": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Propuestas Decidir */
+    get: operations["obtener_propuestas_decidir_api_v1_decidir_propuestas_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/fuentes": {
     parameters: {
       query?: never;
@@ -2170,6 +2187,16 @@ export interface components {
        */
       estado: "empieza" | "termina" | "fallido" | "omitido";
     };
+    /** DatosPropuestaLista */
+    DatosPropuestaLista: {
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "aplicable" | "acotada" | "contradice_tesis" | "sin_respaldo" | "fuera_de_cartera";
+      /** Propuesta Id */
+      propuesta_id: number;
+    };
     /** DatosSeccionLista */
     DatosSeccionLista: {
       /**
@@ -2745,6 +2772,7 @@ export interface components {
         | components["schemas"]["DatosAviso"]
         | components["schemas"]["DatosIAAvance"]
         | components["schemas"]["DatosSeccionLista"]
+        | components["schemas"]["DatosPropuestaLista"]
         | components["schemas"]["DatosFin"];
       /** Momento */
       momento: string;
@@ -2768,6 +2796,18 @@ export interface components {
       referencia: string;
       /** Tipo */
       tipo: string;
+      /** Titulo */
+      titulo: string;
+    };
+    /** EvidenciaItemAPI */
+    EvidenciaItemAPI: {
+      /** Id */
+      id: string;
+      /**
+       * Tipo
+       * @enum {string}
+       */
+      tipo: "eje" | "hecho" | "marca" | "desconocido";
       /** Titulo */
       titulo: string;
     };
@@ -3155,6 +3195,21 @@ export interface components {
       /** Trabajo Id */
       trabajo_id: string;
     };
+    /** LimitePropuestaAPI */
+    LimitePropuestaAPI: {
+      /**
+       * Tipo
+       * @enum {string}
+       */
+      tipo:
+        | "banda_instrumento"
+        | "banda_clase"
+        | "max_por_instrumento"
+        | "max_por_tema"
+        | "fuera_de_cartera";
+      /** Valor */
+      valor?: number | null;
+    };
     /** LineaTiempoIAAPI */
     LineaTiempoIAAPI: {
       /** Eta P50 Segundos */
@@ -3373,6 +3428,20 @@ export interface components {
       procedencia: components["schemas"]["ProcedenciaAPI"];
       /** Valor Ars */
       valor_ars?: string | null;
+    };
+    /** PataPropuestaAPI */
+    PataPropuestaAPI: {
+      /** Aplicable Pp */
+      aplicable_pp: number;
+      /** Objetivo */
+      objetivo: string;
+      /** Pedido Pp */
+      pedido_pp: number;
+      /**
+       * Tipo Objetivo
+       * @enum {string}
+       */
+      tipo_objetivo: "clase" | "instrumento" | "desconocido";
     };
     /** PedidoAnalisis */
     PedidoAnalisis: {
@@ -3710,6 +3779,32 @@ export interface components {
        */
       porcentaje: number;
     };
+    /** PropuestaTarjetaAPI */
+    PropuestaTarjetaAPI: {
+      /** Aplicar Por Defecto */
+      aplicar_por_defecto: boolean;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "aplicable" | "acotada" | "contradice_tesis" | "sin_respaldo" | "fuera_de_cartera";
+      /** Evidencia */
+      evidencia: components["schemas"]["EvidenciaItemAPI"][];
+      /** Grupo */
+      grupo: string;
+      /** Id */
+      id: number;
+      limite?: components["schemas"]["LimitePropuestaAPI"] | null;
+      /** Motivo */
+      motivo: string;
+      /**
+       * Origen
+       * @enum {string}
+       */
+      origen: "analisis" | "consulta";
+      /** Patas */
+      patas: components["schemas"]["PataPropuestaAPI"][];
+    };
     /**
      * ProveedorEntrada
      * @description Cuerpo de `PUT /api/v1/ia/proveedores/{proveedor}` (nunca incluye clave).
@@ -3828,6 +3923,17 @@ export interface components {
       desgloses: components["schemas"]["DesgloseCostoAPI"][];
       /** Mas Barato */
       mas_barato?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro") | null;
+    };
+    /** RespuestaPropuestasAPI */
+    RespuestaPropuestasAPI: {
+      /** Analisis Version */
+      analisis_version?: number | null;
+      /** Corrida Id */
+      corrida_id: number;
+      /** Propuestas */
+      propuestas: components["schemas"]["PropuestaTarjetaAPI"][];
+      /** Veredicto Revisor */
+      veredicto_revisor?: string | null;
     };
     /** ResultadoCorridaAPI */
     ResultadoCorridaAPI: {
@@ -4256,7 +4362,15 @@ export interface components {
      * TipoEvento
      * @enum {string}
      */
-    TipoEvento: "paso" | "detalle" | "aviso" | "seccion_lista" | "fin" | "latido" | "ia_avance";
+    TipoEvento:
+      | "paso"
+      | "detalle"
+      | "aviso"
+      | "seccion_lista"
+      | "propuesta_lista"
+      | "fin"
+      | "latido"
+      | "ia_avance";
     /**
      * TipoTarea
      * @enum {string}
@@ -5106,6 +5220,38 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  obtener_propuestas_decidir_api_v1_decidir_propuestas_get: {
+    parameters: {
+      query?: {
+        corrida_id?: number | null;
+        analisis_version?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaPropuestasAPI"];
+        };
       };
       /** @description Validation Error */
       422: {

@@ -148,6 +148,15 @@ class ContextoTrabajo:
             {"seccion": seccion, "version": version, "estado": estado},
         )
 
+    def propuesta_lista(self, propuesta_id: int, estado: str) -> None:
+        self._gestor._tocar_actividad(self.trabajo_id, paso=f"propuesta:{propuesta_id}")
+        self._gestor.emitir_evento(
+            self.trabajo_id,
+            "propuesta_lista",
+            f"propuesta:{propuesta_id}",
+            {"propuesta_id": int(propuesta_id), "estado": str(estado)},
+        )
+
     def ia_avance(
         self,
         tarea: str,

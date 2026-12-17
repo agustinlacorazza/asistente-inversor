@@ -52,6 +52,7 @@ class TipoEvento(StrEnum):
     DETALLE = "detalle"
     AVISO = "aviso"
     SECCION_LISTA = "seccion_lista"
+    PROPUESTA_LISTA = "propuesta_lista"
     FIN = "fin"
     LATIDO = "latido"
     IA_AVANCE = "ia_avance"
@@ -160,6 +161,11 @@ class DatosSeccionLista(Modelo):
     texto: str | None = None
 
 
+class DatosPropuestaLista(Modelo):
+    propuesta_id: int
+    estado: Literal["aplicable", "acotada", "contradice_tesis", "sin_respaldo", "fuera_de_cartera"]
+
+
 class DatosFin(Modelo):
     estado: EstadoTrabajo
     corrida_id: int | None = None
@@ -173,7 +179,16 @@ class EventoAPI(Modelo):
     momento: Momento
     tipo: TipoEvento
     paso: str
-    datos: DatosPaso | DatosDetalle | DatosLatido | DatosAviso | DatosIAAvance | DatosSeccionLista | DatosFin
+    datos: (
+        DatosPaso
+        | DatosDetalle
+        | DatosLatido
+        | DatosAviso
+        | DatosIAAvance
+        | DatosSeccionLista
+        | DatosPropuestaLista
+        | DatosFin
+    )
 
 
 class TrabajoAPI(Modelo):

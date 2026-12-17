@@ -7,6 +7,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 from inversor.aplicacion.modelos_ia import Mensaje, PedidoLLM, SeccionIA, TipoTarea
 from inversor.aplicacion.protocolo_ia import (
@@ -41,6 +42,43 @@ def _objeto(**campos):
 
 TEXTO = {"type": "string"}
 LISTA = {"type": "array", "items": TEXTO}
+_PATRON_EVIDENCIA = r"^([A-Z]{2}-[A-Z]{3}|[A-Z]{2}-[A-Z0-9-]+\.\d+|H-[A-Z0-9-]+|[a-z0-9_.]+)$"
+
+
+def esquema_proponer(ids_citables: list[str] | tuple[str, ...], *, usar_enum: bool = True) -> dict[str, Any]:
+    """Esquema v2 de `proponer` con `evidencia` (enum <= 150 o pattern) y `grupo` (`v4` §2.4.2b)."""
+    ids_lista = list(ids_citables)
+    if usar_enum and 0 < len(ids_lista) <= 150:
+        item_ev: dict[str, Any] = {"type": "string", "enum": ids_lista}
+    else:
+        item_ev = {"type": "string", "pattern": _PATRON_EVIDENCIA}
+    item = _objeto(
+        objetivo=TEXTO,
+        delta_pp={"type": "number"},
+        motivo=TEXTO,
+        evidencia={"type": "array", "items": item_ev, "minItems": 1, "maxItems": 3},
+        grupo=TEXTO,
+    )
+    return _objeto(
+        ajustes={"type": "array", "items": item, "maxItems": 6},
+        razonamiento=LISTA,
+        riesgos=LISTA,
+    )
+
+
+def esquema_reparar_evidencia(ids_citables: list[str] | tuple[str, ...], *, usar_enum: bool = True) -> dict[str, Any]:
+    """Esquema corto para la única reparación `estratega_evidencia` por análisis (`v4` §2.4.2c)."""
+    ids_lista = list(ids_citables)
+    if usar_enum and 0 < len(ids_lista) <= 150:
+        item_ev: dict[str, Any] = {"type": "string", "enum": ids_lista}
+    else:
+        item_ev = {"type": "string", "pattern": _PATRON_EVIDENCIA}
+    item = _objeto(
+        indice={"type": "integer"},
+        evidencia={"type": "array", "items": item_ev, "minItems": 1, "maxItems": 3},
+    )
+    return _objeto(ajustes={"type": "array", "items": item})
+
 
 HERRAMIENTAS = {
     "entregar_informe": _objeto(ultimo_mes=TEXTO, ultimo_anio=TEXTO, claves=LISTA, riesgos=LISTA, fuentes=LISTA),
@@ -70,6 +108,15 @@ HERRAMIENTAS = {
     "revisar_tesis": esquema_strict_de_modelo(RevisionTesis),
 }
 
+_HERRAMIENTAS_INTERNAS = {
+    "reparar_evidencia": _objeto(
+        ajustes={
+            "type": "array",
+            "items": _objeto(indice={"type": "integer"}, evidencia=LISTA),
+        }
+    ),
+}
+
 PLAZOS_TAREA_S = {
     "analista_argentina": 180.0,
     "analista_mundo": 180.0,
@@ -77,6 +124,7 @@ PLAZOS_TAREA_S = {
     "analista_renta_fija": 180.0,
     "estratega": 120.0,
     "estratega_revision": 120.0,
+    "estratega_evidencia": 60.0,
     "riesgo": 120.0,
     "planes": 90.0,
     "redactor": 90.0,
@@ -100,6 +148,7 @@ ESPERADOS_TAREA_S = {
     "analista_renta_fija": 60.0,
     "estratega": 40.0,
     "estratega_revision": 40.0,
+    "estratega_evidencia": 20.0,
     "riesgo": 40.0,
     "planes": 30.0,
     "redactor": 30.0,
@@ -121,6 +170,7 @@ MAX_TOKENS_SALIDA_TAREA = {
     "analista_renta_fija": 3000,
     "estratega": 2500,
     "estratega_revision": 2500,
+    "estratega_evidencia": 1200,
     "riesgo": 2000,
     "planes": 2000,
     "redactor": 4000,
@@ -267,6 +317,8 @@ def _validar(entrada, esquema):
     }
     for campo, regla in esquema.get("properties", {}).items():
         if campo not in entrada:
+            if campo in ("evidencia", "grupo"):
+                continue
             raise ErrorIA(f"Falta o está mal el campo '{campo}'.")
         valor = entrada[campo]
         if "anyOf" in regla:
@@ -300,6 +352,7 @@ _TAREA_POR_ROL = {
     "analista_renta_fija": TipoTarea.ANALISTA_RENTA_FIJA,
     "estratega": TipoTarea.ESTRATEGA,
     "estratega_revision": TipoTarea.ESTRATEGA,
+    "estratega_evidencia": TipoTarea.ESTRATEGA,
     "riesgo": TipoTarea.REVISOR_RIESGO,
     "redactor": TipoTarea.REDACTOR,
     "redactor_resumen": TipoTarea.REDACTOR,
@@ -323,6 +376,7 @@ _SECCION_POR_ROL = {
     "analista_acciones": SeccionIA.MUNDO,
     "estratega": SeccionIA.PROPUESTA,
     "estratega_revision": SeccionIA.PROPUESTA,
+    "estratega_evidencia": SeccionIA.PROPUESTA,
     "riesgo": SeccionIA.PROPUESTA,
     "redactor": SeccionIA.RESUMEN,
     "redactor_resumen": SeccionIA.RESUMEN,
@@ -446,9 +500,12 @@ class Sesion:
         plazo_s: float | None = None,
         max_tokens_salida: int | None = None,
         seccion: SeccionIA | None = None,
+        esquema: dict | None = None,
     ):
         """Una conversación hasta que el modelo entrega con `herramienta` vía PasarelaIA o mock legado."""
-        esquema = HERRAMIENTAS[herramienta]
+        esquema_efectivo = (
+            esquema if esquema is not None else HERRAMIENTAS.get(herramienta) or _HERRAMIENTAS_INTERNAS[herramienta]
+        )
         uso = {"entrada": 0, "salida": 0, "busquedas": 0}
         fuentes_rol: dict[str, str] = {}
         plazo_efectivo = float(plazo_s if plazo_s is not None else PLAZOS_TAREA_S.get(rol, 120.0))
@@ -466,7 +523,7 @@ class Sesion:
                         Mensaje(rol="usuario", texto=mensaje),
                     ],
                     prefijo_comun=1,
-                    esquema=esquema,
+                    esquema=esquema_efectivo,
                     herramienta=herramienta,
                     esfuerzo=_ESFUERZO_A_PASARELA.get(esfuerzo, "medio"),
                     buscar=buscar,
@@ -491,7 +548,7 @@ class Sesion:
                     f"{COMUN}\n\n{sistema}",
                     mensaje,
                     herramienta,
-                    esquema,
+                    esquema_efectivo,
                     esfuerzo,
                     buscar,
                     self.ajustes,
@@ -507,7 +564,7 @@ class Sesion:
                     + uso["salida"] * p["salida_usd_por_millon"] / 1e6
                     + uso["busquedas"] * p["busqueda_usd_por_mil"] / 1000
                 )
-            valida = _validar(entrega, esquema)
+            valida = _validar(entrega, esquema_efectivo)
             with self._lock:
                 self.urls.update(fuentes_rol)
                 self.registro.append(
