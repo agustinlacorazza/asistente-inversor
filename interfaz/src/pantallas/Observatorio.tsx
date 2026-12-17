@@ -154,7 +154,9 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
         <div className="flex flex-wrap gap-4 text-sm">
           <div>
             <p className="m-0 text-xs text-texto-2">Última actualización</p>
-            <p className="m-0 font-medium text-texto">{fechaCorta(estado.ultima_ingesta)}</p>
+            <p className="m-0 font-medium text-texto">
+              {estado.ultima_ingesta ? fechaCorta(estado.ultima_ingesta) : "Sin dato"}
+            </p>
           </div>
           <div>
             <p className="m-0 text-xs text-texto-2">Fuentes activas</p>
@@ -167,7 +169,7 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
           <div>
             <p className="m-0 text-xs text-texto-2">Tamaño guardado</p>
             <p className="m-0 font-medium text-texto">
-              {estado.tamano_mb !== null ? `${estado.tamano_mb} MB` : "s/d"}
+              {estado.tamano_mb !== null ? `${estado.tamano_mb} MB` : "Sin dato"}
             </p>
           </div>
         </div>

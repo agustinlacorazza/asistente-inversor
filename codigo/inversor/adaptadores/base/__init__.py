@@ -2,6 +2,7 @@
 
 from inversor.adaptadores.base import (
     analisis_repo,
+    aprobaciones_repo,
     auditoria,
     cartera_repo,
     comisiones_repo,
@@ -48,6 +49,7 @@ __all__ = [
     "ahora",
     "analisis_repo",
     "aporte_del_mes",
+    "aprobaciones_repo",
     "aprobar",
     "auditoria",
     "cartera_repo",

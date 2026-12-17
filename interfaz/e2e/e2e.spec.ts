@@ -210,7 +210,10 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     await inputAporte.fill("800000");
     const t0 = Date.now();
     await inputAporte.blur();
-    await expect(page.getByText("Plan recalculado")).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(100);
+    await expect(page.getByText(/Resultado recalculado|Plan recalculado/)).toBeVisible({
+      timeout: 5000,
+    });
     const dtMs = Date.now() - t0;
     expect(dtMs).toBeLessThan(1500);
 
@@ -427,6 +430,43 @@ test("recorrido 18: Observatorio — historias, nota de hecho y fuente propia in
     await page.getByLabel("Dirección (https, RSS)").fill("http://no-es-https.test/rss");
     await page.getByRole("button", { name: "Agregar" }).click();
     await expect(page.getByText(/Esa dirección no es un RSS público válido/)).toBeVisible();
+  } finally {
+    srv.cerrar();
+  }
+});
+
+test("recorrido 19 (v4 Fase 4): decidir sin red y cero claves internas en los 5 hubs", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const srv = await iniciarServidor("sembrado");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
+
+    const pedidosApiDuranteRecalculo: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/api/v1/")) {
+        pedidosApiDuranteRecalculo.push(`${req.method()} ${req.url()}`);
+      }
+    });
+
+    const inputAporte = page.getByLabel("Aporte a invertir (ARS)");
+    await inputAporte.fill("1500000");
+    await inputAporte.blur();
+    await page.getByRole("radio", { name: "Rendir en 6 meses" }).click();
+    await page.getByRole("radio", { name: "Más riesgo" }).click();
+    await page.getByRole("radio", { name: "Prudente" }).click();
+    await expect(page.getByText("Resultado recalculado")).toBeVisible();
+    expect(pedidosApiDuranteRecalculo).toEqual([]);
+
+    const rutasHubs = ["/decidir", "/cartera", "/mercados", "/estrategia", "/observatorio"];
+    const prohibidas = /\b(mercado_amplio|bonos_usd)\b|descartado|recortado de|\bs\/d\b/i;
+    for (const ruta of rutasHubs) {
+      await page.goto(`${srv.info.urlBase}${ruta}`, { waitUntil: "networkidle" });
+      const texto = await page.evaluate(() => document.body.innerText);
+      expect(texto, `Texto prohibido encontrado en ${ruta}`).not.toMatch(prohibidas);
+    }
   } finally {
     srv.cerrar();
   }

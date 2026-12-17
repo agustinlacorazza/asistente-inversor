@@ -72,14 +72,15 @@ export default function Proyecciones() {
       clave: "caida",
       titulo: "Caída máxima",
       alineacion: "derecha",
-      renderizar: (f) => (typeof f.caida === "number" ? `${(f.caida * 100).toFixed(1)}%` : "s/d"),
+      renderizar: (f) =>
+        typeof f.caida === "number" ? `${(f.caida * 100).toFixed(1)}%` : "Sin dato",
       textoCsv: (f) => String(f.caida ?? ""),
     },
     {
       clave: "rec",
       titulo: "Meses de recuperación",
       alineacion: "derecha",
-      renderizar: (f) => (f.meses_recuperacion != null ? String(f.meses_recuperacion) : "s/d"),
+      renderizar: (f) => (f.meses_recuperacion != null ? String(f.meses_recuperacion) : "Sin dato"),
       textoCsv: (f) => String(f.meses_recuperacion ?? ""),
     },
   ];

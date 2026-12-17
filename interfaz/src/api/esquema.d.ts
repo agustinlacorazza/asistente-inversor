@@ -413,6 +413,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/decidir/aprobaciones": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Aprobar Decision */
+    post: operations["aprobar_decision_api_v1_decidir_aprobaciones_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/decidir/contexto": {
     parameters: {
       query?: never;
@@ -3539,6 +3556,21 @@ export interface components {
       /** Monto */
       monto: number | string;
     };
+    /** PedidoAprobacionDecisionAPI */
+    PedidoAprobacionDecisionAPI: {
+      /** Corrida Id */
+      corrida_id: number;
+      /** Entrada */
+      entrada: {
+        [key: string]: unknown;
+      };
+      /** Huella Contexto */
+      huella_contexto: string;
+      /** Resultado Cliente */
+      resultado_cliente: {
+        [key: string]: unknown;
+      };
+    };
     /** PedidoCalculoPlan */
     PedidoCalculoPlan: {
       /**
@@ -3992,6 +4024,23 @@ export interface components {
       archivo: string;
       /** Momento */
       momento: string;
+    };
+    /** RespuestaAprobacionDecisionAPI */
+    RespuestaAprobacionDecisionAPI: {
+      /** Aprobacion Id */
+      aprobacion_id: number;
+      /** Coincide */
+      coincide: boolean;
+      /** Corrida Id */
+      corrida_id: number;
+      /** Huella Contexto */
+      huella_contexto: string;
+      /** Momento */
+      momento: string;
+      /** Resultado */
+      resultado: {
+        [key: string]: unknown;
+      };
     };
     /** RespuestaCosto */
     RespuestaCosto: {
@@ -5296,6 +5345,39 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  aprobar_decision_api_v1_decidir_aprobaciones_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoAprobacionDecisionAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaAprobacionDecisionAPI"];
+        };
       };
       /** @description Validation Error */
       422: {

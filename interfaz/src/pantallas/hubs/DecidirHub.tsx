@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useUltimoInforme } from "../../funciones/informe";
 import { PanelLateral } from "../../ui";
-import EsteMes from "../EsteMes";
+import DecidirHoy from "../DecidirHoy";
 import InformeMes from "../InformeMes";
 
 export default function DecidirHub() {
@@ -17,7 +17,7 @@ export default function DecidirHub() {
 
   return (
     <>
-      <EsteMes
+      <DecidirHoy
         alAbrirInforme={() => {
           void navegar({ to: "/decidir", search: { panel: "informe" } });
         }}

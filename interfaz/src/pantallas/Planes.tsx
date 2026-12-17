@@ -125,7 +125,7 @@ export default function Planes() {
     {
       clave: "plan",
       titulo: "Plan",
-      renderizar: (g) => String(g.plan ?? "s/d"),
+      renderizar: (g) => String(g.plan ?? "Sin dato"),
       textoCsv: (g) => String(g.plan ?? ""),
     },
     {
@@ -146,7 +146,7 @@ export default function Planes() {
       titulo: "Estado",
       renderizar: (g) => (
         <Chip tono={g.estado === "vigente" ? "positivo" : "neutral"}>
-          {String(g.estado ?? "s/d")}
+          {String(g.estado ?? "Sin dato")}
         </Chip>
       ),
       textoCsv: (g) => String(g.estado ?? ""),
@@ -187,7 +187,7 @@ export default function Planes() {
                 }
               >
                 <p className="tabular-nums m-0 text-sm text-texto">
-                  {`Esperado: ${porcentaje(p.esperado ?? null, 1)} · Banda ${porcentaje(p.p10 ?? null, 1)} a ${porcentaje(p.p90 ?? null, 1)}`}
+                  {`Esperado: ${p.esperado != null ? porcentaje(p.esperado, 1) : "Sin dato"} · Banda ${p.p10 != null ? porcentaje(p.p10, 1) : "Sin dato"} a ${p.p90 != null ? porcentaje(p.p90, 1) : "Sin dato"}`}
                 </p>
                 {p.clases ? (
                   <div className="mt-2">

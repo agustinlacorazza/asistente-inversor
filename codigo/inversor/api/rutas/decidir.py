@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Query
+from fastapi.responses import JSONResponse
 
 from inversor.api import dependencias as deps
 from inversor.api.errores import ErrorAPI
@@ -13,7 +14,9 @@ from inversor.api.esquemas.decidir import (
     EvidenciaItemAPI,
     LimitePropuestaAPI,
     PataPropuestaAPI,
+    PedidoAprobacionDecisionAPI,
     PropuestaTarjetaAPI,
+    RespuestaAprobacionDecisionAPI,
     RespuestaPropuestasAPI,
 )
 
@@ -154,5 +157,43 @@ def obtener_contexto_decidir(
         if ctx is None:
             raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
         return ContextoDecisionAPI(**ctx)
+    finally:
+        repo.cerrar()
+
+
+@router.post("/aprobaciones", status_code=201, response_model=RespuestaAprobacionDecisionAPI)
+def aprobar_decision(pedido: PedidoAprobacionDecisionAPI):
+    repo = deps.abrir_repositorio()
+    try:
+        estado, datos = deps.aprobar_decision_oficial(
+            repo,
+            corrida_id=pedido.corrida_id,
+            huella_contexto=pedido.huella_contexto,
+            entrada=pedido.entrada,
+            resultado_cliente=pedido.resultado_cliente,
+        )
+        if estado == "sin_corrida":
+            raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
+        if estado == "contexto_viejo":
+            raise ErrorAPI(
+                "contexto_viejo",
+                409,
+                "Contexto actualizado",
+                "Los datos cambiaron desde que abriste la pantalla. Actualizá e intentá de nuevo.",
+            )
+        if estado == "resultado_distinto":
+            return JSONResponse(
+                status_code=409,
+                media_type="application/problem+json",
+                content={
+                    "type": "urn:inversor:problema:resultado_distinto",
+                    "title": "El cálculo final cambió",
+                    "status": 409,
+                    "detail": "Revisá la compra actualizada antes de aprobar.",
+                    "codigo": "resultado_distinto",
+                    "resultado": datos["resultado"],
+                },
+            )
+        return RespuestaAprobacionDecisionAPI(**datos)
     finally:
         repo.cerrar()

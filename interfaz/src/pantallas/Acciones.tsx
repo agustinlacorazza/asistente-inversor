@@ -142,7 +142,7 @@ export default function Acciones() {
         {detalle ? (
           <dl className="m-0 grid grid-cols-2 gap-y-2 text-sm">
             <dt className="text-texto-2">Clase</dt>
-            <dd className="m-0 text-right font-medium">{detalle.clase ?? "s/d"}</dd>
+            <dd className="m-0 text-right font-medium">{detalle.clase ?? "Sin dato"}</dd>
             <dt className="text-texto-2">Volatilidad anual</dt>
             <dd className="tabular-nums m-0 text-right">
               {porcentaje(detalle.volatilidad ?? null)}

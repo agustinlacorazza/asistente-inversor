@@ -70,7 +70,7 @@ export default function Bonos() {
     {
       clave: "ley",
       titulo: "Ley",
-      renderizar: (b) => b.ley ?? "s/d",
+      renderizar: (b) => b.ley ?? "Sin dato",
       textoCsv: (b) => b.ley ?? "",
     },
     {

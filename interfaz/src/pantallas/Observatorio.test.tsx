@@ -93,7 +93,7 @@ const TESIS_BASE = {
 };
 
 describe("pantalla Observatorio", () => {
-  it("pestaña Hoy: estado vacío de noticias y s/d en última actualización", async () => {
+  it("pestaña Hoy: estado vacío de noticias y Sin dato en última actualización", async () => {
     servidorMsw.use(
       http.get("*/api/v1/observatorio/estado", () => HttpResponse.json(ESTADO_VACIO)),
       http.get("*/api/v1/observatorio/historias", () => HttpResponse.json([])),
@@ -102,7 +102,7 @@ describe("pantalla Observatorio", () => {
     renderObservatorio();
 
     expect(await screen.findByText("Todavía no hay noticias")).toBeTruthy();
-    expect(screen.getAllByText("s/d").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Sin dato").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("7")).toBeTruthy();
   });
 

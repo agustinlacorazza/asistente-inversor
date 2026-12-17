@@ -147,16 +147,17 @@ export default function Cartera() {
             }}
           />
         ) : (
-          "s/d"
+          <Chip tono="neutral">Sin dato</Chip>
         ),
-      textoCsv: (p) => p.valor_ars ?? "s/d",
+      textoCsv: (p) => p.valor_ars ?? "Sin dato",
     },
     {
       clave: "valor_usd",
       titulo: "Valor USD",
       alineacion: "derecha",
-      renderizar: (p) => (p.valor_usd !== null ? dolares(Number(p.valor_usd)) : "s/d"),
-      textoCsv: (p) => p.valor_usd ?? "s/d",
+      renderizar: (p) =>
+        p.valor_usd !== null ? dolares(Number(p.valor_usd)) : <Chip tono="neutral">Sin dato</Chip>,
+      textoCsv: (p) => p.valor_usd ?? "Sin dato",
     },
     {
       clave: "accion",
@@ -228,7 +229,7 @@ export default function Cartera() {
       alineacion: "derecha" as const,
       renderizar: (r: ResultadoCorridaAPI) => {
         const dato = r.horizontes[h];
-        if (!dato || dato.recomendado_pct === null) return "s/d";
+        if (!dato || dato.recomendado_pct === null) return <Chip tono="neutral">Sin dato</Chip>;
         const diff =
           dato.diferencia_pp !== null
             ? ` (${dato.diferencia_pp >= 0 ? "+" : ""}${numero(dato.diferencia_pp, 1)} pp)`
@@ -258,7 +259,7 @@ export default function Cartera() {
         </Tarjeta>
         <Tarjeta titulo="Dólar CCL de referencia">
           <div className="text-2xl font-semibold text-texto tabular-nums">
-            {estado.ccl_ars ? pesos(Number(estado.ccl_ars)) : "s/d"}
+            {estado.ccl_ars ? pesos(Number(estado.ccl_ars)) : <Chip tono="neutral">Sin dato</Chip>}
           </div>
         </Tarjeta>
       </div>

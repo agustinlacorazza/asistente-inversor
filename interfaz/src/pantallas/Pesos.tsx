@@ -44,7 +44,7 @@ export default function Pesos() {
     {
       clave: "vence",
       titulo: "Vencimiento",
-      renderizar: (l) => l.vence ?? "s/d",
+      renderizar: (l) => l.vence ?? "Sin dato",
       textoCsv: (l) => l.vence ?? "",
     },
     {

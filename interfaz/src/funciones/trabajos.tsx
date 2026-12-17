@@ -207,9 +207,10 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         return { ...base, ultimoLatidoMs: Date.now() };
       });
 
-      if (ev.tipo === "seccion_lista") {
+      if (ev.tipo === "seccion_lista" || ev.tipo === "propuesta_lista") {
         void qc.invalidateQueries({ queryKey: ["informe"] });
         void qc.invalidateQueries({ queryKey: ["analisis"] });
+        void qc.invalidateQueries({ queryKey: ["decidir"] });
         if (d.seccion === "vision") {
           void qc.invalidateQueries({ queryKey: ["observatorio"] });
         }
@@ -217,6 +218,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
       if (ev.tipo === "fin") {
         void qc.invalidateQueries({ queryKey: ["informe"] });
         void qc.invalidateQueries({ queryKey: ["analisis"] });
+        void qc.invalidateQueries({ queryKey: ["decidir"] });
         void qc.invalidateQueries({ queryKey: ["actividad"] });
         void qc.invalidateQueries({ queryKey: ["planes"] });
         void qc.invalidateQueries({ queryKey: ["observatorio"] });

@@ -15,6 +15,8 @@ from inversor.adaptadores.archivos import guardar_archivos
 from inversor.adaptadores.base import (
     RepositorioSQLite,
     ahora,
+    analisis_repo,
+    aprobaciones_repo,
     auditoria,
     cartera_repo,
     comisiones_repo,
@@ -48,7 +50,7 @@ from inversor.adaptadores.secretos.boveda import (
     ClaveIncorrecta,
     ErrorSecretos,
 )
-from inversor.aplicacion import analisis_ia, corrida_mensual, estimacion_ia
+from inversor.aplicacion import analisis_ia, aprobacion_decision, corrida_mensual, estimacion_ia
 from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
@@ -682,6 +684,65 @@ def agregar_tenencia_real(
     )
     auditoria.registrar(repo.conexion, "cartera.tenencia_agregada", None, {"origen": "manual"})
     return creada
+
+
+def aprobar_decision_oficial(
+    repo,
+    *,
+    corrida_id: int,
+    huella_contexto: str,
+    entrada: dict,
+    resultado_cliente: dict,
+) -> tuple[str, dict]:
+    """Recalcula y verifica paridad contra Python antes de aprobar (`POST /api/v1/decidir/aprobaciones`)."""
+    ctx = obtener_contexto_decision(repo, corrida_id=corrida_id)
+    if ctx is None:
+        return ("sin_corrida", {})
+    if str(huella_contexto) != str(ctx["huella"]):
+        return ("contexto_viejo", {"huella_vigente": ctx["huella"]})
+
+    an = repo.leer_analisis(corrida_id)
+    ver = int(an["version"]) if an is not None else None
+    propuestas = repo.listar_propuestas_ia(corrida_id, ver)
+    coincide, oficial = aprobacion_decision.evaluar_y_comparar_aprobacion(
+        ctx,
+        propuestas,
+        entrada,
+        resultado_cliente,
+    )
+    if not coincide:
+        return ("resultado_distinto", {"resultado": oficial})
+
+    guardada = aprobaciones_repo.guardar_aprobacion(
+        repo.conexion,
+        corrida_id,
+        huella_contexto,
+        entrada,
+        oficial,
+        True,
+    )
+    aporte_raw = str(entrada.get("aporte_ars") or entrada.get("aporteArs") or entrada.get("aporte") or "0")
+    try:
+        monto_f = float(aporte_raw)
+    except ValueError:
+        monto_f = 0.0
+    mes = str(ctx.get("fecha") or "")[:7]
+    if mes and monto_f > 0:
+        repo.guardar_aporte(mes, monto_f)
+    con_ia = bool(entrada.get("propuestas_aplicadas") or entrada.get("propuestasAplicadas") or entrada.get("ajustes"))
+    analisis_repo.elegir_variante(
+        repo.conexion,
+        corrida_id,
+        "con_ajustes_ia" if con_ia else "reglas",
+        ver,
+    )
+    auditoria.registrar(
+        repo.conexion,
+        "decision.aprobada",
+        f"corrida:{corrida_id}",
+        {"aprobacion_id": guardada["aprobacion_id"], "huella_contexto": huella_contexto},
+    )
+    return ("ok", {**guardada, "resultado": oficial})
 
 
 def obtener_contexto_decision(repo, *, corrida_id: int | None = None) -> dict | None:

@@ -69,3 +69,19 @@ class ContextoDecisionAPI(Modelo):
     comisiones: dict[str, Any]
     tenencias_valuadas: dict[str, Any]
     etiquetas_version: int
+
+
+class PedidoAprobacionDecisionAPI(Modelo):
+    corrida_id: int
+    huella_contexto: str
+    entrada: dict[str, Any]
+    resultado_cliente: dict[str, Any]
+
+
+class RespuestaAprobacionDecisionAPI(Modelo):
+    aprobacion_id: int
+    corrida_id: int
+    huella_contexto: str
+    coincide: bool
+    momento: str
+    resultado: dict[str, Any]

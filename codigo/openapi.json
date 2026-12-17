@@ -5551,6 +5551,37 @@
         "title": "PedidoAporte",
         "type": "object"
       },
+      "PedidoAprobacionDecisionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "entrada": {
+            "additionalProperties": true,
+            "title": "Entrada",
+            "type": "object"
+          },
+          "huella_contexto": {
+            "title": "Huella Contexto",
+            "type": "string"
+          },
+          "resultado_cliente": {
+            "additionalProperties": true,
+            "title": "Resultado Cliente",
+            "type": "object"
+          }
+        },
+        "required": [
+          "corrida_id",
+          "huella_contexto",
+          "entrada",
+          "resultado_cliente"
+        ],
+        "title": "PedidoAprobacionDecisionAPI",
+        "type": "object"
+      },
       "PedidoCalculoPlan": {
         "additionalProperties": false,
         "properties": {
@@ -6859,6 +6890,46 @@
           "momento"
         ],
         "title": "RespaldoCreadoAPI",
+        "type": "object"
+      },
+      "RespuestaAprobacionDecisionAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "aprobacion_id": {
+            "title": "Aprobacion Id",
+            "type": "integer"
+          },
+          "coincide": {
+            "title": "Coincide",
+            "type": "boolean"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "huella_contexto": {
+            "title": "Huella Contexto",
+            "type": "string"
+          },
+          "momento": {
+            "title": "Momento",
+            "type": "string"
+          },
+          "resultado": {
+            "additionalProperties": true,
+            "title": "Resultado",
+            "type": "object"
+          }
+        },
+        "required": [
+          "aprobacion_id",
+          "corrida_id",
+          "huella_contexto",
+          "coincide",
+          "momento",
+          "resultado"
+        ],
+        "title": "RespuestaAprobacionDecisionAPI",
         "type": "object"
       },
       "RespuestaCosto": {
@@ -9579,6 +9650,47 @@
         "summary": "Registrar Csp",
         "tags": [
           "sesion"
+        ]
+      }
+    },
+    "/api/v1/decidir/aprobaciones": {
+      "post": {
+        "operationId": "aprobar_decision_api_v1_decidir_aprobaciones_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoAprobacionDecisionAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaAprobacionDecisionAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aprobar Decision",
+        "tags": [
+          "decidir"
         ]
       }
     },

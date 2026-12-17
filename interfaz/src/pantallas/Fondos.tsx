@@ -46,7 +46,7 @@ export default function Fondos() {
     {
       clave: "cat",
       titulo: "Categoría",
-      renderizar: (f) => f.categoria ?? "s/d",
+      renderizar: (f) => f.categoria ?? "Sin dato",
       textoCsv: (f) => f.categoria ?? "",
     },
     {

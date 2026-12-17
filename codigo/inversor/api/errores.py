@@ -54,6 +54,8 @@ CodigoError = Literal[
     "observatorio_documento_no_encontrado",
     "observatorio_sin_dossier",
     "observatorio_sin_tesis",
+    "resultado_distinto",
+    "contexto_viejo",
     "interno",
 ]
 
