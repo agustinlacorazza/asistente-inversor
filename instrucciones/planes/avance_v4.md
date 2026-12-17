@@ -1,6 +1,6 @@
 # Avance de ejecución — Rediseño E31, Línea de Tiempo E32 e Inversor v4
 
-- **Rama actual:** `v4/f05-consultas` (encadenada desde `v4/f04-decidir`; `main` intacta en `77aca27`)
+- **Rama actual:** `v4/f06-cartera` (encadenada desde `v4/f05-consultas`; `main` intacta en `77aca27`)
 - **Guía de continuación:** `instrucciones/planes/retomar_v4.md`
 - **Documentos rectores:**
   - `AGENTS.md`
@@ -21,9 +21,9 @@
 | **v4 Fase 2** | `v4/f02-evidencia` | Hecha | `evidencia.py`, `esquema_proponer` v2, `construir_detallado`, migración 17 (`propuestas_ia`/`consultas_ia`/`aprobaciones_decision`), `GET /api/v1/decidir/propuestas`, SSE `propuesta_lista`. `verificar.ps1` `12/12 OK` (`666` pytest, `evaluar-ia` 10/10 + 6/6, golden intacto). |
 | **v4 Fase 3** | `v4/f03-motor` | Hecha | `compras_con_costos.py`, `interfaz/src/motor/*` (`Dec` BigInt + 3.000 vectores 6/6 paridad + `p95 < 50 ms`), `contexto_decision.py` + `GET /api/v1/decidir/contexto`, contrato `import-linter` #7, paso 13 en `verificar.ps1` (`13/13 OK`, `673` pytest, `56` Vitest, `9` Playwright). |
 | **v4 Fase 4** | `v4/f04-decidir` | Hecha | `DecidirHoy.tsx` (3 pasos + `LineaTiempoIA`), `TarjetaPropuesta`, `BarraLimites`, `FilaKpiDecision`, `PanelEvidencia`, `POST /api/v1/decidir/aprobaciones` (autoridad Python), `recorrido 19` offline y cero claves internas/s-d en los 5 hubs. `verificar.ps1` `13/13 OK` (`676` pytest, `61` Vitest, `10` Playwright). |
-| **v4 Fase 5** | `v4/f05-consultas` | En curso | `consulta_ia.py` + saneamiento 20+ casos, `PreguntaleIA.tsx`, `PresupuestoIA.tsx`, `/api/v1/ia/calidad`. |
-| **v4 Fase 6** | `v4/f06-cartera` | Pendiente | `dominio/ordenes/limites.py`, migración 18 (`lotes_orden`, `ordenes_v4`, `eventos_orden`), checklist manual + rebalanceo 3 modos + costos. |
-| **v4 Fase 7** | `v4/f07-renta-fija` | Pendiente | Migraciones 19–20, renta fija ampliada (`indexados`, `duales`, `dollar_linked`), `carry_pesos` + `valor_bonos`, seguimiento 1/3/6/12. |
+| **v4 Fase 5** | `v4/f05-consultas` | Hecha | `consulta_ia.py` + saneamiento 27 casos, privacidad sin montos, Migración 18 (`consulta_ia` en `trabajos`), `PreguntaleIA.tsx`, `PresupuestoIA.tsx`, `GET /api/v1/ia/calidad`, 8 capturas revisadas. `verificar.ps1` `13/13 OK` (`706` pytest, `64` Vitest, `10` Playwright). |
+| **v4 Fase 6** | `v4/f06-cartera` | En curso | `dominio/ordenes/limites.py`, migración 19 (`lotes_orden`, `ordenes_v4`, `eventos_orden`), checklist manual + `limites_ordenes` (sin PPI). |
+| **v4 Fase 7** | `v4/f07-renta-fija` | Pendiente | Migraciones 20–21, renta fija ampliada (`indexados`, `duales`, `dollar_linked`), `carry_pesos` + `valor_bonos`, seguimiento 1/3/6/12. |
 | **v4 Fase 8 + Cierre** | `v4/f08-cierre` | Pendiente | Solo "Pulido y cierre" (sin PPI), barrido §6, build `software/web`, capturas finales, manual, `ESTADO.md`, `NOVEDADES.md`, informe final. |
 
 ## Pendientes humanos conocidos

@@ -16,6 +16,7 @@ from inversor.nucleo.formato import num
 from .migraciones import migrar_config
 from .modelos import (
     CatalogoComisiones,
+    ConfigConsultasIA,
     ConfigPlanes,
     CronogramaBonos,
     Perfil,
@@ -377,6 +378,14 @@ def _guardar_fuentes_usuario(datos: dict[str, Any]) -> None:
     ruta = _ruta_fuentes_usuario()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def cargar_consultas_ia() -> ConfigConsultasIA:
+    """Carga y valida `config/consultas_ia.json` (`v4` §2.5)."""
+    try:
+        return ConfigConsultasIA.model_validate(config("consultas_ia"))
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="consultas_ia.json"))) from exc
 
 
 def cargar_observatorio() -> ConfigObservatorio:

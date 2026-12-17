@@ -786,6 +786,61 @@
         "title": "BrokerResumenAPI",
         "type": "object"
       },
+      "CalidadIAMetricasAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "alerta_sin_respaldo": {
+            "title": "Alerta Sin Respaldo",
+            "type": "boolean"
+          },
+          "gastado_mes_usd": {
+            "title": "Gastado Mes Usd",
+            "type": "string"
+          },
+          "meses": {
+            "title": "Meses",
+            "type": "integer"
+          },
+          "por_analisis": {
+            "items": {
+              "$ref": "#/components/schemas/FilaCalidadAnalisisAPI"
+            },
+            "title": "Por Analisis",
+            "type": "array"
+          },
+          "por_proveedor_rol": {
+            "items": {
+              "$ref": "#/components/schemas/FilaCalidadProveedorRolAPI"
+            },
+            "title": "Por Proveedor Rol",
+            "type": "array"
+          },
+          "proyeccion_fin_mes_usd": {
+            "title": "Proyeccion Fin Mes Usd",
+            "type": "string"
+          },
+          "tope_agotado": {
+            "title": "Tope Agotado",
+            "type": "boolean"
+          },
+          "tope_mensual_usd": {
+            "title": "Tope Mensual Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "meses",
+          "gastado_mes_usd",
+          "tope_mensual_usd",
+          "proyeccion_fin_mes_usd",
+          "tope_agotado",
+          "por_proveedor_rol",
+          "por_analisis",
+          "alerta_sin_respaldo"
+        ],
+        "title": "CalidadIAMetricasAPI",
+        "type": "object"
+      },
       "CambioTesisAPI": {
         "additionalProperties": false,
         "properties": {
@@ -867,6 +922,39 @@
         ],
         "title": "Carril",
         "type": "string"
+      },
+      "ChipConsultaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "plantilla": {
+            "title": "Plantilla",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "propone_ajustes",
+              "solo_explica"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texto",
+          "tipo",
+          "plantilla"
+        ],
+        "title": "ChipConsultaAPI",
+        "type": "object"
       },
       "Cifra_Annotated_Decimal__PlainSerializer__": {
         "additionalProperties": false,
@@ -1498,6 +1586,124 @@
           "filas_importadas"
         ],
         "title": "ConfirmarCsvResp",
+        "type": "object"
+      },
+      "ConsultaItemAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Version"
+          },
+          "cerrado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cerrado"
+          },
+          "chip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chip"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "costo_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Usd"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "en_curso",
+              "lista",
+              "fallida",
+              "cancelada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "motivo_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Error"
+          },
+          "parrafos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parrafos",
+            "type": "array"
+          },
+          "pregunta_saneada": {
+            "title": "Pregunta Saneada",
+            "type": "string"
+          },
+          "propuestas_creadas": {
+            "default": 0,
+            "title": "Propuestas Creadas",
+            "type": "integer"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          }
+        },
+        "required": [
+          "id",
+          "corrida_id",
+          "pregunta_saneada",
+          "estado",
+          "creado"
+        ],
+        "title": "ConsultaItemAPI",
         "type": "object"
       },
       "ContextoDecisionAPI": {
@@ -3433,6 +3639,62 @@
         "title": "EstadoTrabajo",
         "type": "string"
       },
+      "EstimacionConsultaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "costo_estimado_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Estimado Usd"
+          },
+          "es_local": {
+            "title": "Es Local",
+            "type": "boolean"
+          },
+          "etiqueta": {
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "gastado_mes_usd": {
+            "title": "Gastado Mes Usd",
+            "type": "string"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          },
+          "tope_agotado": {
+            "title": "Tope Agotado",
+            "type": "boolean"
+          },
+          "tope_mensual_usd": {
+            "title": "Tope Mensual Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "es_local",
+          "etiqueta",
+          "tope_mensual_usd",
+          "gastado_mes_usd",
+          "tope_agotado"
+        ],
+        "title": "EstimacionConsultaAPI",
+        "type": "object"
+      },
       "EstimacionIAAPI": {
         "additionalProperties": false,
         "properties": {
@@ -3749,6 +4011,152 @@
           "titulo"
         ],
         "title": "EvidenciaItemAPI",
+        "type": "object"
+      },
+      "FilaCalidadAnalisisAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "acotadas": {
+            "title": "Acotadas",
+            "type": "integer"
+          },
+          "analisis_id": {
+            "title": "Analisis Id",
+            "type": "integer"
+          },
+          "aplicables": {
+            "title": "Aplicables",
+            "type": "integer"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "marcas_invalidas_reemplazadas": {
+            "title": "Marcas Invalidas Reemplazadas",
+            "type": "integer"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "pct_citas_validas": {
+            "title": "Pct Citas Validas",
+            "type": "number"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          },
+          "sin_respaldo": {
+            "title": "Sin Respaldo",
+            "type": "integer"
+          },
+          "total_propuestas": {
+            "title": "Total Propuestas",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "analisis_id",
+          "corrida_id",
+          "version",
+          "estado",
+          "creado",
+          "pct_citas_validas",
+          "marcas_invalidas_reemplazadas",
+          "sin_respaldo",
+          "acotadas",
+          "aplicables",
+          "total_propuestas"
+        ],
+        "title": "FilaCalidadAnalisisAPI",
+        "type": "object"
+      },
+      "FilaCalidadProveedorRolAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "costo_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo Usd"
+          },
+          "llamadas": {
+            "title": "Llamadas",
+            "type": "integer"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "proveedor": {
+            "title": "Proveedor",
+            "type": "string"
+          },
+          "rol": {
+            "title": "Rol",
+            "type": "string"
+          },
+          "tasa_esquema_invalido_pct": {
+            "title": "Tasa Esquema Invalido Pct",
+            "type": "number"
+          },
+          "tasa_respaldo_pct": {
+            "title": "Tasa Respaldo Pct",
+            "type": "number"
+          },
+          "tokens_entrada": {
+            "title": "Tokens Entrada",
+            "type": "integer"
+          },
+          "tokens_salida": {
+            "title": "Tokens Salida",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proveedor",
+          "modelo",
+          "rol",
+          "llamadas",
+          "tokens_entrada",
+          "tokens_salida",
+          "tasa_respaldo_pct",
+          "tasa_esquema_invalido_pct"
+        ],
+        "title": "FilaCalidadProveedorRolAPI",
         "type": "object"
       },
       "FilaCarteraAPI": {
@@ -5666,6 +6074,70 @@
         "title": "PedidoCalculoPlan",
         "type": "object"
       },
+      "PedidoConsultaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "analisis_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analisis Version"
+          },
+          "chip": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chip"
+          },
+          "corrida_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrida Id"
+          },
+          "pregunta": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Pregunta",
+            "type": "string"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          }
+        },
+        "required": [
+          "pregunta"
+        ],
+        "title": "PedidoConsultaAPI",
+        "type": "object"
+      },
       "PedidoCosto": {
         "additionalProperties": false,
         "properties": {
@@ -6930,6 +7402,64 @@
           "resultado"
         ],
         "title": "RespuestaAprobacionDecisionAPI",
+        "type": "object"
+      },
+      "RespuestaConsultaLanzadaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "consulta_id": {
+            "title": "Consulta Id",
+            "type": "integer"
+          },
+          "pregunta_saneada": {
+            "title": "Pregunta Saneada",
+            "type": "string"
+          },
+          "trabajo_id": {
+            "title": "Trabajo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consulta_id",
+          "trabajo_id",
+          "pregunta_saneada"
+        ],
+        "title": "RespuestaConsultaLanzadaAPI",
+        "type": "object"
+      },
+      "RespuestaConsultasListaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/ChipConsultaAPI"
+            },
+            "title": "Chips",
+            "type": "array"
+          },
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaItemAPI"
+            },
+            "title": "Consultas",
+            "type": "array"
+          },
+          "corrida_id": {
+            "title": "Corrida Id",
+            "type": "integer"
+          },
+          "estimacion": {
+            "$ref": "#/components/schemas/EstimacionConsultaAPI"
+          }
+        },
+        "required": [
+          "corrida_id",
+          "chips",
+          "estimacion",
+          "consultas"
+        ],
+        "title": "RespuestaConsultasListaAPI",
         "type": "object"
       },
       "RespuestaCosto": {
@@ -8268,6 +8798,7 @@
           "analista_acciones",
           "analista_renta_fija",
           "estratega",
+          "consultor",
           "revisor_riesgo",
           "redactor",
           "verificador",
@@ -8288,7 +8819,8 @@
           "planes",
           "actualizar_datos",
           "ingesta_noticias",
-          "analisis_ia"
+          "analisis_ia",
+          "consulta_ia"
         ],
         "title": "TipoTrabajo",
         "type": "string"
@@ -9694,6 +10226,153 @@
         ]
       }
     },
+    "/api/v1/decidir/consultas": {
+      "get": {
+        "operationId": "listar_consultas_decidir_api_v1_decidir_consultas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corrida_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corrida Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "proveedor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Proveedor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaConsultasListaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Consultas Decidir",
+        "tags": [
+          "decidir"
+        ]
+      },
+      "post": {
+        "operationId": "crear_consulta_decidir_api_v1_decidir_consultas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoConsultaAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaConsultaLanzadaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Consulta Decidir",
+        "tags": [
+          "decidir"
+        ]
+      }
+    },
+    "/api/v1/decidir/consultas/{consulta_id}": {
+      "get": {
+        "operationId": "obtener_consulta_decidir_api_v1_decidir_consultas__consulta_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consulta_id",
+            "required": true,
+            "schema": {
+              "title": "Consulta Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultaItemAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Consulta Decidir",
+        "tags": [
+          "decidir"
+        ]
+      }
+    },
     "/api/v1/decidir/contexto": {
       "get": {
         "operationId": "obtener_contexto_decidir_api_v1_decidir_contexto_get",
@@ -9985,6 +10664,51 @@
           }
         },
         "summary": "Preguntas Boveda Vieja",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ia/calidad": {
+      "get": {
+        "operationId": "obtener_calidad_ia_api_v1_ia_calidad_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "meses",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Meses",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalidadIAMetricasAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Calidad Ia",
         "tags": [
           "ia"
         ]

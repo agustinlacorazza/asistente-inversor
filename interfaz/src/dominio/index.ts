@@ -33,5 +33,7 @@ export { TarjetaPropuesta, type EvidenciaItem, type PropuestaTarjeta } from "./T
 export { BarraLimites, type LimiteClaseBarra } from "./BarraLimites";
 export { FilaKpiDecision } from "./FilaKpiDecision";
 export { PanelEvidencia } from "./PanelEvidencia";
+export { PreguntaleIA } from "./PreguntaleIA";
+export { PresupuestoIA } from "./PresupuestoIA";
 export { TarjetaProgreso, type EstadoProgresoTrabajo } from "./TarjetaProgreso";
 export { Variacion } from "./Variacion";

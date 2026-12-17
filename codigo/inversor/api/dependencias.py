@@ -20,6 +20,7 @@ from inversor.adaptadores.base import (
     auditoria,
     cartera_repo,
     comisiones_repo,
+    consultas_repo,
     observatorio_repo,
     respaldos,
 )
@@ -40,6 +41,7 @@ from inversor.adaptadores.ia import (
     sdk_instalado,
     sin_seguimiento,
 )
+from inversor.adaptadores.ia.pasarela.telemetria import gasto_mes_actual_usd
 from inversor.adaptadores.ia.proveedores import validar_url_https_remota, validar_url_local
 from inversor.adaptadores.secretos import boveda as secretos_boveda
 from inversor.adaptadores.secretos.almacen_windows import AlmacenCredenciales, verificar_backend_windows
@@ -50,7 +52,7 @@ from inversor.adaptadores.secretos.boveda import (
     ClaveIncorrecta,
     ErrorSecretos,
 )
-from inversor.aplicacion import analisis_ia, aprobacion_decision, corrida_mensual, estimacion_ia
+from inversor.aplicacion import analisis_ia, aprobacion_decision, consulta_ia, corrida_mensual, estimacion_ia
 from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
@@ -183,6 +185,148 @@ def _auditar_evento_local(evento: str, detalle: dict) -> None:
         repo.registrar_auditoria(evento, "local", detalle)
     finally:
         repo.cerrar()
+
+
+def consultas_decidir(repo, *, corrida_id: int | None = None, proveedor: str | None = None) -> dict | None:
+    if corrida_id is None:
+        ultima = repo.ultima_corrida()
+        if not ultima:
+            return None
+        corrida_id = int(ultima["corrida"])
+    corrida = repo.leer_corrida(corrida_id)
+    if not corrida:
+        return None
+    datos = dict(corrida)
+    chips = consulta_ia.resolver_chips(datos)
+    cfg = cargar_ia_config()
+    from inversor.nucleo.fechas import ahora_utc
+
+    gastado = gasto_mes_actual_usd(abrir_repositorio, ahora_utc())
+    try:
+        pas = crear_pasarela_ia(proveedor)
+    except Exception:
+        pas = None
+    est = consulta_ia.estimar_consulta(pas, cfg, gastado, proveedor=proveedor)
+    consultas = consultas_repo.listar_consultas(repo.conexion, corrida_id)
+    return {
+        "corrida_id": corrida_id,
+        "chips": chips,
+        "estimacion": est,
+        "consultas": consultas,
+    }
+
+
+def ejecutar_consulta_ia_trabajo(repo, ctx) -> dict:
+    opts = dict(getattr(ctx, "opts", {}) or {})
+    prov = opts.get("proveedor")
+    pas = crear_pasarela_ia(prov)
+
+    def _paso_cb(paso: str, estado: str, texto: str | None = None) -> None:
+        ctx.paso(paso, estado, espera=texto or paso)
+
+    def _prop_cb(prop_id: int, estado: str) -> None:
+        ctx.gestor_propuesta_lista(prop_id, estado) if hasattr(ctx, "gestor_propuesta_lista") else None
+
+    return consulta_ia.consultar(
+        repo,
+        pas,
+        corrida_id=int(opts["corrida_id"]),
+        analisis_version=opts.get("analisis_version"),
+        chip=opts.get("chip"),
+        pregunta_saneada=str(opts["pregunta_saneada"]),
+        consulta_id=opts.get("consulta_id"),
+        paso_cb=_paso_cb,
+        cancelado_cb=ctx.cancelado,
+    )
+
+
+def calidad_ia_metricas(repo, *, meses: int = 3) -> dict:
+    import calendar
+    from decimal import Decimal
+
+    from inversor.nucleo.fechas import ahora_ba, ahora_utc
+
+    cfg = cargar_ia_config()
+    crudo = consultas_repo.agregar_metricas_ia_ventana(repo.conexion, meses=meses, ahora_utc=ahora_utc())
+    gastado_mes: Decimal = crudo["gastado_mes"]
+    tope = Decimal(str(cfg.tope_mensual_usd))
+    hoy_loc = ahora_ba()
+    dias_transc = max(1, int(hoy_loc.day))
+    dias_tot = calendar.monthrange(int(hoy_loc.year), int(hoy_loc.month))[1]
+    dias_rest = max(0, dias_tot - int(hoy_loc.day))
+    proy = gastado_mes + (gastado_mes / Decimal(dias_transc)) * Decimal(dias_rest)
+
+    agrupado: dict[tuple[str, str, str], dict] = {}
+    for row in crudo["llamadas"]:
+        clave = (row["proveedor"], row["modelo"], row["rol"])
+        bucket = agrupado.get(clave)
+        if bucket is None:
+            prov_cfg = cfg.proveedores.get(row["proveedor"])
+            mod_cfg = buscar_modelo_config(prov_cfg.modelos, row["modelo"]) if prov_cfg else None
+            tiene_precio = False
+            if row["proveedor"] != "local" and mod_cfg is not None:
+                try:
+                    niv_enum = Nivel(row["nivel"])
+                    tiene_precio = mod_cfg.precios.get(niv_enum) is not None
+                except ValueError:
+                    tiene_precio = False
+            bucket = {
+                "proveedor": row["proveedor"],
+                "modelo": row["modelo"],
+                "rol": row["rol"],
+                "llamadas": 0,
+                "tokens_entrada": 0,
+                "tokens_salida": 0,
+                "respaldos": 0,
+                "errores_esquema": 0,
+                "costo_acc": Decimal("0"),
+                "tiene_precio": tiene_precio,
+            }
+            agrupado[clave] = bucket
+        bucket["llamadas"] += 1
+        bucket["tokens_entrada"] += int(row["tokens_entrada"])
+        bucket["tokens_salida"] += int(row["tokens_salida"])
+        if row["es_respaldo"]:
+            bucket["respaldos"] += 1
+        if row["estado"] in ("esquema_invalido", "error_esquema", "error_formato"):
+            bucket["errores_esquema"] += 1
+        if bucket["tiene_precio"]:
+            bucket["costo_acc"] += Decimal(str(row["costo_usd"]))
+
+    filas_pr = []
+    for _k, b in sorted(agrupado.items()):
+        tot_ll = max(1, b["llamadas"])
+        filas_pr.append(
+            {
+                "proveedor": b["proveedor"],
+                "modelo": b["modelo"],
+                "rol": b["rol"],
+                "llamadas": b["llamadas"],
+                "tokens_entrada": b["tokens_entrada"],
+                "tokens_salida": b["tokens_salida"],
+                "costo_usd": f"{float(b['costo_acc']):.6f}" if b["tiene_precio"] else None,
+                "tasa_respaldo_pct": round(b["respaldos"] * 100.0 / tot_ll, 1),
+                "tasa_esquema_invalido_pct": round(b["errores_esquema"] * 100.0 / tot_ll, 1),
+            }
+        )
+
+    por_analisis = crudo["analisis"]
+    alerta_sr = False
+    if por_analisis:
+        ult = por_analisis[0]
+        if ult["total_propuestas"] > 0 and (ult["sin_respaldo"] / ult["total_propuestas"]) > 0.30:
+            alerta_sr = True
+
+    return {
+        "meses": int(meses),
+        "gastado_mes_usd": f"{float(gastado_mes):.4f}",
+        "tope_mensual_usd": f"{float(tope):.2f}",
+        "proyeccion_fin_mes_usd": f"{float(proy):.4f}",
+        "tope_agotado": gastado_mes >= tope,
+        "por_proveedor_rol": filas_pr,
+        "por_analisis": por_analisis,
+        "alerta_sin_respaldo": alerta_sr,
+    }
 
 
 _PERFIL_HW_CACHE: str | None = None

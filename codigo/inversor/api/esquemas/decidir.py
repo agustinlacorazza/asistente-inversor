@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from pydantic import Field
+
 from .comunes import Modelo
 
 EstadoPropuestaTipo = Literal[
@@ -85,3 +87,57 @@ class RespuestaAprobacionDecisionAPI(Modelo):
     coincide: bool
     momento: str
     resultado: dict[str, Any]
+
+
+class ChipConsultaAPI(Modelo):
+    id: str
+    texto: str
+    tipo: Literal["propone_ajustes", "solo_explica"]
+    plantilla: str
+
+
+class EstimacionConsultaAPI(Modelo):
+    proveedor: str | None = None
+    es_local: bool
+    costo_estimado_usd: str | None = None
+    etiqueta: str
+    tope_mensual_usd: str
+    gastado_mes_usd: str
+    tope_agotado: bool
+
+
+class ConsultaItemAPI(Modelo):
+    id: int
+    corrida_id: int
+    analisis_version: int | None = None
+    chip: str | None = None
+    pregunta_saneada: str
+    estado: Literal["en_curso", "lista", "fallida", "cancelada"]
+    parrafos: list[str] = Field(default_factory=list)
+    propuestas_creadas: int = 0
+    motivo_error: str | None = None
+    proveedor: str | None = None
+    costo_usd: str | None = None
+    creado: str
+    cerrado: str | None = None
+
+
+class RespuestaConsultasListaAPI(Modelo):
+    corrida_id: int
+    chips: list[ChipConsultaAPI]
+    estimacion: EstimacionConsultaAPI
+    consultas: list[ConsultaItemAPI]
+
+
+class PedidoConsultaAPI(Modelo):
+    corrida_id: int | None = Field(default=None, ge=1)
+    analisis_version: int | None = Field(default=None, ge=1)
+    chip: str | None = Field(default=None, max_length=64)
+    pregunta: str = Field(min_length=1, max_length=500)
+    proveedor: str | None = Field(default=None, max_length=32)
+
+
+class RespuestaConsultaLanzadaAPI(Modelo):
+    consulta_id: int
+    trabajo_id: str
+    pregunta_saneada: str

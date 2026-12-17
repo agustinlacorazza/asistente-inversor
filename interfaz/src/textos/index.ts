@@ -216,6 +216,32 @@ export const TEXTOS = {
       omitida: "Omitida",
     },
   },
+  consultasIA: {
+    titulo: "Preguntale a la IA",
+    subtitulo: "Consultá escenarios en porcentajes sin volver a bajar datos",
+    placeholder: "Ej.: Si subo 5 % cobertura en dólares, ¿qué cambia?",
+    enviar: "Preguntar",
+    cancelar: "Cancelar",
+    topeGlobo: (tope: string) => `Llegaste al tope de US$ ${tope} de este mes`,
+    sinDato: "Sin dato",
+    tarjetasAgregadas: (n: number) =>
+      n === 1 ? "Se sumó 1 tarjeta nueva al riel" : `Se sumaron ${n} tarjetas nuevas al riel`,
+    etapas: {
+      leyendo_corrida: "Leyendo la corrida",
+      pensando: "Pensando",
+      verificando_cifras: "Verificando cifras",
+    },
+  },
+  presupuestoIA: {
+    titulo: "Presupuesto del mes y calidad",
+    subtitulo: "Control de gasto mensual, respaldo y respaldo documental por modelo",
+    gastado: "Gastado en el mes",
+    proyeccion: "Proyección a fin de mes",
+    sinDatoPrecio: "Sin dato de precio",
+    alertaSinRespaldo: "Muchas propuestas sin respaldo con este modelo",
+    tablaProveedorTitulo: "Uso, costos y esquema por proveedor y rol",
+    tablaAnalisisTitulo: "Calidad documental por análisis",
+  },
   estados: {
     enConstruccionTitulo: "Esta pantalla está en construcción",
     enConstruccionDetalle:

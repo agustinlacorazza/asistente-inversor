@@ -39,6 +39,7 @@ class TipoTarea(StrEnum):
     ANALISTA_ACCIONES = "analista_acciones"
     ANALISTA_RENTA_FIJA = "analista_renta_fija"
     ESTRATEGA = "estratega"
+    CONSULTOR = "consultor"
     REVISOR_RIESGO = "revisor_riesgo"
     REDACTOR = "redactor"
     VERIFICADOR = "verificador"

@@ -4,21 +4,28 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from inversor.api import dependencias as deps
 from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.decidir import (
+    ConsultaItemAPI,
     ContextoDecisionAPI,
     EvidenciaItemAPI,
     LimitePropuestaAPI,
     PataPropuestaAPI,
     PedidoAprobacionDecisionAPI,
+    PedidoConsultaAPI,
     PropuestaTarjetaAPI,
     RespuestaAprobacionDecisionAPI,
+    RespuestaConsultaLanzadaAPI,
+    RespuestaConsultasListaAPI,
     RespuestaPropuestasAPI,
 )
+from inversor.api.rutas._comun import obtener_estado
+from inversor.aplicacion import consulta_ia
+from inversor.aplicacion.trabajos import CarrilOcupado
 
 router = APIRouter(prefix="/api/v1/decidir", tags=["decidir"])
 
@@ -195,5 +202,105 @@ def aprobar_decision(pedido: PedidoAprobacionDecisionAPI):
                 },
             )
         return RespuestaAprobacionDecisionAPI(**datos)
+    finally:
+        repo.cerrar()
+
+
+@router.get("/consultas", response_model=RespuestaConsultasListaAPI)
+def listar_consultas_decidir(
+    corrida_id: int | None = Query(default=None, ge=1),
+    proveedor: str | None = Query(default=None),
+) -> RespuestaConsultasListaAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        datos = deps.consultas_decidir(repo, corrida_id=corrida_id, proveedor=proveedor)
+        if datos is None:
+            raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
+        return RespuestaConsultasListaAPI(**datos)
+    finally:
+        repo.cerrar()
+
+
+@router.post("/consultas", status_code=202, response_model=RespuestaConsultaLanzadaAPI)
+def crear_consulta_decidir(pedido: PedidoConsultaAPI, request: Request) -> RespuestaConsultaLanzadaAPI:
+    pregunta_saneada, bloqueos = consulta_ia.sanear_pregunta(pedido.pregunta)
+    if bloqueos or not pregunta_saneada:
+        raise ErrorAPI(
+            "privacidad_pregunta",
+            422,
+            "La pregunta incluye montos o cantidades",
+            consulta_ia.MENSAJE_PRIVACIDAD,
+        )
+
+    repo = deps.abrir_repositorio()
+    try:
+        datos = deps.consultas_decidir(repo, corrida_id=pedido.corrida_id, proveedor=pedido.proveedor)
+        if datos is None:
+            raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
+        if datos["estimacion"]["tope_agotado"]:
+            tope_str = datos["estimacion"]["tope_mensual_usd"].replace(".", ",")
+            raise ErrorAPI(
+                "tope_mensual",
+                409,
+                "Tope mensual de IA alcanzado",
+                f"Llegaste al tope de US$ {tope_str} de este mes.",
+            )
+        cid = int(datos["corrida_id"])
+        an = repo.leer_analisis(cid, pedido.analisis_version)
+        ver_ef = int(an["version"]) if an is not None else pedido.analisis_version
+        fila = deps.consultas_repo.crear_consulta(
+            repo.conexion,
+            cid,
+            ver_ef,
+            pedido.chip,
+            pregunta_saneada,
+        )
+    finally:
+        repo.cerrar()
+
+    est = obtener_estado(request)
+    try:
+        lanzado = est.gestor.lanzar_consulta_ia(
+            cid,
+            int(fila["id"]),
+            analisis_version=ver_ef,
+            chip=pedido.chip,
+            pregunta_saneada=pregunta_saneada,
+            proveedor=pedido.proveedor,
+        )
+    except CarrilOcupado as exc:
+        repo_err = deps.abrir_repositorio()
+        try:
+            deps.consultas_repo.cerrar_consulta(
+                repo_err.conexion,
+                int(fila["id"]),
+                estado="cancelada",
+                respuesta={"motivo_error": str(exc)},
+            )
+        finally:
+            repo_err.cerrar()
+        raise ErrorAPI(
+            "carril_ocupado",
+            409,
+            "Ya hay una tarea de IA en curso",
+            str(exc),
+            trabajo_id=exc.trabajo_id,
+        ) from exc
+
+    return RespuestaConsultaLanzadaAPI(
+        consulta_id=int(fila["id"]),
+        trabajo_id=str(lanzado["trabajo_id"]),
+        pregunta_saneada=pregunta_saneada,
+    )
+
+
+@router.get("/consultas/{consulta_id}", response_model=ConsultaItemAPI)
+def obtener_consulta_decidir(consulta_id: int) -> ConsultaItemAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        fila = deps.consultas_repo.leer_consulta(repo.conexion, consulta_id)
+        if fila is None:
+            raise ErrorAPI("no_encontrado", 404, "Consulta no encontrada", f"No existe la consulta #{consulta_id}.")
+        return ConsultaItemAPI(**fila)
     finally:
         repo.cerrar()

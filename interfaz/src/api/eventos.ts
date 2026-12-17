@@ -7,6 +7,7 @@ const TIPOS_SSE = [
   "detalle",
   "aviso",
   "seccion_lista",
+  "propuesta_lista",
   "fin",
   "latido",
   "ia_avance",

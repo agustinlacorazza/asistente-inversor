@@ -262,3 +262,42 @@ class EstimacionIAAPI(Modelo):
     nota_razonamiento: str | None = None
     nota_transparencia: str
     etapas: list[EtapaLineaTiempoAPI] = Field(default_factory=list)
+
+
+class FilaCalidadProveedorRolAPI(Modelo):
+    proveedor: str
+    modelo: str
+    rol: str
+    llamadas: int
+    tokens_entrada: int
+    tokens_salida: int
+    costo_usd: str | None = None
+    tasa_respaldo_pct: float
+    tasa_esquema_invalido_pct: float
+
+
+class FilaCalidadAnalisisAPI(Modelo):
+    analisis_id: int
+    corrida_id: int
+    version: int
+    proveedor: str | None = None
+    modelo: str | None = None
+    estado: str
+    creado: str
+    pct_citas_validas: float
+    marcas_invalidas_reemplazadas: int
+    sin_respaldo: int
+    acotadas: int
+    aplicables: int
+    total_propuestas: int
+
+
+class CalidadIAMetricasAPI(Modelo):
+    meses: int
+    gastado_mes_usd: str
+    tope_mensual_usd: str
+    proyeccion_fin_mes_usd: str
+    tope_agotado: bool
+    por_proveedor_rol: list[FilaCalidadProveedorRolAPI]
+    por_analisis: list[FilaCalidadAnalisisAPI]
+    alerta_sin_respaldo: bool

@@ -532,6 +532,22 @@ class ConfigPlanes(_ModeloBase):
         return self
 
 
+class ChipConsultaIA(_ModeloBase):
+    id: str = Field(min_length=1)
+    texto: str = Field(min_length=1)
+    tipo: Literal["propone_ajustes", "solo_explica"]
+    plantilla: str = Field(min_length=1)
+
+
+class ConfigConsultasIA(_ModeloBase):
+    """Catálogo fijo de chips y límites para "Preguntale a la IA" (`v4` §2.5)."""
+
+    version_config: EnteroEstricto = Field(default=1, ge=1)
+    max_visibles: EnteroEstricto = Field(ge=1, le=10)
+    max_caracteres_libre: EnteroEstricto = Field(ge=40, le=1000)
+    chips: list[ChipConsultaIA] = Field(min_length=1)
+
+
 def _traducir_error(err: dict[str, Any]) -> str:
     tipo = str(err.get("type", ""))
     ctx = err.get("ctx") or {}

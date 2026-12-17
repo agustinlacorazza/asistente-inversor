@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConfigConsultasIA",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version_config", "max_visibles", "max_caracteres_libre", "chips"],
+  "properties": {
+    "version_config": { "type": "integer", "minimum": 1 },
+    "max_visibles": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "max_caracteres_libre": { "type": "integer", "minimum": 40, "maximum": 1000 },
+    "chips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "texto", "tipo", "plantilla"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "texto": { "type": "string", "minLength": 1 },
+          "tipo": { "type": "string", "enum": ["propone_ajustes", "solo_explica"] },
+          "plantilla": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

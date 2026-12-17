@@ -56,6 +56,8 @@ CodigoError = Literal[
     "observatorio_sin_tesis",
     "resultado_distinto",
     "contexto_viejo",
+    "privacidad_pregunta",
+    "tope_mensual",
     "interno",
 ]
 

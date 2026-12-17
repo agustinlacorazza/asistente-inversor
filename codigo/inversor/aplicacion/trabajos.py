@@ -27,6 +27,7 @@ PASOS_TOTAL_POR_TIPO = {
     "actualizar_datos": 1,
     "ingesta_noticias": 1,
     "analisis_ia": 8,
+    "consulta_ia": 3,
 }
 
 
@@ -221,6 +222,7 @@ class GestorTrabajos:
         ejecutor_actualizar: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_noticias: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
+        ejecutor_consulta_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         reloj: Any = None,
         intervalo_latido_s: float = 0.5,
         intervalo_vigilante_s: float = 1.0,
@@ -234,6 +236,7 @@ class GestorTrabajos:
         self._ejecutor_actualizar = ejecutor_actualizar
         self._ejecutor_noticias = ejecutor_noticias
         self._ejecutor_ia = ejecutor_ia
+        self._ejecutor_consulta_ia = ejecutor_consulta_ia
         self._reloj = reloj or _RelojSistema()
         self._intervalo_latido_s = intervalo_latido_s
         self._intervalo_vigilante_s = intervalo_vigilante_s
@@ -357,6 +360,43 @@ class GestorTrabajos:
             finally:
                 repo.cerrar()
         self._pool_ia.submit(self._correr_ia, aid, corrida_id, opts)
+        return {"trabajo_id": aid}
+
+    def lanzar_consulta_ia(
+        self,
+        corrida_id: int,
+        consulta_id: int,
+        *,
+        analisis_version: int | None = None,
+        chip: str | None = None,
+        pregunta_saneada: str,
+        proveedor: str | None = None,
+    ) -> dict[str, str]:
+        """Lanza una consulta corta en el carril `ia` respetando cola y SSE (`v4` §2.5)."""
+        with self._cerrojo:
+            ocupado_ia = self._activos_por_carril["ia"]
+            if ocupado_ia:
+                raise CarrilOcupado("Ya hay un análisis con IA en curso.", trabajo_id=ocupado_ia)
+            repo = self._abrir_repo()
+            try:
+                db_ia = repo.trabajo_activo_en_carril("ia")
+                if db_ia:
+                    raise CarrilOcupado("Ya hay un análisis con IA en curso.", trabajo_id=db_ia["id"])
+                aid = uuid.uuid4().hex
+                opts = {
+                    "corrida_id": int(corrida_id),
+                    "consulta_id": int(consulta_id),
+                    "analisis_version": analisis_version,
+                    "chip": chip,
+                    "pregunta_saneada": pregunta_saneada,
+                    "proveedor": proveedor,
+                }
+                repo.crear_trabajo(aid, "consulta_ia", "ia", opts, corrida_id=corrida_id)
+                self._registrar_vivo(aid, "consulta_ia", "ia")
+                self._activos_por_carril["ia"] = aid
+            finally:
+                repo.cerrar()
+        self._pool_ia.submit(self._correr_consulta_ia, aid, corrida_id, opts)
         return {"trabajo_id": aid}
 
     def _registrar_vivo(self, tid: str, tipo: str, carril: str) -> None:
@@ -539,6 +579,68 @@ class GestorTrabajos:
                         "corrida_id": corrida_id,
                         "analisis_version": analisis_ver,
                         "resumen": error_msg or "Análisis con IA completado.",
+                    },
+                )
+            repo.cerrar()
+            self._eventos_fin[aid].set()
+
+    def _correr_consulta_ia(self, aid: str, corrida_id: int, opts: dict[str, Any]) -> None:
+        cancel_ev = self._cancelaciones[aid]
+        ctx = ContextoTrabajo(self, aid, cancel_ev)
+        ahora_txt = _iso_utc(self._reloj.ahora())
+        repo = self._abrir_repo()
+        analisis_ver: int | None = opts.get("analisis_version")
+        estado_final = "terminado"
+        error_msg: str | None = None
+        try:
+            repo.actualizar_trabajo(aid, estado="corriendo", iniciado=ahora_txt, corrida_id=corrida_id)
+            if cancel_ev.is_set():
+                estado_final = "cancelado"
+                error_msg = "Cancelado por la persona."
+            elif self._ejecutor_consulta_ia is not None:
+                ctx.opts = opts  # type: ignore[attr-defined]
+                ctx.corrida_id = corrida_id  # type: ignore[attr-defined]
+                res = self._ejecutor_consulta_ia(repo, ctx) or {}
+                analisis_ver = res.get("analisis_version") or analisis_ver
+                if cancel_ev.is_set():
+                    estado_final = "cancelado"
+                    error_msg = "Cancelado por la persona."
+        except Exception as exc:
+            if cancel_ev.is_set():
+                estado_final = "cancelado"
+                error_msg = "Cancelado por la persona."
+            else:
+                estado_final = "fallido"
+                error_msg = redactar_texto(str(exc) or type(exc).__name__)
+                log.exception("Falló el trabajo consulta_ia %s", aid)
+        finally:
+            fin_txt = _iso_utc(self._reloj.ahora())
+            ya_cerrado = False
+            with self._cerrojo:
+                vivo = self._estado_vivo.get(aid)
+                ya_cerrado = bool(vivo and vivo.get("terminado"))
+                if vivo:
+                    vivo["terminado"] = True
+                if self._activos_por_carril["ia"] == aid:
+                    self._activos_por_carril["ia"] = None
+            if not ya_cerrado:
+                repo.actualizar_trabajo(
+                    aid,
+                    estado=estado_final,
+                    terminado=fin_txt,
+                    error=error_msg,
+                    corrida_id=corrida_id,
+                    analisis_id=analisis_ver,
+                )
+                self.emitir_evento(
+                    aid,
+                    "fin",
+                    "fin",
+                    {
+                        "estado": estado_final,
+                        "corrida_id": corrida_id,
+                        "analisis_version": analisis_ver,
+                        "resumen": error_msg or "Consulta con IA completada.",
                     },
                 )
             repo.cerrar()

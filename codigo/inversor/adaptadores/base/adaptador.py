@@ -7,7 +7,9 @@ from inversor.adaptadores.base import (
     auditoria,
     comisiones_repo,
     conexion,
+    consultas_repo,
     migraciones,
+    observatorio_repo,
     preferencias,
     propuestas_repo,
     repositorios,
@@ -336,3 +338,28 @@ class RepositorioSQLite:
 
     def listar_propuestas_ia(self, corrida_id: int, analisis_version: int | None = None):
         return propuestas_repo.listar_propuestas(self.conexion, corrida_id, analisis_version)
+
+    def crear_consulta_ia(self, corrida_id: int, analisis_version: int | None, chip: str | None, pregunta_saneada: str):
+        return consultas_repo.crear_consulta(self.conexion, corrida_id, analisis_version, chip, pregunta_saneada)
+
+    def cerrar_consulta_ia(self, consulta_id: int, *, estado: str, respuesta=None, proveedor=None, costo_usd=None):
+        return consultas_repo.cerrar_consulta(
+            self.conexion,
+            consulta_id,
+            estado=estado,
+            respuesta=respuesta,
+            proveedor=proveedor,
+            costo_usd=costo_usd,
+        )
+
+    def leer_consulta_ia(self, consulta_id: int):
+        return consultas_repo.leer_consulta(self.conexion, consulta_id)
+
+    def listar_consultas_ia(self, corrida_id: int, limite: int = 20):
+        return consultas_repo.listar_consultas(self.conexion, corrida_id, limite=limite)
+
+    def leer_ultima_tesis_obs(self, corrida_id: int):
+        return observatorio_repo.leer_ultima_tesis(self.conexion, corrida_id)
+
+    def listar_hechos_validos_obs(self, corrida_id: int):
+        return observatorio_repo.listar_hechos_validos(self.conexion, corrida_id)

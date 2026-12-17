@@ -1,0 +1,43 @@
+{
+  "version_config": 1,
+  "max_visibles": 5,
+  "max_caracteres_libre": 280,
+  "chips": [
+    {
+      "id": "cobertura_dolar",
+      "texto": "Priorizar cobertura en dólares",
+      "tipo": "propone_ajustes",
+      "plantilla": "Evaluá si conviene priorizar cobertura en dólares respecto al reparto actual e indicá ajustes concretos acotados dentro de los límites."
+    },
+    {
+      "id": "mas_conservador",
+      "texto": "Más conservador este mes",
+      "tipo": "propone_ajustes",
+      "plantilla": "Proponé ajustes para volver la recomendación de este mes más conservadora sin violar los límites del perfil."
+    },
+    {
+      "id": "mas_crecimiento",
+      "texto": "Más crecimiento",
+      "tipo": "propone_ajustes",
+      "plantilla": "Proponé ajustes para orientar la cartera a mayor crecimiento de largo plazo dentro de los límites del perfil."
+    },
+    {
+      "id": "explicar:{ticker}",
+      "texto": "¿Por qué {TICKER} pesa {peso} %?",
+      "tipo": "solo_explica",
+      "plantilla": "Explicá por qué {TICKER} pesa {peso} % en la cartera propuesta actual citando evidencia y límites aplicables, sin proponer nuevos ajustes."
+    },
+    {
+      "id": "cambio_vs_anterior",
+      "texto": "¿Qué cambió desde la corrida anterior?",
+      "tipo": "solo_explica",
+      "plantilla": "Compará la corrida actual contra la corrida anterior en términos de reparto porcentual, mercado y tesis, sin proponer ajustes."
+    },
+    {
+      "id": "riesgo_principal",
+      "texto": "¿Cuál es el mayor riesgo hoy?",
+      "tipo": "solo_explica",
+      "plantilla": "Explicá cuál es el principal riesgo de la recomendación actual según la matriz de riesgo y la tesis del Observatorio, sin proponer ajustes."
+    }
+  ]
+}

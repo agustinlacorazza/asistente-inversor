@@ -10,6 +10,7 @@ import {
   LineaTiempoIA,
   Mosaico,
   PanelEvidencia,
+  PreguntaleIA,
   TarjetaPropuesta,
   type EvidenciaItem,
   type LimiteClaseBarra,
@@ -817,6 +818,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
               ) : null}
             </div>
           )}
+          <PreguntaleIA corridaId={inf.corrida} analisisVersion={inf.analisis?.version ?? null} />
         </section>
 
         {/* Paso 3 · Resultado en vivo */}

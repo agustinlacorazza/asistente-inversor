@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, extraerDatos } from "../../api/cliente";
-import { EstadoProveedorIA, nombreProveedor, PanelIALocal, type ProveedorApi } from "../../dominio";
+import {
+  EstadoProveedorIA,
+  nombreProveedor,
+  PanelIALocal,
+  PresupuestoIA,
+  type ProveedorApi,
+} from "../../dominio";
 import { useEstadoIA } from "../../funciones/informe";
 import { numero } from "../../formato";
 import {
@@ -301,6 +307,8 @@ export function IaTab() {
         />
       ))}
 
+      <PresupuestoIA />
+
       <Tarjeta
         titulo="Rutas de respaldo por tarea"
         subtitulo="Orden en que se intenta cada proveedor"
@@ -312,7 +320,11 @@ export function IaTab() {
               className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde px-3 py-2"
             >
               <span className="font-medium text-texto">{tarea.replace(/_/g, " ")}</span>
-              <span className="text-xs text-texto-2">{ruta.destinos.join(" → ")}</span>
+              <span className="text-xs text-texto-2">
+                {ruta.destinos
+                  .map((d) => (typeof d === "string" ? d : `${d.proveedor} (${d.modelo})`))
+                  .join(" → ")}
+              </span>
             </li>
           ))}
         </ul>

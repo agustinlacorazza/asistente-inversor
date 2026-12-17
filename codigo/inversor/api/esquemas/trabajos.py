@@ -18,6 +18,7 @@ class TipoTrabajo(StrEnum):
     ACTUALIZAR_DATOS = "actualizar_datos"
     INGESTA_NOTICIAS = "ingesta_noticias"
     ANALISIS_IA = "analisis_ia"
+    CONSULTA_IA = "consulta_ia"
 
 
 class Carril(StrEnum):

@@ -430,6 +430,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/decidir/consultas": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar Consultas Decidir */
+    get: operations["listar_consultas_decidir_api_v1_decidir_consultas_get"];
+    put?: never;
+    /** Crear Consulta Decidir */
+    post: operations["crear_consulta_decidir_api_v1_decidir_consultas_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/decidir/consultas/{consulta_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Consulta Decidir */
+    get: operations["obtener_consulta_decidir_api_v1_decidir_consultas__consulta_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/decidir/contexto": {
     parameters: {
       query?: never;
@@ -542,6 +577,23 @@ export interface paths {
     };
     /** Preguntas Boveda Vieja */
     get: operations["preguntas_boveda_vieja_api_v1_ia_boveda_vieja_preguntas_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ia/calidad": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Obtener Calidad Ia */
+    get: operations["obtener_calidad_ia_api_v1_ia_calidad_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1875,6 +1927,25 @@ export interface components {
       /** Verificado */
       verificado?: string | null;
     };
+    /** CalidadIAMetricasAPI */
+    CalidadIAMetricasAPI: {
+      /** Alerta Sin Respaldo */
+      alerta_sin_respaldo: boolean;
+      /** Gastado Mes Usd */
+      gastado_mes_usd: string;
+      /** Meses */
+      meses: number;
+      /** Por Analisis */
+      por_analisis: components["schemas"]["FilaCalidadAnalisisAPI"][];
+      /** Por Proveedor Rol */
+      por_proveedor_rol: components["schemas"]["FilaCalidadProveedorRolAPI"][];
+      /** Proyeccion Fin Mes Usd */
+      proyeccion_fin_mes_usd: string;
+      /** Tope Agotado */
+      tope_agotado: boolean;
+      /** Tope Mensual Usd */
+      tope_mensual_usd: string;
+    };
     /** CambioTesisAPI */
     CambioTesisAPI: {
       /** Ahora */
@@ -1906,6 +1977,20 @@ export interface components {
      * @enum {string}
      */
     Carril: "calculo" | "ia";
+    /** ChipConsultaAPI */
+    ChipConsultaAPI: {
+      /** Id */
+      id: string;
+      /** Plantilla */
+      plantilla: string;
+      /** Texto */
+      texto: string;
+      /**
+       * Tipo
+       * @enum {string}
+       */
+      tipo: "propone_ajustes" | "solo_explica";
+    };
     /** Cifra[Annotated[Decimal, PlainSerializer]] */
     Cifra_Annotated_Decimal__PlainSerializer__: {
       procedencia: components["schemas"]["ProcedenciaAPI"];
@@ -2134,6 +2219,41 @@ export interface components {
       importacion_id: number;
       /** Mapeo Id */
       mapeo_id?: number | null;
+    };
+    /** ConsultaItemAPI */
+    ConsultaItemAPI: {
+      /** Analisis Version */
+      analisis_version?: number | null;
+      /** Cerrado */
+      cerrado?: string | null;
+      /** Chip */
+      chip?: string | null;
+      /** Corrida Id */
+      corrida_id: number;
+      /** Costo Usd */
+      costo_usd?: string | null;
+      /** Creado */
+      creado: string;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "en_curso" | "lista" | "fallida" | "cancelada";
+      /** Id */
+      id: number;
+      /** Motivo Error */
+      motivo_error?: string | null;
+      /** Parrafos */
+      parrafos?: string[];
+      /** Pregunta Saneada */
+      pregunta_saneada: string;
+      /**
+       * Propuestas Creadas
+       * @default 0
+       */
+      propuestas_creadas: number;
+      /** Proveedor */
+      proveedor?: string | null;
     };
     /** ContextoDecisionAPI */
     ContextoDecisionAPI: {
@@ -2791,6 +2911,23 @@ export interface components {
      */
     EstadoTrabajo:
       "en_cola" | "corriendo" | "terminado" | "fallido" | "cancelado" | "interrumpido" | "colgado";
+    /** EstimacionConsultaAPI */
+    EstimacionConsultaAPI: {
+      /** Costo Estimado Usd */
+      costo_estimado_usd?: string | null;
+      /** Es Local */
+      es_local: boolean;
+      /** Etiqueta */
+      etiqueta: string;
+      /** Gastado Mes Usd */
+      gastado_mes_usd: string;
+      /** Proveedor */
+      proveedor?: string | null;
+      /** Tope Agotado */
+      tope_agotado: boolean;
+      /** Tope Mensual Usd */
+      tope_mensual_usd: string;
+    };
     /** EstimacionIAAPI */
     EstimacionIAAPI: {
       /** Advertencia Cpu */
@@ -2903,6 +3040,56 @@ export interface components {
       tipo: "eje" | "hecho" | "marca" | "desconocido";
       /** Titulo */
       titulo: string;
+    };
+    /** FilaCalidadAnalisisAPI */
+    FilaCalidadAnalisisAPI: {
+      /** Acotadas */
+      acotadas: number;
+      /** Analisis Id */
+      analisis_id: number;
+      /** Aplicables */
+      aplicables: number;
+      /** Corrida Id */
+      corrida_id: number;
+      /** Creado */
+      creado: string;
+      /** Estado */
+      estado: string;
+      /** Marcas Invalidas Reemplazadas */
+      marcas_invalidas_reemplazadas: number;
+      /** Modelo */
+      modelo?: string | null;
+      /** Pct Citas Validas */
+      pct_citas_validas: number;
+      /** Proveedor */
+      proveedor?: string | null;
+      /** Sin Respaldo */
+      sin_respaldo: number;
+      /** Total Propuestas */
+      total_propuestas: number;
+      /** Version */
+      version: number;
+    };
+    /** FilaCalidadProveedorRolAPI */
+    FilaCalidadProveedorRolAPI: {
+      /** Costo Usd */
+      costo_usd?: string | null;
+      /** Llamadas */
+      llamadas: number;
+      /** Modelo */
+      modelo: string;
+      /** Proveedor */
+      proveedor: string;
+      /** Rol */
+      rol: string;
+      /** Tasa Esquema Invalido Pct */
+      tasa_esquema_invalido_pct: number;
+      /** Tasa Respaldo Pct */
+      tasa_respaldo_pct: number;
+      /** Tokens Entrada */
+      tokens_entrada: number;
+      /** Tokens Salida */
+      tokens_salida: number;
     };
     /** FilaCarteraAPI */
     FilaCarteraAPI: {
@@ -3594,6 +3781,19 @@ export interface components {
       /** Tope */
       tope?: number | null;
     };
+    /** PedidoConsultaAPI */
+    PedidoConsultaAPI: {
+      /** Analisis Version */
+      analisis_version?: number | null;
+      /** Chip */
+      chip?: string | null;
+      /** Corrida Id */
+      corrida_id?: number | null;
+      /** Pregunta */
+      pregunta: string;
+      /** Proveedor */
+      proveedor?: string | null;
+    };
     /** PedidoCosto */
     PedidoCosto: {
       /**
@@ -4041,6 +4241,25 @@ export interface components {
       resultado: {
         [key: string]: unknown;
       };
+    };
+    /** RespuestaConsultaLanzadaAPI */
+    RespuestaConsultaLanzadaAPI: {
+      /** Consulta Id */
+      consulta_id: number;
+      /** Pregunta Saneada */
+      pregunta_saneada: string;
+      /** Trabajo Id */
+      trabajo_id: string;
+    };
+    /** RespuestaConsultasListaAPI */
+    RespuestaConsultasListaAPI: {
+      /** Chips */
+      chips: components["schemas"]["ChipConsultaAPI"][];
+      /** Consultas */
+      consultas: components["schemas"]["ConsultaItemAPI"][];
+      /** Corrida Id */
+      corrida_id: number;
+      estimacion: components["schemas"]["EstimacionConsultaAPI"];
     };
     /** RespuestaCosto */
     RespuestaCosto: {
@@ -4506,6 +4725,7 @@ export interface components {
       | "analista_acciones"
       | "analista_renta_fija"
       | "estratega"
+      | "consultor"
       | "revisor_riesgo"
       | "redactor"
       | "verificador"
@@ -4521,7 +4741,12 @@ export interface components {
      * @enum {string}
      */
     TipoTrabajo:
-      "informe_mensual" | "planes" | "actualizar_datos" | "ingesta_noticias" | "analisis_ia";
+      | "informe_mensual"
+      | "planes"
+      | "actualizar_datos"
+      | "ingesta_noticias"
+      | "analisis_ia"
+      | "consulta_ia";
     /** TrabajoAPI */
     TrabajoAPI: {
       /** Analisis */
@@ -5390,6 +5615,102 @@ export interface operations {
       };
     };
   };
+  listar_consultas_decidir_api_v1_decidir_consultas_get: {
+    parameters: {
+      query?: {
+        corrida_id?: number | null;
+        proveedor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaConsultasListaAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  crear_consulta_decidir_api_v1_decidir_consultas_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoConsultaAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaConsultaLanzadaAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  obtener_consulta_decidir_api_v1_decidir_consultas__consulta_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        consulta_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConsultaItemAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   obtener_contexto_decidir_api_v1_decidir_contexto_get: {
     parameters: {
       query?: {
@@ -5608,6 +5929,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PreguntasBoveda"];
+        };
+      };
+    };
+  };
+  obtener_calidad_ia_api_v1_ia_calidad_get: {
+    parameters: {
+      query?: {
+        meses?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalidadIAMetricasAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

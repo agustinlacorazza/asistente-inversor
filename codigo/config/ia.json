@@ -321,6 +321,10 @@
       "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
       "requiere": ["salida_estructurada"]
     },
+    "consultor": {
+      "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
+      "requiere": ["salida_estructurada"]
+    },
     "revisor_riesgo": {
       "destinos": [{"proveedor": "claude", "modelo": "principal"}, {"proveedor": "gemini", "modelo": "principal"}],
       "requiere": ["salida_estructurada"]

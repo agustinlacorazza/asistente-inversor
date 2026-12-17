@@ -15,6 +15,7 @@ from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.comunes import ProveedorId, a_momento
 from inversor.api.esquemas.ia import (
     AgregadoTelemetria,
+    CalidadIAMetricasAPI,
     ClaveEntrada,
     ConfigIAEntrada,
     ConfirmacionBorrado,
@@ -631,6 +632,16 @@ def olvido_pin(pedido: ConfirmacionBorrado) -> Response:
     except ErrorConfiguracion as exc:
         raise ErrorAPI("confirmacion_requerida", 422, "Confirmación inválida", str(exc)) from exc
     return Response(status_code=204)
+
+
+@router.get("/api/v1/ia/calidad", response_model=CalidadIAMetricasAPI)
+def obtener_calidad_ia(meses: int = Query(default=3, ge=1, le=12)) -> CalidadIAMetricasAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        datos = deps.calidad_ia_metricas(repo, meses=meses)
+        return CalidadIAMetricasAPI(**datos)
+    finally:
+        repo.cerrar()
 
 
 __all__ = ["ErrorIA", "ErrorLLM", "reiniciar_throttle_pruebas", "router"]
