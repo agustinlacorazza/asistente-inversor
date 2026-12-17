@@ -1708,14 +1708,53 @@
           "estado": {
             "enum": [
               "lista",
+              "parcial",
               "fallida",
               "no_disponible"
             ],
             "title": "Estado",
             "type": "string"
           },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "nivel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "info",
+                  "aviso",
+                  "error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nivel"
+          },
           "seccion": {
             "$ref": "#/components/schemas/SeccionIA"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
           },
           "version": {
             "title": "Version",

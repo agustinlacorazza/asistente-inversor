@@ -117,7 +117,10 @@ class DatosIAAvance(Modelo):
 class DatosSeccionLista(Modelo):
     seccion: SeccionIA
     version: int
-    estado: Literal["lista", "fallida", "no_disponible"]
+    estado: Literal["lista", "parcial", "fallida", "no_disponible"]
+    nivel: Literal["info", "aviso", "error"] | None = None
+    motivo: str | None = None
+    texto: str | None = None
 
 
 class DatosFin(Modelo):

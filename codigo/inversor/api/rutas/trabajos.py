@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import queue
 
 from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
+from pydantic import ValidationError
 
 from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.trabajos import (
@@ -23,6 +25,7 @@ from inversor.aplicacion.trabajos import CarrilOcupado, TrabajoEstadoInvalido
 from inversor.nucleo.errores import RegistroNoEncontrado
 
 router = APIRouter(tags=["trabajos"])
+log = logging.getLogger("inversor.api.trabajos")
 
 MAX_CONEXIONES_SSE = 5
 INTERVALO_PING_SSE_S = 15.0
@@ -100,6 +103,20 @@ def _formatear_sse(ev: dict) -> str:
     return "\n".join(lineas) + "\n\n"
 
 
+def _intentar_formatear_sse(ev: dict, trabajo_id: str) -> str | None:
+    try:
+        return _formatear_sse(ev)
+    except ValidationError as exc:
+        log.warning(
+            "Evento SSE omitido por validación (%s, tipo=%s, orden=%s): %s",
+            trabajo_id,
+            ev.get("tipo"),
+            ev.get("orden"),
+            exc,
+        )
+        return None
+
+
 @router.get("/api/v1/trabajos/{trabajo_id}/eventos")
 async def flujo_eventos_sse(
     trabajo_id: str,
@@ -138,7 +155,9 @@ async def flujo_eventos_sse(
                 if ev.get("orden") is not None:
                     ultimo_orden = max(ultimo_orden, int(ev["orden"]))
                 if filtro is None or ev["tipo"] in filtro:
-                    yield _formatear_sse(ev)
+                    linea = _intentar_formatear_sse(ev, trabajo_id)
+                    if linea is not None:
+                        yield linea
                 if ev["tipo"] == "fin":
                     termino = True
             if termino:
@@ -155,7 +174,9 @@ async def flujo_eventos_sse(
                     if orden is not None:
                         ultimo_orden = int(orden)
                     if filtro is None or ev["tipo"] in filtro:
-                        yield _formatear_sse(ev)
+                        linea = _intentar_formatear_sse(ev, trabajo_id)
+                        if linea is not None:
+                            yield linea
                     if ev["tipo"] == "fin":
                         break
                     prox_ping = loop.time() + est.ping_sse_s

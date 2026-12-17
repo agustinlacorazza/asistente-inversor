@@ -162,7 +162,10 @@ def _atender(
     huella_local: str,
     inicio_t0: float,
 ) -> None:
-    configurar_registro(rutas_app.datos)
+    configurar_registro(
+        rutas_app.datos,
+        carpeta_espejo=(rutas_app.programa / "logs") if rutas_app.modo != "prueba" else None,
+    )
     deps.verificar_base()
     repo_act = deps.abrir_repositorio()
     try:
@@ -235,7 +238,10 @@ class _AlRegistro(io.TextIOBase):
 def preparar_registro(rutas_app: rutas.Rutas | None = None) -> Path:
     rutas_resueltas = rutas_app or rutas.resolver_rutas(modo.detectar())
     modo_seguro.habilitar_faulthandler(rutas_resueltas.registro)
-    archivo = configurar_registro(rutas_resueltas.datos)
+    archivo = configurar_registro(
+        rutas_resueltas.datos,
+        carpeta_espejo=(rutas_resueltas.programa / "logs") if rutas_resueltas.modo != "prueba" else None,
+    )
     if sys.stdout is None:
         sys.stdout = _AlRegistro(logging.INFO)
     if sys.stderr is None:

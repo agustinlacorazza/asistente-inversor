@@ -95,3 +95,33 @@ def test_formateador_json_y_registradores_en_warning(tmp_path: Path):
     linea_json = FormateadorJSON().format(rec)
     assert "secretotoken" not in linea_json
     assert "[oculto]" in json.loads(linea_json)["mensaje"]
+
+
+def test_configurar_registro_espeja_en_carpeta_instalacion_y_tolera_solo_lectura(tmp_path: Path):
+    datos_dir = tmp_path / "datos"
+    espejo_dir = tmp_path / "app" / "logs"
+    bloqueado = tmp_path / "archivo_no_directorio"
+    bloqueado.write_text("x", encoding="utf-8")
+
+    nombre_logger = "inversor.prueba_espejo"
+    archivo = configurar_registro(datos_dir, nombre_logger=nombre_logger, carpeta_espejo=espejo_dir)
+    # Si la carpeta espejo no se puede crear, no debe abortar ni romper el logger principal.
+    configurar_registro(datos_dir, nombre_logger=nombre_logger, carpeta_espejo=bloqueado)
+    try:
+        logger = logging.getLogger(nombre_logger)
+        logger.info("Probando espejo con AIzaSyAaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQ")
+        for handler in logger.handlers:
+            handler.flush()
+    finally:
+        for handler in list(logging.getLogger(nombre_logger).handlers):
+            handler.close()
+            logging.getLogger(nombre_logger).removeHandler(handler)
+
+    espejo_archivo = espejo_dir / "inversor.log"
+    assert archivo.exists()
+    assert espejo_archivo.exists()
+    ev_principal = json.loads(archivo.read_text(encoding="utf-8").splitlines()[0])
+    ev_espejo = json.loads(espejo_archivo.read_text(encoding="utf-8").splitlines()[0])
+    assert ev_principal["mensaje"] == ev_espejo["mensaje"]
+    assert "AIza" not in ev_espejo["mensaje"]
+    assert "[oculto]" in ev_espejo["mensaje"]

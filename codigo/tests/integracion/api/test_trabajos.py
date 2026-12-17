@@ -5,15 +5,20 @@ from __future__ import annotations
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 import pytest
 from inversor.adaptadores.base import RepositorioSQLite, trabajos_repo
+from inversor.api import servidor
 from inversor.aplicacion.trabajos import (
     CarrilOcupado,
     GestorTrabajos,
     TrabajoEstadoInvalido,
 )
+from inversor.nucleo import rutas
 from inversor.nucleo.errores import RegistroNoEncontrado
+from tests import base_de_prueba
+from tests.seguridad._helpers_api import canjear_sesion, pedir_http
 
 
 class RelojManual:
@@ -254,3 +259,83 @@ def test_cancelar_trabajo_terminado_lanza_estado_invalido_y_desconocido_404(tmp_
             gestor.cancelar("inexistente")
     finally:
         gestor.cerrar(esperar=True)
+
+
+def test_sse_acepta_seccion_parcial_y_fallida_con_motivo_y_omite_evento_invalido(tmp_path: Path):
+    import json
+
+    from inversor.api import dependencias as deps
+
+    datos = tmp_path / "datos"
+    informes = tmp_path / "informes"
+    base_de_prueba.crear(datos / "inversor.db").close()
+
+    with (
+        mock.patch.object(rutas, "DATOS", datos),
+        mock.patch.object(rutas, "INFORMES", informes),
+    ):
+        repo = RepositorioSQLite.abrir(datos / "inversor.db")
+        try:
+            cid = deps.correr_mensual(repo, ia=False, actualizar_datos=False, log=lambda _: None, guardar=True)[
+                "corrida"
+            ]
+        finally:
+            repo.cerrar()
+
+        def trabajo_con_parcial_y_fallo(repo, ctx):
+            ctx.seccion_lista("vision", 1, "parcial")
+            ctx._gestor.emitir_evento(
+                ctx.trabajo_id,
+                "seccion_lista",
+                "seccion:resumen",
+                {
+                    "seccion": "resumen",
+                    "version": 1,
+                    "estado": "fallida",
+                    "nivel": "error",
+                    "motivo": "timeout",
+                    "texto": "No se pudo generar la sección por tiempo agotado.",
+                },
+            )
+            # Evento legado/inválido persistido en historial no debe cortar el flujo SSE ni impedir recibir `fin`.
+            ctx._gestor.emitir_evento(
+                ctx.trabajo_id,
+                "detalle",
+                "legado",
+                {"estado": "desconocido_para_detalle"},
+            )
+            return {"corrida_id": cid, "analisis_version": 1}
+
+        with mock.patch.object(servidor, "_ejecutor_ia_defecto", side_effect=trabajo_con_parcial_y_fallo):
+            srv = servidor.servir(puerto=0, abrir_navegador=False)
+            try:
+                puerto = srv.server_address[1]
+                cookie = canjear_sesion(puerto, srv.secreto_arranque)
+
+                st, _, body = pedir_http(
+                    puerto,
+                    "POST",
+                    f"/api/v1/informes/{cid}/analisis",
+                    cuerpo={"proveedor": "local", "forzar": True},
+                    cookie=cookie,
+                )
+                assert st == 202
+                tid = json.loads(body)["trabajo_id"]
+                srv.gestor.esperar(tid, timeout=3.0)
+
+                st_sse, _, body_sse = pedir_http(
+                    puerto,
+                    "GET",
+                    f"/api/v1/trabajos/{tid}/eventos",
+                    cookie=cookie,
+                )
+                assert st_sse == 200
+                sse_txt = body_sse.decode("utf-8")
+                assert "event: seccion_lista" in sse_txt
+                assert '"estado": "parcial"' in sse_txt
+                assert '"estado": "fallida"' in sse_txt
+                assert '"motivo": "timeout"' in sse_txt
+                assert "event: fin" in sse_txt
+                assert '"estado": "terminado"' in sse_txt
+            finally:
+                srv.apagar()

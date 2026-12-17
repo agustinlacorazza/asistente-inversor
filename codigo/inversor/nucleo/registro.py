@@ -179,24 +179,45 @@ def asegurar_manejador_memoria(nombre_logger: str = "inversor", nivel: int = log
     return _MANEJADOR_MEMORIA
 
 
-def configurar_registro(carpeta_datos: Path, nombre_logger: str = "inversor", nivel: int = logging.INFO) -> Path:
-    """Configura `registro/inversor.log` (5 archivos x 2 MB) con JSON y filtro de redacción."""
-    asegurar_manejador_memoria(nombre_logger=nombre_logger, nivel=nivel)
-    carpeta_reg = Path(carpeta_datos) / "registro"
-    carpeta_reg.mkdir(parents=True, exist_ok=True)
-    archivo = carpeta_reg / "inversor.log"
-
+def _adjuntar_archivo_rotativo(logger: logging.Logger, archivo: Path) -> None:
+    """Agrega un RotatingFileHandler JSON con FiltroRedaccion si no está conectado aún."""
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    resuelto = archivo.resolve()
+    ya_existe = any(
+        isinstance(h, RotatingFileHandler) and Path(h.baseFilename).resolve() == resuelto for h in logger.handlers
+    )
+    if ya_existe:
+        return
     manejador = RotatingFileHandler(archivo, maxBytes=2 * 1024 * 1024, backupCount=5, encoding="utf-8")
     manejador.addFilter(FiltroRedaccion())
     manejador.setFormatter(FormateadorJSON())
+    logger.addHandler(manejador)
 
+
+def configurar_registro(
+    carpeta_datos: Path,
+    nombre_logger: str = "inversor",
+    nivel: int = logging.INFO,
+    *,
+    carpeta_espejo: Path | None = None,
+) -> Path:
+    """Configura `registro/inversor.log` (5 x 2 MB) y un espejo opcional en `carpeta_espejo/inversor.log`."""
+    asegurar_manejador_memoria(nombre_logger=nombre_logger, nivel=nivel)
     logger = logging.getLogger(nombre_logger)
     logger.setLevel(nivel)
-    ya_existe = any(
-        isinstance(h, RotatingFileHandler) and Path(h.baseFilename) == archivo.resolve() for h in logger.handlers
-    )
-    if not ya_existe:
-        logger.addHandler(manejador)
+
+    archivo = Path(carpeta_datos) / "registro" / "inversor.log"
+    _adjuntar_archivo_rotativo(logger, archivo)
+
+    if carpeta_espejo is not None:
+        espejo = Path(carpeta_espejo) / "inversor.log"
+        try:
+            if espejo.resolve() != archivo.resolve():
+                _adjuntar_archivo_rotativo(logger, espejo)
+        except OSError:
+            # Si la carpeta de instalación es de solo lectura, conservamos el registro principal.
+            pass
+
     return archivo
 
 

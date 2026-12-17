@@ -2110,8 +2110,14 @@ export interface components {
        * Estado
        * @enum {string}
        */
-      estado: "lista" | "fallida" | "no_disponible";
+      estado: "lista" | "parcial" | "fallida" | "no_disponible";
+      /** Motivo */
+      motivo?: string | null;
+      /** Nivel */
+      nivel?: ("info" | "aviso" | "error") | null;
       seccion: components["schemas"]["SeccionIA"];
+      /** Texto */
+      texto?: string | null;
       /** Version */
       version: number;
     };
