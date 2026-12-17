@@ -70,5 +70,17 @@ describe("Navegación y MarcoAplicacion (E31)", () => {
     // En modo colapsado los ítems conservan aria-label accesible y Globo envolviendo el enlace
     const linkColapsado = screen.getByRole("link", { name: "Observatorio" });
     expect(linkColapsado.getAttribute("aria-label")).toBe("Observatorio");
+
+    // Sin respuesta de /api/v1/salud no se muestra "v3.1.0" hardcodeado
+    expect(screen.queryByText("v3.1.0")).toBeNull();
+
+    // Colapsar desde la paleta persiste en localStorage
+    await user.keyboard("{Control>}k{/Control}");
+    await user.click(await screen.findByText("Expandir menú"));
+    expect(window.localStorage.getItem("inversor.barraLateral")).toBe("expandida");
+
+    // Atajo N abre el panel Generar informe a demanda
+    await user.keyboard("n");
+    expect(await screen.findByText("Generar informe a demanda")).toBeTruthy();
   });
 });

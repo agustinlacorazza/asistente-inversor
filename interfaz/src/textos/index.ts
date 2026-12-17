@@ -50,6 +50,7 @@ export const TEXTOS = {
     colapsarMenu: "Colapsar menú",
     expandirMenu: "Expandir menú",
     abrirMenu: "Abrir menú",
+    menuPrincipal: "Navegación principal",
     buscarPlaceholder: "Buscar o ir a…",
     buscarAtajo: "Ctrl K",
     rutaLabel: "Ubicación actual",
@@ -66,6 +67,7 @@ export const TEXTOS = {
     grupoIrA: "Ir a",
     grupoAcciones: "Acciones",
     grupoInstrumentos: "Instrumentos",
+    cambiarTema: "Cambiar tema (claro / oscuro)",
   },
   cabecera: {
     sinCorrida: "Sin corrida reciente",

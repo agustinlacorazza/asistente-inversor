@@ -71,7 +71,7 @@
   --radio-pill: 9999px;
 
   --sombra-flotante: 0 12px 32px -8px rgba(13, 17, 23, 0.18), 0 2px 6px rgba(13, 17, 23, 0.06);
-  --sombra-1: var(--sombra-flotante);
+  --sombra-1: none;
   --sombra-2: var(--sombra-flotante);
 
   --esp-tarjeta: 20px;
@@ -146,7 +146,7 @@
   --gris2: #4a4e55;
 
   --sombra-flotante: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --sombra-1: var(--sombra-flotante);
+  --sombra-1: none;
   --sombra-2: var(--sombra-flotante);
 }
 

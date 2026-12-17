@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { AvisoActualizacion, AvisoLegalGate, FrescuraDatos, TarjetaProgreso } from "../dominio";
 import { useActualizacionEstado, useUltimoInforme } from "../funciones/informe";
@@ -31,6 +31,9 @@ import {
 
 const prefsIniciales = aplicarPreferenciasIniciales();
 const CLAVE_BARRA_LATERAL = "inversor.barraLateral";
+const PanelGenerarInformeLazy = lazy(() =>
+  import("../pantallas/PanelGenerarInforme").then((m) => ({ default: m.PanelGenerarInforme })),
+);
 
 // Las rutas se irán quitando de este fallback a medida que adopten su propio EncabezadoPagina en Fase 3.
 const RUTAS_CON_ENCABEZADO_PROPIO = new Set<string>([]);
@@ -59,6 +62,7 @@ export function MarcoAplicacion() {
   const [menuMovil, setMenuMovil] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const [avisosAbiertos, setAvisosAbiertos] = useState(false);
+  const [generarAbierto, setGenerarAbierto] = useState(false);
   const [tema, setTema] = useState<TemaPreferencia>(prefsIniciales.tema);
   const secuenciaGDesdeRef = useRef<number>(0);
 
@@ -76,7 +80,7 @@ export function MarcoAplicacion() {
   const esBienvenida = pathname.startsWith("/bienvenida");
   const meta = buscarMetaRuta(pathname);
 
-  const alternarColapso = () => {
+  const alternarColapso = useCallback(() => {
     setColapsada((prev) => {
       const siguiente = !prev;
       try {
@@ -86,7 +90,7 @@ export function MarcoAplicacion() {
       }
       return siguiente;
     });
-  };
+  }, []);
 
   useEffect(() => {
     const manejarTeclado = (e: KeyboardEvent) => {
@@ -96,15 +100,7 @@ export function MarcoAplicacion() {
 
       if (e.key === "[" && !esBienvenida) {
         e.preventDefault();
-        setColapsada((prev) => {
-          const siguiente = !prev;
-          try {
-            window.localStorage.setItem(CLAVE_BARRA_LATERAL, siguiente ? "colapsada" : "expandida");
-          } catch {
-            // Almacenamiento local no disponible
-          }
-          return siguiente;
-        });
+        alternarColapso();
         return;
       }
 
@@ -129,13 +125,13 @@ export function MarcoAplicacion() {
 
       if (tecla === "n" && !estadoTrabajo?.enCurso) {
         e.preventDefault();
-        void navegar({ to: "/mes" });
+        setGenerarAbierto(true);
       }
     };
 
     window.addEventListener("keydown", manejarTeclado);
     return () => window.removeEventListener("keydown", manejarTeclado);
-  }, [esBienvenida, estadoTrabajo?.enCurso, navegar]);
+  }, [alternarColapso, esBienvenida, estadoTrabajo?.enCurso, navegar]);
 
   const comandos: ComandoItem[] = useMemo(() => {
     const rutas = todosLosItemsNavegacion()
@@ -152,8 +148,18 @@ export function MarcoAplicacion() {
 
     const acciones: ComandoItem[] = [
       {
+        id: "accion-generar",
+        etiqueta: TEXTOS.resumen.generarInforme,
+        grupo: TEXTOS.paleta.grupoAcciones,
+        icono: "RefreshCw",
+        deshabilitado: Boolean(estadoTrabajo?.enCurso),
+        alEjecutar: () => {
+          setGenerarAbierto(true);
+        },
+      },
+      {
         id: "accion-tema",
-        etiqueta: "Cambiar tema (claro / oscuro)",
+        etiqueta: TEXTOS.paleta.cambiarTema,
         grupo: TEXTOS.paleta.grupoAcciones,
         icono: "SunMoon",
         alEjecutar: () => {
@@ -168,14 +174,12 @@ export function MarcoAplicacion() {
         etiqueta: colapsada ? TEXTOS.navegacion.expandirMenu : TEXTOS.navegacion.colapsarMenu,
         grupo: TEXTOS.paleta.grupoAcciones,
         icono: colapsada ? "PanelLeftOpen" : "PanelLeftClose",
-        alEjecutar: () => {
-          setColapsada((prev) => !prev);
-        },
+        alEjecutar: alternarColapso,
       },
     ];
 
     return [...rutas, ...acciones];
-  }, [colapsada, esDepuracion, navegar, tema]);
+  }, [alternarColapso, colapsada, esDepuracion, estadoTrabajo?.enCurso, navegar, tema]);
 
   const rotarTema = () => {
     const siguiente: TemaPreferencia =
@@ -239,12 +243,12 @@ export function MarcoAplicacion() {
 
   const renderNavegacion = (barraColapsada: boolean) => {
     const pieVisibles = ITEMS_PIE_NAVEGACION.filter((it) => !it.soloDepuracion || esDepuracion);
-    const versionApp = saludQuery.data?.version ?? "3.1.0";
+    const versionApp = saludQuery.data?.version;
 
     return (
       <>
         <nav
-          aria-label="Navegación principal"
+          aria-label={TEXTOS.navegacion.menuPrincipal}
           className="flex flex-1 flex-col gap-1 overflow-y-auto p-2"
         >
           {GRUPOS_NAVEGACION.map((grupo, indice) => {
@@ -275,7 +279,7 @@ export function MarcoAplicacion() {
               barraColapsada ? "flex-col gap-1" : "justify-between px-2.5",
             )}
           >
-            {!barraColapsada ? <span>{`v${versionApp}`}</span> : null}
+            {!barraColapsada && versionApp ? <span>{`v${versionApp}`}</span> : <span />}
             <Globo contenido={etiquetaTema} lado="right" delayDuration={300}>
               <BotonIcono
                 icono="SunMoon"
@@ -521,6 +525,15 @@ export function MarcoAplicacion() {
       </PanelLateral>
 
       <TarjetaProgreso estado={estadoTrabajo} alCancelar={(id) => void cancelarTrabajo(id)} />
+      {generarAbierto ? (
+        <Suspense fallback={null}>
+          <PanelGenerarInformeLazy
+            abierto={generarAbierto}
+            alCerrar={() => setGenerarAbierto(false)}
+            corridaActualId={ultimoQuery.data?.corrida ?? null}
+          />
+        </Suspense>
+      ) : null}
       <ContenedorAvisos />
       <AvisoLegalGate />
     </div>
