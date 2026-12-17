@@ -15,6 +15,7 @@ from inversor.adaptadores.base import (
     ordenes_repo,
     preferencias,
     propuestas_repo,
+    renta_fija_repo,
     repositorios,
     respaldos,
     telemetria_repo,
@@ -387,6 +388,18 @@ class RepositorioSQLite:
 
     def listar_ordenes_para_tope_mensual(self):
         return ordenes_repo.listar_ordenes_para_tope_mensual(self.conexion)
+
+    def sincronizar_instrumentos(self, items: list[dict]):
+        return renta_fija_repo.sincronizar_instrumentos(self.conexion, items)
+
+    def listar_instrumentos_db(self, tipo: str | None = None):
+        return renta_fija_repo.listar_instrumentos(self.conexion, tipo=tipo)
+
+    def registrar_verificacion_cronograma(self, **campos):
+        return renta_fija_repo.registrar_verificacion(self.conexion, **campos)
+
+    def listar_verificaciones_cronograma(self, limite: int = 50):
+        return renta_fija_repo.listar_verificaciones(self.conexion, limite=limite)
 
     def agregar_tenencia_cartera(self, **campos):
         return cartera_repo.agregar_tenencia(self.conexion, **campos)

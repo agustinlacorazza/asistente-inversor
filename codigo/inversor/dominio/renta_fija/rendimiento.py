@@ -36,6 +36,28 @@ def _tir_desde_pagos(pagos, precio):
     return (bajo + alto) / 2
 
 
+def tir_desde_pagos(pagos, precio):
+    """TIR efectiva anual vía `brentq` compartida con instrumentos indexados/duales/DL."""
+    return _tir_desde_pagos(pagos, precio)
+
+
+def metricas_desde_pagos(pagos, precio, valor_tecnico):
+    """Calcula TIR, duración modificada, convexidad y paridad sobre pagos `(t_anios, monto)`."""
+    if not pagos or precio <= 0:
+        raise ValueError("Sin pagos futuros o precio inválido")
+    tir = _tir_desde_pagos(pagos, precio)
+    presentes = [(t, m / (1 + tir) ** t) for t, m in pagos]
+    duracion = sum(t * v for t, v in presentes) / precio / (1 + tir)
+    convexidad = sum(t * (t + 1) * v for t, v in presentes) / precio / (1 + tir) ** 2
+    paridad = precio / valor_tecnico if valor_tecnico > 0 else None
+    return {
+        "tir": tir,
+        "duracion": duracion,
+        "convexidad": convexidad,
+        "paridad": paridad,
+    }
+
+
 def analizar(ticker, precio, liq, datos):
     """TIR efectiva anual y semestral, duración modificada, convexidad, paridad e intereses corridos."""
     pagos = pagos_futuros(ticker, liq, datos)

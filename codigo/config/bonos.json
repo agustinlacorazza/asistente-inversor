@@ -33,5 +33,64 @@
     "GD41": { "cronograma": "2041", "ley": "ny" },
     "GD46": { "cronograma": "2046", "ley": "ny" }
   },
+  "instrumentos_ampliados": {
+    "AO27": {
+      "tipo": "bono_usd", "emisor": "República Argentina", "ley": "ar",
+      "moneda_emision": "USD", "moneda_pago": "USD", "indexacion": "ninguna",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "AO28": {
+      "tipo": "bono_usd", "emisor": "República Argentina", "ley": "ar",
+      "moneda_emision": "USD", "moneda_pago": "USD", "indexacion": "ninguna",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "AO29": {
+      "tipo": "bono_usd", "emisor": "República Argentina", "ley": "ar",
+      "moneda_emision": "USD", "moneda_pago": "USD", "indexacion": "ninguna",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "AN29": {
+      "tipo": "bono_usd", "emisor": "República Argentina", "ley": "ny",
+      "moneda_emision": "USD", "moneda_pago": "USD", "indexacion": "ninguna",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "BPOC7": {
+      "tipo": "bopreal", "emisor": "BCRA", "ley": "ar",
+      "moneda_emision": "USD", "moneda_pago": "USD", "indexacion": "ninguna",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "TX26": {
+      "tipo": "bono_cer", "emisor": "Tesoro Nacional", "ley": "ar",
+      "moneda_emision": "ARS", "moneda_pago": "ARS", "indexacion": "cer",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "TZX26": {
+      "tipo": "bono_cer", "emisor": "Tesoro Nacional", "ley": "ar",
+      "moneda_emision": "ARS", "moneda_pago": "ARS", "indexacion": "cer",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "TTM26": {
+      "tipo": "bono_dual", "emisor": "Tesoro Nacional", "ley": "ar",
+      "moneda_emision": "ARS", "moneda_pago": "ARS", "indexacion": "dual_tamar_fija",
+      "tasa": { "tipo": "tamar", "margen": 0 }, "capitaliza": true,
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "TTJ26": {
+      "tipo": "bono_tamar", "emisor": "Tesoro Nacional", "ley": "ar",
+      "moneda_emision": "ARS", "moneda_pago": "ARS", "indexacion": "tamar",
+      "tasa": { "tipo": "tamar", "margen": 0 },
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "TV25": {
+      "tipo": "bono_dl", "emisor": "Tesoro Nacional", "ley": "ar",
+      "moneda_emision": "USD", "moneda_pago": "ARS", "indexacion": "a3500",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    },
+    "YMCXO": {
+      "tipo": "on", "emisor": "YPF", "ley": "ny",
+      "moneda_emision": "USD", "moneda_pago": "USD_CCL", "indexacion": "ninguna",
+      "vencimiento": null, "lamina_minima": null, "verificado": false, "fuente": null, "flujos": []
+    }
+  },
   "feriados_fijos": ["01-01", "03-24", "04-02", "05-01", "05-25", "06-20", "07-09", "12-08", "12-25"]
 }

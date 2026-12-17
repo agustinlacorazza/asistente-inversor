@@ -588,6 +588,66 @@ MIGRACIONES = [
             *_triggers_inmutable("eventos_orden", "eventos de órdenes"),
         ],
     ),
+    (
+        20,
+        [
+            """CREATE TABLE instrumentos (
+            ticker TEXT PRIMARY KEY,
+            tipo TEXT NOT NULL CHECK (
+                tipo IN (
+                    'bono_usd','bono_cer','bono_tamar','bono_dual','bono_dl','on','bopreal',
+                    'letra','cedear','accion_ar','fci'
+                )
+            ),
+            emisor TEXT NOT NULL,
+            ley TEXT CHECK (ley IN ('ny','ar') OR ley IS NULL),
+            moneda_emision TEXT NOT NULL CHECK (moneda_emision IN ('ARS','USD')),
+            moneda_pago TEXT NOT NULL CHECK (moneda_pago IN ('ARS','USD','USD_MEP','USD_CCL')),
+            indexacion TEXT NOT NULL CHECK (
+                indexacion IN ('ninguna','cer','tamar','badlar','a3500','dual_tamar_fija')
+            ),
+            vencimiento TEXT,
+            lamina_minima TEXT,
+            estado TEXT NOT NULL CHECK (estado IN ('analizado','sin_cronograma','sin_precio')),
+            fuente_prospecto TEXT,
+            actualizado TEXT NOT NULL) STRICT""",
+            """CREATE TABLE verificaciones_cronograma (
+            id INTEGER PRIMARY KEY,
+            ticker TEXT NOT NULL,
+            fecha TEXT NOT NULL,
+            tipo TEXT NOT NULL CHECK (tipo IN ('prospecto','broker')),
+            referencia TEXT NOT NULL,
+            campo TEXT NOT NULL CHECK (campo IN ('flujos','tir','paridad','valor_tecnico')),
+            esperado TEXT,
+            obtenido TEXT,
+            tolerancia TEXT,
+            resultado TEXT NOT NULL CHECK (resultado IN ('ok','difiere','sin_dato')),
+            creado TEXT NOT NULL) STRICT""",
+            "CREATE INDEX idx_verificaciones_cronograma_ticker ON verificaciones_cronograma (ticker, fecha)",
+            *_triggers_inmutable("verificaciones_cronograma", "verificaciones de cronograma"),
+        ],
+    ),
+    (
+        21,
+        [
+            """CREATE TABLE seguimiento_recomendaciones (
+            id INTEGER PRIMARY KEY,
+            corrida_id INTEGER NOT NULL REFERENCES corridas(id),
+            horizonte_meses INTEGER NOT NULL CHECK (horizonte_meses IN (1,3,6,12)),
+            fecha_evaluacion TEXT NOT NULL,
+            rend_recomendada TEXT,
+            rend_fija TEXT,
+            rend_sp500 TEXT,
+            incluye_flujos INTEGER NOT NULL CHECK (incluye_flujos IN (0,1)),
+            procedencia_json TEXT NOT NULL,
+            version_metodo INTEGER NOT NULL,
+            creado TEXT NOT NULL,
+            UNIQUE (corrida_id, horizonte_meses, version_metodo)) STRICT""",
+            """CREATE INDEX idx_seguimiento_rec_horizonte
+            ON seguimiento_recomendaciones (horizonte_meses, fecha_evaluacion)""",
+            *_triggers_inmutable("seguimiento_recomendaciones", "seguimiento de recomendaciones"),
+        ],
+    ),
 ]
 
 

@@ -66,6 +66,7 @@
     "27": ["inflacion_mensual", "Inflación mensual", "%"],
     "28": ["inflacion_anual", "Inflación interanual", "%"],
     "29": ["rem_12m", "Inflación esperada 12 meses (REM)", "%"],
+    "30": ["cer", "CER", "índice"],
     "44": ["tamar", "Tasa TAMAR", "% TNA"],
     "1187": ["banda_inferior", "Banda cambiaria: piso", "$"],
     "1188": ["banda_superior", "Banda cambiaria: techo", "$"]

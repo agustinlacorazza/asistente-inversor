@@ -132,6 +132,41 @@ class BonoDefinicion(_ModeloBase):
     ley: Literal["local", "ny"]
 
 
+class TasaInstrumentoConfig(_ModeloBase):
+    """Esquema de tasa para instrumentos ampliados de renta fija (`v4` §4.1)."""
+
+    tipo: Literal["fija", "tamar", "badlar"]
+    margen: NumeroFinito = 0.0
+
+
+class FlujoExplicitoConfig(_ModeloBase):
+    """Pago individual documentado en un prospecto o aviso de pago."""
+
+    fecha: str
+    interes_pct: NumeroFinito = Field(default=0.0, ge=0.0)
+    amortizacion_pct: NumeroFinito = Field(default=0.0, ge=0.0)
+
+
+class InstrumentoAmpliadoConfig(_ModeloBase):
+    """Instrumento de renta fija ampliada (CER, TAMAR, dual, dollar-linked, ON, BOPREAL, letra)."""
+
+    tipo: Literal["bono_usd", "bono_cer", "bono_tamar", "bono_dual", "bono_dl", "on", "bopreal", "letra"]
+    emisor: str = Field(min_length=1)
+    ley: Literal["ny", "ar"] | None = None
+    moneda_emision: Literal["ARS", "USD"]
+    moneda_pago: Literal["ARS", "USD", "USD_MEP", "USD_CCL"]
+    indexacion: Literal["ninguna", "cer", "tamar", "badlar", "a3500", "dual_tamar_fija"]
+    vencimiento: str | None = None
+    lamina_minima: str | None = None
+    tasa: TasaInstrumentoConfig | None = None
+    capitaliza: bool = False
+    cer_emision: NumeroFinito | None = Field(default=None, gt=0)
+    fx_emision: NumeroFinito | None = Field(default=None, gt=0)
+    verificado: bool = False
+    fuente: str | None = None
+    flujos: list[FlujoExplicitoConfig] = Field(default_factory=list)
+
+
 class CronogramaBonos(_ModeloBase):
     """Cronogramas y bonos soberanos configurados."""
 
@@ -139,6 +174,7 @@ class CronogramaBonos(_ModeloBase):
     cronogramas: dict[str, CronogramaDetalle]
     bonos: dict[str, BonoDefinicion]
     feriados_fijos: list[str]
+    instrumentos_ampliados: dict[str, InstrumentoAmpliadoConfig] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _validar_referencias(self) -> CronogramaBonos:

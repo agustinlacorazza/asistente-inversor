@@ -83,6 +83,228 @@
       ],
       "title": "CronogramaDetalle",
       "type": "object"
+    },
+    "FlujoExplicitoConfig": {
+      "additionalProperties": false,
+      "description": "Pago individual documentado en un prospecto o aviso de pago.",
+      "properties": {
+        "fecha": {
+          "title": "Fecha",
+          "type": "string"
+        },
+        "interes_pct": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Interes Pct",
+          "type": "number"
+        },
+        "amortizacion_pct": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Amortizacion Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fecha"
+      ],
+      "title": "FlujoExplicitoConfig",
+      "type": "object"
+    },
+    "InstrumentoAmpliadoConfig": {
+      "additionalProperties": false,
+      "description": "Instrumento de renta fija ampliada (CER, TAMAR, dual, dollar-linked, ON, BOPREAL, letra).",
+      "properties": {
+        "tipo": {
+          "enum": [
+            "bono_usd",
+            "bono_cer",
+            "bono_tamar",
+            "bono_dual",
+            "bono_dl",
+            "on",
+            "bopreal",
+            "letra"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "emisor": {
+          "minLength": 1,
+          "title": "Emisor",
+          "type": "string"
+        },
+        "ley": {
+          "anyOf": [
+            {
+              "enum": [
+                "ny",
+                "ar"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ley"
+        },
+        "moneda_emision": {
+          "enum": [
+            "ARS",
+            "USD"
+          ],
+          "title": "Moneda Emision",
+          "type": "string"
+        },
+        "moneda_pago": {
+          "enum": [
+            "ARS",
+            "USD",
+            "USD_MEP",
+            "USD_CCL"
+          ],
+          "title": "Moneda Pago",
+          "type": "string"
+        },
+        "indexacion": {
+          "enum": [
+            "ninguna",
+            "cer",
+            "tamar",
+            "badlar",
+            "a3500",
+            "dual_tamar_fija"
+          ],
+          "title": "Indexacion",
+          "type": "string"
+        },
+        "vencimiento": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vencimiento"
+        },
+        "lamina_minima": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lamina Minima"
+        },
+        "tasa": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TasaInstrumentoConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "capitaliza": {
+          "default": false,
+          "title": "Capitaliza",
+          "type": "boolean"
+        },
+        "cer_emision": {
+          "anyOf": [
+            {
+              "gt": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cer Emision"
+        },
+        "fx_emision": {
+          "anyOf": [
+            {
+              "gt": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fx Emision"
+        },
+        "verificado": {
+          "default": false,
+          "title": "Verificado",
+          "type": "boolean"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        },
+        "flujos": {
+          "items": {
+            "$ref": "#/$defs/FlujoExplicitoConfig"
+          },
+          "title": "Flujos",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tipo",
+        "emisor",
+        "moneda_emision",
+        "moneda_pago",
+        "indexacion"
+      ],
+      "title": "InstrumentoAmpliadoConfig",
+      "type": "object"
+    },
+    "TasaInstrumentoConfig": {
+      "additionalProperties": false,
+      "description": "Esquema de tasa para instrumentos ampliados de renta fija (`v4` §4.1).",
+      "properties": {
+        "tipo": {
+          "enum": [
+            "fija",
+            "tamar",
+            "badlar"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "margen": {
+          "default": 0.0,
+          "title": "Margen",
+          "type": "number"
+        }
+      },
+      "required": [
+        "tipo"
+      ],
+      "title": "TasaInstrumentoConfig",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -114,6 +336,13 @@
       },
       "title": "Feriados Fijos",
       "type": "array"
+    },
+    "instrumentos_ampliados": {
+      "additionalProperties": {
+        "$ref": "#/$defs/InstrumentoAmpliadoConfig"
+      },
+      "title": "Instrumentos Ampliados",
+      "type": "object"
     }
   },
   "required": [

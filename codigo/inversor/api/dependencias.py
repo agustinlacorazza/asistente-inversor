@@ -63,6 +63,7 @@ from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion import ordenes as app_ordenes
+from inversor.aplicacion import renta_fija as app_renta_fija
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import (
@@ -1174,6 +1175,18 @@ def _evaluar_seguimiento_de_corrida(repo, corrida_id: int, datos: dict) -> None:
     if not cfg.activo:
         return
     evaluar_seguimiento_ahora(repo, fecha_corrida=datos.get("fecha"))
+
+
+def listar_instrumentos_mercado(repo, *, tipo: str | None = None):
+    return app_renta_fija.listar_instrumentos(repo, tipo=tipo)
+
+
+def flujos_instrumento_mercado(repo, ticker: str):
+    return app_renta_fija.obtener_flujos_instrumento(repo, ticker)
+
+
+def listar_verificaciones_mercado(repo):
+    return app_renta_fija.listar_verificaciones(repo)
 
 
 __all__ = [

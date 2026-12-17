@@ -10,6 +10,7 @@ from inversor.adaptadores.base import (
     observatorio_repo,
     ordenes_repo,
     preferencias,
+    renta_fija_repo,
     trabajos_repo,
 )
 from inversor.adaptadores.base.adaptador import RepositorioSQLite
@@ -61,6 +62,7 @@ __all__ = [
     "observatorio_repo",
     "ordenes_repo",
     "preferencias",
+    "renta_fija_repo",
     "trabajos_repo",
     "existe_plan",
     "fotos_anteriores",
