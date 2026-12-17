@@ -1,13 +1,22 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { GraficoLineas } from "../graficos";
 import {
   BarraAsignacion,
   Cifra,
   EstadoProveedorIA,
+  KpiCard,
   RegistroActividad,
   SeccionInforme,
+  TarjetaProgreso,
   type LineaActividad,
 } from "./index";
 
@@ -282,5 +291,74 @@ describe("componentes de dominio y gráficos D3", () => {
     expect(screen.getByText("bonos_usd")).toBeTruthy();
     expect(screen.getByText("Contradice la tesis")).toBeTruthy();
     expect(screen.getByText("Observada")).toBeTruthy();
+  });
+
+  it("KpiCard muestra Cifra, sparkline aria-hidden, s/d y edición inline con Enter/Escape", async () => {
+    const user = userEvent.setup();
+    const alConfirmar = vi.fn();
+
+    const { container } = render(
+      <>
+        <KpiCard
+          etiqueta="Aporte a invertir"
+          valor={500_000}
+          formato="pesos"
+          decimales={0}
+          contexto="Base mensual"
+          serie={[100, 120, 140]}
+          editable={{ alConfirmar }}
+        />
+        <KpiCard etiqueta="Sin dato demo" valor={null} formato="porcentaje" />
+      </>,
+    );
+
+    expect(screen.getByText("$ 500.000")).toBeTruthy();
+    expect(screen.getByText("s/d")).toBeTruthy();
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+
+    await user.click(screen.getByRole("button", { name: /Editar Aporte a invertir/ }));
+    const input = screen.getByLabelText("Aporte a invertir") as HTMLInputElement;
+    await user.clear(input);
+    await user.type(input, "750000{Enter}");
+    expect(alConfirmar).toHaveBeenCalledWith(750_000);
+
+    await user.click(screen.getByRole("button", { name: /Editar Aporte a invertir/ }));
+    const input2 = screen.getByLabelText("Aporte a invertir");
+    await user.clear(input2);
+    await user.type(input2, "0{Escape}");
+    expect(alConfirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TarjetaProgreso permite minimizar a píldora y expandir", async () => {
+    const user = userEvent.setup();
+    const renderConRouter = (nodo: ReactNode) => {
+      const rutaRaiz = createRootRoute({ component: () => <>{nodo}</> });
+      const router = createRouter({
+        routeTree: rutaRaiz,
+        history: createMemoryHistory({ initialEntries: ["/"] }),
+      });
+      return render(<RouterProvider router={router} />);
+    };
+    renderConRouter(
+      <TarjetaProgreso
+        estado={{
+          trabajoId: "t-1",
+          titulo: "Generando informe",
+          pasoActual: "descarga",
+          hechos: 3,
+          total: 8,
+          ultimaLinea: "Bajando BCRA",
+          ultimoLatidoMs: Date.now(),
+          enCurso: true,
+        }}
+      />,
+    );
+
+    expect(await screen.findByText("Generando informe")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Minimizar progreso" }));
+    expect(screen.getByText("Generando informe · 3 de 8")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Expandir progreso" }));
+    expect(screen.getByText("Bajando BCRA")).toBeTruthy();
   });
 });

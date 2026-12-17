@@ -18,10 +18,21 @@ export {
   type PropiedadesTarjetaOpcion,
 } from "./ControlesFormulario";
 export { ContenedorAvisos, avisar } from "./Aviso";
-export { Dialogo, type PropiedadesDialogo } from "./Dialogo";
+export {
+  Dialogo,
+  DialogoConfirmacion,
+  type PropiedadesDialogo,
+  type PropiedadesDialogoConfirmacion,
+} from "./Dialogo";
 export { EncabezadoPagina, type PropiedadesEncabezadoPagina } from "./EncabezadoPagina";
 export { EnlaceExterno, esUrlHttpsSegura, type PropiedadesEnlaceExterno } from "./EnlaceExterno";
-export { Esqueleto, type PropiedadesEsqueleto } from "./Esqueleto";
+export {
+  Esqueleto,
+  EsqueletoGrafico,
+  EsqueletoKpi,
+  EsqueletoTabla,
+  type PropiedadesEsqueleto,
+} from "./Esqueleto";
 export { EstadoError, type PropiedadesEstadoError } from "./EstadoError";
 export { EstadoVacio, type PropiedadesEstadoVacio } from "./EstadoVacio";
 export { Globo, type PropiedadesGlobo } from "./Globo";
@@ -32,6 +43,6 @@ export { Pasos, type EstadoPaso, type PasoItem } from "./Pasos";
 export { Pestanas, type DefinicionPestana, type PropiedadesPestanas } from "./Pestanas";
 export { Segmentado, type OpcionSegmentado, type PropiedadesSegmentado } from "./Segmentado";
 export { Selector, type OpcionSelector, type PropiedadesSelector } from "./Selector";
-export { Tabla, type ColumnaTabla, type PropiedadesTabla } from "./Tabla";
+export { Tabla, TablaFinanciera, type ColumnaTabla, type PropiedadesTabla } from "./Tabla";
 export { Tarjeta, type PropiedadesTarjeta } from "./Tarjeta";
 export { TerminoGlosario, type PropiedadesTerminoGlosario } from "./TerminoGlosario";

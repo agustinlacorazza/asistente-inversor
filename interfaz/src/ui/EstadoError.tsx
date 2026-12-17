@@ -20,15 +20,19 @@ export function EstadoError({ error, alReintentar, acciones }: PropiedadesEstado
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-[var(--radio-lg)] border border-negativo-borde bg-negativo-fondo/40 p-4"
+      className="flex flex-col items-start gap-3 rounded-[var(--radio-lg)] border border-negativo-borde bg-negativo-fondo p-4"
     >
       <div className="flex items-start gap-2.5">
-        <Icono nombre="OctagonAlert" size={18} className="mt-0.5 shrink-0 text-negativo" />
+        <Icono nombre="OctagonAlert" size={16} className="mt-0.5 shrink-0 text-negativo" />
         <div>
-          <h2 className="m-0 text-sm font-semibold text-texto">{titulo}</h2>
-          <p className="m-0 mt-1 text-xs text-texto-2">{detalle}</p>
+          <h2 className="m-0 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto">
+            {titulo}
+          </h2>
+          <p className="m-0 mt-1 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
+            {detalle}
+          </p>
           {esInterno && !acciones ? (
-            <p className="m-0 mt-1 text-xs text-texto-3">
+            <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
               Podés abrir Sistema → Registros para ver el detalle técnico.
             </p>
           ) : null}

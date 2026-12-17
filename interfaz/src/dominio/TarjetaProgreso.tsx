@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { TEXTOS } from "../textos";
 import { Boton, BotonIcono, Chip, Icono } from "../ui";
 
 export interface EstadoProgresoTrabajo {
@@ -21,7 +22,7 @@ export function TarjetaProgreso({
   estado: EstadoProgresoTrabajo | null;
   alCancelar?: (trabajoId: string) => void;
 }) {
-  const [plegada, setPlegada] = useState(false);
+  const [minimizada, setMinimizada] = useState(false);
   const [ahora, setAhora] = useState(() => Date.now());
 
   useEffect(() => {
@@ -36,13 +37,40 @@ export function TarjetaProgreso({
   const alertaLento = estado.enCurso && segsDesdeLatido >= 15;
   const pct = Math.min(100, Math.round((estado.hechos / Math.max(1, estado.total)) * 100));
 
+  if (minimizada) {
+    return (
+      <aside
+        aria-label="Progreso de tarea en curso"
+        className="anim-popover fixed bottom-4 right-4 z-[var(--z-panel)] flex h-8 max-w-[calc(100vw-32px)] items-center gap-2 rounded-[var(--radio-pill)] border border-borde-fuerte bg-elevado px-3 shadow-[var(--sombra-flotante)]"
+      >
+        <span
+          aria-hidden="true"
+          className={
+            estado.enCurso
+              ? "anim-pulso-estado h-1.5 w-1.5 rounded-[var(--radio-pill)] bg-info"
+              : "h-1.5 w-1.5 rounded-[var(--radio-pill)] bg-positivo"
+          }
+        />
+        <span className="truncate text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto">
+          {`${estado.titulo} · ${estado.hechos} de ${estado.total}`}
+        </span>
+        <BotonIcono
+          icono="Maximize2"
+          etiqueta={TEXTOS.progreso.expandir}
+          tamanoIcono={14}
+          onClick={() => setMinimizada(false)}
+        />
+      </aside>
+    );
+  }
+
   return (
     <aside
       aria-label="Progreso de tarea en curso"
-      className="fixed bottom-4 right-4 z-[var(--z-panel)] w-[min(92vw,23rem)] rounded-[var(--radio-lg)] border border-borde bg-superficie p-3.5 shadow-[var(--sombra-2)]"
+      className="anim-popover fixed bottom-4 right-4 z-[var(--z-panel)] w-[min(calc(100vw-32px),320px)] rounded-[var(--radio-lg)] border border-borde-fuerte bg-elevado p-4 shadow-[var(--sombra-flotante)]"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <Icono
             nombre={estado.enCurso ? "LoaderCircle" : "CircleCheck"}
             size={16}
@@ -50,55 +78,56 @@ export function TarjetaProgreso({
               estado.enCurso ? "shrink-0 animate-spin text-acento" : "shrink-0 text-positivo"
             }
           />
-          <strong className="truncate text-sm text-texto">{estado.titulo}</strong>
+          <strong className="truncate text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-semibold text-texto">
+            {estado.titulo}
+          </strong>
         </div>
         <div className="flex items-center gap-1">
           <Chip tono={estado.enCurso ? "info" : "positivo"}>
             {`${estado.hechos} de ${estado.total}`}
           </Chip>
           <BotonIcono
-            icono={plegada ? "ChevronDown" : "X"}
-            etiqueta={plegada ? "Expandir progreso" : "Plegar progreso"}
-            onClick={() => setPlegada((p) => !p)}
+            icono="Minimize2"
+            etiqueta={TEXTOS.progreso.minimizar}
+            tamanoIcono={14}
+            onClick={() => setMinimizada(true)}
           />
         </div>
       </div>
 
-      {!plegada ? (
-        <div className="mt-2.5 flex flex-col gap-2">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-hundido">
-            <div
-              className="h-full bg-primario-fondo transition-[width] duration-200"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <p aria-live="polite" className="m-0 truncate text-xs text-texto-2">
-            {estado.ultimaLinea || estado.pasoActual}
-          </p>
-          <div className="flex items-center justify-between text-[11px] text-texto-3">
-            <span className={alertaLento ? "font-medium text-cautela" : ""}>
-              {estado.enCurso ? `Último movimiento: hace ${segsDesdeLatido} s` : "Finalizado"}
-            </span>
-            {estado.seccionesListas !== undefined ? (
-              <span>{`IA: ${estado.seccionesListas}/7 secciones`}</span>
-            ) : null}
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <Link
-              to="/actividad/$trabajo"
-              params={{ trabajo: estado.trabajoId }}
-              className="text-xs font-medium text-acento no-underline hover:underline"
-            >
-              Ver actividad
-            </Link>
-            {estado.enCurso && alCancelar ? (
-              <Boton variante="fantasma" tamano="sm" onClick={() => alCancelar(estado.trabajoId)}>
-                Cancelar
-              </Boton>
-            ) : null}
-          </div>
+      <div className="mt-3 flex flex-col gap-2">
+        <div className="h-1 w-full overflow-hidden rounded-[var(--radio-sm)] bg-hundido">
+          <div className="h-full bg-acento" style={{ width: `${pct}%` }} />
         </div>
-      ) : null}
+        <p
+          aria-live="polite"
+          className="m-0 truncate text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2"
+        >
+          {estado.ultimaLinea || estado.pasoActual}
+        </p>
+        <div className="flex items-center justify-between text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
+          <span className={alertaLento ? "font-medium text-cautela" : ""}>
+            {estado.enCurso ? `Último movimiento: hace ${segsDesdeLatido} s` : "Finalizado"}
+          </span>
+          {estado.seccionesListas !== undefined ? (
+            <span>{`IA: ${estado.seccionesListas}/7 secciones`}</span>
+          ) : null}
+        </div>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <Link
+            to="/actividad/$trabajo"
+            params={{ trabajo: estado.trabajoId }}
+            className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-acento no-underline hover:underline"
+          >
+            {TEXTOS.progreso.verDetalle}
+          </Link>
+          {estado.enCurso && alCancelar ? (
+            <Boton variante="fantasma" tamano="sm" onClick={() => alCancelar(estado.trabajoId)}>
+              {TEXTOS.progreso.cancelar}
+            </Boton>
+          ) : null}
+        </div>
+      </div>
     </aside>
   );
 }

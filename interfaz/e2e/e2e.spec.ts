@@ -351,7 +351,7 @@ test("recorrido 13b: generar informe muestra TarjetaProgreso sin desmontar el á
 
     const tarjeta = page.locator('aside[aria-label="Progreso de tarea en curso"]');
     await expect(tarjeta).toBeVisible();
-    await expect(tarjeta.getByRole("link", { name: "Ver actividad" })).toBeVisible();
+    await expect(tarjeta.getByRole("link", { name: "Ver detalle" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Resumen actual" })).toBeVisible();
     expect(erroresJs).toEqual([]);
   } finally {

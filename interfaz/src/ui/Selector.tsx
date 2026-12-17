@@ -15,6 +15,7 @@ export interface PropiedadesSelector {
   opciones: OpcionSelector[];
   alCambiar: (valor: string) => void;
   marcador?: string;
+  tamano?: "sm" | "md";
   disabled?: boolean;
   className?: string;
 }
@@ -25,31 +26,40 @@ export function Selector({
   opciones,
   alCambiar,
   marcador = "Elegí una opción",
+  tamano = "md",
   disabled = false,
   className,
 }: PropiedadesSelector) {
   const labelId = useId();
 
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
-      <span id={labelId} className="text-xs font-medium text-texto-2">
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <span
+        id={labelId}
+        className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
+      >
         {etiqueta}
       </span>
       <Select.Root value={valor} onValueChange={alCambiar} disabled={disabled}>
         <Select.Trigger
           aria-labelledby={labelId}
-          className="inline-flex h-9 w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie px-3 text-sm text-texto transition-colors hover:border-borde-fuerte cursor-pointer disabled:opacity-50"
+          className={cn(
+            "inline-flex w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-2.5 text-texto transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 cursor-pointer disabled:opacity-50",
+            tamano === "sm"
+              ? "h-7 text-[length:var(--texto-etiqueta)] leading-[16px]"
+              : "h-8 text-[length:var(--texto-cuerpo-sm)] leading-[20px]",
+          )}
         >
           <Select.Value placeholder={marcador} />
           <Select.Icon>
-            <Icono nombre="ChevronDown" size={16} className="text-texto-3" />
+            <Icono nombre="ChevronDown" size={14} className="text-texto-3" />
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
           <Select.Content
             position="popper"
             sideOffset={4}
-            className="z-[var(--z-dialogo)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radio-md)] border border-borde bg-superficie p-1 shadow-[var(--sombra-2)]"
+            className="anim-popover z-[var(--z-dialogo)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radio-md)] border border-borde-fuerte bg-elevado p-1 shadow-[var(--sombra-flotante)]"
           >
             <Select.Viewport>
               {opciones.map((op) => (
@@ -57,11 +67,11 @@ export function Selector({
                   key={op.valor}
                   value={op.valor}
                   disabled={op.deshabilitada}
-                  className="relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radio-sm)] px-2.5 py-1.5 text-sm text-texto outline-none data-[highlighted]:bg-elevado data-[disabled]:opacity-40"
+                  className="relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radio-sm)] px-2.5 py-1.5 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto outline-none data-[highlighted]:bg-superficie data-[disabled]:opacity-40"
                 >
                   <Select.ItemText>{op.etiqueta}</Select.ItemText>
                   <Select.ItemIndicator>
-                    <Icono nombre="Check" size={15} className="text-acento" />
+                    <Icono nombre="Check" size={14} className="text-acento" />
                   </Select.ItemIndicator>
                 </Select.Item>
               ))}

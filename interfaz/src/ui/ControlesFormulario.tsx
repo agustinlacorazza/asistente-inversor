@@ -22,19 +22,26 @@ export function Interruptor({
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex flex-col">
-        <label htmlFor={id} className="text-sm font-medium text-texto cursor-pointer">
+        <label
+          htmlFor={id}
+          className="text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium text-texto cursor-pointer"
+        >
           {etiqueta}
         </label>
-        {descripcion ? <span className="text-xs text-texto-3">{descripcion}</span> : null}
+        {descripcion ? (
+          <span className="text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
+            {descripcion}
+          </span>
+        ) : null}
       </div>
       <Switch.Root
         id={id}
         checked={activo}
         onCheckedChange={alCambiar}
         disabled={disabled}
-        className="relative h-6 w-11 shrink-0 cursor-pointer rounded-full border border-borde bg-hundido transition-colors data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
+        className="relative mt-0.5 h-[18px] w-8 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-fuerte bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
       >
-        <Switch.Thumb className="block h-5 w-5 translate-x-0.5 rounded-full bg-superficie shadow-[var(--sombra-1)] transition-transform data-[state=checked]:translate-x-5" />
+        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-[var(--radio-pill)] bg-texto transition-transform duration-[var(--dur-rapida)] data-[state=checked]:translate-x-[15px] data-[state=checked]:bg-primario-texto" />
       </Switch.Root>
     </div>
   );
@@ -50,19 +57,22 @@ export interface PropiedadesCasilla {
 export function Casilla({ etiqueta, marcada, alCambiar, disabled = false }: PropiedadesCasilla) {
   const id = useId();
   return (
-    <div className="inline-flex items-center gap-2 min-h-6">
+    <div className="inline-flex min-h-6 items-center gap-2">
       <Checkbox.Root
         id={id}
         checked={marcada}
         onCheckedChange={(v) => alCambiar(Boolean(v))}
         disabled={disabled}
-        className="flex h-5 w-5 items-center justify-center rounded-[var(--radio-sm)] border border-borde-fuerte bg-superficie text-primario-texto transition-colors data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo cursor-pointer"
+        className="flex h-4 w-4 items-center justify-center rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo cursor-pointer"
       >
         <Checkbox.Indicator>
-          <Icono nombre="Check" size={14} />
+          <Icono nombre="Check" size={12} />
         </Checkbox.Indicator>
       </Checkbox.Root>
-      <label htmlFor={id} className="text-sm text-texto cursor-pointer select-none">
+      <label
+        htmlFor={id}
+        className="text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto cursor-pointer select-none"
+      >
         {etiqueta}
       </label>
     </div>
@@ -106,9 +116,9 @@ export function Radio({
               "flex items-start gap-2.5 cursor-pointer",
               comoTarjetas
                 ? cn(
-                    "rounded-[var(--radio-md)] border p-3 transition-colors",
+                    "rounded-[var(--radio-md)] border p-3 transition-colors duration-[var(--dur-rapida)]",
                     seleccionada
-                      ? "border-acento bg-info-fondo/40"
+                      ? "border-acento bg-elevado"
                       : "border-borde bg-superficie hover:border-borde-fuerte",
                   )
                 : "",
@@ -116,14 +126,18 @@ export function Radio({
           >
             <RadioGroup.Item
               value={op.valor}
-              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-superficie data-[state=checked]:border-primario-fondo"
+              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-hundido data-[state=checked]:border-acento"
             >
-              <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-primario-fondo" />
+              <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-acento" />
             </RadioGroup.Item>
             <span className="flex flex-col">
-              <span className="text-sm font-medium text-texto">{op.etiqueta}</span>
+              <span className="text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium text-texto">
+                {op.etiqueta}
+              </span>
               {op.descripcion ? (
-                <span className="text-xs text-texto-2">{op.descripcion}</span>
+                <span className="text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+                  {op.descripcion}
+                </span>
               ) : null}
             </span>
           </label>
@@ -154,15 +168,21 @@ export function TarjetaOpcion({
       aria-pressed={seleccionada}
       onClick={alElegir}
       className={cn(
-        "flex w-full items-start justify-between gap-3 rounded-[var(--radio-md)] border p-3 text-left transition-colors cursor-pointer",
+        "flex w-full items-start justify-between gap-3 rounded-[var(--radio-md)] border p-3 text-left transition-colors duration-[var(--dur-rapida)] cursor-pointer",
         seleccionada
-          ? "border-acento bg-info-fondo/40"
+          ? "border-acento bg-elevado"
           : "border-borde bg-superficie hover:border-borde-fuerte",
       )}
     >
       <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-semibold text-texto">{titulo}</span>
-        {descripcion ? <span className="text-xs text-texto-2">{descripcion}</span> : null}
+        <span className="text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-semibold text-texto">
+          {titulo}
+        </span>
+        {descripcion ? (
+          <span className="text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+            {descripcion}
+          </span>
+        ) : null}
       </span>
       {extra}
     </button>

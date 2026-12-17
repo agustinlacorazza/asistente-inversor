@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { KpiCard } from "../dominio";
 import { dolares, fechaCorta, pesos, porcentaje, variacion } from "../formato";
+import { GraficoLineas } from "../graficos";
 import {
   Alerta,
   avisar,
@@ -11,8 +13,10 @@ import {
   CeldaCalor,
   Chip,
   Dialogo,
+  DialogoConfirmacion,
   EnlaceExterno,
   Esqueleto,
+  EsqueletoKpi,
   EstadoError,
   EstadoVacio,
   Globo,
@@ -23,7 +27,7 @@ import {
   Radio,
   Segmentado,
   Selector,
-  Tabla,
+  TablaFinanciera,
   Tarjeta,
   TarjetaOpcion,
   TerminoGlosario,
@@ -86,10 +90,30 @@ export default function Muestrario() {
   const [confirmado, setConfirmado] = useState(true);
   const [riesgo, setRiesgo] = useState("moderado");
   const [dialogo, setDialogo] = useState(false);
+  const [confirmacion, setConfirmacion] = useState(false);
   const [panel, setPanel] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-4 md:grid-cols-3">
+        <KpiCard
+          etiqueta="Aporte a invertir"
+          valor={monto}
+          formato="pesos"
+          decimales={0}
+          contexto="Editable en línea"
+          serie={[350_000, 420_000, 480_000, monto ?? 500_000]}
+          editable={{ alConfirmar: setMonto }}
+        />
+        <KpiCard
+          etiqueta="Dólar CCL"
+          valor={1512.3}
+          formato="pesos"
+          variacion={{ valor: 0.012, periodo: "Últimos 30 días" }}
+        />
+        <KpiCard etiqueta="Sin dato demo" valor={null} formato="porcentaje" />
+      </div>
+
       <Tarjeta
         titulo="Acciones, campos y controles"
         subtitulo={`Ejemplo con ${pesos(monto)} al ${fechaCorta("2026-12-08")}`}
@@ -104,8 +128,11 @@ export default function Muestrario() {
           <Boton variante="fantasma" icono="Info" onClick={() => setPanel(true)}>
             Abrir panel
           </Boton>
-          <Boton variante="peligro" tamano="sm">
+          <Boton variante="peligro" tamano="sm" onClick={() => setConfirmacion(true)}>
             Cancelar corrida
+          </Boton>
+          <Boton variante="enlace" tamano="sm" onClick={() => setPanel(true)}>
+            Ver más detalle
           </Boton>
           <Globo contenido="Copiar resumen">
             <BotonIcono icono="Copy" etiqueta="Copiar resumen" />
@@ -204,12 +231,34 @@ export default function Muestrario() {
                 valor: "tabla",
                 etiqueta: "Tabla ordenable",
                 contenido: (
-                  <Tabla
+                  <TablaFinanciera
                     filas={FILAS_DEMO}
                     columnas={COLUMNAS_DEMO}
                     claveFila={(f) => f.ticker}
+                    filtrable
                     nombreArchivoCsv="muestrario.csv"
                     etiquetaTabla="Tabla de demostración"
+                  />
+                ),
+              },
+              {
+                valor: "grafico",
+                etiqueta: "Gráfico con crosshair",
+                contenido: (
+                  <GraficoLineas
+                    titulo="Serie de ejemplo"
+                    subtitulo="Evolución reciente"
+                    series={[
+                      {
+                        id: "ccl",
+                        etiqueta: "CCL",
+                        puntos: [
+                          { fecha: "2026-12-01", valor: 1480 },
+                          { fecha: "2026-12-04", valor: 1495 },
+                          { fecha: "2026-12-08", valor: 1512.3 },
+                        ],
+                      },
+                    ]}
                   />
                 ),
               },
@@ -226,7 +275,8 @@ export default function Muestrario() {
                       ]}
                     />
                     <div className="flex flex-col gap-3">
-                      <Esqueleto className="h-8 w-full" />
+                      <EsqueletoKpi />
+                      <Esqueleto retardoMs={0} className="h-8 w-full" />
                       <EstadoVacio titulo="Sin novedades" descripcion="No hay avisos pendientes." />
                       <EstadoError error={new Error("Ejemplo controlado")} />
                     </div>
@@ -241,6 +291,19 @@ export default function Muestrario() {
       <Dialogo abierto={dialogo} alCerrar={() => setDialogo(false)} titulo="Diálogo de prueba">
         <p className="m-0">Contenido accesible con foco atrapado y cierre con Escape.</p>
       </Dialogo>
+      <DialogoConfirmacion
+        abierto={confirmacion}
+        alCerrar={() => setConfirmacion(false)}
+        alConfirmar={() => {
+          setConfirmacion(false);
+          avisar.info("Confirmación aceptada");
+        }}
+        titulo="¿Cancelar corrida?"
+        peligro
+        textoConfirmar="Cancelar corrida"
+      >
+        Esta acción interrumpe el trabajo actual.
+      </DialogoConfirmacion>
       <PanelLateral abierto={panel} alCerrar={() => setPanel(false)} titulo="Panel lateral">
         <p className="m-0">Detalle secundario en panel lateral de 480 px.</p>
       </PanelLateral>

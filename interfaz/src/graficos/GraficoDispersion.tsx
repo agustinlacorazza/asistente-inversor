@@ -84,50 +84,59 @@ export function GraficoDispersion({
         },
       ]}
     >
-      <div className="w-full overflow-x-auto">
-        <svg
-          role="img"
-          aria-label={titulo}
-          viewBox={`0 0 ${ancho} ${alto}`}
-          className="h-auto w-full"
-        >
-          {sy.ticks(4).map((t) => (
-            <g key={t}>
-              <line
-                x1={m.l}
-                x2={ancho - m.r}
-                y1={sy(t)}
-                y2={sy(t)}
-                stroke="var(--borde)"
-                strokeDasharray="2 3"
-              />
-              <text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontSize={11} fill="var(--texto-3)">
-                {porcentaje(t, 1)}
+      {(descId) => (
+        <div className="w-full overflow-x-auto">
+          <svg
+            role="img"
+            aria-label={titulo}
+            aria-describedby={descId}
+            viewBox={`0 0 ${ancho} ${alto}`}
+            className="h-auto w-full"
+          >
+            {sy.ticks(4).map((t) => (
+              <g key={t}>
+                <line
+                  x1={m.l}
+                  x2={ancho - m.r}
+                  y1={sy(t)}
+                  y2={sy(t)}
+                  stroke="var(--borde)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={m.l - 8}
+                  y={sy(t) + 4}
+                  textAnchor="end"
+                  fontSize={11}
+                  fill="var(--texto-3)"
+                >
+                  {porcentaje(t, 1)}
+                </text>
+              </g>
+            ))}
+            {sx.ticks(5).map((t) => (
+              <text
+                key={t}
+                x={sx(t)}
+                y={alto - 14}
+                textAnchor="middle"
+                fontSize={11}
+                fill="var(--texto-3)"
+              >
+                {numero(t, 1)}
               </text>
-            </g>
-          ))}
-          {sx.ticks(5).map((t) => (
-            <text
-              key={t}
-              x={sx(t)}
-              y={alto - 14}
-              textAnchor="middle"
-              fontSize={11}
-              fill="var(--texto-3)"
-            >
-              {numero(t, 1)}
-            </text>
-          ))}
-          {puntos.map((p) => (
-            <g key={p.etiqueta}>
-              <circle cx={sx(p.x)} cy={sy(p.y)} r={5} fill={COLOR_SERIE[p.serie]} />
-              <text x={sx(p.x) + 7} y={sy(p.y) + 4} fontSize={11} fill="var(--texto)">
-                {p.etiqueta}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
+            ))}
+            {puntos.map((p) => (
+              <g key={p.etiqueta}>
+                <circle cx={sx(p.x)} cy={sy(p.y)} r={5} fill={COLOR_SERIE[p.serie]} />
+                <text x={sx(p.x) + 7} y={sy(p.y) + 4} fontSize={11} fill="var(--texto)">
+                  {p.etiqueta}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+      )}
     </MarcoGrafico>
   );
 }

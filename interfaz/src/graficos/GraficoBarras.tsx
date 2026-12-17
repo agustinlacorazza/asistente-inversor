@@ -27,7 +27,7 @@ export function GraficoBarras({
   nombreArchivoCsv,
 }: PropiedadesGraficoBarras) {
   const ancho = 640;
-  const filaAlto = 30;
+  const filaAlto = 32;
   const m = { t: 10, r: 80, b: 14, l: 150 };
   const alto = Math.max(100, items.length * filaAlto + m.t + m.b);
 
@@ -66,45 +66,48 @@ export function GraficoBarras({
         },
       ]}
     >
-      <div className="w-full overflow-x-auto">
-        <svg
-          role="img"
-          aria-label={titulo}
-          viewBox={`0 0 ${ancho} ${alto}`}
-          className="h-auto w-full"
-        >
-          <line x1={xCero} x2={xCero} y1={m.t} y2={alto - m.b} stroke="var(--borde-fuerte)" />
-          {items.map((item, idx) => {
-            const yFila = m.t + idx * filaAlto + 5;
-            const xVal = x(item.valor);
-            const xIni = Math.min(xCero, xVal);
-            const wBar = Math.max(2, Math.abs(xVal - xCero));
-            const color = divergente
-              ? item.valor >= 0
-                ? "var(--positivo)"
-                : "var(--negativo)"
-              : (PALETA_SERIES[idx % 4] ?? "var(--s1)");
+      {(descId) => (
+        <div className="w-full overflow-x-auto">
+          <svg
+            role="img"
+            aria-label={titulo}
+            aria-describedby={descId}
+            viewBox={`0 0 ${ancho} ${alto}`}
+            className="h-auto w-full"
+          >
+            <line x1={xCero} x2={xCero} y1={m.t} y2={alto - m.b} stroke="var(--borde-fuerte)" />
+            {items.map((item, idx) => {
+              const yFila = m.t + idx * filaAlto + 5;
+              const xVal = x(item.valor);
+              const xIni = Math.min(xCero, xVal);
+              const wBar = Math.max(2, Math.abs(xVal - xCero));
+              const color = divergente
+                ? item.valor >= 0
+                  ? "var(--positivo)"
+                  : "var(--negativo)"
+                : (PALETA_SERIES[idx % 4] ?? "var(--s1)");
 
-            return (
-              <g key={item.etiqueta}>
-                <text
-                  x={m.l - 10}
-                  y={yFila + 14}
-                  textAnchor="end"
-                  fontSize={12}
-                  fill="var(--texto-2)"
-                >
-                  {item.etiqueta}
-                </text>
-                <rect x={xIni} y={yFila} width={wBar} height={20} rx={4} fill={color} />
-                <text x={xIni + wBar + 6} y={yFila + 14} fontSize={12} fill="var(--texto)">
-                  {item.textoValor ?? formatearValor(item.valor)}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+              return (
+                <g key={item.etiqueta}>
+                  <text
+                    x={m.l - 10}
+                    y={yFila + 14}
+                    textAnchor="end"
+                    fontSize={12}
+                    fill="var(--texto-2)"
+                  >
+                    {item.etiqueta}
+                  </text>
+                  <rect x={xIni} y={yFila} width={wBar} height={22} rx={2} fill={color} />
+                  <text x={xIni + wBar + 6} y={yFila + 14} fontSize={12} fill="var(--texto)">
+                    {item.textoValor ?? formatearValor(item.valor)}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
     </MarcoGrafico>
   );
 }

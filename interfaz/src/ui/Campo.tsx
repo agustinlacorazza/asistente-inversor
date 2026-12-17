@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes } from "react";
 import { cn } from "./cn";
+import { Icono } from "./Icono";
 
 export interface PropiedadesCampo extends InputHTMLAttributes<HTMLInputElement> {
   etiqueta: string;
@@ -15,8 +16,11 @@ export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: Propi
   const describedBy = [descripcionId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-xs font-medium text-texto-2">
+    <div className="flex flex-col gap-1.5">
+      <label
+        htmlFor={inputId}
+        className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
+      >
         {etiqueta}
       </label>
       <input
@@ -24,20 +28,30 @@ export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: Propi
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-9 w-full rounded-[var(--radio-md)] border bg-superficie px-3 text-sm text-texto placeholder:text-texto-3 transition-colors",
-          error ? "border-negativo" : "border-borde focus:border-acento",
+          "h-8 w-full rounded-[var(--radio-md)] border bg-hundido px-2.5 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto placeholder:text-texto-3 transition-colors duration-[var(--dur-rapida)]",
+          error
+            ? "border-negativo"
+            : "border-borde-fuerte hover:border-texto-3 focus:border-acento",
           className,
         )}
         {...resto}
       />
       {ayuda && !error ? (
-        <p id={descripcionId} className="m-0 text-xs text-texto-3">
+        <p
+          id={descripcionId}
+          className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3"
+        >
           {ayuda}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="m-0 text-xs text-negativo">
-          {error}
+        <p
+          id={errorId}
+          role="alert"
+          className="m-0 inline-flex items-center gap-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-negativo"
+        >
+          <Icono nombre="CircleAlert" size={12} className="shrink-0" />
+          <span>{error}</span>
         </p>
       ) : null}
     </div>

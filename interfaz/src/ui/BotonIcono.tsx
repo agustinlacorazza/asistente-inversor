@@ -14,7 +14,7 @@ export interface PropiedadesBotonIcono extends Omit<
 export function BotonIcono({
   icono,
   etiqueta,
-  tamanoIcono = 18,
+  tamanoIcono = 16,
   className,
   type = "button",
   ...resto
@@ -25,7 +25,7 @@ export function BotonIcono({
       aria-label={etiqueta}
       title={etiqueta}
       className={cn(
-        "inline-flex h-8 w-8 min-h-8 min-w-8 items-center justify-center rounded-[var(--radio-md)] border border-transparent text-texto-2 transition-colors hover:bg-elevado hover:text-texto cursor-pointer disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex h-7 w-7 min-h-7 min-w-7 items-center justify-center rounded-[var(--radio-md)] border border-transparent text-texto-2 transition-colors duration-[var(--dur-rapida)] hover:bg-elevado hover:text-texto cursor-pointer disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
       {...resto}

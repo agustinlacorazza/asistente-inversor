@@ -14,6 +14,7 @@ export { BrutoNeto, DesgloseCosto, type DesgloseCostoApi } from "./DesgloseCosto
 export { EstadoProveedorIA, nombreProveedor, type ProveedorApi } from "./EstadoProveedorIA";
 export { PanelIALocal } from "./PanelIALocal";
 export { FrescuraDatos } from "./FrescuraDatos";
+export { KpiCard, type PropiedadesKpiCard } from "./KpiCard";
 export { ListaCompras, type CompraApi } from "./ListaCompras";
 export { Mosaico, type PropiedadesMosaico } from "./Mosaico";
 export { RegistroActividad, type LineaActividad } from "./RegistroActividad";

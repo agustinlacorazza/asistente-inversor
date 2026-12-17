@@ -4,14 +4,14 @@ import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
 const variantesAlerta = cva(
-  "flex items-start gap-3 rounded-[var(--radio-md)] border border-borde border-l-2 bg-superficie px-3.5 py-3 text-sm shadow-[var(--sombra-1)]",
+  "flex items-start gap-3 rounded-[var(--radio-lg)] border px-4 py-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px]",
   {
     variants: {
       variante: {
-        info: "border-l-info bg-info-fondo/25 text-texto",
-        cautela: "border-l-cautela bg-cautela-fondo/25 text-texto",
-        peligro: "border-l-negativo bg-negativo-fondo/25 text-texto",
-        exito: "border-l-positivo bg-positivo-fondo/25 text-texto",
+        info: "border-info-borde bg-info-fondo text-texto",
+        cautela: "border-cautela-borde bg-cautela-fondo text-texto",
+        peligro: "border-negativo-borde bg-negativo-fondo text-texto",
+        exito: "border-positivo-borde bg-positivo-fondo text-texto",
       },
     },
     defaultVariants: {
@@ -50,7 +50,7 @@ export function Alerta({
       role={variante === "peligro" || variante === "cautela" ? "alert" : "status"}
       className={cn(variantesAlerta({ variante }), className)}
     >
-      <Icono nombre={cfg.nombre} size={18} className={cn("mt-0.5 shrink-0", cfg.color)} />
+      <Icono nombre={cfg.nombre} size={16} className={cn("mt-0.5 shrink-0", cfg.color)} />
       <div className="min-w-0 flex-1">
         {titulo ? <p className="m-0 font-semibold text-texto">{titulo}</p> : null}
         <div className="text-texto-2">{children}</div>

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Boton, EstadoVacio, Tabla, type ColumnaTabla } from "../ui";
+import { useId, useState, type ReactNode } from "react";
+import { Boton, EstadoVacio, TablaFinanciera, type ColumnaTabla } from "../ui";
 
 export const PALETA_SERIES = [
   "var(--s1)",
@@ -27,7 +27,8 @@ export interface PropiedadesMarcoGrafico<T> {
   nombreArchivoCsv?: string;
   vacio?: boolean;
   mensajeVacio?: string;
-  children: ReactNode;
+  controlesCabecera?: ReactNode;
+  children: ReactNode | ((descripcionId: string) => ReactNode);
 }
 
 export function MarcoGrafico<T>({
@@ -40,37 +41,55 @@ export function MarcoGrafico<T>({
   nombreArchivoCsv,
   vacio = false,
   mensajeVacio = "Todavía no hay suficientes puntos para dibujar este gráfico.",
+  controlesCabecera,
   children,
 }: PropiedadesMarcoGrafico<T>) {
   const [comoTabla, setComoTabla] = useState(false);
+  const descId = useId();
 
   return (
-    <section className="rounded-[var(--radio-lg)] border border-borde bg-superficie p-[var(--esp-tarjeta)] shadow-[var(--sombra-1)]">
+    <section className="rounded-[var(--radio-lg)] border border-borde bg-superficie p-[var(--esp-tarjeta)]">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="m-0 text-sm font-semibold text-texto">{titulo}</h3>
-          {subtitulo ? <p className="m-0 mt-0.5 text-xs text-texto-2">{subtitulo}</p> : null}
+        <div className="min-w-0">
+          <h3 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-[22px] font-semibold text-texto">
+            {titulo}
+          </h3>
+          {subtitulo ? (
+            <p
+              id={descId}
+              className="m-0 mt-0.5 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2"
+            >
+              {subtitulo}
+            </p>
+          ) : (
+            <span id={descId} className="sr-only">
+              {`Gráfico de ${titulo}`}
+            </span>
+          )}
         </div>
-        {!vacio ? (
-          <Boton
-            variante="fantasma"
-            tamano="sm"
-            icono="Table2"
-            aria-pressed={comoTabla}
-            onClick={() => setComoTabla((v) => !v)}
-          >
-            {comoTabla ? "Ver gráfico" : "Ver como tabla"}
-          </Boton>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {controlesCabecera}
+          {!vacio ? (
+            <Boton
+              variante="fantasma"
+              tamano="sm"
+              icono="Table2"
+              aria-pressed={comoTabla}
+              onClick={() => setComoTabla((v) => !v)}
+            >
+              {comoTabla ? "Ver gráfico" : "Ver como tabla"}
+            </Boton>
+          ) : null}
+        </div>
       </div>
 
       {leyenda && leyenda.length > 1 && !comoTabla && !vacio ? (
-        <ul className="m-0 mb-2 flex list-none flex-wrap gap-3 p-0 text-xs text-texto-2">
+        <ul className="m-0 mb-3 flex list-none flex-wrap gap-3 p-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
           {leyenda.map((l) => (
             <li key={l.etiqueta} className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full"
+                className="inline-block h-2 w-2 rounded-[var(--radio-pill)]"
                 style={{ backgroundColor: l.color }}
               />
               <span>{l.etiqueta}</span>
@@ -82,13 +101,15 @@ export function MarcoGrafico<T>({
       {vacio ? (
         <EstadoVacio titulo={titulo} descripcion={mensajeVacio} />
       ) : comoTabla ? (
-        <Tabla
+        <TablaFinanciera
           filas={filasTabla}
           columnas={columnasTabla}
           claveFila={(f) => claveFila(f, filasTabla.indexOf(f))}
           nombreArchivoCsv={nombreArchivoCsv}
           etiquetaTabla={titulo}
         />
+      ) : typeof children === "function" ? (
+        children(descId)
       ) : (
         children
       )}

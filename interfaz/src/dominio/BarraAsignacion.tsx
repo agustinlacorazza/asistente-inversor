@@ -38,14 +38,11 @@ export function BarraAsignacion({
   const total = activos.reduce((acc, s) => acc + s.peso, 0) || 1;
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex flex-col gap-3", className)}>
       <div
         role="img"
         aria-label="Distribución de cartera por clase"
-        className={cn(
-          "flex w-full gap-1 overflow-hidden rounded-[var(--radio-pill)] bg-hundido p-0.5",
-          compacta ? "h-3" : "h-4",
-        )}
+        className="flex h-2 w-full gap-0.5 overflow-hidden rounded-[var(--radio-sm)] bg-hundido"
       >
         {activos.map((s, idx) => {
           const pct = (s.peso / total) * 100;
@@ -55,32 +52,30 @@ export function BarraAsignacion({
               key={s.clase}
               title={`${s.etiqueta ?? nombreClase(s.clase)}: ${porcentaje(s.peso, 1)}`}
               style={{ width: `${pct}%`, backgroundColor: color }}
-              className="h-full rounded-[var(--radio-pill)]"
+              className="h-full"
             />
           );
         })}
       </div>
 
       {!compacta ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1.5 p-0 text-xs text-texto-2 sm:grid-cols-2">
+        <ul className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1.5 p-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2 sm:grid-cols-2">
           {activos.map((s, idx) => {
             const color = PALETA_SERIES[idx % PALETA_SERIES.length] ?? "var(--s1)";
             return (
               <li
                 key={s.clase}
-                className="flex items-center justify-between gap-2 rounded-[var(--radio-sm)] px-1.5 py-0.5 tabular-nums hover:bg-hundido/60"
+                className="flex items-center justify-between gap-2 rounded-[var(--radio-sm)] px-1.5 py-0.5 tabular-nums hover:bg-elevado"
               >
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <span
                     aria-hidden="true"
-                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="inline-block h-2 w-2 shrink-0 rounded-[var(--radio-pill)]"
                     style={{ backgroundColor: color }}
                   />
                   <span className="truncate">{s.etiqueta ?? nombreClase(s.clase)}</span>
                 </span>
-                <strong className="shrink-0 font-semibold text-texto">
-                  {porcentaje(s.peso, 0)}
-                </strong>
+                <span className="shrink-0 font-medium text-texto">{porcentaje(s.peso, 0)}</span>
               </li>
             );
           })}

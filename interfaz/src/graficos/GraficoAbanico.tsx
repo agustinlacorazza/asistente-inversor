@@ -115,84 +115,98 @@ export function GraficoAbanico({
         },
       ]}
     >
-      <div className="w-full overflow-x-auto">
-        <svg
-          role="img"
-          aria-label={titulo}
-          viewBox={`0 0 ${ancho} ${alto}`}
-          className="h-auto w-full"
-        >
-          {sy.ticks(4).map((t) => (
-            <g key={t}>
-              <line
-                x1={m.l}
-                x2={ancho - m.r}
-                y1={sy(t)}
-                y2={sy(t)}
-                stroke="var(--borde)"
-                strokeDasharray="2 3"
-              />
-              <text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontSize={11} fill="var(--texto-3)">
-                {formatearY(t)}
-              </text>
-            </g>
-          ))}
-          <path d={banda1090} fill="var(--s6)" fillOpacity={0.14} />
-          <path d={banda2575} fill="var(--s1)" fillOpacity={0.22} />
-          <path d={lineaMediana} fill="none" stroke="var(--s1)" strokeWidth={2.2} />
-          {meta !== null ? (
-            <g>
-              <line
-                x1={m.l}
-                x2={ancho - m.r}
-                y1={sy(meta)}
-                y2={sy(meta)}
-                stroke="var(--cautela)"
-                strokeDasharray="5 3"
-                strokeWidth={1.5}
-              />
-              <text
-                x={ancho - m.r - 4}
-                y={sy(meta) - 6}
-                textAnchor="end"
-                fontSize={11}
-                fill="var(--texto-2)"
-              >
-                {`Meta ${formatearY(meta)}`}
-              </text>
-            </g>
-          ) : null}
-          {puntoReal ? (
-            <g>
-              <circle cx={sx(puntoReal.x)} cy={sy(puntoReal.y)} r={5} fill="var(--positivo)" />
-              <text
-                x={sx(puntoReal.x) + 8}
-                y={sy(puntoReal.y) + 4}
-                fontSize={11}
-                fill="var(--texto)"
-              >
-                {puntoReal.etiqueta}
-              </text>
-            </g>
-          ) : null}
-          {puntos
-            .filter(
-              (_, i) => i === 0 || i === Math.floor(puntos.length / 2) || i === puntos.length - 1,
-            )
-            .map((p) => (
-              <text
-                key={p.etiqueta}
-                x={sx(p.x)}
-                y={alto - 6}
-                textAnchor="middle"
-                fontSize={11}
-                fill="var(--texto-3)"
-              >
-                {p.etiqueta}
-              </text>
+      {(descId) => (
+        <div className="w-full overflow-x-auto">
+          <svg
+            role="img"
+            aria-label={titulo}
+            aria-describedby={descId}
+            viewBox={`0 0 ${ancho} ${alto}`}
+            className="h-auto w-full"
+          >
+            {sy.ticks(4).map((t) => (
+              <g key={t}>
+                <line
+                  x1={m.l}
+                  x2={ancho - m.r}
+                  y1={sy(t)}
+                  y2={sy(t)}
+                  stroke="var(--borde)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={m.l - 8}
+                  y={sy(t) + 4}
+                  textAnchor="end"
+                  fontSize={11}
+                  fill="var(--texto-3)"
+                >
+                  {formatearY(t)}
+                </text>
+              </g>
             ))}
-        </svg>
-      </div>
+            <path d={banda1090} fill="var(--s6)" fillOpacity={0.08} />
+            <path d={banda2575} fill="var(--s1)" fillOpacity={0.14} />
+            <path
+              d={lineaMediana}
+              fill="none"
+              stroke="var(--s1)"
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            {meta !== null ? (
+              <g>
+                <line
+                  x1={m.l}
+                  x2={ancho - m.r}
+                  y1={sy(meta)}
+                  y2={sy(meta)}
+                  stroke="var(--cautela)"
+                  strokeWidth={1.5}
+                />
+                <text
+                  x={ancho - m.r - 4}
+                  y={sy(meta) - 6}
+                  textAnchor="end"
+                  fontSize={11}
+                  fill="var(--texto-2)"
+                >
+                  {`Meta ${formatearY(meta)}`}
+                </text>
+              </g>
+            ) : null}
+            {puntoReal ? (
+              <g>
+                <circle cx={sx(puntoReal.x)} cy={sy(puntoReal.y)} r={4} fill="var(--positivo)" />
+                <text
+                  x={sx(puntoReal.x) + 8}
+                  y={sy(puntoReal.y) + 4}
+                  fontSize={11}
+                  fill="var(--texto)"
+                >
+                  {puntoReal.etiqueta}
+                </text>
+              </g>
+            ) : null}
+            {puntos
+              .filter(
+                (_, i) => i === 0 || i === Math.floor(puntos.length / 2) || i === puntos.length - 1,
+              )
+              .map((p) => (
+                <text
+                  key={p.etiqueta}
+                  x={sx(p.x)}
+                  y={alto - 6}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fill="var(--texto-3)"
+                >
+                  {p.etiqueta}
+                </text>
+              ))}
+          </svg>
+        </div>
+      )}
     </MarcoGrafico>
   );
 }

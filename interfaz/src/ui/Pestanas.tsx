@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { Tabs } from "radix-ui";
+import { Chip } from "./Chip";
 import { cn } from "./cn";
 
 export interface DefinicionPestana {
   valor: string;
   etiqueta: string;
+  contador?: number;
   contenido: ReactNode;
 }
 
@@ -29,16 +31,17 @@ export function Pestanas({
       defaultValue={valor === undefined ? inicial : undefined}
       value={valor}
       onValueChange={alCambiar}
-      className={cn("flex flex-col gap-3", className)}
+      className={cn("flex flex-col gap-4", className)}
     >
-      <Tabs.List className="flex gap-1 border-b border-borde">
+      <Tabs.List className="flex flex-wrap gap-1 border-b border-borde">
         {pestanas.map((p) => (
           <Tabs.Trigger
             key={p.valor}
             value={p.valor}
-            className="min-h-9 cursor-pointer border-b-2 border-transparent px-3 py-2 text-sm font-medium text-texto-2 transition-colors hover:text-texto data-[state=active]:border-primario-fondo data-[state=active]:text-texto"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium text-texto-2 transition-colors duration-[var(--dur-base)] hover:text-texto data-[state=active]:border-acento data-[state=active]:text-texto"
           >
-            {p.etiqueta}
+            <span>{p.etiqueta}</span>
+            {p.contador !== undefined ? <Chip tono="neutral">{p.contador}</Chip> : null}
           </Tabs.Trigger>
         ))}
       </Tabs.List>

@@ -30,6 +30,10 @@ if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => undefined;
 }
 
+if (typeof window !== "undefined") {
+  window.scrollTo = () => undefined;
+}
+
 beforeAll(() => {
   servidorMsw.listen({ onUnhandledRequest: "bypass" });
 });

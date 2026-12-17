@@ -9,6 +9,7 @@ export interface ComandoItem {
   etiqueta: string;
   grupo: string;
   icono?: NombreIcono;
+  atajo?: string;
   deshabilitado?: boolean;
   alEjecutar: () => void;
 }
@@ -37,28 +38,26 @@ export function PaletaComandos({ abierta, alCambiarAbierta, comandos }: Propieda
     <Dialog.Root open={abierta} onOpenChange={alCambiarAbierta}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[var(--z-dialogo)] bg-[var(--scrim)]" />
-        <Dialog.Content className="fixed left-1/2 top-20 z-[var(--z-dialogo)] w-[min(92vw,34rem)] -translate-x-1/2 overflow-hidden rounded-[var(--radio-lg)] border border-borde bg-superficie shadow-[var(--sombra-2)] outline-none">
-          <Dialog.Title className="sr-only">Paleta de comandos</Dialog.Title>
-          <Dialog.Description className="sr-only">
-            Escribí para ir rápido a cualquier pantalla o acción.
-          </Dialog.Description>
+        <Dialog.Content className="anim-dialogo fixed left-1/2 top-[15vh] z-[var(--z-dialogo)] w-[min(92vw,640px)] -translate-x-1/2 overflow-hidden rounded-[var(--radio-xl)] border border-borde-fuerte bg-elevado shadow-[var(--sombra-flotante)] outline-none">
+          <Dialog.Title className="sr-only">{TEXTOS.paleta.titulo}</Dialog.Title>
+          <Dialog.Description className="sr-only">{TEXTOS.paleta.descripcion}</Dialog.Description>
           <Command className="flex flex-col">
-            <div className="flex items-center gap-2 border-b border-borde px-3 py-2.5">
-              <Icono nombre="Search" size={16} className="text-texto-3" />
+            <div className="flex h-12 items-center gap-2 border-b border-borde px-4">
+              <Icono nombre="Search" size={16} className="shrink-0 text-texto-3" />
               <Command.Input
-                placeholder="Ir a una pantalla o acción..."
-                className="w-full border-0 bg-transparent text-sm text-texto outline-none placeholder:text-texto-3"
+                placeholder={TEXTOS.paleta.placeholder}
+                className="w-full border-0 bg-transparent text-[length:var(--texto-cuerpo)] leading-[20px] text-texto outline-none placeholder:text-texto-3 focus:shadow-none"
               />
             </div>
-            <Command.List className="max-h-80 overflow-y-auto p-1.5">
-              <Command.Empty className="px-3 py-6 text-center text-xs text-texto-3">
+            <Command.List className="max-h-80 overflow-y-auto p-2">
+              <Command.Empty className="px-3 py-6 text-center text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
                 {TEXTOS.estados.sinResultados}
               </Command.Empty>
               {grupos.map((grupo) => (
                 <Command.Group
                   key={grupo}
                   heading={grupo}
-                  className="px-1 py-1 text-xs font-medium text-texto-3"
+                  className="px-1 py-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3"
                 >
                   {comandos
                     .filter((c) => c.grupo === grupo)
@@ -71,12 +70,19 @@ export function PaletaComandos({ abierta, alCambiarAbierta, comandos }: Propieda
                           alCambiarAbierta(false);
                           cmd.alEjecutar();
                         }}
-                        className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radio-sm)] px-2.5 py-2 text-sm text-texto aria-selected:bg-elevado aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
+                        className="flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[var(--radio-md)] px-2.5 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto aria-selected:bg-superficie aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
                       >
-                        {cmd.icono ? (
-                          <Icono nombre={cmd.icono} size={15} className="text-texto-2" />
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          {cmd.icono ? (
+                            <Icono nombre={cmd.icono} size={16} className="shrink-0 text-texto-2" />
+                          ) : null}
+                          <span className="truncate">{cmd.etiqueta}</span>
+                        </span>
+                        {cmd.atajo ? (
+                          <kbd className="rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido px-1 text-[length:var(--texto-micro)] leading-[16px] font-medium text-texto-3 fuente-mono">
+                            {cmd.atajo}
+                          </kbd>
                         ) : null}
-                        <span>{cmd.etiqueta}</span>
                       </Command.Item>
                     ))}
                 </Command.Group>

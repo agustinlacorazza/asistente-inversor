@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,11 +9,13 @@ import {
   CeldaCalor,
   Chip,
   Dialogo,
+  DialogoConfirmacion,
   EncabezadoPagina,
   EnlaceExterno,
+  Esqueleto,
   EstadoVacio,
   PaletaComandos,
-  Tabla,
+  TablaFinanciera,
   Tarjeta,
 } from "./index";
 
@@ -58,9 +60,12 @@ describe("componentes base del sistema de diseño", () => {
       { id: "GD35", valor: 80 },
     ];
     render(
-      <Tabla
+      <TablaFinanciera
         filas={filas}
         claveFila={(f) => f.id}
+        filtrable
+        textoFiltroPlaceholder="Buscar especie..."
+        textoBusqueda={(f) => f.id}
         columnas={[
           {
             clave: "id",
@@ -83,6 +88,12 @@ describe("componentes base del sistema de diseño", () => {
     await user.click(botonOrden);
     const th = botonOrden.closest("th");
     expect(th?.getAttribute("aria-sort")).toBe("descending");
+    const celdaNum = screen.getByText("80").closest("td");
+    expect(celdaNum?.className).toContain("text-right");
+
+    await user.type(screen.getByPlaceholderText("Buscar especie..."), "GD35");
+    expect(screen.getByText("1 de 2")).toBeTruthy();
+    expect(screen.queryByText("AL30")).toBeNull();
   });
 
   it("PaletaComandos ejecuta un comando seleccionado y Dialogo cierra con botón", async () => {
@@ -156,5 +167,52 @@ describe("componentes base del sistema de diseño", () => {
     expect(screen.getByText("Corrida #8 · Datos al 16 dic 2026")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Aprobar corrida" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Generar informe" })).toBeTruthy();
+  });
+
+  it("Boton expone las 5 variantes y aria-busy al cargar; Esqueleto espera 150ms", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <div>
+          <Boton variante="enlace">Ver más</Boton>
+          <Boton variante="primario" cargando>
+            Generando
+          </Boton>
+          <Esqueleto className="h-6 w-24" data-testid="esq-demo" />
+        </div>,
+      );
+
+      expect(screen.getByRole("button", { name: "Ver más" })).toBeTruthy();
+      const btnCargando = screen.getByRole("button", { name: /Generando/ });
+      expect(btnCargando.getAttribute("aria-busy")).toBe("true");
+      expect((btnCargando as HTMLButtonElement).disabled).toBe(true);
+
+      // Antes de 150 ms no pinta el bloque animado
+      expect(container.querySelector('[data-testid="esq-demo"]')).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(160);
+      });
+      expect(container.querySelector('[data-testid="esq-demo"]')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("DialogoConfirmacion enfoca Cancelar inicialmente cuando es destructivo", () => {
+    render(
+      <DialogoConfirmacion
+        abierto={true}
+        alCerrar={() => undefined}
+        alConfirmar={() => undefined}
+        titulo="¿Borrar clave de API?"
+        peligro={true}
+        textoConfirmar="Borrar clave"
+      >
+        Se borra del Administrador de credenciales.
+      </DialogoConfirmacion>,
+    );
+
+    const btnCancelar = screen.getByRole("button", { name: "Cancelar" });
+    expect(document.activeElement).toBe(btnCancelar);
   });
 });
