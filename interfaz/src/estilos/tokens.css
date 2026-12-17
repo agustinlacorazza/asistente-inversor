@@ -2,44 +2,45 @@
 
 :root {
   color-scheme: light;
-  --plano: #f7f8fb;
+  --plano: #f7f8fa;
   --superficie: #ffffff;
-  --elevado: #eef2f7;
-  --hundido: #f3f5f9;
-  --scrim: rgba(15, 23, 42, 0.45);
+  --elevado: #f2f4f7;
+  --hundido: #f4f5f8;
+  --scrim: rgba(13, 17, 23, 0.45);
 
-  --borde: #e2e8f0;
-  --borde-fuerte: #cbd5e1;
+  --borde: #e4e7ec;
+  --borde-fuerte: #cdd2da;
 
-  --texto: #0f172a;
-  --texto-2: #475569;
-  --texto-3: #526075;
+  --texto: #0d1117;
+  --texto-2: #4a5565;
+  --texto-3: #647084;
 
-  --primario-fondo: #1d4ed8;
-  --primario-hover: #1e40af;
+  --primario-fondo: #2f5bd3;
+  --primario-hover: #2650c0;
   --primario-texto: #ffffff;
-  --acento: #2563eb;
+  --acento: #2f5bd3;
 
-  --positivo: #166534;
-  --positivo-fondo: #dcfce7;
-  --positivo-borde: #86efac;
+  --positivo: #157f4b;
+  --positivo-fondo: #e9f7ef;
+  --positivo-borde: #a6dec0;
 
-  --cautela: #92400e;
-  --cautela-fondo: #fef3c7;
-  --cautela-borde: #fcd34d;
+  --cautela: #8f5a00;
+  --cautela-fondo: #fdf3dc;
+  --cautela-borde: #f0d08a;
 
-  --negativo: #b91c1c;
-  --negativo-fondo: #fee2e2;
-  --negativo-borde: #fca5a5;
+  --negativo: #c2362f;
+  --negativo-fondo: #fdecea;
+  --negativo-borde: #f3b8b3;
 
-  --info: #1d4ed8;
-  --info-fondo: #dbeafe;
-  --info-borde: #93c5fd;
+  --info: #2f5bd3;
+  --info-fondo: #eaf0fd;
+  --info-borde: #b9cbf7;
 
-  --neutral: #475569;
-  --neutral-fondo: #f1f5f9;
-  --neutral-borde: #cbd5e1;
+  --neutral: #4a5565;
+  --neutral-fondo: #f2f4f7;
+  --neutral-borde: #cdd2da;
 
+  /* Paleta categórica validada por scripts/validar_paleta.py (R7: sin cambios) */
   --s1: #257de0;
   --s2: #f47230;
   --s3: #00b894;
@@ -51,21 +52,39 @@
   --gris1: #9aa0a8;
   --gris2: #d5d8dd;
 
-  --fuente-sans:
-    "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --fuente-mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fuente-sans: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fuente-mono: "JetBrains Mono Variable", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
-  --radio-sm: 6px;
-  --radio-md: 10px;
-  --radio-lg: 14px;
+  --texto-display: 32px;
+  --texto-kpi: 24px;
+  --texto-titulo-pagina: 20px;
+  --texto-titulo-seccion: 15px;
+  --texto-cuerpo: 14px;
+  --texto-cuerpo-sm: 13px;
+  --texto-etiqueta: 12px;
+  --texto-micro: 11px;
+
+  --radio-sm: 4px;
+  --radio-md: 6px;
+  --radio-lg: 10px;
+  --radio-xl: 12px;
   --radio-pill: 9999px;
 
-  --sombra-1: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --sombra-2: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --sombra-flotante: 0 12px 32px -8px rgba(13, 17, 23, 0.18), 0 2px 6px rgba(13, 17, 23, 0.06);
+  --sombra-1: var(--sombra-flotante);
+  --sombra-2: var(--sombra-flotante);
 
-  --esp-tarjeta: 1.125rem;
-  --esp-celda-y: 0.55rem;
-  --esp-celda-x: 0.8rem;
+  --esp-tarjeta: 20px;
+  --esp-celda-y: 10px;
+  --esp-celda-x: 12px;
+  --gap-grilla: 16px;
+  --gap-seccion: 24px;
+
+  --dur-rapida: 120ms;
+  --dur-base: 160ms;
+  --dur-panel: 200ms;
+  --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --curva-entrada: cubic-bezier(0.7, 0, 0.84, 0);
 
   --z-cabecera: 20;
   --z-panel: 40;
@@ -76,44 +95,45 @@
 
 [data-tema="oscuro"] {
   color-scheme: dark;
-  --plano: #07090f;
-  --superficie: #0f131c;
-  --elevado: #171d2b;
-  --hundido: #0b0e16;
-  --scrim: rgba(3, 5, 10, 0.72);
+  --plano: #0b0d10;
+  --superficie: #111418;
+  --elevado: #171b21;
+  --hundido: #0e1114;
+  --scrim: rgba(5, 7, 10, 0.72);
 
-  --borde: #1f2737;
-  --borde-fuerte: #313d54;
+  --borde: #22272e;
+  --borde-fuerte: #323944;
 
-  --texto: #f1f5f9;
-  --texto-2: #94a3b8;
-  --texto-3: #8594aa;
+  --texto: #eceef1;
+  --texto-2: #a3abb6;
+  --texto-3: #7d8794;
 
-  --primario-fondo: #2563eb;
-  --primario-hover: #3b82f6;
+  --primario-fondo: #3462d6;
+  --primario-hover: #3d6ee6;
   --primario-texto: #ffffff;
-  --acento: #60a5fa;
+  --acento: #7aa2f7;
 
-  --positivo: #34d399;
-  --positivo-fondo: #07261c;
-  --positivo-borde: #134e3a;
+  --positivo: #4cc38a;
+  --positivo-fondo: #0f2219;
+  --positivo-borde: #1e4a35;
 
-  --cautela: #fbbf24;
-  --cautela-fondo: #1c170d;
-  --cautela-borde: #4d3b15;
+  --cautela: #e2a93f;
+  --cautela-fondo: #261d0d;
+  --cautela-borde: #4d3a14;
 
-  --negativo: #f87171;
-  --negativo-fondo: #261015;
-  --negativo-borde: #5c1e26;
+  --negativo: #f0716b;
+  --negativo-fondo: #2a1416;
+  --negativo-borde: #5a2327;
 
-  --info: #60a5fa;
-  --info-fondo: #0e1e38;
-  --info-borde: #1e3a6b;
+  --info: #7aa2f7;
+  --info-fondo: #111c33;
+  --info-borde: #233c6b;
 
-  --neutral: #94a3b8;
-  --neutral-fondo: #161b26;
-  --neutral-borde: #2a3347;
+  --neutral: #a3abb6;
+  --neutral-fondo: #171b21;
+  --neutral-borde: #323944;
 
+  /* Paleta categórica validada por scripts/validar_paleta.py (R7: sin cambios) */
   --s1: #338ced;
   --s2: #e76624;
   --s3: #00a888;
@@ -125,21 +145,41 @@
   --gris1: #9aa0a8;
   --gris2: #4a4e55;
 
-  --sombra-1: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  --sombra-2: 0 16px 40px rgba(0, 0, 0, 0.65);
+  --sombra-flotante: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --sombra-1: var(--sombra-flotante);
+  --sombra-2: var(--sombra-flotante);
 }
 
 [data-densidad="compacta"] {
-  --esp-tarjeta: 0.75rem;
-  --esp-celda-y: 0.25rem;
-  --esp-celda-x: 0.5rem;
+  --esp-tarjeta: 16px;
+  --esp-celda-y: 6px;
+  --esp-celda-x: 8px;
 }
 
 @theme inline {
+  --font-sans: var(--fuente-sans);
+  --font-mono: var(--fuente-mono);
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-kpi: 24px;
+  --text-kpi--line-height: 32px;
+  --text-titulo: 20px;
+  --text-titulo--line-height: 28px;
+  --text-seccion: 15px;
+  --text-seccion--line-height: 22px;
+  --text-cuerpo: 14px;
+  --text-cuerpo--line-height: 20px;
+  --text-cuerpo-sm: 13px;
+  --text-cuerpo-sm--line-height: 20px;
+  --text-etiqueta: 12px;
+  --text-etiqueta--line-height: 16px;
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
   --color-plano: var(--plano);
   --color-superficie: var(--superficie);
   --color-elevado: var(--elevado);
   --color-hundido: var(--hundido);
+  --color-scrim: var(--scrim);
   --color-borde: var(--borde);
   --color-borde-fuerte: var(--borde-fuerte);
   --color-texto: var(--texto);

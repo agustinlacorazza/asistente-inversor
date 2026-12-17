@@ -5,18 +5,24 @@ export interface PropiedadesGlobo {
   contenido: string;
   children: ReactNode;
   lado?: "top" | "right" | "bottom" | "left";
+  delayDuration?: number;
 }
 
-export function Globo({ contenido, children, lado = "top" }: PropiedadesGlobo) {
+export function Globo({
+  contenido,
+  children,
+  lado = "top",
+  delayDuration = 400,
+}: PropiedadesGlobo) {
   return (
-    <Tooltip.Provider delayDuration={400}>
+    <Tooltip.Provider delayDuration={delayDuration}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content
             side={lado}
             sideOffset={6}
-            className="z-[var(--z-globo)] max-w-64 rounded-[var(--radio-md)] border border-borde bg-elevado px-2.5 py-1.5 text-xs text-texto shadow-[var(--sombra-2)]"
+            className="anim-popover z-[var(--z-globo)] max-w-[280px] rounded-[var(--radio-md)] border border-borde-fuerte bg-elevado px-3 py-2 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto shadow-[var(--sombra-flotante)]"
           >
             {contenido}
             <Tooltip.Arrow className="fill-elevado" />

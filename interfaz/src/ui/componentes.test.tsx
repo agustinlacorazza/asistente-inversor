@@ -9,6 +9,7 @@ import {
   CeldaCalor,
   Chip,
   Dialogo,
+  EncabezadoPagina,
   EnlaceExterno,
   EstadoVacio,
   PaletaComandos,
@@ -133,5 +134,27 @@ describe("componentes base del sistema de diseño", () => {
     expect(screen.getByText("Resumen")).toBeTruthy();
     expect(screen.getByText("+2,5%")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continuar" })).toBeTruthy();
+  });
+
+  it("EncabezadoPagina renderiza título H1, meta y única acción primaria", () => {
+    render(
+      <EncabezadoPagina
+        titulo="Resumen actual"
+        meta={<span>Corrida #8 · Datos al 16 dic 2026</span>}
+        controles={<span>Perfil</span>}
+        acciones={
+          <>
+            <Boton variante="secundario">Aprobar corrida</Boton>
+            <Boton variante="primario">Generar informe</Boton>
+          </>
+        }
+      />,
+    );
+
+    const h1 = screen.getByRole("heading", { level: 1, name: "Resumen actual" });
+    expect(h1).toBeTruthy();
+    expect(screen.getByText("Corrida #8 · Datos al 16 dic 2026")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aprobar corrida" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Generar informe" })).toBeTruthy();
   });
 });

@@ -8,8 +8,6 @@ export interface ItemNavegacion {
   icono: NombreIcono;
   tituloPagina: string;
   subtituloPagina: string;
-  deshabilitado?: boolean;
-  etiquetaEstado?: string;
   soloDepuracion?: boolean;
 }
 
@@ -21,8 +19,8 @@ export interface GrupoNavegacion {
 
 export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
   {
-    id: "este-mes",
-    titulo: TEXTOS.navegacion.grupos.esteMes,
+    id: "principal",
+    titulo: "",
     items: [
       {
         id: "mes",
@@ -47,14 +45,6 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
         icono: "Activity",
         tituloPagina: "Actividad",
         subtituloPagina: "Corridas en curso, pasos y tiempos",
-      },
-      {
-        id: "costos",
-        ruta: "/costos",
-        etiqueta: TEXTOS.navegacion.items.costosBrokers,
-        icono: "Receipt",
-        tituloPagina: "Costos y brokers",
-        subtituloPagina: "Derechos de mercado, comisiones y gastos estimados",
       },
     ],
   },
@@ -113,8 +103,8 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
     ],
   },
   {
-    id: "observatorio",
-    titulo: TEXTOS.navegacion.grupos.observatorio,
+    id: "analisis",
+    titulo: TEXTOS.navegacion.grupos.analisis,
     items: [
       {
         id: "observatorio",
@@ -124,12 +114,6 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
         tituloPagina: "Observatorio económico",
         subtituloPagina: "Noticias, lectura de la IA, escenarios y señales",
       },
-    ],
-  },
-  {
-    id: "estrategia",
-    titulo: TEXTOS.navegacion.grupos.estrategia,
-    items: [
       {
         id: "planes",
         ruta: "/planes",
@@ -177,72 +161,104 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
         subtituloPagina: "Posiciones reales y balanceo con aporte nuevo",
       },
       {
-        id: "ordenes",
-        ruta: "/ordenes",
-        etiqueta: TEXTOS.navegacion.items.ordenes,
-        icono: "Send",
-        tituloPagina: "Órdenes",
-        subtituloPagina: "Fuera de alcance en esta versión",
-        deshabilitado: true,
-        etiquetaEstado: "Inactivo",
-      },
-    ],
-  },
-  {
-    id: "sistema",
-    titulo: TEXTOS.navegacion.grupos.sistema,
-    items: [
-      {
-        id: "sistema",
-        ruta: "/sistema",
-        etiqueta: TEXTOS.navegacion.items.configuracion,
-        icono: "Settings2",
-        tituloPagina: "Configuración",
-        subtituloPagina: "IA, perfil, actualizaciones y diagnóstico",
-      },
-      {
-        id: "registros",
-        ruta: "/registros",
-        etiqueta: TEXTOS.navegacion.items.registros,
-        icono: "ScrollText",
-        tituloPagina: "Registros",
-        subtituloPagina: "Registro técnico en vivo con redacción automática",
-      },
-      {
-        id: "muestrario",
-        ruta: "/sistema/muestrario",
-        etiqueta: TEXTOS.navegacion.items.muestrario,
-        icono: "LayoutDashboard",
-        tituloPagina: "Muestrario de componentes",
-        subtituloPagina: "Vista interna de verificación de diseño y accesibilidad",
-        soloDepuracion: true,
+        id: "costos",
+        ruta: "/costos",
+        etiqueta: TEXTOS.navegacion.items.costosBrokers,
+        icono: "Receipt",
+        tituloPagina: "Costos y brokers",
+        subtituloPagina: "Derechos de mercado, comisiones y gastos estimados",
       },
     ],
   },
 ];
 
+export const ITEMS_PIE_NAVEGACION: ItemNavegacion[] = [
+  {
+    id: "sistema",
+    ruta: "/sistema",
+    etiqueta: TEXTOS.navegacion.items.configuracion,
+    icono: "Settings2",
+    tituloPagina: "Configuración",
+    subtituloPagina: "IA, perfil, actualizaciones y diagnóstico",
+  },
+  {
+    id: "registros",
+    ruta: "/registros",
+    etiqueta: TEXTOS.navegacion.items.registros,
+    icono: "ScrollText",
+    tituloPagina: "Registros",
+    subtituloPagina: "Registro técnico en vivo con redacción automática",
+  },
+  {
+    id: "muestrario",
+    ruta: "/sistema/muestrario",
+    etiqueta: TEXTOS.navegacion.items.muestrario,
+    icono: "LayoutDashboard",
+    tituloPagina: "Muestrario de componentes",
+    subtituloPagina: "Vista interna de verificación de diseño y accesibilidad",
+    soloDepuracion: true,
+  },
+];
+
+export function todosLosItemsNavegacion(): Array<ItemNavegacion & { grupoTitulo: string }> {
+  const principales = GRUPOS_NAVEGACION.flatMap((g) =>
+    g.items.map((item) => ({ ...item, grupoTitulo: g.titulo || TEXTOS.paleta.grupoIrA })),
+  );
+  const pie = ITEMS_PIE_NAVEGACION.map((item) => ({
+    ...item,
+    grupoTitulo: TEXTOS.navegacion.grupos.sistema,
+  }));
+  return [...principales, ...pie];
+}
+
 export function buscarMetaRuta(rutaActual: string): {
+  grupo: string;
   titulo: string;
   subtitulo: string;
+  etiqueta: string;
 } {
+  for (const item of ITEMS_PIE_NAVEGACION) {
+    if (
+      rutaActual === item.ruta ||
+      (item.ruta !== "/" &&
+        rutaActual.startsWith(`${item.ruta}/`) &&
+        !(item.ruta === "/sistema" && rutaActual.startsWith("/sistema/muestrario")))
+    ) {
+      return {
+        grupo: TEXTOS.navegacion.grupos.sistema,
+        titulo: item.tituloPagina,
+        subtitulo: item.subtituloPagina,
+        etiqueta: item.etiqueta,
+      };
+    }
+  }
   for (const grupo of GRUPOS_NAVEGACION) {
     for (const item of grupo.items) {
       if (
         rutaActual === item.ruta ||
         (item.ruta !== "/" && rutaActual.startsWith(`${item.ruta}/`))
       ) {
-        return { titulo: item.tituloPagina, subtitulo: item.subtituloPagina };
+        return {
+          grupo: grupo.titulo,
+          titulo: item.tituloPagina,
+          subtitulo: item.subtituloPagina,
+          etiqueta: item.etiqueta,
+        };
       }
     }
   }
   if (rutaActual.startsWith("/bienvenida")) {
     return {
+      grupo: "",
       titulo: "Bienvenida",
       subtitulo: "Configuración inicial de perfil y entorno",
+      etiqueta: "Bienvenida",
     };
   }
   return {
+    grupo: "",
     titulo: TEXTOS.navegacion.items.inicioMes,
     subtitulo: TEXTOS.app.subtitulo,
+    etiqueta: TEXTOS.navegacion.items.inicioMes,
   };
 }

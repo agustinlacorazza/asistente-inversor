@@ -19,6 +19,7 @@ export {
 } from "./ControlesFormulario";
 export { ContenedorAvisos, avisar } from "./Aviso";
 export { Dialogo, type PropiedadesDialogo } from "./Dialogo";
+export { EncabezadoPagina, type PropiedadesEncabezadoPagina } from "./EncabezadoPagina";
 export { EnlaceExterno, esUrlHttpsSegura, type PropiedadesEnlaceExterno } from "./EnlaceExterno";
 export { Esqueleto, type PropiedadesEsqueleto } from "./Esqueleto";
 export { EstadoError, type PropiedadesEstadoError } from "./EstadoError";
