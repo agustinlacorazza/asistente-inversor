@@ -209,3 +209,43 @@ def purgar_cache_ia(base: Any, ahora_iso: str) -> int:
     with base:
         cur = base.execute("DELETE FROM cache_ia WHERE expira <= ?", (ahora_iso,))
     return int(cur.rowcount or 0)
+
+
+def listar_muestras_velocidad_ia(
+    base: Any,
+    proveedor: str,
+    modelo: str,
+    *,
+    limite: int = 30,
+) -> list[dict[str, Any]]:
+    """Lee las últimas N llamadas exitosas de `llamadas_ia` para estimación de velocidad (E32)."""
+    filas = base.execute(
+        """SELECT latencia_ms, tokens_entrada, tokens_salida, momento
+           FROM llamadas_ia
+           WHERE proveedor=? AND modelo=? AND estado='ok' AND COALESCE(desde_cache, 0)=0
+                 AND COALESCE(latencia_ms, 0) > 0 AND COALESCE(tokens_salida, 0) > 0
+           ORDER BY id DESC
+           LIMIT ?""",
+        (proveedor, modelo, int(max(1, limite))),
+    ).fetchall()
+    # Devolver cronológico (más antiguo -> más reciente) para cálculo EWMA
+    return [
+        {
+            "duracion_ms": int(f[0]),
+            "tokens_entrada": int(f[1] or 0),
+            "tokens_salida": int(f[2]),
+            "momento": str(f[3] or ""),
+        }
+        for f in reversed(filas)
+    ]
+
+
+def ultimo_uso_modelo_ia(base: Any, proveedor: str, modelo: str) -> str | None:
+    """Retorna el timestamp ISO de la última inferencia exitosa del modelo o `None`."""
+    fila = base.execute(
+        """SELECT MAX(momento)
+           FROM llamadas_ia
+           WHERE proveedor=? AND modelo=? AND estado='ok' AND COALESCE(desde_cache, 0)=0""",
+        (proveedor, modelo),
+    ).fetchone()
+    return str(fila[0]) if fila and fila[0] else None

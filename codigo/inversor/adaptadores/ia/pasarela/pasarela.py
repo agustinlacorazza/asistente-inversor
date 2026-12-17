@@ -41,6 +41,7 @@ from inversor.config.modelos_ia import (
     buscar_modelo_config,
     valores_arranque_nivel,
 )
+from inversor.dominio.ia.estimador import normalizar_perfil_hardware, plazo_adaptativo_local
 
 _TEXTOS_ESTADO: dict[EstadoProveedorTipo, str] = {
     "listo": "Listo",
@@ -125,6 +126,7 @@ class PasarelaUnificada:
         trabajo_id: str | None = None,
         rng: random.Random | None = None,
         on_modelo_actualizado: Callable[[ProveedorId, str, str], None] | None = None,
+        perfil_hw_local: str | None = None,
     ) -> None:
         self._config = config
         self._proveedores = dict(proveedores)
@@ -137,6 +139,7 @@ class PasarelaUnificada:
         self._trabajo_id = trabajo_id
         self._rng = rng
         self._on_modelo_actualizado = on_modelo_actualizado
+        self._perfil_hw_local = perfil_hw_local
 
         self._limitador = LimitadorIA(
             repo_factory=repo_factory,
@@ -265,11 +268,16 @@ class PasarelaUnificada:
             cuatro_29_seguidos = 0
             ultimo_motivo_respaldo: str | None = None
             pedido_efectivo = pedido
+            plazo_fin_cand = (
+                self._reloj.monotonic() + plazo_adaptativo_local(float(pedido.plazo_s), self._perfil_hw_local)
+                if cand.nivel == Nivel.LOCAL
+                else plazo_fin
+            )
 
             while intento < reintentos_pol.max_intentos:
                 if self._cancelado_fn is not None and self._cancelado_fn():
                     raise ErrorIA("Pedido de IA cancelado.", codigo="cancelado", intentos=intentos_fallidos)
-                restante_s = plazo_fin - self._reloj.monotonic()
+                restante_s = plazo_fin_cand - self._reloj.monotonic()
                 if restante_s <= 0:
                     break
 
@@ -312,8 +320,12 @@ class PasarelaUnificada:
                             f"Te quedan {rest} pedidos de {p} por hoy (de {lim}).",
                         ),
                     ) as ajustar_tokens:
-                        tope_llamada = 240.0 if cand.nivel == Nivel.LOCAL else 60.0
-                        limite_llamada = min(tope_llamada, max(1.0, plazo_fin - self._reloj.monotonic()))
+                        if cand.nivel == Nivel.LOCAL:
+                            perfil_norm = normalizar_perfil_hardware(self._perfil_hw_local, proveedor="local")
+                            tope_llamada = 270.0 if perfil_norm == "cpu_estandar" else 240.0
+                        else:
+                            tope_llamada = 60.0
+                        limite_llamada = min(tope_llamada, max(1.0, plazo_fin_cand - self._reloj.monotonic()))
                         if modo_stream and cand.capacidades and cand.capacidades.transmision:
                             resp_final: RespuestaLLM | None = None
                             for ev in adaptador.transmitir(modelo_activo, pedido_efectivo, limite_llamada):

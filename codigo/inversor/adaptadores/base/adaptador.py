@@ -323,3 +323,9 @@ class RepositorioSQLite:
 
     def purgar_cache_ia(self, ahora_iso: str):
         return telemetria_repo.purgar_cache_ia(self.conexion, ahora_iso)
+
+    def listar_muestras_velocidad_ia(self, proveedor: str, modelo: str, *, limite: int = 30):
+        return telemetria_repo.listar_muestras_velocidad_ia(self.conexion, proveedor, modelo, limite=limite)
+
+    def ultimo_uso_modelo_ia(self, proveedor: str, modelo: str) -> str | None:
+        return telemetria_repo.ultimo_uso_modelo_ia(self.conexion, proveedor, modelo)
