@@ -148,8 +148,24 @@ la ventana del plazo; el escenario de 2018 pasa de −43 % a ≈ −13 % real pa
 
 Pendiente: clase `cer` propia con su riesgo; programa lineal; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design
 system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).
-\n
+
 ## G14 · Aprobar crea el plan seguido (18/12/2026, rama `v5/g14-aprobar-crea-plan`)
 
 Hecho: aprobar una decisión en «Decidir hoy» crea el plan que se sigue en «Mi plan», sin que la aprobación pueda fallar por eso
 (V5-67 a V5-70). 8 pruebas de integración y 1 de la API.
+
+## Cierre · versión 3.2.0 lista para probar (18/12/2026)
+
+Hecho en esta tanda (G9 a G15, todas unidas a `main`, sin push): piso de rendimiento; letras con volumen de data912; bonos CER automáticos
+en la clase pesos; una sola medida de riesgo en Planes; crisis en pesos reales con su período; Aprobar crea el plan seguido; versión 3.2.0.
+`scripts\verificar.ps1` 13/13. **No se publicó nada**: el instalador de prueba queda en `dist/` y la publicación es de la persona.
+
+Lo que la persona tiene que decidir o hacer:
+- **`prob_perder_max_pct`** (`config/planes.json`): hoy 35/30/25 % moderado y 45/40/35 % alto, propuesta sin confirmar. Con ese tope el
+  moderado a 3 meses queda casi todo en liquidez y espera ≈ +0,0 % real; sin tope esperaría ≈ +0,6 % con ≈ 49 % de chance de perder.
+- **Inflación de EE. UU.** (`inflacion_eeuu_anual_pct`): sigue en s/d con aviso en cada plan; cargarla con fuente.
+- **Fuentes `.woff2` y `OFL.txt`** en `interfaz/public/fuentes/`.
+- **Publicar:** `scripts\publicar.ps1` (nunca sin la persona).
+
+Diferido (V5-74): programa lineal y clases `cer`/`tasa_fija`/`tamar` propias, saltos de precio sospechosos (H13), chip «Sin dato» y crosshair.
+

@@ -336,4 +336,10 @@ Lo que hacés vos antes de empezar: instalar `uv` (antes de E0) y el SDK de .NET
   3. Opcionales previos: las 9 integraciones menores de `04 §6.3`, medir latencia real de IA paga y E13 (órdenes a PPI, excluida).
 - **Contexto técnico y decisiones tomadas:** ver `instrucciones/planes/2026-12-15-rediseno-visual-e-ia-local-auto.md`, `instrucciones/planes/avance_v3.md` y `instrucciones/planes/decisiones_autonomas.md`.
 
+## Inversor 5 · versión 3.2.0 (18/12/2026)
+
+Los planes se eligen y se miden en pesos reales contra la inflación; un plan no se recomienda si pierde contra la inflación o contra la
+liquidez; los bonos CER entran solos; aprobar una decisión crea el plan que se sigue en «Mi plan» con seguimiento mensual contra el
+INDEC. `main` incluye todo, sin push; `scripts\verificar.ps1` 13/13; **sin publicar**. Qué falta y qué decide la persona:
+`instrucciones/planes/avance_v5.md` (sección «Cierre») y `decisiones_autonomas.md` (V5-1 a V5-74).
 
