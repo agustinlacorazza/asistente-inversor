@@ -1,0 +1,39 @@
+# Inversor 5 · Avance (18/12/2026)
+
+Base: `instrucciones/planes/inversor5_documento_estructural.md`. Rama de trabajo `v5/g01-datos` (G1 a G7 en una sola rama).
+
+## Hecho
+
+| Etapa | Qué cambió | Dónde |
+|---|---|---|
+| G1 · Datos | Las letras del Tesoro vuelven a descargarse (ArgentinaDatos devuelve un objeto; el validador aceptaba solo lista). El BCRA no recibe más `desde` en el futuro (HTTP 400 en banda y CER). | `adaptadores/fuentes/argentinadatos.py`, `ingesta.py`, `tests/unidad/test_letras_formato.py` |
+| G1 · H1 | La tasa de caución acepta porcentaje o fracción (daba −22,9 % a la liquidez). | `dominio/pesos/calculos.py` |
+| G2 · Dólar | Los escenarios de ruptura del dólar (techo de banda, salto) se escalan por plazo: a 3 meses la suba esperada pasó de 11,5 % a ~7,2 %. | `dominio/proyecciones/expectativas.py` |
+| G2 · Bonos | Los cupones se reinvierten a la TIR (`hpr(..., reinvertir_a=)`). La pérdida por impago es la mayor entre la del perfil y `0,5 × spread` del bono. | `dominio/renta_fija/rendimiento.py`, `planes/escenarios_plan.py`, `planes.json` |
+| G2 · Acciones | Prima de las acciones 4,62 % (Damodaran, 1/12/2026) con fuente y fecha; aviso si pasa de 60 días. | `config/planes.json`, `planes/mercado.py` |
+| Premisa | Cada plan se mide también **contra la inflación, en pesos** (esperado real y chance de quedar debajo). Conservador: el dólar a lo sumo acompaña a la inflación. | `dominio/planes/real.py`, `motor/riesgo.ts`, `FilaKpiDecision.tsx` |
+| G6 · Planes | "Planes" ahora calcula cada alternativa en el servidor y la muestra contra la inflación; "Seguir este plan" guarda un plan **tuyo** (`origen = 'usuario'`); los del sistema quedan para medir el acierto. Se muestran los motivos de revisión y el acierto de Inversor. | `pantallas/Planes.tsx`, `aplicacion/planes.py` |
+| G7 · Diseño | Espaciado a la grilla de 4 px en todo `src/` y regla ESLint que lo impide; etiquetas de clases y planes en un solo lugar (`textos/etiquetas.ts`); claves de lista estables. | `interfaz/src`, `eslint.config.mjs` |
+
+Resultados recalculados con la base de desarrollo (perfil de ejemplo, 2.500.000 ARS), antes y después:
+
+| Plan | US$ antes | US$ ahora | Sobre la inflación, en pesos |
+|---|---|---|---|
+| Moderado 3 m | −1,0 % | −0,5 % | −0,4 % (chance de perderle: 52 %) |
+| Alto 3 m | −0,4 % | +0,3 % | +0,4 % (38 %) |
+| Moderado 6 m | −0,2 % | +0,3 % | +0,5 % (39 %) |
+| Alto 6 m | +1,0 % | +2,3 % | +2,4 % (30 %) |
+| Largo plazo 12 m | 0,1 % (original) | 5,2 % | +5,9 % (23 %) |
+
+## Pendiente (no se hizo; queda para una etapa próxima)
+
+Nada de esto se inventó ni se dejó a medias en el código: simplemente no está.
+
+1. **G3 · Generador de escenarios único** y **G4 · calibración del rango**: el Monte Carlo a 10 años sigue usando su propio modelo; el rango 10–90 % de los planes cortos sigue acertando ~50 % en la prueba histórica. Hay un aviso visible en cada plan.
+2. **G5 · Optimizador por programa lineal, clases CER/LECAP/TAMAR**: los planes siguen usando la grilla y las 10 clases actuales; los bonos CER se descargan pero no entran al reparto. "Dólares quietos" sigue siendo una opción del optimizador (y el plan moderado a 3 meses la usa mucho).
+3. **C7 · Seguimiento mensual contra el INDEC** (tabla `seguimiento_mensual`) y **un plan vigente por plazo**: hoy se sigue cada plan al cierre de su plazo.
+4. **Mi plan en Inicio y Seguimiento** (tarjeta con el real acumulado): hoy vive en la pestaña Planes.
+5. **DS8 · "Sin dato" como chip** en las 32 apariciones de texto plano; **DS10 · crosshair** en abanico y barras; **DS11 · fuentes** `.woff2` + `OFL.txt` (las pone la persona).
+6. **H13** (saltos de precio sospechosos excluidos del cálculo) y **CPI de EE. UU.**.
+
+Decisiones tomadas por mi cuenta: `decisiones_autonomas.md`, sección "Inversor 5".
