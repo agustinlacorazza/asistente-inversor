@@ -204,3 +204,20 @@ riesgo puede empujarlo a un reparto que rinde menos que quedarse quieto. Con `p_
 Datos incompletos: no se inventa nada. Una clase sin datos ya sale del cálculo con el aviso «quedó afuera: motivo» y el plan queda
 «parcial»; lo que cambia en G9 es que ese plan tampoco se recomienda si no supera el piso. En la copia de la base de desarrollo del
 17/12 la clase «pesos» (letras) quedó vacía porque la copia se descargó antes del arreglo de G1: hay que refrescar esa base.
+
+### G10 · Las letras entran al cálculo: el volumen sale de data912
+
+Con la copia de la base de desarrollo, la clase «pesos» (letras) seguía vacía aunque la base tenía las 9 letras con su precio: los
+cuatro planes salían «parcial» con «Ninguna letra líquida vence dentro del plazo». La causa no era la descarga (G1) sino que el
+formato nuevo de ArgentinaDatos no trae `volumenEfectivoArs`; el volumen quedaba en 0 y ninguna letra pasaba el mínimo de
+1.000 millones de pesos. Los datos sintéticos de prueba conservaban el campo viejo y por eso ninguna prueba lo detectó.
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-51 | `Dia._volumen_letra`: si la letra no trae volumen propio, se toma el de las fotos de data912 (`arg_notes` y `arg_bonds`) con la misma cuenta que los bonos (`v × c / 100`, promedio de las últimas 20 fotos) y se usa el mayor de los dos paneles. El volumen propio de la letra, si viene, manda. | El volumen existe en una fuente citada; no se inventa ni se baja el mínimo. |
+| V5-52 | El mínimo de volumen (`volumen_minimo_ars`) no cambia. Sin volumen en ningún lado, la letra sigue afuera con su aviso. | No se afloja un límite para que el plan salga. |
+| V5-53 | Golden sin cambios: los datos sintéticos ya traían el volumen. 6 pruebas nuevas en `test_volumen_letras.py`, escritas antes del código. | |
+
+Efecto medido en la copia de la base de desarrollo del 17/12 (con las letras del 18/12): los cuatro planes pasan de «parcial» a «ok» y
+la clase pesos entra con 20 %. Moderado a 6 meses: +1,82 % → +2,29 % real. Alto a 6 meses: +1,61 % → +2,28 %. A 3 meses las letras
+rinden −0,09 % real (con la inflación esperada del REM no le ganan en ese plazo), así que los planes de 3 meses casi no cambian.

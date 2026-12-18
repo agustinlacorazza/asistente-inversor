@@ -283,12 +283,21 @@ class Dia:
             "volumen_ars": self.volumen_ars("arg_bonds", bono["ticker"], 100),
         }
 
+    def _volumen_letra(self, letra):
+        """Pesos operados por día. El formato actual de ArgentinaDatos no lo trae: se toma de las fotos de data912
+        (notas y bonos del Tesoro), con el mismo promedio de 20 fotos que los bonos. 0 si no hay en ningún lado."""
+        if letra["volumen"]:
+            return letra["volumen"]
+        montos = [self.volumen_ars(panel, letra["ticker"], 100) for panel in ("arg_notes", "arg_bonds")]
+        return max((m for m in montos if m), default=0)
+
     def _letra(self, dentro, faltan, meses):
         """Inmunización: la letra que vence entre H − 30 días y H con la mayor tasa; si no, la más cercana antes."""
         plazo = (sumar_meses(self.hoy, meses) - self.hoy).days
+        con_volumen = [{**letra, "volumen": self._volumen_letra(letra)} for letra in self.pesos["letras"]]
         aptas = [
             letra
-            for letra in self.pesos["letras"]
+            for letra in con_volumen
             if letra["precio"]
             and letra["volumen"] >= self.perfil["pesos"]["volumen_minimo_ars"]
             and letra["dias"] <= plazo

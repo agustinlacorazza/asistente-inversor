@@ -116,3 +116,11 @@ escritas antes del código. La prueba histórica usa el mismo piso (`pesos_reale
 
 Pendiente: refrescar la copia de la base de desarrollo (letras) y recalcular; programa lineal y clases `cer`, `tasa_fija` y `tamar`;
 «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design system; publicar 3.2.0 (solo la persona).
+
+## G10 · Las letras entran al cálculo (18/12/2026, rama `v5/g10-volumen-letras`)
+
+Hecho: el volumen de las letras sale de las fotos de data912 cuando ArgentinaDatos no lo trae (V5-51 a V5-53). Con eso la clase
+«pesos» deja de salir vacía y los planes dejan de ser «parcial» por ese motivo. 6 pruebas nuevas.
+
+Pendiente: programa lineal y clases `cer`, `tasa_fija` y `tamar`; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento;
+design system; inflación de EE. UU.; publicar 3.2.0 (solo la persona).
