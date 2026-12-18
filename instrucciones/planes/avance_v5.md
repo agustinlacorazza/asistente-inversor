@@ -36,4 +36,6 @@ Nada de esto se inventó ni se dejó a medias en el código: simplemente no est�
 5. **DS8 · "Sin dato" como chip** en las 32 apariciones de texto plano; **DS10 · crosshair** en abanico y barras; **DS11 · fuentes** `.woff2` + `OFL.txt` (las pone la persona).
 6. **H13** (saltos de precio sospechosos excluidos del cálculo) y **CPI de EE. UU.**.
 
+Auditoría de la lógica del 18/12/2026 (anomalías A1–A10: escenarios en dólares contra medida en pesos reales, dólares quietos sin riesgo, rango "calibrado" que no calibra): `inversor5_auditoria_logica.md`. Los resultados de la tabla de arriba están afectados por esas anomalías y no deben leerse como definitivos.
+
 Decisiones tomadas por mi cuenta: `decisiones_autonomas.md`, sección "Inversor 5".
