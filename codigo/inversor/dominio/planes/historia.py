@@ -4,10 +4,21 @@ import math
 from bisect import bisect_right
 from datetime import date, timedelta
 
-from inversor.dominio.cartera.asignacion import elegir_bonos
 from inversor.dominio.planes import planificador as pl
 from inversor.dominio.planes.armado import fronteras
-from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO
+from inversor.dominio.planes.calculo import robustez_del_plazo
+from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO, pesos_de_estres
+from inversor.dominio.planes.escenarios_reales import VENTANAS_MINIMAS, a_real, mensual
+from inversor.dominio.planes.historia_bonos import canasta_en
+from inversor.dominio.planes.historia_real import (
+    con_inflacion,
+    conocida,
+    estres_real,
+    factor_neutro,
+    inflacion_esperada,
+    pasar_a_reales,
+    realizado_real,
+)
 from inversor.dominio.proyecciones.expectativas import (
     accion,
     beta,
@@ -43,6 +54,10 @@ class Historia:
         self.badlar = leer_serie("bcra:badlar")
         self.rem = leer_serie("bcra:rem_12m")
         self.banda = leer_serie("bcra:banda_superior")
+        self.inflacion = mensual(leer_serie("bcra:inflacion_mensual"))
+        self.badlar_mes = mensual(self.badlar)
+        # Con inflación histórica la prueba se hace en pesos reales, como los planes en vivo; sin ella, en dólares.
+        self.real = len(self.inflacion) >= VENTANAS_MINIMAS
         self.canastas = {}
         for clase, vehiculos in perfil["vehiculos"].items():
             self.canastas[clase] = [(p, self._usd(t)) for t, p in vehiculos.items() if p > 0]
@@ -62,15 +77,11 @@ class Historia:
             total = sum(p for p, _ in lista)
             self.canastas[clase] = [(p / total, s) for p, s in lista]
         self.fines = fines_de_mes(self.spy)
-        self.bonos = {}  # horizonte -> (duración promedio, {ticker: precios históricos})
-        for h in cfg["horizontes"]:
-            reglas = dict(perfil["bonos"], duracion_maxima=cfg["duracion_maxima_bonos"][str(h)])
-            elegidos = elegir_bonos(analizados, reglas)
-            if elegidos:
-                self.bonos[h] = (
-                    sum(b["duracion"] for b in elegidos) / len(elegidos),
-                    {b["ticker"]: leer_serie(f"bono:{b['ticker']}") for b in elegidos},
-                )
+        # La canasta de bonos se elige cada día con los precios de ese día (historia_bonos).
+        self.tnx = leer_serie("px:^TNX")
+        self.volumen_de = {b["ticker"]: b["volumen"] for b in analizados}
+        self.series_bonos = {t: s for t in self.volumen_de if (s := leer_serie(f"bono:{t}"))}
+        self._bonos_del_dia = {}
         costo = cfg["costos_ida_y_vuelta_pct"]
         respaldo = 2 * perfil["backtest"]["costo_por_operacion_pct"]
         self.costo = {c: (respaldo if costo.get(g) is None else costo[g]) / 100 for c, g in GRUPO_COSTO.items()}
@@ -164,7 +175,7 @@ class Historia:
         if "acciones_ar" in self.canastas:
             clases.append("acciones_ar")
         mu, dentro, columnas = {}, {}, {}
-        bonos = self.bonos.get(meses) if fvx is not None and rp is not None else None
+        bonos = canasta_en(self, t, meses) if fvx is not None and rp is not None else None
         r_pesos = None if badlar is None else rendimiento_caucion(badlar / 100, meses)
         filas = [
             (a, b, f)
@@ -174,6 +185,9 @@ class Historia:
             and f["rp"] is not None
             and all(f[c] is not None for c in clases)
         ]
+        publicada = conocida(self.inflacion, t) if self.real else None
+        if self.real:
+            filas = con_inflacion(filas, publicada, self.badlar_mes, r_pesos is not None)
         if len(filas) < MINIMO_DECISIONES:
             return None
         for clase in clases:
@@ -211,15 +225,27 @@ class Historia:
             mu["dolares"] = -self.costo["dolares"]
             dentro["dolares"] = [{"q": 1.0}]
         spy = [f["spy"] for _, _, f in filas]
-        estres = self._estres(t, meses, columnas, spy, r_pesos)
         mu_spy = accion(rf, 1.0, self.prima, meses, self.costo["mercado_amplio"])
+        if self.real:
+            esperada = inflacion_esperada(self, publicada, meses)
+            columnas, mu, spy, irx = pasar_a_reales(self, meses, filas, columnas, mu, r_pesos, rf, esperada)
+            estres = estres_real(self, t, meses, columnas, spy, rf, esperada, publicada)
+            neutro = factor_neutro(self.cfg, meses)
+            extra = {
+                "spy": (spy, [f["spy"] for _, f in estres], a_real(mu_spy, neutro)),
+                "irx": (irx, [f["irx"] for _, f in estres], a_real(rf, neutro)),
+            }
+        else:
+            estres = self._estres(t, meses, columnas, spy, r_pesos)
+            extra = {"spy": (spy, [f["spy"] for _, f in estres], mu_spy)}
         m = matriz(
             columnas,
             [f"{a:%m/%Y}" for a, _, _ in filas],
             estres,
             self.cfg["peso_estres_pct"] / 100,
             mu,
-            extra={"spy": (spy, [f["spy"] for _, f in estres], mu_spy)},
+            extra=extra,
+            pesos_estres=pesos_de_estres(self, meses, len(estres) - 1),
         )
         vector = [mu.get(c, 0.0) for c in CLASES]
         nivel = self.cfg["nivel_cvar"]
@@ -228,9 +254,12 @@ class Historia:
         for nombre, (_, _, curva) in resultados.items():
             partes = self.cfg["perfiles"][nombre]["referencia"]
             total = sum(partes.values())
-            serie_ref = [(partes.get("SPY", 0) * x + partes.get("^IRX", 0) * rf) / total for x in m["extra"]["spy"]]
+            letra = m["extra"]["irx"] if self.real else [rf] * len(m["extra"]["spy"])
+            serie_ref = [
+                (partes.get("SPY", 0) * x + partes.get("^IRX", 0) * y) / total for x, y in zip(m["extra"]["spy"], letra)
+            ]
             tope = cvar(serie_ref, m["p"], nivel)
-            elegido = pl.elegir(curva, tope, self.cfg["robustez_pp"] / 100)
+            elegido = pl.elegir(curva, tope, robustez_del_plazo(self.cfg, meses))
             if elegido is None:
                 salida[nombre] = {"w": None, "tope": tope}
                 continue
@@ -241,14 +270,12 @@ class Historia:
                 "tope": tope,
                 **{k: met[k] for k in ("esperado", "var", "cvar", "p10", "p90")},
             }
-        return {"fecha": t, "planes": salida, "rf": rf, "r_pesos": r_pesos, "carry": carry}
+        return {"fecha": t, "planes": salida, "rf": rf, "r_pesos": r_pesos, "carry": carry, "canasta": bonos}
 
-    def _estres(self, t, meses, columnas, spy, r_pesos):
-        """Solo los episodios ya terminados en `t`, más el incumplimiento."""
-        p = self.perfil["proyecciones"]
-        peores = {c: min(v) for c, v in columnas.items()}
+    def episodios(self, t, meses):
+        """[(episodio, desde, hasta)] de los ya terminados en `t`, en la ventana del plazo donde peor le fue."""
         salida = []
-        for e in p.get("estres", []):
+        for e in self.perfil["proyecciones"].get("estres", []):
             anio, mes = int(e["desde"][:4]), int(e["desde"][5:7])
             desde = date(anio, mes, 1) - timedelta(days=1)
             hasta = sumar_meses(date(int(e["hasta"][:4]), int(e["hasta"][5:7]), 1), 1) - timedelta(days=1)
@@ -258,6 +285,15 @@ class Historia:
             tramos = [x for x in ventanas(fines, meses) if cambio(self.spy, *x) is not None]
             if tramos:
                 desde, hasta = min(tramos, key=lambda x: cambio(self.spy, *x))
+            salida.append((e, desde, hasta))
+        return salida
+
+    def _estres(self, t, meses, columnas, spy, r_pesos):
+        """Solo los episodios ya terminados en `t`, más el incumplimiento."""
+        p = self.perfil["proyecciones"]
+        peores = {c: min(v) for c, v in columnas.items()}
+        salida = []
+        for e, desde, hasta in self.episodios(t, meses):
             fila = {"spy": cambio(self.spy, desde, hasta)}
             for clase in columnas:
                 if clase == "dolares":
@@ -292,7 +328,7 @@ class Historia:
         bruto["dolares"] = 0.0
         reales = False
         if decision["carry"] is not None:
-            duracion, precios = self.bonos[meses]
+            duracion, precios = decision["canasta"]
             propios = []
             for ticker, serie in precios.items():
                 antes, despues = valor_en(serie, t), valor_en(serie, fin)
@@ -308,6 +344,8 @@ class Historia:
                 bruto["bonos_usd"] = sum(propios) / len(propios)
             elif f["rp"] is not None:
                 bruto["bonos_usd"] = max(-1.0, decision["carry"] - duracion * f["rp"])
+        if self.real:
+            return realizado_real(self, decision, bruto, f, t, fin), reales
         if decision["r_pesos"] is not None and f["dolar"] is not None:
             bruto["pesos"] = bruto["liquidez"] = (1 + decision["r_pesos"]) / (1 + f["dolar"]) - 1
         neto = {c: None if v is None else v - self.costo.get(c, 0) for c, v in bruto.items()}

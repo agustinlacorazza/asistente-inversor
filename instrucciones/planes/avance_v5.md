@@ -61,3 +61,15 @@ impago pesan según el plazo). 6 pruebas nuevas en `test_escenarios_reales.py`. 
 
 Pendiente: **A7** (calibración del rango) y la **prueba histórica en pesos reales** (V5-15, V5-20): son una sola etapa, porque el
 rango se calibra con esa prueba. Mientras tanto cada plan trae el aviso de rango poco confiable.
+
+## G5 · Prueba histórica en pesos reales y rango calibrado (18/12/2026, rama `v5/g05-validacion-real`)
+
+Hecho: **A7** y V5-15. La prueba histórica mide en pesos reales contra la inflación que hubo, con la inflación ya publicada en
+cada fecha; la canasta de bonos se elige cada día con los precios de ese día (se cerró una fuga de futuro que la prueba de datos
+envenenados detectó); el rango 10–90 se calibra con una regla fija (mitad vieja para elegir, mitad nueva para confirmar).
+Decisiones V5-21 a V5-25. 10 pruebas nuevas en `test_validacion_real.py`.
+
+Resultado con la base de desarrollo: cobertura del rango 68–71 % sin ensanchar y 80–83 % ensanchado 1,3 a 1,6 veces.
+
+Pendiente: la calibración y la prueba usan la inflación de los últimos 6 meses como esperada (no hay REM histórico); CER, tasa fija y
+TAMAR como clases; seguimiento mensual contra el INDEC; design system; publicar 3.2.0 (solo la persona).

@@ -21,6 +21,9 @@ from inversor.nucleo.formato import num, pct
 CHI2_95 = 3.841  # un grado de libertad
 MINIMO_INDEPENDIENTES = 20
 FACTORES = [round(1 + i / 10, 1) for i in range(21)]  # 1,0 a 3,0
+COBERTURA_OBJETIVO = 0.75  # el rango 10-90 debe contener lo realizado al menos 75 % de las veces en la mitad vieja
+COBERTURA_MINIMA = 0.70  # y al menos 70 % en la mitad nueva, que no se miró para elegir el factor
+PRUEBA = "pesos_reales-1"  # cambia cuando cambia lo que la prueba mide: obliga a repetirla
 REGLAS = ("tendencia", "momentum_sectores")
 
 
@@ -44,6 +47,41 @@ def kupiec(excesos, n, p=0.05):
 def pasa_kupiec(excesos, n, p=0.05):
     """Solo se corrige si hubo de más: menos excesos que los previstos es errar del lado prudente."""
     return not n or excesos / n <= p or kupiec(excesos, n, p) <= CHI2_95
+
+
+def _cubre(filas, factor):
+    """Proporción de filas cuyo realizado cae en el rango 10-90 ensanchado `factor` veces alrededor del esperado."""
+    if not filas:
+        return 0.0
+    dentro = sum(
+        f["esperado"] + factor * (f["p10"] - f["esperado"])
+        <= f["realizado"]
+        <= f["esperado"] + factor * (f["p90"] - f["esperado"])
+        for f in filas
+    )
+    return dentro / len(filas)
+
+
+def calibrar_rango(con):
+    """Regla fija: el menor factor (pasos de 0,1) que lleva la cobertura de la mitad vieja a `COBERTURA_OBJETIVO`.
+
+    Se elige solo con la mitad vieja y se mide en la mitad nueva, para no premiar un ajuste hecho a la medida."""
+    mitad = len(con) // 2
+    vieja, nueva = con[:mitad], con[mitad:]
+    factor = next((x for x in FACTORES if _cubre(vieja, x) >= COBERTURA_OBJETIVO), FACTORES[-1])
+    anterior = FACTORES[max(FACTORES.index(factor) - 1, 0)]
+    return {
+        "factor_rango": factor,
+        "cobertura_vieja": _cubre(vieja, factor),
+        "cobertura_vieja_sin_un_paso": _cubre(vieja, anterior),
+        "cobertura_nueva": _cubre(nueva, factor),
+        "cobertura_nueva_sin_ensanchar": _cubre(nueva, 1.0),
+    }
+
+
+def factor_en_vivo(resultado):
+    """Cuánto se agrandan los escenarios de un plan: lo que pida el riesgo o el rango, lo que sea mayor."""
+    return max(resultado.get("factor", 1.0), resultado.get("factor_rango", 1.0))
 
 
 def _caida(rendimientos):
@@ -80,9 +118,10 @@ def decisiones_desde_historia(historia, perfil, cfg, meses, hasta=None, log=None
                     continue
                 fila["realizado"] = sum(w * neto[c] for c, w in pesos)
                 partes = cfg["perfiles"][nombre]["referencia"]
-                fila["referencia"] = (
-                    partes.get("SPY", 0) * neto["spy"] + partes.get("^IRX", 0) * decision["rf"]
-                ) / sum(partes.values())
+                letra = neto.get("irx", decision["rf"])
+                fila["referencia"] = (partes.get("SPY", 0) * neto["spy"] + partes.get("^IRX", 0) * letra) / sum(
+                    partes.values()
+                )
             salida.append(fila)
     return salida
 
@@ -96,6 +135,7 @@ def resumir(filas, perfil_riesgo, meses, minimo_ganadas):
         "horizonte": meses,
         "decisiones": len(con),
         "sin_plan": len(todas) - len(con),
+        "factor_rango": 1.0,
         "avisos": [],
     }
     if len(con) < MINIMO_DECISIONES:
@@ -109,6 +149,7 @@ def resumir(filas, perfil_riesgo, meses, minimo_ganadas):
 
     factor = next((x for x in FACTORES if pasa_kupiec(excesos(x), len(sueltas))), FACTORES[-1])
     cobertura = sum(f["p10"] <= f["realizado"] <= f["p90"] for f in con) / len(con)
+    rango = calibrar_rango(con)
     ganadas = sum(f["realizado"] > f["referencia"] for f in con) / len(con)
     caida = _caida(f["realizado"] for f in sueltas)
     caida_referencia = _caida(f["referencia"] for f in sueltas)
@@ -120,7 +161,8 @@ def resumir(filas, perfil_riesgo, meses, minimo_ganadas):
         pasa_riesgo=factor == 1.0,
         factor=factor,
         cobertura=cobertura,
-        pasa_cobertura=0.7 <= cobertura <= 0.9,
+        **rango,
+        pasa_cobertura=rango["cobertura_nueva"] >= COBERTURA_MINIMA,
         ganadas=ganadas,
         pasa_valor=pasa_valor,
         caida=caida,
@@ -137,9 +179,15 @@ def resumir(filas, perfil_riesgo, meses, minimo_ganadas):
             f"En la prueba histórica las pérdidas superaron lo previsto: los escenarios se agrandan "
             f"{num(factor, 1)} veces."
         )
+    if rango["factor_rango"] > 1.0:
+        r["avisos"].append(
+            f"En la prueba, el rango del 10 al 90 acertó {pct(cobertura, 0)} de las veces (se espera 80%): "
+            f"se lo ensancha {num(rango['factor_rango'], 1)} veces."
+        )
     if not r["pasa_cobertura"]:
         r["avisos"].append(
-            f"En la prueba, el rango del 10 al 90 acertó {pct(cobertura, 0)} de las veces (se espera entre 70% y 90%)."
+            f"Aun ensanchado, el rango del 10 al 90 acertó {pct(rango['cobertura_nueva'], 0)} de las veces en los "
+            f"períodos más recientes (se espera {pct(COBERTURA_MINIMA, 0)} o más): el rango es poco confiable."
         )
     if not pasa_valor:
         r["avisos"].append(
@@ -197,6 +245,7 @@ def parametros(perfil, cfg):
     return huella(
         {
             "motor": pl.VERSION_MOTOR,
+            "prueba": PRUEBA,
             "cfg": cfg,
             "perfil": {
                 k: perfil.get(k) for k in ("asignacion", "vehiculos", "limites", "bonos", "backtest", "proyecciones")
@@ -213,13 +262,14 @@ def correr_desde_historia(historia, series_reglas, efectivo, hoy, perfil, cfg, l
         for nombre in cfg["perfiles"]:
             resultados.append(resumir(filas, nombre, meses, perfil["backtest"]["minimo_ventanas_ganadas_pct"]))
         reglas[str(meses)] = probar_reglas_desde_series(series_reglas, efectivo, perfil, meses)
-        factor[str(meses)] = max([r.get("factor", 1.0) for r in resultados if r["horizonte"] == meses] or [1.0])
+        factor[str(meses)] = max([factor_en_vivo(r) for r in resultados if r["horizonte"] == meses] or [1.0])
     estados = {r["estado"] for r in resultados}
     estado = next(e for e in ("sin_validar", "inclinaciones_apagadas", "evidencia_debil", "aprobado") if e in estados)
     return {
         "estado": estado,
         "fecha": hoy.isoformat(),
         "version_motor": pl.VERSION_MOTOR,
+        "mundo": "pesos_reales" if historia.real else "dolares",
         "parametros": parametros(perfil, cfg),
         "resultados": resultados,
         "reglas": reglas,
