@@ -251,7 +251,7 @@ def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
         dolar = dia.escenarios_dolar(meses)
         mu = pesos_en_dolares(r, dolar, costo)
         equilibrio = dia.ccl[-1][1] * (1 + r)
-        fuente = dia.fuente_caucion if clase == "liquidez" else "ArgentinaDatos (letras), data912 (precio)"
+        fuente = dia.fuente_caucion if clase == "liquidez" else "ArgentinaDatos (letras y bonos CER), data912 (precio)"
         return {
             "mu": mu,
             "confianza": "media" if clase == "liquidez" else "alta",

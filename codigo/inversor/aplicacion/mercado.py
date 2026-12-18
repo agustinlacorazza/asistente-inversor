@@ -71,7 +71,8 @@ def pesos(repo, hoy=None):
     banda = repo.leer_serie("bcra:banda_superior")
     caucion, fecha_caucion = repo.leer_foto("caucion")
     plazos, _ = repo.leer_foto("plazo_fijo")
-    return pesos_desde_datos(hoy, foto, precios_n, precios_b, ccl, rem, banda, caucion, fecha_caucion, plazos)
+    foto_cer, _ = repo.leer_foto("bonos_cer")
+    return pesos_desde_datos(hoy, foto, precios_n, precios_b, ccl, rem, banda, caucion, fecha_caucion, plazos, foto_cer)
 
 
 def fondos(repo):

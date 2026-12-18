@@ -6,9 +6,11 @@ from decimal import Decimal
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, elegir_bonos
 from inversor.dominio.costos import costos_grupos_para_planes
 from inversor.dominio.pesos.calculos import banda_en
+from inversor.dominio.pesos.cer import instrumento_cer
 from inversor.dominio.planes.escenarios_plan import (
     DIAS_POR_MES,
     DOLARES,
+    costo_de,
     esperado_instrumento,
     precios_usd,
 )
@@ -25,6 +27,8 @@ from inversor.dominio.proyecciones.expectativas import (
 from inversor.dominio.renta_fija.flujos import liquidacion
 from inversor.nucleo.fechas import a_fecha, sumar_meses
 from inversor.nucleo.formato import num
+
+HOLGURA_CER_DIAS = 30  # un bono CER puede vencer hasta 30 días después del plazo del plan
 
 
 class Dia:
@@ -291,9 +295,8 @@ class Dia:
         montos = [self.volumen_ars(panel, letra["ticker"], 100) for panel in ("arg_notes", "arg_bonds")]
         return max((m for m in montos if m), default=0)
 
-    def _letra(self, dentro, faltan, meses):
+    def _mejor_letra(self, plazo):
         """Inmunización: la letra que vence entre H − 30 días y H con la mayor tasa; si no, la más cercana antes."""
-        plazo = (sumar_meses(self.hoy, meses) - self.hoy).days
         con_volumen = [{**letra, "volumen": self._volumen_letra(letra)} for letra in self.pesos["letras"]]
         aptas = [
             letra
@@ -303,13 +306,39 @@ class Dia:
             and letra["dias"] <= plazo
         ]
         justas = [letra for letra in aptas if letra["dias"] >= plazo - 30]
-        letra = max(justas, key=lambda item: item["tem"], default=None) or max(
+        return max(justas, key=lambda item: item["tem"], default=None) or max(
             aptas, key=lambda item: item["dias"], default=None
         )
-        if not letra:
-            faltan["pesos"] = "Ninguna letra líquida vence dentro del plazo."
+
+    def _real_al_plazo(self, instrumento, meses):
+        """Rendimiento esperado sobre la inflación hasta el plazo, neto de costos (con la plata quieta o en caución
+        después). Es el mismo que usa el plan: así se elige el que de verdad rinde más."""
+        bruto = (1 + self.rendimiento_en_pesos(instrumento, meses)) / (1 + self.inflacion_mensual) ** meses - 1
+        return bruto - costo_de(self, "pesos", instrumento, meses)
+
+    def _mejor_cer(self, plazo, meses):
+        """El bono CER líquido con mayor rendimiento real al plazo. Puede vencer hasta 30 días después: se vende con
+        una duración sobrante chica. Uno que vence mucho después obligaría a asumir riesgo de precio."""
+        minimo = self.perfil["pesos"]["volumen_minimo_ars"]
+        aptos = [
+            self.instrumento_cer(b, 1.0)
+            for b in self.pesos.get("cer", [])
+            if b["precio"] and b["volumen"] >= minimo and b["dias"] <= plazo + HOLGURA_CER_DIAS
+        ]
+        return max(aptos, key=lambda i: self._real_al_plazo(i, meses), default=None)
+
+    def _letra(self, dentro, faltan, meses):
+        """Clase «pesos»: la mejor letra o el mejor bono CER, el que más rinde sobre la inflación al plazo."""
+        plazo = (sumar_meses(self.hoy, meses) - self.hoy).days
+        letra = self._mejor_letra(plazo)
+        candidatos = [self.instrumento_letra(letra, 1.0)] if letra else []
+        cer = self._mejor_cer(plazo, meses)
+        if cer:
+            candidatos.append(cer)
+        if not candidatos:
+            faltan["pesos"] = "Ninguna letra ni bono CER líquido vence dentro del plazo."
             return
-        dentro["pesos"] = [self.instrumento_letra(letra, 1.0)]
+        dentro["pesos"] = [max(candidatos, key=lambda i: self._real_al_plazo(i, meses))]  # empate: la letra
 
     def instrumento_letra(self, letra, q):
         return {
@@ -323,6 +352,9 @@ class Dia:
             "dias": letra["dias"],
             "vence": letra["vence"],
         }
+
+    def instrumento_cer(self, bono, q):
+        return instrumento_cer(bono, q, self.inflacion_mensual)
 
     def escenarios_dolar(self, meses):
         banda_serie = self._banda_serie if self._banda_serie is not None else self.serie("bcra:banda_superior")

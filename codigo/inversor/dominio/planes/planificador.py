@@ -16,7 +16,7 @@ NOMBRES = {
     "cripto": "Cripto",
     "acciones_ar": "Acciones argentinas",
     "bonos_usd": "Bonos en dólares",
-    "pesos": "Letras en pesos",
+    "pesos": "Letras y bonos CER",
     "dolares": "Dólares sin invertir",
     "liquidez": "Liquidez en pesos",
 }

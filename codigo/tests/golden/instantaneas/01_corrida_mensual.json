@@ -4439,6 +4439,7 @@
       }
     ],
     "caucion_fecha": "2026-12-08",
+    "cer": [],
     "datos_al": "2026-12-08",
     "inflacion_esperada_mensual": 0.015386996295847721,
     "letras": [
@@ -4506,7 +4507,7 @@
       "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 30 puntos."
     ],
     "fecha": "2026-12-08",
-    "huella": "fa7d33698f914af9",
+    "huella": "0ff14a5430d2727e",
     "planes": [
       {
         "clases": {

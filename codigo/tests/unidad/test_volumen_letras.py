@@ -34,6 +34,9 @@ def _dia(letras, fotos):
     d.hoy = HOY
     d.perfil = {"pesos": {"volumen_minimo_ars": MINIMO}}
     d.pesos = {"letras": letras}
+    d.inflacion_mensual = 0.0177
+    d.tna_caucion = None
+    d.costos = {"pesos": 0.012}
     d._ultimas_fotos = lambda panel, n: fotos.get(panel, [])[:n]
     return d
 

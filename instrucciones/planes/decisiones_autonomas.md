@@ -221,3 +221,29 @@ formato nuevo de ArgentinaDatos no trae `volumenEfectivoArs`; el volumen quedaba
 Efecto medido en la copia de la base de desarrollo del 17/12 (con las letras del 18/12): los cuatro planes pasan de «parcial» a «ok» y
 la clase pesos entra con 20 %. Moderado a 6 meses: +1,82 % → +2,29 % real. Alto a 6 meses: +1,61 % → +2,28 %. A 3 meses las letras
 rinden −0,09 % real (con la inflación esperada del REM no le ganan en ese plazo), así que los planes de 3 meses casi no cambian.
+
+### G11 · Los bonos CER entran solos a la clase «pesos»
+
+La persona señaló que los cronogramas CER no los tiene que cargar ella: todo tiene que ser automático. ArgentinaDatos publica
+`/v1/finanzas/bonos-cer` (la misma fuente de las letras) con precio, TIR, vencimiento y volumen nominal de cada bono soberano ajustado
+por CER. La TIR publicada es el rendimiento real sobre CER, así que no hace falta reconstruir cronogramas ni verificar flujos a mano.
+La alternativa del documento estructural (clase `cer` aparte, 12 clases, cronogramas verificados) queda para una etapa posterior.
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-54 | Los bonos CER se descargan en cada actualización (`bonos_cer` en `ingesta.py`, foto `bonos_cer`) y se leen con `bonos_cer_desde_datos` (`dominio/pesos/cer.py`). | Mismo camino y misma fuente que las letras; un fallo de la fuente usa la última copia con su fecha. |
+| V5-55 | Se descartan los vencidos, los sin precio, TIR o vencimiento, la TIR igual a cero y la TIR fuera de −5 %…25 %. | La fuente no dice si la TIR es real; X29E7 trae 27,9 % (tasa nominal de una letra) y usarla inflaría el rendimiento. Es el supuesto conservador. |
+| V5-56 | El bono CER es un vehículo más de la clase «pesos» (no una clase nueva): `Dia._letra` elige entre la mejor letra y el mejor bono CER por rendimiento real al plazo, **neto de costos**, con desempate para la letra. El contrato de 10 clases, los 3.000 vectores y el motor de TypeScript no cambian. | Cambio acotado y reversible; la clase `cer` propia queda como etapa aparte. |
+| V5-57 | Un bono CER puede vencer hasta 30 días después del plazo (`HOLGURA_CER_DIAS`); uno que vence mucho después no entra. Misma regla de volumen mínimo que las letras. | Con más duración habría riesgo de precio que el modelo no mide. |
+| V5-58 | La tasa nominal equivalente del bono CER es `(1 + TIR real) × (1 + inflación anual esperada) − 1`; así `rendimiento_en_pesos` y `esperado_real` lo tratan igual que una letra y lo que queda sobre la inflación es la tasa real. | Misma interfaz; sin tocar el cálculo de la clase. |
+| V5-59 | **Limitación:** el riesgo de la clase «pesos» sigue midiéndose con la tasa BADLAR de cada ventana histórica. Para un bono CER es conservador (el CER se ajusta por inflación, así que su riesgo real es menor) y no optimista. | No hay historia de TIR real de bonos CER en la base; no se inventa una. |
+| V5-60 | La etiqueta de la clase pasa de «Letras en pesos» a «Letras y bonos CER», en Python y en TypeScript (los mensajes de límites salen en los vectores de paridad: solo cambia `planes.json`). | |
+| V5-61 | Golden regenerado con `--actualizar-golden`. Se revisó `diferencias_golden.md`: solo la etiqueta, el texto de la fuente, la clave nueva `pesos.cer` (vacía en la base de prueba) y las huellas. Ningún plan cambia. 23 pruebas nuevas en `test_bonos_cer.py`, escritas antes del código. | Cambio intencional. |
+
+Efecto medido en la copia de la base de desarrollo (letras y bonos CER del 18/12): la clase «pesos» a 6 meses pasa de +1,69 % a +2,03 %
+real y a 3 meses de −0,09 % a +0,08 %. Moderado a 6 meses: +2,29 % → +2,36 %. Alto a 6 meses: +2,28 % → +2,60 %. El sistema elige TZXM7 a
+3 meses y TZXY7 a 6.
+
+**A decidir por la persona:** con la clase «pesos» mejorada, el moderado a 3 meses ya cumple su máximo de chance de perderle a la
+inflación (33,6 % ≤ 35 %), pero para cumplirlo se queda con 70 % en liquidez y espera +0,01 % real, contra +0,56 % (49 % de chance de
+perder) sin esa regla. Los máximos de `prob_perder_max_pct` son la propuesta D3, sin confirmar.

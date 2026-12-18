@@ -124,3 +124,11 @@ Hecho: el volumen de las letras sale de las fotos de data912 cuando ArgentinaDat
 
 Pendiente: programa lineal y clases `cer`, `tasa_fija` y `tamar`; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento;
 design system; inflación de EE. UU.; publicar 3.2.0 (solo la persona).
+
+## G11 · Bonos CER automáticos (18/12/2026, rama `v5/g11-bonos-cer`)
+
+Hecho: los bonos CER se descargan solos de ArgentinaDatos y entran a la clase «pesos» junto a las letras; el sistema elige el que más rinde
+sobre la inflación al plazo, neto de costos (V5-54 a V5-61). Nadie carga cronogramas a mano. 23 pruebas nuevas.
+
+Pendiente: clase `cer` propia con su riesgo (necesita historia de TIR real); programa lineal; «Aprobar» de Decidir hoy; acierto del
+sistema en Seguimiento; design system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).

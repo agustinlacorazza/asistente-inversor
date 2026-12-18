@@ -2729,7 +2729,7 @@
       },
       {
         "clave": "pesos",
-        "nombre": "Letras en pesos"
+        "nombre": "Letras y bonos CER"
       },
       {
         "clave": "dolares",
@@ -18097,7 +18097,7 @@
           },
           "confianza": "alta",
           "fuentes": [
-            "ArgentinaDatos (letras), data912 (precio)",
+            "ArgentinaDatos (letras y bonos CER), data912 (precio)",
             "REM e inflación y banda del BCRA",
             "probabilidades del dólar: perfil"
           ],
@@ -18322,7 +18322,7 @@
           },
           "confianza": "alta",
           "fuentes": [
-            "ArgentinaDatos (letras), data912 (precio)",
+            "ArgentinaDatos (letras y bonos CER), data912 (precio)",
             "REM e inflación y banda del BCRA",
             "probabilidades del dólar: perfil"
           ],
@@ -18547,7 +18547,7 @@
           },
           "confianza": "alta",
           "fuentes": [
-            "ArgentinaDatos (letras), data912 (precio)",
+            "ArgentinaDatos (letras y bonos CER), data912 (precio)",
             "REM e inflación y banda del BCRA",
             "probabilidades del dólar: perfil"
           ],
@@ -18687,7 +18687,7 @@
         ]
       }
     },
-    "huella": "fa7d33698f914af9",
+    "huella": "0ff14a5430d2727e",
     "instrumentos": {
       "AL30": {
         "clase": "bonos_usd",

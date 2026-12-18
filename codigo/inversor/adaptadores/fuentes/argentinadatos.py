@@ -1,4 +1,4 @@
-"""Clientes de ArgentinaDatos (riesgo país, dólar, letras, plazos fijos, FCI y feriados)."""
+"""Clientes de ArgentinaDatos (riesgo país, dólar, letras, bonos CER, plazos fijos, FCI y feriados)."""
 
 from __future__ import annotations
 
@@ -48,6 +48,23 @@ class _LetrasObjeto(BaseModel):
     letras: list[_LetraItem]
 
 
+class _BonoCerItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    ticker: str
+    precioArs: float | None = None
+    tirPorcentaje: float | None = None
+    fechaVencimiento: str | None = None
+    volumen: float | None = None
+
+
+class _BonosCerObjeto(BaseModel):
+    """/finanzas/bonos-cer: un objeto con la fecha y la lista de bonos soberanos ajustados por CER."""
+
+    model_config = ConfigDict(extra="ignore")
+    fechaActualizacion: str | None = None
+    bonos: list[_BonoCerItem]
+
+
 class _PlazoFijoItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
     entidad: str
@@ -80,6 +97,10 @@ def _validar_letras(datos: Any) -> Any:
     if isinstance(datos, dict):
         return _LetrasObjeto.model_validate(datos)
     return _ADAPTADOR_LETRAS.validate_python(datos)
+
+
+def _validar_bonos_cer(datos: Any) -> Any:
+    return _BonosCerObjeto.model_validate(datos)
 
 
 _ADAPTADOR_PF = TypeAdapter(list[_PlazoFijoItem])
@@ -134,6 +155,21 @@ def letras(
     if isinstance(datos, dict):
         return datos
     return {"fechaActualizacion": None, "letras": list(datos)}
+
+
+def bonos_cer(
+    viejos: list[str] | None = None,
+    *,
+    cliente: ClienteHttp | None = None,
+) -> dict[str, Any]:
+    """{"fechaActualizacion", "bonos": [...]}: precio, TIR (real, sobre CER), vencimiento y volumen nominal."""
+    return pedir(
+        f"{ARGENTINADATOS}/finanzas/bonos-cer",
+        viejos=viejos,
+        cliente=cliente,
+        fuente="ArgentinaDatos",
+        validador=_validar_bonos_cer,
+    )
 
 
 def plazos_fijos(

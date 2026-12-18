@@ -10,6 +10,7 @@ from typing import Any
 
 from inversor.adaptadores.fuentes.argentinadatos import (
     CATEGORIAS_FCI,
+    bonos_cer,
     dolar_historico,
     fci,
     fci_cerca_de,
@@ -144,7 +145,7 @@ def actualizar(
         + len(universo["bcra"])
         + 6  # riesgo_pais, 3 dolares, dolarapi, feriados
         + len(bonos_datos["bonos"])
-        + 10  # 5 paneles data912 + ccl_implicito + letras + plazo_fijo + caucion + fci
+        + 11  # 5 paneles data912 + ccl_implicito + letras + bonos_cer + plazo_fijo + caucion + fci
     )
     progreso = 0
 
@@ -306,6 +307,7 @@ def actualizar(
         for nombre, etiqueta, funcion in (
             ("ccl_implicito", "CCL implícito", lambda: ccl_implicito(viejos=viejos, cliente=cli)),
             ("letras", "Letras", lambda: letras(viejos=viejos, cliente=cli)),
+            ("bonos_cer", "Bonos CER", lambda: bonos_cer(viejos=viejos, cliente=cli)),
             ("plazo_fijo", "Plazos fijos", lambda: plazos_fijos(viejos=viejos, cliente=cli)),
             ("caucion", "Cauciones BYMA", lambda: caucion(viejos=viejos, cliente=cli)),
             ("fci", "Fondos comunes", lambda: _fondos(hoy, viejos, cli)),

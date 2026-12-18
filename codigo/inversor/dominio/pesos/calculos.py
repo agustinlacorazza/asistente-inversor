@@ -1,5 +1,6 @@
 """Cálculos puros de letras, caución, plazos fijos, fondos comunes y banda cambiaria."""
 
+from inversor.dominio.pesos.cer import bonos_cer_desde_datos
 from inversor.nucleo.fechas import a_fecha, valor_en
 
 
@@ -33,7 +34,9 @@ def _tna_caucion_a_fraccion(caucion):
     return [{"dias": d, "tna": t / divisor} for d, t in caucion]
 
 
-def pesos_desde_datos(hoy, foto_letras, precios_n, precios_b, ccl, rem, banda_serie, caucion, fecha_caucion, plazos):
+def pesos_desde_datos(
+    hoy, foto_letras, precios_n, precios_b, ccl, rem, banda_serie, caucion, fecha_caucion, plazos, foto_cer=None
+):
     precios = {**(precios_b or {}), **(precios_n or {})}
     esperada = inflacion_mensual_esperada(rem)
     letras = []
@@ -62,6 +65,7 @@ def pesos_desde_datos(hoy, foto_letras, precios_n, precios_b, ccl, rem, banda_se
         )
     return {
         "letras": sorted(letras, key=lambda x: x["dias"]),
+        "cer": bonos_cer_desde_datos(hoy, foto_cer),
         "datos_al": (foto_letras or {}).get("fechaActualizacion", "")[:10],
         "inflacion_esperada_mensual": esperada,
         "caucion": _tna_caucion_a_fraccion((caucion or [])[:6]),
