@@ -358,6 +358,11 @@
       "title": "Permitir Dolares",
       "type": "boolean"
     },
+    "optimizar_dolares": {
+      "default": false,
+      "title": "Optimizar Dolares",
+      "type": "boolean"
+    },
     "inicio_comun": {
       "anyOf": [
         {

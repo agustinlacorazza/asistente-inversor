@@ -5,10 +5,10 @@ from bisect import bisect_right
 from datetime import date, timedelta
 
 from inversor.dominio.planes import planificador as pl
-from inversor.dominio.planes.armado import fronteras
 from inversor.dominio.planes.calculo import robustez_del_plazo
 from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO, pesos_de_estres
 from inversor.dominio.planes.escenarios_reales import VENTANAS_MINIMAS, a_real, mensual
+from inversor.dominio.planes.frontera import fronteras
 from inversor.dominio.planes.historia_bonos import canasta_en
 from inversor.dominio.planes.historia_real import (
     con_inflacion,
@@ -249,16 +249,19 @@ class Historia:
         )
         vector = [mu.get(c, 0.0) for c in CLASES]
         nivel = self.cfg["nivel_cvar"]
-        resultados = fronteras(m, vector, dentro, self.cfg, self.perfil, preferido, nivel)
-        salida = {}
-        for nombre, (_, _, curva) in resultados.items():
-            partes = self.cfg["perfiles"][nombre]["referencia"]
+        letra = m["extra"]["irx"] if self.real else [rf] * len(m["extra"]["spy"])
+        topes = {}
+        for nombre, plan in self.cfg["perfiles"].items():
+            partes = plan["referencia"]
             total = sum(partes.values())
-            letra = m["extra"]["irx"] if self.real else [rf] * len(m["extra"]["spy"])
             serie_ref = [
                 (partes.get("SPY", 0) * x + partes.get("^IRX", 0) * y) / total for x, y in zip(m["extra"]["spy"], letra)
             ]
-            tope = cvar(serie_ref, m["p"], nivel)
+            topes[nombre] = cvar(serie_ref, m["p"], nivel)
+        resultados = fronteras(m, vector, dentro, self.cfg, self.perfil, preferido, nivel, topes)
+        salida = {}
+        for nombre, (_, _, curva) in resultados.items():
+            tope = topes[nombre]
             elegido = pl.elegir(curva, tope, robustez_del_plazo(self.cfg, meses))
             if elegido is None:
                 salida[nombre] = {"w": None, "tope": tope}

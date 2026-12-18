@@ -60,6 +60,15 @@ def limites(plan, perfil, dentro):
     }
 
 
+def para_optimizar(lim, optimizar_dolares):
+    """Los límites con que se busca el reparto: los dólares sin invertir no son un refugio del optimizador (en pesos
+    reales tienen riesgo propio) y solo entran si la configuración lo pide. El ajuste a mano conserva el límite
+    completo."""
+    if optimizar_dolares:
+        return lim
+    return {**lim, "max_clase": {**lim["max_clase"], "dolares": 0.0}}
+
+
 def _num(x):
     return f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",")
 

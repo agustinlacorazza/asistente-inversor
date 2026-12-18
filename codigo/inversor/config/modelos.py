@@ -596,6 +596,7 @@ class ConfigPlanes(_ModeloBase):
     nivel_cvar: NumeroFinito = Field(ge=0.8, le=0.99)
     peso_estres_pct: NumeroFinito = Field(ge=0, le=20)
     permitir_dolares: bool
+    optimizar_dolares: bool = False
     inicio_comun: str | None = None
     inicio_validacion_anios_despues: EnteroEstricto = Field(ge=0, le=30)
     sustitutos: dict[str, str]

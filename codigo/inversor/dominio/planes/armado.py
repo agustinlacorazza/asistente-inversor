@@ -19,6 +19,7 @@ from inversor.dominio.planes.calculo import (
 )
 from inversor.dominio.planes.escenarios_plan import costo_de
 from inversor.dominio.planes.escenarios_reales import con_real
+from inversor.dominio.planes.frontera import fronteras
 from inversor.dominio.planes.real import macro_del_plazo
 from inversor.dominio.reglas.backtest import SECTORES, momentum_sectores
 from inversor.dominio.renta_variable.metricas import metricas_serie
@@ -118,33 +119,6 @@ def _horizonte(dia, dentro, faltan, meses, validacion):
     }
 
 
-def _union(limites):
-    """Límites más laxos de todos los planes: la grilla se evalúa una vez por plazo."""
-    return {
-        "max_clase": {c: max(x["max_clase"][c] for x in limites) for c in CLASES},
-        "renta_variable": max(x["renta_variable"] for x in limites),
-        "argentina": max(x["argentina"] for x in limites),
-        "tesoro": max(x["tesoro"] for x in limites),
-        "liquidez_minima": min(x["liquidez_minima"] for x in limites),
-    }
-
-
-def fronteras(m, mu, dentro, cfg, perfil, preferido, nivel):
-    """{perfil de riesgo: (límites, repartos evaluados que los cumplen, frontera)} de un plazo.
-
-    La usan los planes de hoy y la prueba histórica: las dos deciden exactamente igual."""
-    ev = pl.Evaluador(m, mu, nivel)
-    limites = {n: pl.limites(p["limites"], perfil, dentro) for n, p in cfg["perfiles"].items()}
-    grilla = cfg["grilla"]
-    puntos = pl.grilla(ev, _union(list(limites.values())), grilla["paso_grueso"])
-    salida = {}
-    for nombre, lim in limites.items():
-        propios = {w: v for w, v in puntos.items() if not pl.cumple(w, lim)}
-        curva = pl.refinar(propios, ev, lim, preferido, grilla["paso_fino"], grilla["vueltas_max"])
-        salida[nombre] = (lim, propios, pl.adelgazar(curva, grilla["puntos_frontera_max"]))
-    return salida
-
-
 def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
     """Frontera, límites, topes y sensibilidad de cada perfil de riesgo para un plazo."""
     m, mu = mundo(h)
@@ -155,7 +129,8 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
         deltas.append(desvio / math.sqrt(max(m["independientes"], 1)))
     robustez = robustez_del_plazo(cfg, h["meses"])
     salida = {}
-    for nombre, (lim, propios, curva) in fronteras(m, mu, h["dentro"], cfg, perfil, preferido, nivel).items():
+    topes = {r["clave"]: r["cvar"] for r in refs}
+    for nombre, (lim, propios, curva) in fronteras(m, mu, h["dentro"], cfg, perfil, preferido, nivel, topes).items():
         referencia = next(r for r in refs if r["clave"] == nombre)
         tope = referencia["cvar"]
         elegido = pl.elegir(curva, tope, robustez)
@@ -206,6 +181,11 @@ def _avisos_del_plan(dia, h, nombre, cfg, datos, resultado, validacion):
                 avisos += r["avisos"]
     if any(c in resultado["clases"] for c in pl.ARGENTINA):
         avisos.append("La parte argentina tiene poca historia y cambios de reglas: evidencia débil.")
+    if resultado["clases"].get("dolares") and not cfg.get("optimizar_dolares", False):
+        avisos.append(
+            "Entran dólares sin invertir porque ningún reparto sin ellos cabe en el riesgo pedido. En pesos reales "
+            "también tienen riesgo: es el último recurso, no un refugio."
+        )
     avisos.append("No se calculan impuestos.")
     return avisos + resultado["avisos"]
 

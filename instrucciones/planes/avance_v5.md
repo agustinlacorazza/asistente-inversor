@@ -82,3 +82,15 @@ y en Seguimiento. Decisiones V5-26 a V5-31. 14 pruebas de Python, 1 de la API y 
 
 Pendiente: que "Aprobar" de Decidir hoy cree el plan seguido (hoy solo «Seguir este plan» de Planes), «Comparar» de solo lectura,
 el acierto del sistema en Seguimiento y el resto de G7 (design system).
+
+## G7 · Los dólares sin invertir salen del optimizador (18/12/2026, rama `v5/g07-optimizador-clases`)
+
+Hecho: la opción `optimizar_dolares` (apagada) saca los dólares quietos de la búsqueda; el ajuste a mano los conserva; entran como
+último recurso, con aviso, solo si ningún reparto sin ellos cabe en el tope. `fronteras` pasó a `dominio/planes/frontera.py` y la
+prueba histórica usa la misma regla. Decisiones V5-32 a V5-36. 6 pruebas nuevas en `test_dolares_fuera_del_optimizador.py`.
+
+Resultado con la base de desarrollo: ningún plan cambia (ya no usaban dólares desde G4). El moderado a 3 meses queda en 35 % liquidez,
+5 % bonos en dólares y el resto en renta variable.
+
+Pendiente: `p_max`, programa lineal y las clases `cer`, `tasa_fija` y `tamar` (V5-36); «Aprobar» de Decidir hoy; el acierto del sistema
+en Seguimiento; design system; publicar 3.2.0 (solo la persona).

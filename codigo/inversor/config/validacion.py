@@ -167,6 +167,8 @@ def validar_planes(datos: Any, archivo: str | None = None) -> list[str]:
             errores.append("peso_estres_pct va entre 0 y 20.")
         if not isinstance(datos["permitir_dolares"], bool):
             errores.append("permitir_dolares es true o false.")
+        if not isinstance(datos.get("optimizar_dolares", False), bool):
+            errores.append("optimizar_dolares es true o false.")
         prima = datos["prima_acciones"]
         if prima["valor_anual_pct"] is not None:
             if not _entre(prima["valor_anual_pct"], 0, 12):
