@@ -292,3 +292,12 @@ las decisiones de esta etapa en adelante las tomó el asistente y quedan acá.
 | V5-68 | Si no se puede (no hay planes para esa corrida, el reparto rompe un límite, aporte en cero), **la aprobación sigue valiendo** y la respuesta trae `plan_seguido_id = null` y `plan_seguido_motivo`. Cualquier error al guardar el plan se atrapa y se dice «No pudimos guardar el plan para seguirlo». | La aprobación ya está guardada; un problema del seguimiento no puede tumbarla. |
 | V5-69 | La pantalla dice si quedó en «Mi plan» o por qué no, e invalida «Mi plan» y «Planes». Se audita `plan.seguido`. `POST /api/v1/decidir/aprobaciones` suma dos campos opcionales (OpenAPI y `esquema.d.ts` regenerados). | Que se vea qué pasó. |
 | V5-70 | «Seguir este plan» en Planes sigue existiendo (no se lo convirtió a solo lectura). | Cambio reversible y acotado; no se pierde un camino que ya funciona. |
+
+### Versión 3.2.0
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-71 | La versión sube de 3.1.0 a **3.2.0** (la que pidió la persona en el traspaso), y `NOVEDADES.md` pasa de «Próxima versión 4.0.0 (sin publicar)» a «3.2.0 · 18/12/2026». El texto sigue incluyendo lo de la arquitectura de 5 espacios, que estaba en la «4.0.0» sin publicar. | La persona nombró 3.2.0; renombrar a 4.0.0 después es trivial si prefiere un salto mayor. |
+| V5-72 | Capturas visuales regeneradas a propósito: solo cambia la etiqueta de versión de la barra lateral. | Cambio intencional. |
+| V5-73 | **No se publica.** Se deja el instalador de prueba empaquetado y probado; `scripts\publicar.ps1` lo corre la persona. | `AGENTS.md`: nunca publicar sin la persona. |
+| V5-74 | Se difieren: saltos de precio sospechosos (H13, baja, necesita una segunda fuente de precios), clase `cer` propia y programa lineal (necesitan historia de TIR real y cambian el contrato de 10 a 12 clases), chip «Sin dato» y crosshair (diseño, sin efecto en lo que se recomienda) y las fuentes `.woff2` (las pone la persona). | Priorizar lo que cambia lo que se recomienda y dejar la versión estable. |

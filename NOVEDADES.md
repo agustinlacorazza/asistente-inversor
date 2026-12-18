@@ -1,8 +1,23 @@
 # Novedades de Inversor
 
-## Próxima versión 4.0.0 (sin publicar)
+## 3.2.0 · 18/12/2026
 
-- **Los planes ahora se miden contra la inflación:** "Decidir hoy" y "Planes" muestran cuánto rinde cada reparto en pesos por encima de la inflación esperada y la chance de quedar por debajo, además del rendimiento en dólares. Se corrigieron causas de rendimientos absurdamente bajos: la tasa de caución se leía 100 veces más chica, el dólar a 3 meses se devaluaba el doble de la inflación, los cupones de los bonos no se reinvertían y las acciones no tenían prima de riesgo con fuente. Las letras del Tesoro y la banda cambiaria del BCRA vuelven a actualizarse. En "Planes", "Seguir este plan" guarda un plan tuyo y muestra qué revisar y cuánto acierta Inversor. El detalle y lo que queda pendiente está en `instrucciones/planes/avance_v5.md`.
+- **Los planes se eligen y se miden contra la inflación, en pesos:** "Decidir hoy" y "Planes" muestran cuánto rinde cada reparto
+  por encima de la inflación esperada, la chance de quedar por debajo y el rango, todo en pesos reales: la misma moneda en que el
+  sistema elige el reparto y respeta el tope de pérdida. Un plan nunca se recomienda si espera perderle a la inflación o rendir
+  menos que quedarse en lo más seguro; si ninguno alcanza, dice "hoy no hay una inversión que lo justifique". Cada perfil tiene una
+  chance máxima de perderle a la inflación (valores propuestos: pueden cambiarse en `config/planes.json`) y los dólares quietos ya
+  no se usan como refugio del optimizador.
+- **Los bonos CER entran solos:** se descargan junto con las letras y compiten con ellas en la clase "Letras y bonos CER". No hace
+  falta cargar cronogramas a mano.
+- **"Mi plan":** al aprobar una decisión en "Decidir hoy" (o con "Seguir este plan" en "Planes") queda el plan que seguís, uno por
+  plazo. Cada mes se mide contra la inflación publicada por el INDEC, se compara con lo previsto y se te dice qué revisar. Nada se
+  borra: el plan anterior queda guardado como reemplazado.
+- **Se corrigieron causas de rendimientos absurdos:** la tasa de caución se leía 100 veces más chica, el dólar a 3 meses se
+  devaluaba el doble de la inflación, los cupones no se reinvertían, las acciones no tenían prima de riesgo con fuente, las letras
+  quedaban afuera por un volumen mal leído, y una crisis de 2018 se convertía a pesos con el período equivocado. Las letras y la
+  banda cambiaria del BCRA vuelven a actualizarse. El rango de la prueba histórica se calibra y se mide en pesos reales.
+  El detalle y lo que queda pendiente está en `instrucciones/planes/avance_v5.md`.
 - **Nueva arquitectura de 5 espacios (`Decidir hoy`, `Mi cartera`, `Mercados`, `Estrategia y futuro`, `Observatorio y sistema`):** reemplaza las 18 pantallas separadas por hubs con pestañas, barra superior de `48 px` con selector de moneda (`ARS` / `USD` / `ARS reales`) y semáforo de frescura de datos, tema oscuro por defecto y redirecciones automáticas desde rutas v3.
 - **Rediseño visual unificado (E31) y componentes financieros:** elevación estrictamente plana en tarjetas de primer nivel (`--sombra-1: none`), tipografía tabular global, `KpiCard`, `Tabla` financiera exportable a CSV, gráficos D3 con crosshair y tabla accesible alternativa, esqueletos reales y foco visible en modos de alto contraste (`forced-colors`).
 - **Línea de tiempo de la IA (E32):** estimación previa en rango (`P50`–`P85`) calibrada por hardware y telemetría (`GET /api/v1/ia/estimacion`), avance ponderado y tiempo restante humano en vivo sin congelarse en cero (`LineaTiempoIA`), timeout adaptativo para modelos locales y persistencia de la línea de tiempo en el detalle de cada trabajo.
