@@ -17,6 +17,7 @@ from inversor.dominio.planes.calculo import (
     seguimiento_de,
 )
 from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO
+from inversor.dominio.planes.real import macro_del_plazo
 from inversor.dominio.reglas.backtest import SECTORES, momentum_sectores
 from inversor.dominio.renta_variable.metricas import metricas_serie
 from inversor.dominio.riesgo.bootstrap import remuestrear_estacionario
@@ -206,18 +207,6 @@ def _avisos_del_plan(dia, h, nombre, cfg, datos, resultado, validacion):
         avisos.append("La parte argentina tiene poca historia y cambios de reglas: evidencia débil.")
     avisos.append("No se calculan impuestos.")
     return avisos + resultado["avisos"]
-
-
-def macro_del_plazo(dia, meses):
-    """Inflación y suba del dólar que el modelo espera hasta el plazo: para medir contra la inflación."""
-    inflacion = (1 + dia.inflacion_mensual) ** meses - 1
-    escenarios = dia.escenarios_dolar(meses)
-    return {
-        "inflacion": inflacion,
-        "dolar": sum(q * d for _, q, d in escenarios),
-        "escenarios": [{"nombre": n, "p": q, "suba": d} for n, q, d in escenarios],
-        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
-    }
 
 
 def _precio_de_seguimiento(dia, clase, instrumento):

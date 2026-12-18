@@ -227,14 +227,17 @@ def guardar_ajuste(repo, pedido):
     resultado["id"] = repo.guardar_plan(
         registro["corrida"],
         resultado,
-        "ajuste" if ajustado else "sistema",
+        "ajuste" if ajustado else "usuario",
         _posiciones(paquete, resultado["posiciones"]),
     )
     return resultado
 
 
 def guardados(repo, hoy=None):
-    """Los planes con sus motivos de revisión de hoy, y el acierto acumulado del sistema."""
+    """Los planes con sus motivos de revisión de hoy, y el acierto acumulado del sistema.
+
+    Lista también los que el sistema guarda solo en cada corrida (`origen = 'sistema'`): sirven para medir cuánto
+    acierta Inversor. La interfaz muestra como "tuyos" solo los de otro origen."""
     lista = repo.listar_planes()
     activos = disparadores_planes(repo, hoy=hoy)
     for p in lista:

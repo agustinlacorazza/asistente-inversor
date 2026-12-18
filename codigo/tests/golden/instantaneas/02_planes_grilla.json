@@ -175,6 +175,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.20110000000000094,
+          "esperado": 0.06966127024250517,
+          "inflacion": 0.20110000000000094,
+          "prob_perder": 0.2571428571428571,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": null,
@@ -358,6 +365,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.20110000000000094,
+          "esperado": 0.06966127024250517,
+          "inflacion": 0.20110000000000094,
+          "prob_perder": 0.2571428571428571,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": null,
@@ -541,6 +555,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.20110000000000094,
+          "esperado": 0.06966127024250517,
+          "inflacion": 0.20110000000000094,
+          "prob_perder": 0.2571428571428571,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": null,
@@ -646,6 +667,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": -0.004704410419362471,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.6094915254237288,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.06826562606986047,
@@ -751,6 +779,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": -0.004704410419362471,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.6094915254237288,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.06826562606986047,
@@ -856,6 +891,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": -0.004704410419362471,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.6094915254237288,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.06826562606986047,
@@ -977,6 +1019,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": -0.00717474291936247,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.6962711864406779,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0546,
@@ -1098,6 +1147,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": -0.00717474291936247,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.6962711864406779,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0546,
@@ -1219,6 +1275,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": -0.00717474291936247,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.6962711864406779,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0546,
@@ -1356,6 +1419,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.004723538065002853,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.3906206896551724,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0732660427351775,
@@ -1493,6 +1563,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.004723538065002853,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.3906206896551724,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0732660427351775,
@@ -1630,6 +1707,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.004723538065002853,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.3906206896551724,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0732660427351775,
@@ -1735,6 +1819,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": -0.0018435929945394497,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.5175172413793103,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0586,
@@ -1840,6 +1931,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": -0.0018435929945394497,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.5175172413793103,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0586,
@@ -1945,6 +2043,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": -0.0018435929945394497,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.5175172413793103,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.0586,
@@ -2140,6 +2245,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": 0.007549891403187653,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.4684745762711864,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.14510836451057094,
@@ -2335,6 +2447,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": 0.007549891403187653,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.4684745762711864,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.14510836451057094,
@@ -2530,6 +2649,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": 0.007549891403187653,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.4684745762711864,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.14510836451057094,
@@ -2683,6 +2809,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": 0.003364534741912611,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.495593220338983,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.1161,
@@ -2836,6 +2969,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": 0.003364534741912611,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.495593220338983,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.1161,
@@ -2989,6 +3129,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.04687491087250306,
+          "esperado": 0.003364534741912611,
+          "inflacion": 0.04687491087250306,
+          "prob_perder": 0.495593220338983,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.1161,
@@ -3172,6 +3319,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.030519527243629774,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.2747586206896552,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.1637598770686773,
@@ -3355,6 +3509,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.030519527243629774,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.2747586206896552,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.1637598770686773,
@@ -3538,6 +3699,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.030519527243629774,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.2747586206896552,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.1637598770686773,
@@ -3705,6 +3873,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.024955329243629754,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.2772413793103448,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.131,
@@ -3872,6 +4047,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.024955329243629754,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.2772413793103448,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.131,
@@ -4039,6 +4221,13 @@
             "ticker": "LIQUIDEZ"
           }
         ],
+        "real": {
+          "dolar": 0.09594707901431132,
+          "esperado": 0.024955329243629754,
+          "inflacion": 0.09594707901431132,
+          "prob_perder": 0.2772413793103448,
+          "supuesto": "el dólar acompaña a la inflación"
+        },
         "sin_asignar": 0.0,
         "tope": {
           "cvar": 0.131,
@@ -20692,7 +20881,7 @@
         ]
       }
     },
-    "huella": "4a8c797939202fc3",
+    "huella": "9e376aef33b8a88e",
     "instrumentos": {
       "AL30": {
         "clase": "bonos_usd",
@@ -20918,6 +21107,74 @@
       }
     },
     "liquidez_orden_pct": 5,
+    "macro": {
+      "12": {
+        "dolar": 0.29796063138792095,
+        "escenarios": [
+          {
+            "nombre": "acompaña_inflacion",
+            "p": 0.6,
+            "suba": 0.20110000000000094
+          },
+          {
+            "nombre": "va_al_techo_de_banda",
+            "p": 0.3,
+            "suba": 0.443251578469801
+          },
+          {
+            "nombre": "salto_cambiario",
+            "p": 0.1,
+            "suba": 0.443251578469801
+          }
+        ],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+        "inflacion": 0.20110000000000094
+      },
+      "3": {
+        "dolar": 0.0681676221194661,
+        "escenarios": [
+          {
+            "nombre": "acompaña_inflacion",
+            "p": 0.9,
+            "suba": 0.04687491087250306
+          },
+          {
+            "nombre": "va_al_techo_de_banda",
+            "p": 0.075,
+            "suba": 0.2464026977895113
+          },
+          {
+            "nombre": "salto_cambiario",
+            "p": 0.025,
+            "suba": 0.3
+          }
+        ],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+        "inflacion": 0.04687491087250306
+      },
+      "6": {
+        "dolar": 0.13857201850829043,
+        "escenarios": [
+          {
+            "nombre": "acompaña_inflacion",
+            "p": 0.8,
+            "suba": 0.09594707901431132
+          },
+          {
+            "nombre": "va_al_techo_de_banda",
+            "p": 0.15,
+            "suba": 0.3090717764842068
+          },
+          {
+            "nombre": "salto_cambiario",
+            "p": 0.05,
+            "suba": 0.3090717764842068
+          }
+        ],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+        "inflacion": 0.09594707901431132
+      }
+    },
     "monto": 500000,
     "motivo": "",
     "nivel": 0.95,

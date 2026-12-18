@@ -187,7 +187,7 @@
     "costo_usd": "0.2066",
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
-    "huella_foto": "84a2315ba750b9cf38b829068e877eb56962dbe5d68cb5e5296d76523d15b049",
+    "huella_foto": "4d2b4e4ac430cdcde7b7e5839fb7a661553ab25c4c615174d745aac685c80d89",
     "huella_textos": "e1f1da669b168d905e57d884c233bbc4891fd915cb54439a6a860f1d447730d9",
     "id": 1,
     "modelo": "claude-opus-5-5",
@@ -4845,7 +4845,7 @@
       "Plan sensible a los supuestos: si liquidez en pesos rinde más de lo esperado, algún peso cambia 65 puntos."
     ],
     "fecha": "2026-12-08",
-    "huella": "4a8c797939202fc3",
+    "huella": "9e376aef33b8a88e",
     "planes": [
       {
         "clases": {

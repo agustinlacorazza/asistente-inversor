@@ -162,7 +162,8 @@ class ConServidor(unittest.TestCase):
         self.assertEqual(codigo, 201, plan)
         self.assertLess(plan["metricas"]["esperado"], 1)
         guardado = self.pedir("GET", f"/api/v1/planes/{plan['id']}")[1]
-        self.assertEqual((guardado["origen"], guardado["monto"]), ("sistema", 1_000_000))
+        # Lo que la persona elige seguir se guarda como suyo ("usuario"); los del sistema calibran el motor.
+        self.assertEqual((guardado["origen"], guardado["monto"]), ("usuario", 1_000_000))
 
     def test_un_ajuste_que_viola_un_limite_da_422_y_no_se_guarda(self):
         antes = self.contar_planes()

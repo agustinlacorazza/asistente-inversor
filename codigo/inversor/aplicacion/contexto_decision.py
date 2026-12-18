@@ -12,7 +12,7 @@ from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.dominio.cartera.asignacion import elegir_bonos, elegir_letra
 from inversor.dominio.cartera.rebalanceo import mapa_ticker_a_clase, objetivos_por_clase_desde_perfil, valuar_tenencias
-from inversor.dominio.planes.calculo import real_por_clase
+from inversor.dominio.planes.real import real_por_clase
 from inversor.dominio.reglas.backtest import aprobadas
 
 ETIQUETAS_VERSION = 1

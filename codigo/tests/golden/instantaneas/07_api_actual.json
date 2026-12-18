@@ -16643,7 +16643,7 @@
         ]
       }
     },
-    "huella": "4a8c797939202fc3",
+    "huella": "9e376aef33b8a88e",
     "instrumentos": {
       "AL30": {
         "clase": "bonos_usd",
@@ -16869,6 +16869,74 @@
       }
     },
     "liquidez_orden_pct": 5,
+    "macro": {
+      "12": {
+        "dolar": 0.29796063138792095,
+        "escenarios": [
+          {
+            "nombre": "acompaña_inflacion",
+            "p": 0.6,
+            "suba": 0.20110000000000094
+          },
+          {
+            "nombre": "va_al_techo_de_banda",
+            "p": 0.3,
+            "suba": 0.443251578469801
+          },
+          {
+            "nombre": "salto_cambiario",
+            "p": 0.1,
+            "suba": 0.443251578469801
+          }
+        ],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+        "inflacion": 0.20110000000000094
+      },
+      "3": {
+        "dolar": 0.0681676221194661,
+        "escenarios": [
+          {
+            "nombre": "acompaña_inflacion",
+            "p": 0.9,
+            "suba": 0.04687491087250306
+          },
+          {
+            "nombre": "va_al_techo_de_banda",
+            "p": 0.075,
+            "suba": 0.2464026977895113
+          },
+          {
+            "nombre": "salto_cambiario",
+            "p": 0.025,
+            "suba": 0.3
+          }
+        ],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+        "inflacion": 0.04687491087250306
+      },
+      "6": {
+        "dolar": 0.13857201850829043,
+        "escenarios": [
+          {
+            "nombre": "acompaña_inflacion",
+            "p": 0.8,
+            "suba": 0.09594707901431132
+          },
+          {
+            "nombre": "va_al_techo_de_banda",
+            "p": 0.15,
+            "suba": 0.3090717764842068
+          },
+          {
+            "nombre": "salto_cambiario",
+            "p": 0.05,
+            "suba": 0.3090717764842068
+          }
+        ],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+        "inflacion": 0.09594707901431132
+      }
+    },
     "monto": 500000,
     "motivo": "",
     "nivel": 0.95,
@@ -21721,7 +21789,7 @@
         "Plan sensible a los supuestos: si liquidez en pesos rinde más de lo esperado, algún peso cambia 65 puntos."
       ],
       "fecha": "2026-12-08",
-      "huella": "4a8c797939202fc3",
+      "huella": "9e376aef33b8a88e",
       "planes": [
         {
           "clases": {
