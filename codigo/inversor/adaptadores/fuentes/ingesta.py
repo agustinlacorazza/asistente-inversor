@@ -27,6 +27,16 @@ from inversor.adaptadores.fuentes.yahoo import ajustar_splits, yahoo
 from inversor.nucleo.fechas import ZONA, a_fecha, ahora_utc
 
 
+def desde_incremental(ultima: date | None, hoy: date, desde_largo: date) -> date:
+    """Desde cuándo pedir una serie: 10 días antes del último dato, pero nunca después de hoy.
+
+    El BCRA publica por adelantado la banda cambiaria y el CER (hay datos de enero de 2027 en diciembre de
+    2026): pedir `desde` en el futuro devuelve HTTP 400 y la serie queda vieja."""
+    if not ultima:
+        return desde_largo
+    return min(ultima, hoy) - timedelta(days=10)
+
+
 def _registrar_resultado(
     repo: Any,
     estado: list[dict[str, Any]],
@@ -191,7 +201,7 @@ def actualizar(
                 return estado
             emitir(f"BCRA {clave}")
             ult = None if relectura else repo.ultima_fecha_serie(f"bcra:{clave}")
-            desde_var = (ult - timedelta(days=10)) if ult else desde_largo
+            desde_var = desde_incremental(ult, hoy, desde_largo)
             puntos = _registrar_resultado(
                 repo,
                 estado,

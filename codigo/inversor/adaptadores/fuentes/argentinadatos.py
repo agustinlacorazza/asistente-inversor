@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, TypeAdapter
+from pydantic import BaseModel, ConfigDict, TypeAdapter, model_validator
 
 from inversor.adaptadores.fuentes.http import ClienteHttp, ErrorFuente, pedir
 from inversor.nucleo.fechas import a_fecha
@@ -27,8 +27,25 @@ class _DolarHistoricoItem(BaseModel):
 
 
 class _LetraItem(BaseModel):
+    """Una letra. El formato viejo traía `simbolo`; el actual trae `ticker`."""
+
     model_config = ConfigDict(extra="ignore")
-    simbolo: str
+    ticker: str | None = None
+    simbolo: str | None = None
+
+    @model_validator(mode="after")
+    def _con_nombre(self) -> _LetraItem:
+        if not (self.ticker or self.simbolo):
+            raise ValueError("la letra no trae ticker")
+        return self
+
+
+class _LetrasObjeto(BaseModel):
+    """Formato actual de /finanzas/letras: un objeto con la fecha y la lista."""
+
+    model_config = ConfigDict(extra="ignore")
+    fechaActualizacion: str | None = None
+    letras: list[_LetraItem]
 
 
 class _PlazoFijoItem(BaseModel):
@@ -56,6 +73,15 @@ class _FeriadoItem(BaseModel):
 _ADAPTADOR_RIESGO = TypeAdapter(list[_RiesgoPaisItem])
 _ADAPTADOR_DOLAR = TypeAdapter(list[_DolarHistoricoItem])
 _ADAPTADOR_LETRAS = TypeAdapter(list[_LetraItem])
+
+
+def _validar_letras(datos: Any) -> Any:
+    """Acepta el objeto actual y la lista vieja."""
+    if isinstance(datos, dict):
+        return _LetrasObjeto.model_validate(datos)
+    return _ADAPTADOR_LETRAS.validate_python(datos)
+
+
 _ADAPTADOR_PF = TypeAdapter(list[_PlazoFijoItem])
 _ADAPTADOR_FCI = TypeAdapter(list[_FciItem])
 _ADAPTADOR_FERIADOS = TypeAdapter(list[_FeriadoItem])
@@ -96,16 +122,18 @@ def letras(
     viejos: list[str] | None = None,
     *,
     cliente: ClienteHttp | None = None,
-) -> list[dict[str, Any]]:
-    return list(
-        pedir(
-            f"{ARGENTINADATOS}/finanzas/letras",
-            viejos=viejos,
-            cliente=cliente,
-            fuente="ArgentinaDatos",
-            validador=_ADAPTADOR_LETRAS.validate_python,
-        )
+) -> dict[str, Any]:
+    """{"fechaActualizacion", "letras": [...]}: lo que espera `pesos_desde_datos`."""
+    datos = pedir(
+        f"{ARGENTINADATOS}/finanzas/letras",
+        viejos=viejos,
+        cliente=cliente,
+        fuente="ArgentinaDatos",
+        validador=_validar_letras,
     )
+    if isinstance(datos, dict):
+        return datos
+    return {"fechaActualizacion": None, "letras": list(datos)}
 
 
 def plazos_fijos(
