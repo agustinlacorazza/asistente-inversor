@@ -159,3 +159,27 @@ Rama `v5/g07-optimizador-clases`. Primer paso del pendiente 1 (optimizador en pe
 | V5-34 | `fronteras` y `_union` pasan de `armado.py` (397 líneas, tope 400) al módulo nuevo `dominio/planes/frontera.py`. La prueba histórica (`historia.py`) usa la misma regla y el mismo último recurso, con su tope de referencia calculado antes de buscar. | Un solo lugar decide para el plan vivo y la prueba histórica. |
 | V5-35 | Golden regenerado a propósito (solo planes, grilla, frontera, topes mínimos y huellas; la huella cambia porque la configuración tiene una clave nueva). En la base de prueba sintética la frontera sin dólares queda de un punto (80 % caución). En la copia de la base de desarrollo del 17/12 **no cambia ningún plan**: ya no tenían dólares desde G4. | Cambio intencional. Se midió con `recalcular.py` sobre una copia, sin tocar `software/datos/` ni `%APPDATA%`. |
 | V5-36 | **Pendiente, no hecho:** la chance máxima de perderle a la inflación (`p_max`, D3), el optimizador por programa lineal (D6) y las clases `cer`, `tasa_fija` y `tamar`. La grilla de 5 puntos no escala a 12 clases, así que van juntos. `p_max` no es lineal (es una probabilidad) y necesita agregar un campo al contrato de la frontera y a `elegir` de TypeScript. | Cambia el contrato Python/TS y los 3.000 vectores: merece su propia etapa y su propia decisión de la persona sobre qué hacer cuando ningún reparto cumple `p_max`. |
+
+## Inversor 5 · G8 chance máxima de perderle a la inflación (`p_max`) — 18/12/2026
+
+Rama `v5/g08-p-max`. Cierra la parte de `p_max` (D3) del pendiente 1. El programa lineal y las clases nuevas siguen pendientes (V5-36).
+
+| # | Decisión | Motivo |
+|---|---|---|
+| V5-37 | **Regla de elección con `p_max`:** entre los repartos de la frontera que caben en el tope de pérdida, se prefieren los que tienen chance de quedar debajo de la inflación ≤ `p_max`; entre ellos vale la regla de siempre (mayor rendimiento, y a igual rendimiento dentro de la robustez, el de menor riesgo). Si ninguno llega, se elige como siempre y el plan lo avisa ("supera el máximo de tu perfil"). **Nunca deja sin plan.** | Lo más conservador: el tope de pérdida sigue mandando y `p_max` no puede dejar a nadie sin plan. |
+| V5-38 | **Valores de `p_max`** (`prob_perder_max_pct` en `planes.json`, por perfil y plazo): moderado 35/30/25 % y alto 45/40/35 % a 3/6/12 meses. Son la propuesta del comité de D3, **no confirmada por la persona**. Con `{}` la regla se apaga y todo vuelve a lo de G7. | D3 es decisión de la persona; hasta que decida queda la propuesta, reversible con una línea de configuración. |
+| V5-39 | La frontera guarda la chance de cada punto (`prob`) y los topes publican `prob_max`. La frontera sigue siendo la de (rendimiento, riesgo): un reparto con menos chance de perder pero fuera de ella no se considera. Por eso el aviso dice "ningún reparto **de los evaluados**". La sensibilidad se mide contra la elección sin `p_max`, para que no marque "plan sensible" por este filtro. | Aproximación barata y determinista; evaluar la chance en toda la grilla multiplicaría el costo. El programa lineal con restricción de probabilidad es la etapa siguiente. |
+| V5-40 | La prueba histórica aplica la misma regla (`prob_maxima` de `calculo.py`) y su huella pasa a `prueba = "pesos_reales-2"`: toda validación guardada antes queda vieja y se repite. | Plan vivo y prueba histórica tienen que decidir igual. |
+| V5-41 | Contrato Python/TS: `elegir` recibe `p_max` y cada punto de la curva trae `prob`. Los vectores de paridad de planes se regeneraron (500/500); los otros cinco conjuntos no cambiaron porque la chance se sortea con un generador aparte. Los puntos de los vectores ahora tienen repartos distintos entre sí. | Que `elegir` se pueda verificar con `p_max` en los dos lenguajes. |
+| V5-42 | Golden regenerado a propósito: cambia solo la frontera (campo `prob`), los topes (`prob_max`) y las huellas. | Cambio intencional. |
+
+**Efecto en la copia de la base de desarrollo (17/12/2026), en pesos reales:**
+
+| Plan | Antes (G7) | Con `p_max` |
+|---|---|---|
+| Moderado 3 m (máx. 35 %) | +0,55 % esperado, 49,3 % de chance de perderle a la inflación, CVaR 23,9 % — 35 % liquidez y renta variable | **−0,04 %**, **34,3 %**, CVaR 17,4 % — 90 % liquidez |
+| Alto 3 m (máx. 45 %) | +0,81 %, 44,7 % | sin cambio |
+| Moderado 6 m (máx. 30 %) | +1,82 %, 43,9 % | sin cambio; aviso: ningún reparto llega (44 % > 30 %) |
+| Alto 6 m (máx. 40 %) | +2,78 %, 43,9 % | **+1,61 %**, **39,3 %**, CVaR 27,0 % — 45 % liquidez |
+
+Bajar la chance de perderle a la inflación cuesta rendimiento esperado: el moderado a 3 meses queda sin ventaja esperada sobre la inflación. Es la contrapartida que la persona tiene que mirar antes de confirmar D3.

@@ -137,7 +137,7 @@ describe("Paridad exacta Python <-> TypeScript (3.000 vectores)", () => {
     expect(planesVecs).toHaveLength(500);
     for (const [i, vec] of planesVecs.entries()) {
       const { entrada, salida } = vec;
-      const eleg = elegir(entrada.curva, entrada.tope, entrada.robustez);
+      const eleg = elegir(entrada.curva, entrada.tope, entrada.robustez, entrada.probMax ?? null);
       expect(eleg, `planes[${i}].elegido`).toEqual(salida.elegido);
       const infrac = cumple(entrada.wCumple, entrada.limites);
       expect(infrac, `planes[${i}].infracciones`).toEqual(salida.infracciones);

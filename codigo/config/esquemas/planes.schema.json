@@ -224,6 +224,13 @@
         },
         "limites": {
           "$ref": "#/$defs/LimitesPlanPerfil"
+        },
+        "prob_perder_max_pct": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Prob Perder Max Pct",
+          "type": "object"
         }
       },
       "required": [

@@ -5,7 +5,7 @@ from bisect import bisect_right
 from datetime import date, timedelta
 
 from inversor.dominio.planes import planificador as pl
-from inversor.dominio.planes.calculo import robustez_del_plazo
+from inversor.dominio.planes.calculo import prob_maxima, robustez_del_plazo
 from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO, pesos_de_estres
 from inversor.dominio.planes.escenarios_reales import VENTANAS_MINIMAS, a_real, mensual
 from inversor.dominio.planes.frontera import fronteras
@@ -260,9 +260,11 @@ class Historia:
             topes[nombre] = cvar(serie_ref, m["p"], nivel)
         resultados = fronteras(m, vector, dentro, self.cfg, self.perfil, preferido, nivel, topes)
         salida = {}
-        for nombre, (_, _, curva) in resultados.items():
+        for nombre, (_, _, curva, probs) in resultados.items():
             tope = topes[nombre]
-            elegido = pl.elegir(curva, tope, robustez_del_plazo(self.cfg, meses))
+            elegido = pl.elegir(
+                curva, tope, robustez_del_plazo(self.cfg, meses), prob_maxima(self.cfg, nombre, meses), probs
+            )
             if elegido is None:
                 salida[nombre] = {"w": None, "tope": tope}
                 continue

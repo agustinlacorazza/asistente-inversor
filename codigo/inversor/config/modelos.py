@@ -580,11 +580,15 @@ class LimitesPlanPerfil(_ModeloBase):
 class PerfilPlanConfig(_ModeloBase):
     referencia: dict[str, NumeroFinito]
     limites: LimitesPlanPerfil
+    prob_perder_max_pct: dict[str, NumeroFinito] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _validar_referencia(self) -> PerfilPlanConfig:
         if set(self.referencia) - {"SPY", "^IRX"} or abs(sum(self.referencia.values()) - 100.0) > 0.01:
             raise ValueError("La referencia tiene que combinar SPY y ^IRX y sumar 100.")
+        for plazo, valor in self.prob_perder_max_pct.items():
+            if not plazo.isdigit() or not 0 <= valor <= 100:
+                raise ValueError("prob_perder_max_pct: plazo en meses y un porcentaje entre 0 y 100.")
         return self
 
 

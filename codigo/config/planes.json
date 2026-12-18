@@ -42,11 +42,13 @@
   "perfiles": {
     "moderado": {
       "referencia": { "SPY": 50, "^IRX": 50 },
+      "prob_perder_max_pct": { "3": 35, "6": 30, "12": 25 },
       "limites": { "renta_variable": 60, "argentina": 40, "por_instrumento": 20, "por_tema": 15,
                    "cripto": 0, "acciones_ar": 0, "liquidez_minima": 5 }
     },
     "alto": {
       "referencia": { "SPY": 100 },
+      "prob_perder_max_pct": { "3": 45, "6": 40, "12": 35 },
       "limites": { "renta_variable": 90, "argentina": 60, "por_instrumento": 25, "por_tema": 35,
                    "cripto": 5, "acciones_ar": 15, "liquidez_minima": 5 }
     }

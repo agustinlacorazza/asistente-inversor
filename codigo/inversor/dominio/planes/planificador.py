@@ -130,6 +130,14 @@ class Evaluador:
     def esperado(self, w):
         return sum(x * m for x, m in zip(w, self.mu)) / 100
 
+    def prob_perdida(self, w):
+        """Chance de que el reparto termine en pérdida (en la moneda de la matriz: pesos reales = por debajo de la
+        inflación)."""
+        r = self.ceros
+        for k, peso in enumerate(w):
+            r = self.sumar(r, k, peso)
+        return sum(p for valor, p in zip(r, self.p) if valor < 0)
+
     def __call__(self, w):
         r = self.ceros
         for k, peso in enumerate(w):
@@ -220,12 +228,18 @@ def adelgazar(puntos, maximo):
     return [puntos[round(i * paso)] for i in range(maximo)]
 
 
-def elegir(curva, tope, robustez):
+def elegir(curva, tope, robustez, p_max=None, probs=None):
     """De los que no pasan el tope, el de mayor rendimiento; a menos de `robustez` de ese máximo gana el de menor
-    riesgo, porque esa diferencia el modelo no la distingue. None si ninguno cumple."""
+    riesgo, porque esa diferencia el modelo no la distingue. None si ninguno cumple.
+
+    `p_max` y `probs` ({reparto: chance de perderle a la inflación}): entre los que caben en el tope se prefieren los
+    que no pasan `p_max`; si ninguno lo logra, se elige como siempre (el aviso lo da quien llama)."""
     admisibles = [p for p in curva if p[2] <= tope + 1e-9]
     if not admisibles:
         return None
+    if p_max is not None and probs:
+        bajos = [p for p in admisibles if probs.get(tuple(p[0]), 1.0) <= p_max + 1e-9]
+        admisibles = bajos or admisibles
     maximo = admisibles[-1][1]
     return next(p for p in admisibles if p[1] >= maximo - robustez - 1e-12)
 

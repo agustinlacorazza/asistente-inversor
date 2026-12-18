@@ -12,6 +12,7 @@ from inversor.dominio.planes.calculo import (
     mundo,
     perder_y_calendario,
     pesos_por_clase,
+    prob_maxima,
     rango_calibrado,
     referencias,
     robustez_del_plazo,
@@ -130,7 +131,9 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
     robustez = robustez_del_plazo(cfg, h["meses"])
     salida = {}
     topes = {r["clave"]: r["cvar"] for r in refs}
-    for nombre, (lim, propios, curva) in fronteras(m, mu, h["dentro"], cfg, perfil, preferido, nivel, topes).items():
+    for nombre, (lim, propios, curva, probs) in fronteras(
+        m, mu, h["dentro"], cfg, perfil, preferido, nivel, topes
+    ).items():
         referencia = next(r for r in refs if r["clave"] == nombre)
         tope = referencia["cvar"]
         elegido = pl.elegir(curva, tope, robustez)
@@ -150,12 +153,13 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
             "limites": lim,
             "motivo": motivo,
             "sensibilidad": sensibilidad,
-            "frontera": [{"w": list(w), "esperado": e, "cvar": r} for w, e, r in curva],
+            "frontera": [{"w": list(w), "esperado": e, "cvar": r, "prob": round(probs[w], 6)} for w, e, r in curva],
             "topes": {
                 "minimo": curva[0][2] if curva else None,
                 "maximo": tope,
                 "defecto": tope,
                 "referencia": referencia["nombre"],
+                "prob_max": prob_maxima(cfg, nombre, h["meses"]),
             },
         }
     return salida

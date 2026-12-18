@@ -23,7 +23,7 @@ def _union(limites):
 
 
 def _buscar(ev, limites, cfg, preferido, con_dolares):
-    """{perfil de riesgo: (límites, repartos evaluados que los cumplen, frontera)}."""
+    """{perfil de riesgo: (límites, repartos evaluados, frontera, chance de perderle a la inflación de cada punto)}."""
     buscados = {n: pl.para_optimizar(lim, con_dolares) for n, lim in limites.items()}
     grilla = cfg["grilla"]
     puntos = pl.grilla(ev, _union(list(buscados.values())), grilla["paso_grueso"])
@@ -31,7 +31,8 @@ def _buscar(ev, limites, cfg, preferido, con_dolares):
     for nombre, lim in limites.items():
         propios = {w: v for w, v in puntos.items() if not pl.cumple(w, buscados[nombre])}
         curva = pl.refinar(propios, ev, buscados[nombre], preferido, grilla["paso_fino"], grilla["vueltas_max"])
-        salida[nombre] = (lim, propios, pl.adelgazar(curva, grilla["puntos_frontera_max"]))
+        curva = pl.adelgazar(curva, grilla["puntos_frontera_max"])
+        salida[nombre] = (lim, propios, curva, {w: ev.prob_perdida(w) for w, _, _ in curva})
     return salida
 
 
@@ -40,7 +41,7 @@ def _entra(curva, tope):
 
 
 def fronteras(m, mu, dentro, cfg, perfil, preferido, nivel, topes=None):
-    """{perfil de riesgo: (límites, repartos evaluados que los cumplen, frontera)} de un plazo.
+    """{perfil de riesgo: (límites, repartos evaluados, frontera, probabilidades)} de un plazo.
 
     `topes`: {perfil de riesgo: CVaR máximo}. Sin él no hay último recurso."""
     ev = pl.Evaluador(m, mu, nivel)
@@ -49,7 +50,7 @@ def fronteras(m, mu, dentro, cfg, perfil, preferido, nivel, topes=None):
     salida = _buscar(ev, limites, cfg, preferido, optimizar)
     if optimizar or not topes:
         return salida
-    sin_lugar = {n: limites[n] for n, (_, _, curva) in salida.items() if n in topes and not _entra(curva, topes[n])}
+    sin_lugar = {n: limites[n] for n, (_, _, curva, _) in salida.items() if n in topes and not _entra(curva, topes[n])}
     if sin_lugar:
         for nombre, buscado in _buscar(ev, sin_lugar, cfg, preferido, True).items():
             if _entra(buscado[2], topes[nombre]):

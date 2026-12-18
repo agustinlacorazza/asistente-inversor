@@ -94,3 +94,15 @@ Resultado con la base de desarrollo: ningún plan cambia (ya no usaban dólares 
 
 Pendiente: `p_max`, programa lineal y las clases `cer`, `tasa_fija` y `tamar` (V5-36); «Aprobar» de Decidir hoy; el acierto del sistema
 en Seguimiento; design system; publicar 3.2.0 (solo la persona).
+
+## G8 · Chance máxima de perderle a la inflación (18/12/2026, rama `v5/g08-p-max`)
+
+Hecho: `p_max` por perfil y plazo en `planes.json` (propuesta D3, sin confirmar); la frontera trae la chance de cada punto; `elegir`
+prefiere los repartos que no la pasan y avisa cuando ninguno llega; la prueba histórica usa la misma regla; espejo en TypeScript y
+vectores de paridad regenerados (500/500). Decisiones V5-37 a V5-42. 14 pruebas de Python y 7 de TypeScript, escritas antes del código.
+
+Con la base de desarrollo, dos planes cambian: el moderado a 3 meses baja la chance de perderle a la inflación de 49 % a 34 % pero
+queda con −0,04 % esperado, y el alto a 6 meses pasa de 43,9 % a 39,3 % y de +2,78 % a +1,61 %. Es la decisión D3 de la persona.
+
+Pendiente: programa lineal y clases `cer`, `tasa_fija` y `tamar` (V5-36); «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento;
+design system; publicar 3.2.0 (solo la persona).

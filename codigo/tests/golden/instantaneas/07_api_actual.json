@@ -15990,6 +15990,7 @@
           {
             "cvar": 0.03830077377605284,
             "esperado": 0.018897775999999998,
+            "prob": 0.045487,
             "w": [
               0,
               0,
@@ -16008,6 +16009,7 @@
           {
             "cvar": 0.08292750805567886,
             "esperado": 0.04044551800000001,
+            "prob": 0.020204,
             "w": [
               0,
               0,
@@ -16028,6 +16030,7 @@
           {
             "cvar": 0.03830077377605284,
             "esperado": 0.018897775999999998,
+            "prob": 0.045487,
             "w": [
               0,
               0,
@@ -16046,6 +16049,7 @@
           {
             "cvar": 0.08292750805567886,
             "esperado": 0.04044551800000001,
+            "prob": 0.020204,
             "w": [
               0,
               0,
@@ -16062,7 +16066,7 @@
         ]
       }
     },
-    "huella": "acb19ee21ad65600",
+    "huella": "ba65cd36873b7f56",
     "instrumentos": {
       "AL30": {
         "clase": "bonos_usd",
@@ -16670,12 +16674,14 @@
           "defecto": 0.20417077837081377,
           "maximo": 0.20417077837081377,
           "minimo": 0.03830077377605284,
+          "prob_max": 0.45,
           "referencia": "100% S&P 500"
         },
         "6": {
           "defecto": 0.25781379151239575,
           "maximo": 0.25781379151239575,
           "minimo": 0.08292750805567886,
+          "prob_max": 0.4,
           "referencia": "100% S&P 500"
         }
       },
@@ -16692,12 +16698,14 @@
           "defecto": 0.15034866283227866,
           "maximo": 0.15034866283227866,
           "minimo": 0.03830077377605284,
+          "prob_max": 0.35,
           "referencia": "50% S&P 500 + 50% letra del Tesoro de EE.UU."
         },
         "6": {
           "defecto": 0.19044956321628326,
           "maximo": 0.19044956321628326,
           "minimo": 0.08292750805567886,
+          "prob_max": 0.3,
           "referencia": "50% S&P 500 + 50% letra del Tesoro de EE.UU."
         }
       }
@@ -21230,7 +21238,7 @@
         "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 30 puntos."
       ],
       "fecha": "2026-12-08",
-      "huella": "acb19ee21ad65600",
+      "huella": "ba65cd36873b7f56",
       "planes": [
         {
           "clases": {

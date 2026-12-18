@@ -241,10 +241,11 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
     elif plan == "largo":
         w = paquete["largo"]
     else:
-        curva = [(p["w"], p["esperado"], p["cvar"]) for p in paquete["frontera"][plan][h]]
-        elegido = (
-            pl.elegir(curva, tope, paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])) if curva else None
-        )
+        puntos = paquete["frontera"][plan][h]
+        curva = [(p["w"], p["esperado"], p["cvar"]) for p in puntos]
+        probs = {tuple(p["w"]): p["prob"] for p in puntos if "prob" in p}
+        robustez = paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])
+        elegido = pl.elegir(curva, tope, robustez, topes.get("prob_max"), probs) if curva else None
         if elegido is None:
             motivo = paquete["plan"][plan][h]["motivo"] or "Ningún reparto cumple el riesgo pedido."
             return {
@@ -271,6 +272,13 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
                 "limite": tope,
                 "texto": f"Pérdida en el peor 5% de {pct(decide['cvar'])}: el máximo es {pct(tope)}.",
             }
+        )
+    prob_max = topes.get("prob_max")
+    if plan != "largo" and prob_max is not None and decide["prob_perdida"] > prob_max + 1e-9:
+        salida["avisos"].append(
+            f"La chance de quedar debajo de la inflación ({pct(decide['prob_perdida'], dec=0)}) supera el máximo de tu "
+            f"perfil ({pct(prob_max, dec=0)}): ningún reparto de los evaluados dentro del riesgo aceptado llega a "
+            "ese máximo."
         )
 
     dentro = paquete["dentro_de_clase"][plan][h]
@@ -331,6 +339,12 @@ def rango_calibrado(esc, plan):
 def robustez_del_plazo(cfg, meses):
     """Diferencia de rendimiento que el modelo no distingue: `robustez_pp` es a 12 meses y crece con el plazo."""
     return cfg["robustez_pp"] / 100 * meses / 12
+
+
+def prob_maxima(cfg, perfil_de_riesgo, meses):
+    """Chance máxima de quedar debajo de la inflación que acepta el perfil a ese plazo (fracción), o None."""
+    pct_max = cfg["perfiles"][perfil_de_riesgo].get("prob_perder_max_pct", {}).get(str(meses))
+    return None if pct_max is None else pct_max / 100
 
 
 def mundo(h):

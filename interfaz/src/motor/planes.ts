@@ -66,6 +66,8 @@ export interface PuntoFrontera {
   w: readonly number[];
   esperado: number;
   cvar: number;
+  /** Chance de quedar debajo de la inflación (fracción); falta en paquetes viejos. */
+  prob?: number;
 }
 
 function fmtNum(x: number): string {
@@ -133,8 +135,13 @@ export function elegir(
   curva: readonly PuntoFrontera[],
   tope: number,
   robustez: number,
+  probMax: number | null = null,
 ): PuntoFrontera | null {
-  const admisibles = curva.filter((p) => p.cvar <= tope + 1e-9);
+  let admisibles = curva.filter((p) => p.cvar <= tope + 1e-9);
+  if (probMax !== null) {
+    const bajos = admisibles.filter((p) => (p.prob ?? 1) <= probMax + 1e-9);
+    if (bajos.length > 0) admisibles = bajos;
+  }
   const ultimo = admisibles[admisibles.length - 1];
   if (!ultimo) {
     return null;

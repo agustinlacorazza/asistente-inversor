@@ -414,6 +414,7 @@ def _generar_riesgo(rng: random.Random) -> list[dict[str, Any]]:
 
 def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
     vectores = []
+    azar = random.Random(SEMILLA + 17)  # aparte: agregar la chance de perder no mueve los demás vectores
     for _ in range(CANTIDAD_POR_MODULO):
         n_pts = rng.randint(0, 15)
         curva = []
@@ -422,11 +423,15 @@ def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
         for _ in range(n_pts):
             r_base += round(rng.uniform(0.002, 0.015), 4)
             e_base += round(rng.uniform(0.001, 0.01), 4)
-            w_p = [20, 10, 5, 5, 0, 0, 30, 15, 0, 15]
-            curva.append([w_p, round(e_base, 6), round(r_base, 6)])
+            w_p = [20 + len(curva), 10, 5, 5, 0, 0, 30, 15, 0, 15]
+            curva.append([w_p, round(e_base, 6), round(r_base, 6), round(azar.uniform(0.2, 0.7), 4)])
         tope = round(rng.uniform(0.01, 0.14), 4)
         robustez = round(rng.uniform(0.001, 0.01), 4)
-        eleg = elegir([(tuple(pt[0]), pt[1], pt[2]) for pt in curva], tope, robustez) if curva else None
+        prob_max = round(azar.uniform(0.25, 0.65), 4) if azar.random() < 0.7 else None
+        probs = {tuple(pt[0]): pt[3] for pt in curva}
+        eleg = (
+            elegir([(tuple(pt[0]), pt[1], pt[2]) for pt in curva], tope, robustez, prob_max, probs) if curva else None
+        )
 
         lim = {
             "max_clase": {c: 40.0 if c != "cripto" else 0.0 for c in CLASES_RIESGO},
@@ -440,14 +445,19 @@ def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
         vectores.append(
             {
                 "entrada": {
-                    "curva": [{"w": pt[0], "esperado": pt[1], "cvar": pt[2]} for pt in curva],
+                    "curva": [{"w": pt[0], "esperado": pt[1], "cvar": pt[2], "prob": pt[3]} for pt in curva],
                     "tope": tope,
                     "robustez": robustez,
+                    "probMax": prob_max,
                     "wCumple": w_eval,
                     "limites": lim,
                 },
                 "salida": {
-                    "elegido": {"w": list(eleg[0]), "esperado": eleg[1], "cvar": eleg[2]} if eleg else None,
+                    "elegido": (
+                        {"w": list(eleg[0]), "esperado": eleg[1], "cvar": eleg[2], "prob": probs[tuple(eleg[0])]}
+                        if eleg
+                        else None
+                    ),
                     "infracciones": infrac,
                 },
             }
