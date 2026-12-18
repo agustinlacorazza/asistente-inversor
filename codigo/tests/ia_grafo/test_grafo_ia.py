@@ -14,6 +14,7 @@ from inversor.adaptadores.base import RepositorioSQLite
 from inversor.adaptadores.base.migraciones import MIGRACIONES
 from inversor.adaptadores.ia.pasarela.pasarela import PasarelaUnificada
 from inversor.adaptadores.ia.proveedores.simulado import ProveedorSimulado
+from inversor.api.esquemas.trabajos import evento_dict_a_api
 from inversor.aplicacion import analisis_ia, evaluacion_ia
 from inversor.aplicacion import ia as agentes
 from inversor.aplicacion.modelos_ia import Capacidades, Nivel, PedidoLLM, RespuestaLLM, Uso
@@ -327,3 +328,26 @@ def test_riesgo_r7_grafo_con_nivel_gratuito_sin_429_propio(tmp_path: Path):
         assert len(reloj.suenos) >= 1  # El limitador espació la ventana para evitar 429 propio
     finally:
         repo.cerrar()
+
+
+@pytest.mark.parametrize("fallar", [None, "redactar_vigilar"])
+def test_todos_los_eventos_ia_avance_pasan_el_contrato_de_la_api(tmp_path: Path, fallar: str | None):
+    repo = RepositorioSQLite.abrir(tmp_path / "eventos.db")
+    try:
+        caso = _caso_base()
+        cid = repo.guardar_corrida({"fecha": caso["fecha"], "estado": "ok"}, [])
+        eventos: list[dict[str, Any]] = []
+
+        def avisar(*, tipo, paso, datos):
+            eventos.append({"tipo": tipo, "paso": paso, "datos": dict(datos)})
+
+        pas = _PasarelaParalelaMock(fallar_herramienta=fallar)
+        analisis_ia.ejecutar(repo, cid, caso, cargar_perfil(), pas, avisar=avisar, log=lambda _: None)
+    finally:
+        repo.cerrar()
+
+    avances = [ev for ev in eventos if ev["tipo"] == "ia_avance"]
+    for ev in avances:
+        evento_dict_a_api({"trabajo_id": "t1", "momento": "2026-12-08T15:00:00Z", **ev})
+    redaccion = [ev["datos"] for ev in avances if ev["datos"]["seccion"] == "que_vigilar"]
+    assert redaccion and {d["tarea"] for d in redaccion} == {"redactor"}

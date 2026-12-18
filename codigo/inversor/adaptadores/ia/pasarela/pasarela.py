@@ -264,6 +264,7 @@ class PasarelaUnificada:
             intento = 0
             fallos_circuito_en_destino = 0
             reintento_esquema_usado = False
+            reintento_corte_local_usado = False
             recuperado_modelo_usado = False
             cuatro_29_seguidos = 0
             ultimo_motivo_respaldo: str | None = None
@@ -562,6 +563,11 @@ class PasarelaUnificada:
                         break
 
                     if cand.proveedor == "local" and err_llm.tipo == TipoError.TRANSITORIO:
+                        # Si ya había contestado, está prendido: el corte suele ser el runner reiniciándose.
+                        if reintento_esquema_usado and not reintento_corte_local_usado:
+                            reintento_corte_local_usado = True
+                            self._reloj.dormir(reintentos_pol.base_s)
+                            continue
                         self._sin_conexion.add("local")
                         ultimo_motivo_respaldo = err_llm.mensaje_publico
                         break

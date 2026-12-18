@@ -19,7 +19,8 @@ from inversor.nucleo.registro import redactar_texto
 
 log = logging.getLogger("inversor")
 
-EVENTOS_TRANSITORIOS = frozenset({"latido", "ia_avance"})
+# `propuesta_lista` no entra en el CHECK de `eventos_trabajo`: la propuesta ya queda en `propuestas_ia`.
+EVENTOS_TRANSITORIOS = frozenset({"latido", "ia_avance", "propuesta_lista"})
 TIPOS_CALCULO = frozenset({"informe_mensual", "planes", "actualizar_datos", "ingesta_noticias"})
 PASOS_TOTAL_POR_TIPO = {
     "informe_mensual": 9,

@@ -9,6 +9,7 @@
 - **Preguntale a la IA y tablero de presupuesto/calidad:** preguntas rápidas en `%` sobre la cartera con saneamiento estricto que rechaza en navegador y servidor cualquier mensaje con montos o tenencias personales, más métricas de citas válidas, marcas reemplazadas y gasto por rol/proveedor.
 - **Mi cartera y órdenes manuales:** 3 modos de **Aporte inteligente** (`Aporte nuevo`, `Aporte con tope de venta` y `Rebalanceo completo`), comparación de costos por broker sin tratar aranceles faltantes como cero (`"Sin dato"`), checklist manual de carga de órdenes con límites por orden/mensual/tolerancia y sin conexión automática a brokers.
 - **Renta fija ampliada, estrategias nuevas y seguimiento real:** soporte para bonos CER, TAMAR/BADLAR, duales, dollar-linked, ON y BOPREAL sin inventar cronogramas (cuando falta prospecto verificado figura `"sin_cronograma"`), estrategias `Carry en pesos`, `Valor en bonos` y `Reparto igual (1/N)` con parámetros fijados de antemano y evaluación de recomendaciones pasadas a `1`, `3`, `6` y `12` meses en US$ CCL con flujos.
+- **Arreglos de la IA:** con Ollama, los pedidos largos ya no llegan recortados (se usa su API nativa, que respeta el contexto configurado), hay un tope contra respuestas que se repiten sin fin y un corte aislado se reintenta. La sección de propuesta ya no queda fallida cuando la IA propone ajustes, y el avance en vivo no pierde pasos.
 
 ## 3.1.0 · 11/12/2026
 

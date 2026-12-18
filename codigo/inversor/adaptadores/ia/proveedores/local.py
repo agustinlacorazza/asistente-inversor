@@ -7,6 +7,9 @@ import logging
 import time
 from typing import Any, Callable, Iterator
 
+import httpx2
+
+from inversor.adaptadores.ia.proveedores import ollama_nativo
 from inversor.adaptadores.ia.proveedores.comun import (
     ExcepcionLLM,
     adaptar_mensajes,
@@ -47,6 +50,7 @@ class AdaptadorLocal:
         usar_gpu: bool | None = None,
         contexto_tokens: int | None = None,
         cliente_fabrica: Callable[..., Any] | None = None,
+        transporte: httpx2.BaseTransport | None = None,
     ) -> None:
         self._url_base = validar_url_local(url_base)
         self._clave = clave
@@ -54,6 +58,8 @@ class AdaptadorLocal:
         self._usar_gpu = usar_gpu
         self._contexto_tokens = int(contexto_tokens) if contexto_tokens is not None else 16384
         self._cliente_fabrica = cliente_fabrica
+        self._transporte = transporte
+        self._ollama: bool | None = None
 
     def _crear_cliente(self, timeout_s: float) -> Any:
         url_segura = validar_url_local(self._url_base)
@@ -71,6 +77,23 @@ class AdaptadorLocal:
             max_retries=0,
             timeout=float(timeout_s),
         )
+
+    def _es_ollama(self) -> bool:
+        if self._ollama is None:
+            detectado = ollama_nativo.es_ollama(
+                self._url_base, timeout_s=self._timeout_conexion_s, transporte=self._transporte
+            )
+            if not detectado:
+                return False  # puede estar apagado: se vuelve a probar en el próximo pedido
+            self._ollama = True
+        return self._ollama
+
+    def _cliente_para_chat(self, timeout_s: float) -> Any:
+        """Ollama va por su API nativa (respeta `num_ctx`); el resto, por la compatible con OpenAI."""
+        if self._cliente_fabrica is None and self._es_ollama():
+            url_segura = validar_url_local(self._url_base)
+            return ollama_nativo.ClienteOllama(url_segura, timeout_s=timeout_s, transporte=self._transporte)
+        return self._crear_cliente(timeout_s)
 
     def _preparar_parametros(
         self,
@@ -144,7 +167,7 @@ class AdaptadorLocal:
 
     def generar(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> RespuestaLLM:
         t0 = time.monotonic()
-        cliente = self._crear_cliente(limite_s)
+        cliente = self._cliente_para_chat(limite_s)
         modos = ("json_schema", "json_object", "ninguno") if pedido.esquema is not None else ("ninguno",)
         usar_think_off = True
         resp = None
@@ -247,7 +270,7 @@ class AdaptadorLocal:
 
     def transmitir(self, modelo: str, pedido: PedidoLLM, limite_s: float) -> Iterator[Fragmento | RespuestaLLM]:
         t0 = time.monotonic()
-        cliente = self._crear_cliente(limite_s)
+        cliente = self._cliente_para_chat(limite_s)
         kwargs = self._preparar_parametros(modelo, pedido)
         kwargs["stream"] = True
         partes: list[str] = []

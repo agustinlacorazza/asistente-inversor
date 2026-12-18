@@ -383,6 +383,12 @@ def _marcas_seguimiento(evaluaciones: Any) -> dict[str, tuple[str, str]]:
     return marcas
 
 
+def _normalizar_tarea(tarea: str) -> str:
+    """Convierte un rol (p. ej. "redactor_resumen") en un valor válido de TipoTarea."""
+    tipo = agentes._TAREA_POR_ROL.get(tarea)
+    return tipo.value if tipo is not None else tarea
+
+
 def ejecutar(
     repo: Any,
     corrida_id: int,
@@ -751,6 +757,7 @@ def ejecutar(
         )
         if avisar is None:
             return
+        tarea = _normalizar_tarea(tarea)
         avisar(
             tipo="ia_avance",
             paso=tarea,
@@ -781,7 +788,7 @@ def ejecutar(
             tipo="ia_avance",
             paso="inicio",
             datos={
-                "tarea": "planes" if datos.get("planes") else "analista_argentina",
+                "tarea": "explicar_planes" if datos.get("planes") else "analista_argentina",
                 "seccion": None,
                 "proveedor": prov_nombre_id,
                 "modelo": modelo,
@@ -913,7 +920,7 @@ def ejecutar(
                 )
             _emitir_ia_avance(
                 "planes",
-                tarea="planes",
+                tarea="explicar_planes",
                 etapa_id="planes",
                 seccion="planes",
                 ok=(err_p is None and bool(parr)),
@@ -1696,7 +1703,7 @@ def ejecutar(
                 )
                 _emitir_ia_avance(
                     f"redaccion:{sec}",
-                    tarea=rol_esperado,
+                    tarea="redactor",
                     etapa_id="redaccion",
                     seccion=sec,
                     ok=True,
@@ -1729,7 +1736,7 @@ def ejecutar(
                 )
                 _emitir_ia_avance(
                     f"redaccion:{sec}",
-                    tarea=rol_esperado,
+                    tarea="redactor",
                     etapa_id="redaccion",
                     seccion=sec,
                     ok=False,
