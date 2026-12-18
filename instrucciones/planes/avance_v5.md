@@ -140,3 +140,11 @@ cumplió el tope (V5-62 y V5-63). 4 pruebas de TypeScript.
 
 Pendiente: clase `cer` propia con su riesgo; programa lineal; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design
 system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).
+
+## G13 · Crisis en pesos reales con el período declarado (18/12/2026, rama `v5/g13-rango-real`)
+
+Hecho: los episodios de crisis convierten lo declarado en dólares (pesos y bonos) con el dólar y la inflación de su propio período, no de
+la ventana del plazo; el escenario de 2018 pasa de −43 % a ≈ −13 % real para los pesos (V5-64 a V5-66). 4 pruebas.
+
+Pendiente: clase `cer` propia con su riesgo; programa lineal; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design
+system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).

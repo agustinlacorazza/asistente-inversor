@@ -187,7 +187,7 @@
     "costo_usd": "0.2066",
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
-    "huella_foto": "2c1ecc8adb89d72b7676fd31c387b522a21360ac5b288da7cc28b7322db0832f",
+    "huella_foto": "f11f44346e5ed2744a25788f809ebb5a900cf69532e16038fda082ac9fc5a463",
     "huella_textos": "e1f1da669b168d905e57d884c233bbc4891fd915cb54439a6a860f1d447730d9",
     "id": 1,
     "modelo": "claude-opus-5-5",
@@ -4846,7 +4846,7 @@
       "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 30 puntos."
     ],
     "fecha": "2026-12-08",
-    "huella": "0ff14a5430d2727e",
+    "huella": "75fc0ac93347f682",
     "planes": [
       {
         "clases": {

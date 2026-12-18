@@ -258,3 +258,25 @@ pérdida del peor 5 % en dólares: la cifra de pérdida que se veía no era la q
 |---|---|---|
 | V5-62 | La pantalla de Planes muestra el rango y la pérdida del peor 5 % en pesos reales (`real.p10`, `real.p90`, `real.cvar`, que el paquete ya traía). Solo si faltan (no hay inflación histórica) cae a dólares y dice «En dólares». `funciones/riesgoPlan.ts`, 4 pruebas escritas antes. | Elegir, limitar y mostrar tienen que ser en la misma moneda. |
 | V5-63 | `metricas` (dólares) sigue en el paquete y en la API sin cambios: el seguimiento y la calibración del rango lo usan. | No se rompe el contrato. |
+
+### G13 · Las crisis en pesos reales se convierten con el período que declaran
+
+Al mirar por qué el moderado a 3 meses tenía una pérdida del peor 5 % de 17,4 % con el 90 % en pesos, apareció el escenario
+«Crisis argentina 2018 (peores 3 meses)»: los pesos perdían 43 % real, más que cualquier ventana observada (la peor de 2023-24 es de
+−28 %). Causa: el perfil declara `pesos_pct = −35` y `bonos_pct = −30` **en dólares y para todo el episodio** (abr–dic 2018, nueve
+meses), pero `_estres_real` los convertía con el dólar y la inflación de la ventana de los tres meses en que más cayó el S&P 500
+(oct–dic 2018), donde el dólar casi no se movió y la inflación fue de 14 %. Una caída de nueve meses se deflactaba con la inflación
+de tres y sin la suba del dólar de los otros seis: pesos −43 % real en lugar de ≈ −13 %.
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-64 | Lo declarado en el perfil (pesos, liquidez y bonos en dólares) se convierte a pesos reales con el dólar y la inflación del **período declarado** del episodio (`periodo_declarado`, `_factor`). Lo que se mide en la ventana del plazo (S&P 500, oro, dólares) sigue convirtiéndose con esa ventana. | Cada número se convierte con el mismo período para el que fue declarado. |
+| V5-65 | Se mantiene la convención de la medida en dólares: la caída declarada del episodio ocurre entera dentro del plazo del plan (conservador). Sin CCL o sin inflación de la época, factor 1, como antes. | No se cambia el supuesto, solo se corrige el desfasaje de períodos. |
+| V5-66 | Golden regenerado con `--actualizar-golden`. Cambian solo las filas de crisis de `escenarios_real`, las métricas reales de la grilla (pérdida del peor 5 %, rango, chance de perder) y las huellas. 4 pruebas nuevas, escritas antes del código, reproducen el −43 %. | Cambio intencional. |
+
+Efecto en la copia de la base de desarrollo: pérdida del peor 5 % del moderado a 3 meses de 17,4 % a 16,0 %; los demás planes cambian
+menos de 0,4 puntos y ningún plan cambia de reparto. El resto de ese 16 % es historia real: en 10/2023–03/2024 la inflación
+(71 % en tres meses) le ganó a la tasa en pesos y las ventanas dan −20 % real.
+
+Nota: el rango «0,7 % a 0,7 %» visto en la captura de Planes viene de los datos sintéticos de la prueba visual, no de la base real
+(ahí es −4,2 % a +4,1 %).

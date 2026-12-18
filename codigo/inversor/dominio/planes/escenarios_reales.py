@@ -12,6 +12,7 @@ from inversor.dominio.planes.escenarios_plan import (
     costo_de,
     episodios,
     inicio_comun,
+    periodo_declarado,
     pesos_de_estres,
 )
 from inversor.dominio.proyecciones.expectativas import tasa_libre
@@ -100,29 +101,38 @@ def esperados_de_referencia(dia, meses):
     return {"spy": a_real(dia.esperado_spy(meses), f), "irx": a_real(tasa_libre(dia.irx, meses), f)}
 
 
+def _factor(ccl, inflacion, desde, hasta):
+    """`(1 + suba del dólar) / (1 + inflación)` entre dos fechas; 1 si falta el CCL o la inflación de la época."""
+    dolar, infla = cambio(ccl, desde, hasta), inflacion_de(inflacion, desde, hasta)
+    return (1 + dolar) / (1 + infla) if dolar is not None and infla is not None else 1.0
+
+
 def _estres_real(dia, dentro, meses, columnas, inflacion, rf):
     """Episodios de crisis y el incumplimiento, en pesos reales.
 
-    Lo declarado en el perfil (bonos y pesos) está en dólares: se convierte con lo que hizo el dólar y la inflación
-    de ese episodio; sin CCL o sin inflación de la época, con factor 1. El resto, con datos reales de la época o,
-    si faltan, con la peor ventana de la clase."""
+    Lo declarado en el perfil (bonos y pesos) está en dólares y vale para todo el episodio: se convierte con lo que
+    hizo el dólar y la inflación en ese mismo período, no en los `meses` de la ventana. Si no, una caída de nueve
+    meses se deflactaría con la inflación de tres y se exageraría. El resto (acciones, oro, dólares) se mide en la
+    ventana del plazo. Sin CCL o sin inflación de la época, con factor 1; si faltan datos, la peor ventana de la
+    clase."""
     peores = {c: min(v) for c, v in columnas.items()}
     p = dia.perfil["proyecciones"]
     salida = []
     for e, nombre, desde, hasta in episodios(dia, meses):
-        dolar, infla = cambio(dia.ccl, desde, hasta), inflacion_de(inflacion, desde, hasta)
-        f = (1 + dolar) / (1 + infla) if dolar is not None and infla is not None else 1.0
+        f = _factor(dia.ccl, inflacion, desde, hasta)
+        f_declarado = _factor(dia.ccl, inflacion, *periodo_declarado(e))
         fila = {"spy": cambio(dia.spy, desde, hasta)}
+        factores = {}
         for clase, lista in dentro.items():
             if clase == "dolares":
                 fila[clase] = 0.0
             elif clase == "bonos_usd":
-                fila[clase] = e["bonos_pct"] / 100
+                fila[clase], factores[clase] = e["bonos_pct"] / 100, f_declarado
             elif clase in CLASES_EN_PESOS:
-                fila[clase] = e["pesos_pct"] / 100
+                fila[clase], factores[clase] = e["pesos_pct"] / 100, f_declarado
             else:
                 fila[clase] = _canasta(dia, clase, lista, desde, hasta)
-        real = {c: peores[c] if v is None else a_real(v, f) for c, v in fila.items()}
+        real = {c: peores[c] if v is None else a_real(v, factores.get(c, f)) for c, v in fila.items()}
         real["irx"] = a_real(rf, f)
         salida.append((nombre, real))
     salto = p["salto_cambiario_pct"] / 100

@@ -168,3 +168,62 @@ class TestRobustezCostosYCrisis:
         esperado = (1 + tasa) / (1 + pq["macro"]["6"]["inflacion"]) - 1 - completo / 2
         letras = [c["clave"] for c in pq["clases"]].index("pesos")
         assert pq["esperado_real"]["6"][letras] == pytest.approx(esperado, abs=1e-6)
+
+
+class TestEpisodiosDeCrisis:
+    """El −35 % que el perfil declara para los pesos en 2018 es de todo el episodio (abr–dic). Se convierte a pesos
+    reales con el dólar y la inflación de ese mismo período, no con los de los 3 meses en que más cayó el S&P 500."""
+
+    EPISODIO = {
+        "nombre": "Crisis argentina 2018",
+        "desde": "2018-04",
+        "hasta": "2018-12",
+        "bonos_pct": -30,
+        "pesos_pct": -35,
+    }
+    VENTANA = (date(2018, 9, 30), date(2018, 12, 31))  # los peores 3 meses del S&P 500 dentro del episodio
+    DECLARADA = (date(2018, 3, 31), date(2018, 12, 31))  # el período para el que se declararon las caídas
+
+    @pytest.fixture
+    def escenarios(self, monkeypatch):
+        from types import SimpleNamespace
+
+        from inversor.dominio.planes import escenarios_reales as er
+
+        dolar = {self.VENTANA: 0.0, self.DECLARADA: 0.87}
+        infla = {self.VENTANA: 0.14, self.DECLARADA: 0.39}
+        monkeypatch.setattr(er, "episodios", lambda dia, meses: [(self.EPISODIO, "Crisis 2018", *self.VENTANA)])
+
+        def cambio(serie, desde, hasta):
+            if serie == "ccl":
+                return dolar[(desde, hasta)]
+            return -0.14  # el S&P 500 en la ventana
+
+        monkeypatch.setattr(er, "cambio", cambio)
+        monkeypatch.setattr(er, "inflacion_de", lambda serie, desde, hasta: infla[(desde, hasta)])
+        dia = SimpleNamespace(
+            ccl="ccl",
+            spy="spy",
+            inflacion_mensual=0.02,
+            perfil={"proyecciones": {"salto_cambiario_pct": 30, "recupero_pct": 40}},
+        )
+        dentro = {"pesos": ["P"], "liquidez": ["L"], "bonos_usd": ["B"], "dolares": ["D"]}
+        columnas = {c: [-0.5, 0.1] for c in ("spy", "pesos", "liquidez", "bonos_usd", "dolares")}
+        salida = er._estres_real(dia, dentro, 3, columnas, {}, 0.01)
+        return dict(salida)["Crisis 2018"]
+
+    def test_los_pesos_se_convierten_con_el_dolar_y_la_inflacion_del_episodio_declarado(self, escenarios):
+        f = 1.87 / 1.39
+        assert escenarios["pesos"] == pytest.approx(0.65 * f - 1)
+        assert escenarios["liquidez"] == pytest.approx(0.65 * f - 1)
+
+    def test_los_bonos_en_dolares_tambien(self, escenarios):
+        assert escenarios["bonos_usd"] == pytest.approx(0.70 * (1.87 / 1.39) - 1)
+
+    def test_lo_que_se_mide_en_la_ventana_se_convierte_con_la_ventana(self, escenarios):
+        assert escenarios["spy"] == pytest.approx(0.86 * (1.0 / 1.14) - 1)
+        assert escenarios["dolares"] == pytest.approx(1.0 / 1.14 - 1)
+
+    def test_el_escenario_de_los_pesos_no_es_peor_que_el_peor_ano_observado(self, escenarios):
+        # −35 % en dólares con un dólar que se duplicó casi no puede ser −43 % en pesos reales
+        assert escenarios["pesos"] > -0.20

@@ -4,35 +4,123 @@
 
 | Ruta | Viejo | Nuevo | Diferencia |
 |---|---|---|---|
-| `raiz.pesos.cer` | `<ausente>` | `[]` | `clave nueva` |
-| `raiz.planes.huella` | `fa7d33698f914af9` | `0ff14a5430d2727e` | `valor distinto` |
+| `raiz.planes.huella` | `0ff14a5430d2727e` | `75fc0ac93347f682` | `valor distinto` |
 
 ## 02_planes_grilla.json
 
 | Ruta | Viejo | Nuevo | Diferencia |
 |---|---|---|---|
-| `raiz.paquete.clases[7].nombre` | `Letras en pesos` | `Letras y bonos CER` | `valor distinto` |
-| `raiz.paquete.expectativas.12.S0150.fuentes[0]` | `ArgentinaDatos (letras), data912 (precio)` | `ArgentinaDatos (letras y bonos CER), data912 (precio)` | `valor distinto` |
-| `raiz.paquete.expectativas.3.S0080.fuentes[0]` | `ArgentinaDatos (letras), data912 (precio)` | `ArgentinaDatos (letras y bonos CER), data912 (precio)` | `valor distinto` |
-| `raiz.paquete.expectativas.6.S0150.fuentes[0]` | `ArgentinaDatos (letras), data912 (precio)` | `ArgentinaDatos (letras y bonos CER), data912 (precio)` | `valor distinto` |
-| `raiz.paquete.huella` | `fa7d33698f914af9` | `0ff14a5430d2727e` | `valor distinto` |
+| `raiz.grilla[3].resultado.real.cvar` | `0.038300773776052836` | `0.04438085856041335` | `0.0060800847843605135` |
+| `raiz.grilla[3].resultado.real.esperado` | `0.018897761339942476` | `0.018897808804064505` | `4.746412202855099e-08` |
+| `raiz.grilla[3].resultado.real.p10` | `0.0038544000000000004` | `0.0041688` | `0.00031439999999999984` |
+| `raiz.grilla[3].resultado.real.p90` | `0.0353908` | `0.0357144` | `0.0003236000000000003` |
+| `raiz.grilla[3].resultado.real.prob_perder` | `0.04548695421183506` | `0.039937459759578284` | `-0.005549494452256776` |
+| `raiz.grilla[4].resultado.real.cvar` | `0.038300773776052836` | `0.04438085856041335` | `0.0060800847843605135` |
+| `raiz.grilla[4].resultado.real.esperado` | `0.018897761339942476` | `0.018897808804064505` | `4.746412202855099e-08` |
+| `raiz.grilla[4].resultado.real.p10` | `0.0038544000000000004` | `0.0041688` | `0.00031439999999999984` |
+| `raiz.grilla[4].resultado.real.p90` | `0.0353908` | `0.0357144` | `0.0003236000000000003` |
+| `raiz.grilla[4].resultado.real.prob_perder` | `0.04548695421183506` | `0.039937459759578284` | `-0.005549494452256776` |
+| `raiz.grilla[5].resultado.real.cvar` | `0.038300773776052836` | `0.04438085856041335` | `0.0060800847843605135` |
+| `raiz.grilla[5].resultado.real.esperado` | `0.018897761339942476` | `0.018897808804064505` | `4.746412202855099e-08` |
+| `raiz.grilla[5].resultado.real.p10` | `0.0038544000000000004` | `0.0041688` | `0.00031439999999999984` |
+| `raiz.grilla[5].resultado.real.p90` | `0.0353908` | `0.0357144` | `0.0003236000000000003` |
+| `raiz.grilla[5].resultado.real.prob_perder` | `0.04548695421183506` | `0.039937459759578284` | `-0.005549494452256776` |
+| `raiz.grilla[6].resultado.real.cvar` | `0.038300773776052836` | `0.04438085856041335` | `0.0060800847843605135` |
+| `raiz.grilla[6].resultado.real.esperado` | `0.018897761339942476` | `0.018897808804064505` | `4.746412202855099e-08` |
+| `raiz.grilla[6].resultado.real.p10` | `0.0038544000000000004` | `0.0041688` | `0.00031439999999999984` |
+| `raiz.grilla[6].resultado.real.p90` | `0.0353908` | `0.0357144` | `0.0003236000000000003` |
+| `raiz.grilla[6].resultado.real.prob_perder` | `0.04548695421183506` | `0.039937459759578284` | `-0.005549494452256776` |
+| `raiz.grilla[7].resultado.real.cvar` | `0.038300773776052836` | `0.04438085856041335` | `0.0060800847843605135` |
+| `raiz.grilla[7].resultado.real.esperado` | `0.018897761339942476` | `0.018897808804064505` | `4.746412202855099e-08` |
+| `raiz.grilla[7].resultado.real.p10` | `0.0038544000000000004` | `0.0041688` | `0.00031439999999999984` |
+| `raiz.grilla[7].resultado.real.p90` | `0.0353908` | `0.0357144` | `0.0003236000000000003` |
+| `raiz.grilla[7].resultado.real.prob_perder` | `0.04548695421183506` | `0.039937459759578284` | `-0.005549494452256776` |
+| `raiz.grilla[8].resultado.real.cvar` | `0.038300773776052836` | `0.04438085856041335` | `0.0060800847843605135` |
+| `raiz.grilla[8].resultado.real.esperado` | `0.018897761339942476` | `0.018897808804064505` | `4.746412202855099e-08` |
+| `raiz.grilla[8].resultado.real.p10` | `0.0038544000000000004` | `0.0041688` | `0.00031439999999999984` |
+| `raiz.grilla[8].resultado.real.p90` | `0.0353908` | `0.0357144` | `0.0003236000000000003` |
+| `raiz.grilla[8].resultado.real.prob_perder` | `0.04548695421183506` | `0.039937459759578284` | `-0.005549494452256776` |
+| `raiz.grilla[9].resultado.real.cvar` | `0.08292750805567885` | `0.08351954199418199` | `0.000592033938503142` |
+| `raiz.grilla[9].resultado.real.esperado` | `0.04044550901934005` | `0.04044550128536252` | `-7.733977527846214e-09` |
+| `raiz.grilla[9].resultado.real.p10` | `0.0106086` | `0.010638600000000002` | `3.0000000000002247e-05` |
+| `raiz.grilla[9].resultado.real.p90` | `0.0750258` | `0.07505780000000001` | `3.200000000000425e-05` |
+| `raiz.grilla[10].resultado.real.cvar` | `0.08292750805567885` | `0.08351954199418199` | `0.000592033938503142` |
+| `raiz.grilla[10].resultado.real.esperado` | `0.04044550901934005` | `0.04044550128536252` | `-7.733977527846214e-09` |
+| `raiz.grilla[10].resultado.real.p10` | `0.0106086` | `0.010638600000000002` | `3.0000000000002247e-05` |
+| `raiz.grilla[10].resultado.real.p90` | `0.0750258` | `0.07505780000000001` | `3.200000000000425e-05` |
+| `raiz.grilla[11].resultado.real.cvar` | `0.08292750805567885` | `0.08351954199418199` | `0.000592033938503142` |
+| `raiz.grilla[11].resultado.real.esperado` | `0.04044550901934005` | `0.04044550128536252` | `-7.733977527846214e-09` |
+| `raiz.grilla[11].resultado.real.p10` | `0.0106086` | `0.010638600000000002` | `3.0000000000002247e-05` |
+| `raiz.grilla[11].resultado.real.p90` | `0.0750258` | `0.07505780000000001` | `3.200000000000425e-05` |
+| `raiz.grilla[12].resultado.real.cvar` | `0.08292750805567885` | `0.08351954199418199` | `0.000592033938503142` |
+| `raiz.grilla[12].resultado.real.esperado` | `0.04044550901934005` | `0.04044550128536252` | `-7.733977527846214e-09` |
+| `raiz.grilla[12].resultado.real.p10` | `0.0106086` | `0.010638600000000002` | `3.0000000000002247e-05` |
+| `raiz.grilla[12].resultado.real.p90` | `0.0750258` | `0.07505780000000001` | `3.200000000000425e-05` |
+| `raiz.grilla[13].resultado.real.cvar` | `0.08292750805567885` | `0.08351954199418199` | `0.000592033938503142` |
+| `raiz.grilla[13].resultado.real.esperado` | `0.04044550901934005` | `0.04044550128536252` | `-7.733977527846214e-09` |
+| `raiz.grilla[13].resultado.real.p10` | `0.0106086` | `0.010638600000000002` | `3.0000000000002247e-05` |
+| `raiz.grilla[13].resultado.real.p90` | `0.0750258` | `0.07505780000000001` | `3.200000000000425e-05` |
+| … | (+1156 más) | | |
 
 ## 07_api_actual.json
 
 | Ruta | Viejo | Nuevo | Diferencia |
 |---|---|---|---|
-| `raiz.paquete.clases[7].nombre` | `Letras en pesos` | `Letras y bonos CER` | `valor distinto` |
-| `raiz.paquete.expectativas.12.S0150.fuentes[0]` | `ArgentinaDatos (letras), data912 (precio)` | `ArgentinaDatos (letras y bonos CER), data912 (precio)` | `valor distinto` |
-| `raiz.paquete.expectativas.3.S0080.fuentes[0]` | `ArgentinaDatos (letras), data912 (precio)` | `ArgentinaDatos (letras y bonos CER), data912 (precio)` | `valor distinto` |
-| `raiz.paquete.expectativas.6.S0150.fuentes[0]` | `ArgentinaDatos (letras), data912 (precio)` | `ArgentinaDatos (letras y bonos CER), data912 (precio)` | `valor distinto` |
-| `raiz.paquete.huella` | `fa7d33698f914af9` | `0ff14a5430d2727e` | `valor distinto` |
-| `raiz.ultimo.pesos.cer` | `<ausente>` | `[]` | `clave nueva` |
-| `raiz.ultimo.planes.huella` | `fa7d33698f914af9` | `0ff14a5430d2727e` | `valor distinto` |
+| `raiz.paquete.escenarios_real.3.R[0][6]` | `0.062331` | `0.062558` | `0.00022700000000000498` |
+| `raiz.paquete.escenarios_real.3.R[0][7]` | `0.022787` | `0.023107` | `0.00031999999999999737` |
+| `raiz.paquete.escenarios_real.3.R[0][9]` | `0.018019` | `0.018338` | `0.00031899999999999984` |
+| `raiz.paquete.escenarios_real.3.R[1][6]` | `0.042263` | `0.042486` | `0.00022300000000000098` |
+| `raiz.paquete.escenarios_real.3.R[1][7]` | `0.021205` | `0.021524` | `0.00031899999999999984` |
+| `raiz.paquete.escenarios_real.3.R[1][9]` | `0.016444` | `0.016762` | `0.00031799999999999884` |
+| `raiz.paquete.escenarios_real.3.R[2][6]` | `0.069288` | `0.069516` | `0.0002279999999999921` |
+| `raiz.paquete.escenarios_real.3.R[2][7]` | `0.018931` | `0.019251` | `0.00032000000000000084` |
+| `raiz.paquete.escenarios_real.3.R[2][9]` | `0.014182` | `0.014499` | `0.0003169999999999996` |
+| `raiz.paquete.escenarios_real.3.R[3][6]` | `0.092449` | `0.092683` | `0.0002339999999999981` |
+| `raiz.paquete.escenarios_real.3.R[3][7]` | `0.017094` | `0.017413` | `0.00031899999999999984` |
+| `raiz.paquete.escenarios_real.3.R[3][9]` | `0.012353` | `0.01267` | `0.0003170000000000013` |
+| `raiz.paquete.escenarios_real.3.R[4][6]` | `0.043271` | `0.043494` | `0.00022300000000000098` |
+| `raiz.paquete.escenarios_real.3.R[4][7]` | `0.016305` | `0.016623` | `0.00031799999999999884` |
+| `raiz.paquete.escenarios_real.3.R[4][9]` | `0.011567` | `0.011884` | `0.0003170000000000013` |
+| `raiz.paquete.escenarios_real.3.R[5][6]` | `0.135833` | `0.136075` | `0.00024199999999999222` |
+| `raiz.paquete.escenarios_real.3.R[5][7]` | `0.01574` | `0.016058` | `0.00031799999999999884` |
+| `raiz.paquete.escenarios_real.3.R[5][9]` | `0.011005` | `0.011322` | `0.0003170000000000013` |
+| `raiz.paquete.escenarios_real.3.R[6][6]` | `0.129178` | `0.129419` | `0.00024100000000001898` |
+| `raiz.paquete.escenarios_real.3.R[6][7]` | `0.014902` | `0.01522` | `0.00031799999999999884` |
+| `raiz.paquete.escenarios_real.3.R[6][9]` | `0.010171` | `0.010488` | `0.0003170000000000013` |
+| `raiz.paquete.escenarios_real.3.R[7][6]` | `0.12455` | `0.12479` | `0.0002400000000000041` |
+| `raiz.paquete.escenarios_real.3.R[7][7]` | `0.014292` | `0.01461` | `0.0003180000000000006` |
+| `raiz.paquete.escenarios_real.3.R[7][9]` | `0.009564` | `0.00988` | `0.0003160000000000003` |
+| `raiz.paquete.escenarios_real.3.R[8][6]` | `-0.007322` | `-0.00711` | `0.00021200000000000038` |
+| `raiz.paquete.escenarios_real.3.R[8][7]` | `0.014071` | `0.014388` | `0.0003169999999999996` |
+| `raiz.paquete.escenarios_real.3.R[8][9]` | `0.009344` | `0.00966` | `0.0003160000000000003` |
+| `raiz.paquete.escenarios_real.3.R[9][6]` | `-0.071859` | `-0.071661` | `0.00019800000000000373` |
+| `raiz.paquete.escenarios_real.3.R[9][7]` | `0.016491` | `0.016809` | `0.0003180000000000023` |
+| `raiz.paquete.escenarios_real.3.R[9][9]` | `0.011752` | `0.012069` | `0.0003169999999999996` |
+| `raiz.paquete.escenarios_real.3.R[10][6]` | `-0.116341` | `-0.116152` | `0.00018899999999999473` |
+| `raiz.paquete.escenarios_real.3.R[10][7]` | `0.019468` | `0.019787` | `0.00031899999999999984` |
+| `raiz.paquete.escenarios_real.3.R[10][9]` | `0.014715` | `0.015033` | `0.00031799999999999884` |
+| `raiz.paquete.escenarios_real.3.R[11][6]` | `-0.112372` | `-0.112182` | `0.00018999999999999573` |
+| `raiz.paquete.escenarios_real.3.R[11][7]` | `0.022643` | `0.022963` | `0.00032000000000000084` |
+| `raiz.paquete.escenarios_real.3.R[11][9]` | `0.017876` | `0.018195` | `0.00031899999999999984` |
+| `raiz.paquete.escenarios_real.3.R[12][6]` | `-0.061691` | `-0.06149` | `0.0002009999999999998` |
+| `raiz.paquete.escenarios_real.3.R[12][7]` | `0.026243` | `0.026565` | `0.00032199999999999937` |
+| `raiz.paquete.escenarios_real.3.R[12][9]` | `0.021459` | `0.021779` | `0.00032000000000000084` |
+| `raiz.paquete.escenarios_real.3.R[13][6]` | `0.008299` | `0.008515` | `0.00021599999999999918` |
+| `raiz.paquete.escenarios_real.3.R[13][7]` | `0.029812` | `0.030135` | `0.0003229999999999969` |
+| `raiz.paquete.escenarios_real.3.R[13][9]` | `0.025011` | `0.025332` | `0.00032100000000000184` |
+| `raiz.paquete.escenarios_real.3.R[14][6]` | `-0.003866` | `-0.003653` | `0.00021300000000000008` |
+| `raiz.paquete.escenarios_real.3.R[14][7]` | `0.032945` | `0.033268` | `0.0003229999999999969` |
+| `raiz.paquete.escenarios_real.3.R[14][9]` | `0.02813` | `0.028452` | `0.00032200000000000284` |
+| `raiz.paquete.escenarios_real.3.R[15][6]` | `-0.056107` | `-0.055905` | `0.00020199999999999385` |
+| `raiz.paquete.escenarios_real.3.R[15][7]` | `0.03456` | `0.034884` | `0.0003239999999999979` |
+| `raiz.paquete.escenarios_real.3.R[15][9]` | `0.029737` | `0.03006` | `0.00032300000000000037` |
+| `raiz.paquete.escenarios_real.3.R[16][6]` | `-0.036311` | `-0.036105` | `0.0002060000000000048` |
+| `raiz.paquete.escenarios_real.3.R[16][7]` | `0.03535` | `0.035674` | `0.0003239999999999979` |
+| … | (+1049 más) | | |
 
 ## 08_corrida_ia_simulada.json
 
 | Ruta | Viejo | Nuevo | Diferencia |
 |---|---|---|---|
-| `raiz.analisis_ia.huella_foto` | `4da94cc12b99c10cdfcac8251150fa11c48531a92fc6b7237a68f883b0ee5f1c` | `2c1ecc8adb89d72b7676fd31c387b522a21360ac5b288da7cc28b7322db0832f` | `valor distinto` |
-| `raiz.pesos.cer` | `<ausente>` | `[]` | `clave nueva` |
-| `raiz.planes.huella` | `fa7d33698f914af9` | `0ff14a5430d2727e` | `valor distinto` |
+| `raiz.analisis_ia.huella_foto` | `2c1ecc8adb89d72b7676fd31c387b522a21360ac5b288da7cc28b7322db0832f` | `f11f44346e5ed2744a25788f809ebb5a900cf69532e16038fda082ac9fc5a463` | `valor distinto` |
+| `raiz.planes.huella` | `0ff14a5430d2727e` | `75fc0ac93347f682` | `valor distinto` |

@@ -118,14 +118,19 @@ def _ventana(dia, dentro, desde, hasta, meses, r_pesos):
     return fila
 
 
+def periodo_declarado(e):
+    """(desde, hasta) del episodio de estrés tal como lo declara el perfil: del fin del mes anterior al del último."""
+    desde = date(int(e["desde"][:4]), int(e["desde"][5:7]), 1) - timedelta(days=1)
+    hasta = sumar_meses(date(int(e["hasta"][:4]), int(e["hasta"][5:7]), 1), 1) - timedelta(days=1)
+    return desde, hasta
+
+
 def episodios(dia, meses):
     """[(episodio del perfil, nombre, desde, hasta)] ajustados al plazo del plan."""
     fines = fines_de_mes(dia.spy)
     salida = []
     for e in dia.perfil["proyecciones"].get("estres", []):
-        anio, mes = int(e["desde"][:4]), int(e["desde"][5:7])
-        desde = date(anio, mes, 1) - timedelta(days=1)
-        hasta = sumar_meses(date(int(e["hasta"][:4]), int(e["hasta"][5:7]), 1), 1) - timedelta(days=1)
+        desde, hasta = periodo_declarado(e)
         nombre = e["nombre"]
         # El riesgo se mide al plazo del plan: de un episodio largo se toman sus peores `meses` para el S&P 500.
         dentro_del_episodio = [d for d in fines if desde - timedelta(days=7) <= d <= hasta]
