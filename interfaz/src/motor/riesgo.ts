@@ -299,3 +299,43 @@ export function evaluarRiesgo(
     contribuciones: contribs,
   };
 }
+
+/** Lo que el servidor calcula por clase: rendimiento esperado en pesos y sobre la inflación del plazo. */
+export interface RealPlan {
+  por_clase: readonly number[];
+  inflacion: number;
+  dolar: number;
+  supuesto: string;
+}
+
+export interface ResultadoReal {
+  /** Rendimiento esperado por encima de la inflación del plazo, en pesos. */
+  esperado: number;
+  /** Probabilidad (0–1) de terminar por debajo de la inflación. */
+  probPerder: number;
+  inflacion: number;
+  supuesto: string;
+}
+
+/**
+ * Espejo de `planes/calculo.py::en_pesos_reales`: el mismo reparto medido contra la inflación.
+ * Estimación: se ignora la correlación entre el dólar y los activos.
+ */
+export function evaluarContraInflacion(
+  escenarios: EscenariosMatriz,
+  w: readonly number[],
+  real: RealPlan,
+  esperadoUsd: number,
+): ResultadoReal {
+  const fracciones = w.map((x) => x / 100);
+  let esperado = 0;
+  for (let k = 0; k < fracciones.length; k++) {
+    esperado += (fracciones[k] ?? 0) * (real.por_clase[k] ?? 0);
+  }
+  const r = rendimientos(escenarios.R, fracciones);
+  let probPerder = 0;
+  for (let i = 0; i < r.length; i++) {
+    if ((r[i] ?? 0) - esperadoUsd + esperado < 0) probPerder += escenarios.p[i] ?? 0;
+  }
+  return { esperado, probPerder, inflacion: real.inflacion, supuesto: real.supuesto };
+}

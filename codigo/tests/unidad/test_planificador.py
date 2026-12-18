@@ -254,3 +254,22 @@ class DatosFaltantes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EnPesosReales(ConPlanes):
+    def test_el_paquete_trae_la_macro_de_cada_plazo(self):
+        for h in ("3", "6", "12"):
+            macro = self.paquete["macro"][h]
+            self.assertGreater(macro["inflacion"], 0)
+            self.assertAlmostEqual(sum(e["p"] for e in macro["escenarios"]), 1.0)
+
+    def test_cada_plan_dice_cuanto_rinde_contra_la_inflacion(self):
+        for nombre, h in (("moderado", 3), ("alto", 6), ("largo", 12)):
+            r = planes.calcular(self.paquete, nombre, h, 1_000_000)
+            real = r["real"]
+            self.assertIsNotNone(real, (nombre, h))
+            self.assertTrue(0 <= real["prob_perder"] <= 1)
+            # En pesos reales = (1 + pesos) / (1 + inflación): con el dólar esperado por arriba de la inflación,
+            # lo que rinde en dólares rinde más en pesos que en dólares.
+            self.assertLess(abs(real["esperado"]), 1.0)
+            self.assertAlmostEqual(real["inflacion"], self.paquete["macro"][str(h)]["inflacion"])

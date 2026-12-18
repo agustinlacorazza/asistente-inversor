@@ -1,4 +1,4 @@
-"""G2: el dólar a corto plazo no se devalúa más que la inflación esperada (más un margen) y los cupones se reinvierten."""
+"""G2: el dólar a corto plazo no se devalúa más que la inflación esperada y los cupones se reinvierten."""
 
 from __future__ import annotations
 

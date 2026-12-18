@@ -24,7 +24,10 @@ import {
   CLASES_RIESGO,
   esperadoYCvar,
   type EscenariosMatriz,
+  evaluarContraInflacion,
   evaluarRiesgo,
+  type RealPlan,
+  type ResultadoReal,
   type ResultadoRiesgo,
 } from "./riesgo";
 
@@ -37,6 +40,7 @@ export interface PlanContexto {
   curvas: PuntoFrontera[];
   limites: LimitesPlan;
   escenarios: EscenariosMatriz | null;
+  real?: RealPlan | null;
 }
 
 export interface ContextoDecision {
@@ -81,6 +85,8 @@ export interface ResultadoDecision {
   recortesDetalle: RecorteDetalle[];
   infracciones: InfraccionPlan[];
   riesgo: ResultadoRiesgo | null;
+  /** El mismo reparto medido contra la inflación (pesos reales). */
+  contraInflacion: ResultadoReal | null;
   compras: ResultadoComprasModo;
 }
 
@@ -110,6 +116,10 @@ export function recalcular(ctx: ContextoDecision, entrada: EntradaDecision): Res
   const planCtx = ctx.planes[entrada.horizonte];
   const infracciones = planCtx ? cumple(weights, planCtx.limites) : [];
   const riesgo = planCtx?.escenarios ? evaluarRiesgo(planCtx.escenarios, weights) : null;
+  const contraInflacion =
+    planCtx?.escenarios && planCtx.real && riesgo
+      ? evaluarContraInflacion(planCtx.escenarios, weights, planCtx.real, riesgo.esperado)
+      : null;
 
   const comprasRes = comprasConModo(entrada.modo, asig.filas, entrada.aporteArs, ctx.precios, {
     lotes: ctx.lotes,
@@ -139,6 +149,7 @@ export function recalcular(ctx: ContextoDecision, entrada: EntradaDecision): Res
     recortesDetalle: asig.recortesDetalle,
     infracciones,
     riesgo,
+    contraInflacion,
     compras: comprasRes,
   };
 }

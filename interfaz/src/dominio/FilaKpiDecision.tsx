@@ -1,11 +1,13 @@
 import { porcentaje } from "../formato";
-import type { ResultadoRiesgo } from "../motor";
+import type { ResultadoReal, ResultadoRiesgo } from "../motor";
 import { TEXTOS } from "../textos";
 import { type Procedencia } from "./Cifra";
 import { KpiCard } from "./KpiCard";
 
 export function FilaKpiDecision({
   riesgo,
+  contraInflacion = null,
+  plazoMeses = null,
   aporteArs,
   liquidezArs,
   liquidezPct,
@@ -15,6 +17,8 @@ export function FilaKpiDecision({
   recalculadoSeq,
 }: {
   riesgo: ResultadoRiesgo | null;
+  contraInflacion?: ResultadoReal | null;
+  plazoMeses?: number | null;
   aporteArs: number;
   liquidezArs: number;
   liquidezPct: number;
@@ -32,9 +36,15 @@ export function FilaKpiDecision({
   });
 
   const cvarPesos = riesgo ? Math.round(-Math.abs(riesgo.cvar) * aporteArs) : null;
-  const ctxRinde = riesgo
-    ? `Entre ${porcentaje(riesgo.p10, 1)} y ${porcentaje(riesgo.p90, 1)} en 8 de cada 10 escenarios`
+  const plazo = plazoMeses ? `a ${plazoMeses} meses` : "al plazo";
+  const rangoUsd = riesgo
+    ? `En dólares: ${porcentaje(riesgo.esperado, 1)}, entre ${porcentaje(riesgo.p10, 1)} y ${porcentaje(riesgo.p90, 1)} en 8 de cada 10 escenarios`
     : "Calculado con el reparto por reglas";
+  const ctxRinde = contraInflacion
+    ? `Estimado ${plazo}, en pesos y descontada la inflación (${porcentaje(contraInflacion.inflacion, 1)}). Chance de quedar debajo de la inflación: ${porcentaje(contraInflacion.probPerder, 0)}. ${rangoUsd}`
+    : `Estimado ${plazo}, en dólares. ${rangoUsd}`;
+  const valorRinde = contraInflacion ? contraInflacion.esperado : riesgo ? riesgo.esperado : null;
+  const etiquetaRinde = contraInflacion ? TEXTOS.decidir.kpiRindeReal : TEXTOS.decidir.kpiRinde;
 
   const ctxCosto = broker
     ? costoTotalArs !== null
@@ -49,8 +59,8 @@ export function FilaKpiDecision({
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          etiqueta={TEXTOS.decidir.kpiRinde}
-          valor={riesgo ? riesgo.esperado : null}
+          etiqueta={etiquetaRinde}
+          valor={valorRinde}
           formato="porcentaje"
           decimales={1}
           procedencia={procBase("escenarios.esperado")}

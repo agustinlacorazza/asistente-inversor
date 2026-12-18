@@ -208,6 +208,18 @@ def _avisos_del_plan(dia, h, nombre, cfg, datos, resultado, validacion):
     return avisos + resultado["avisos"]
 
 
+def macro_del_plazo(dia, meses):
+    """Inflación y suba del dólar que el modelo espera hasta el plazo: para medir contra la inflación."""
+    inflacion = (1 + dia.inflacion_mensual) ** meses - 1
+    escenarios = dia.escenarios_dolar(meses)
+    return {
+        "inflacion": inflacion,
+        "dolar": sum(q * d for _, q, d in escenarios),
+        "escenarios": [{"nombre": n, "p": q, "suba": d} for n, q, d in escenarios],
+        "fuente": "REM del BCRA (inflación mensual esperada) y escenarios del dólar de planes.json y del perfil",
+    }
+
+
 def _precio_de_seguimiento(dia, clase, instrumento):
     """Con qué precio se medirá después el resultado: en dólares, salvo lo que rinde en pesos."""
     t = instrumento["ticker"]
@@ -292,10 +304,12 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
         "plan": {},
         "seguimiento": {},
         "r_pesos": {},
+        "macro": {},
     }
     for meses, h in horizontes.items():
         clave = str(meses)
         m = h["m"]
+        paquete["macro"][clave] = macro_del_plazo(dia, meses)
         paquete["escenarios"][clave] = {
             "R": m["R"],
             "p": m["p"],

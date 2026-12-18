@@ -196,6 +196,9 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
   const horizonteMotor: HorizontePlan =
     objetivoPlazo === "largo" ? "largo" : nivelRiesgo === "alto" ? "alto" : "moderado";
 
+  // El motor evalúa el largo plazo a 12 meses y los planes de riesgo a 6 (ver `_PLAN_A_CLAVE` del servidor).
+  const plazoMeses = horizonteMotor === "largo" ? 12 : 6;
+
   const modoMotor: ModoRebalanceo = !aporteInteligente
     ? "aislado"
     : modoRebalanceo === "comprar_vender"
@@ -870,6 +873,8 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
         >
           <FilaKpiDecision
             riesgo={resultado?.riesgo ?? null}
+            contraInflacion={resultado?.contraInflacion ?? null}
+            plazoMeses={plazoMeses}
             aporteArs={montoEfectivo}
             liquidezArs={liquidezArs}
             liquidezPct={liquidezPct}
