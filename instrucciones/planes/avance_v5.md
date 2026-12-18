@@ -132,3 +132,11 @@ sobre la inflación al plazo, neto de costos (V5-54 a V5-61). Nadie carga cronog
 
 Pendiente: clase `cer` propia con su riesgo (necesita historia de TIR real); programa lineal; «Aprobar» de Decidir hoy; acierto del
 sistema en Seguimiento; design system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).
+
+## G12 · Una sola medida de riesgo en Planes (18/12/2026, rama `v5/g12-una-sola-medida`)
+
+Hecho: la pantalla de Planes muestra el rango y la pérdida del peor 5 % en pesos reales, la misma moneda en que se eligió el reparto y se
+cumplió el tope (V5-62 y V5-63). 4 pruebas de TypeScript.
+
+Pendiente: clase `cer` propia con su riesgo; programa lineal; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design
+system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).

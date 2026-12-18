@@ -4,6 +4,7 @@ import { api, extraerDatos } from "../api/cliente";
 import { BarraAsignacion } from "../dominio";
 import { fechaCorta, pesos, porcentaje } from "../formato";
 import { normalizarClases, useListaPlanes, useUltimoInforme } from "../funciones/informe";
+import { textoRiesgoPlan, type RealPlan } from "../funciones/riesgoPlan";
 import { etiquetaPlan } from "../textos/etiquetas";
 import {
   avisar,
@@ -33,7 +34,7 @@ interface PlanCalculado {
   motivo?: string;
   clases?: Record<string, number>;
   metricas?: { esperado: number; p10: number; p90: number; cvar: number } | null;
-  real?: { esperado: number; prob_perder: number; inflacion: number } | null;
+  real?: RealPlan | null;
 }
 
 function SinDato({ motivo }: { motivo: string }) {
@@ -212,9 +213,9 @@ export default function Planes() {
                           {`Chance de quedar por debajo de la inflación: ${porcentaje(p.real.prob_perder, 0)}`}
                         </p>
                       ) : null}
-                      {p.metricas ? (
+                      {textoRiesgoPlan(p.real, p.metricas, montoUsar) ? (
                         <p className="tabular-nums m-0 text-sm text-texto-2">
-                          {`En dólares: ${porcentaje(p.metricas.esperado, 1)}. En 8 de cada 10 escenarios, entre ${porcentaje(p.metricas.p10, 1)} y ${porcentaje(p.metricas.p90, 1)}. En un escenario muy malo (1 de cada 20): hasta ${pesos(Math.round(p.metricas.cvar * montoUsar))} de pérdida.`}
+                          {textoRiesgoPlan(p.real, p.metricas, montoUsar)}
                         </p>
                       ) : null}
                       {clases ? <BarraAsignacion segmentos={clases} compacta /> : null}

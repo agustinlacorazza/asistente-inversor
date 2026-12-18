@@ -247,3 +247,14 @@ real y a 3 meses de −0,09 % a +0,08 %. Moderado a 6 meses: +2,29 % → +2,36 %
 **A decidir por la persona:** con la clase «pesos» mejorada, el moderado a 3 meses ya cumple su máximo de chance de perderle a la
 inflación (33,6 % ≤ 35 %), pero para cumplirlo se queda con 70 % en liquidez y espera +0,01 % real, contra +0,56 % (49 % de chance de
 perder) sin esa regla. Los máximos de `prob_perder_max_pct` son la propuesta D3, sin confirmar.
+
+### G12 · Una sola medida de riesgo en la pantalla de Planes
+
+Cada plan traía dos medidas: `real` (pesos reales, con la que se eligió el reparto y se cumplió el tope) y `metricas` (dólares, que se
+conserva para el seguimiento). La pantalla mostraba el rendimiento y la chance de perder en pesos reales, pero el rango 10–90 y la
+pérdida del peor 5 % en dólares: la cifra de pérdida que se veía no era la que el tope había limitado.
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-62 | La pantalla de Planes muestra el rango y la pérdida del peor 5 % en pesos reales (`real.p10`, `real.p90`, `real.cvar`, que el paquete ya traía). Solo si faltan (no hay inflación histórica) cae a dólares y dice «En dólares». `funciones/riesgoPlan.ts`, 4 pruebas escritas antes. | Elegir, limitar y mostrar tienen que ser en la misma moneda. |
+| V5-63 | `metricas` (dólares) sigue en el paquete y en la API sin cambios: el seguimiento y la calibración del rango lo usan. | No se rompe el contrato. |
