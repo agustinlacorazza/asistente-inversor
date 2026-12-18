@@ -106,3 +106,13 @@ queda con −0,04 % esperado, y el alto a 6 meses pasa de 43,9 % a 39,3 % y de +
 
 Pendiente: programa lineal y clases `cer`, `tasa_fija` y `tamar` (V5-36); «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento;
 design system; publicar 3.2.0 (solo la persona).
+
+## G9 · Piso de rendimiento (18/12/2026, rama `v5/g09-piso-rendimiento`)
+
+Hecho: ningún plan se recomienda si espera perderle a la inflación o rendir menos que la liquidez; `p_max` elige solo entre los
+repartos que pasan ese piso. Si ninguno pasa, el plan queda «sin plan» y lo dice. El rango de riesgo del deslizador solo cubre topes con
+plan. Espejo en TypeScript y vectores de paridad con piso (500/500). Decisiones V5-43 a V5-50. 15 pruebas de Python y 6 de TypeScript,
+escritas antes del código. La prueba histórica usa el mismo piso (`pesos_reales-3`).
+
+Pendiente: refrescar la copia de la base de desarrollo (letras) y recalcular; programa lineal y clases `cer`, `tasa_fija` y `tamar`;
+«Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design system; publicar 3.2.0 (solo la persona).

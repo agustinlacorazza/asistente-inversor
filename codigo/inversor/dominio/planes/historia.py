@@ -263,7 +263,12 @@ class Historia:
         for nombre, (_, _, curva, probs) in resultados.items():
             tope = topes[nombre]
             elegido = pl.elegir(
-                curva, tope, robustez_del_plazo(self.cfg, meses), prob_maxima(self.cfg, nombre, meses), probs
+                curva,
+                tope,
+                robustez_del_plazo(self.cfg, meses),
+                prob_maxima(self.cfg, nombre, meses),
+                probs,
+                pl.piso_de_rendimiento(vector, dentro),
             )
             if elegido is None:
                 salida[nombre] = {"w": None, "tope": tope}

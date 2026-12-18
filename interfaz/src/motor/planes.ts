@@ -136,8 +136,10 @@ export function elegir(
   tope: number,
   robustez: number,
   probMax: number | null = null,
+  piso: number | null = null,
 ): PuntoFrontera | null {
   let admisibles = curva.filter((p) => p.cvar <= tope + 1e-9);
+  if (piso !== null) admisibles = admisibles.filter((p) => p.esperado >= piso - 1e-9);
   if (probMax !== null) {
     const bajos = admisibles.filter((p) => (p.prob ?? 1) <= probMax + 1e-9);
     if (bajos.length > 0) admisibles = bajos;

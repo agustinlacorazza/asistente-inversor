@@ -69,6 +69,14 @@ def para_optimizar(lim, optimizar_dolares):
     return {**lim, "max_clase": {**lim["max_clase"], "dolares": 0.0}}
 
 
+def piso_de_rendimiento(mu, dentro):
+    """Lo mínimo que tiene que esperar un plan: no perderle a la inflación (0 real) ni rendir menos que quedarse en
+    la liquidez, que siempre se puede mantener al 100 % (las letras tienen topes por perfil y no sirven de piso).
+    `mu`: rendimiento esperado real por clase, en el orden de CLASES."""
+    liquidez = [mu[_LIQUIDEZ]] if "liquidez" in dentro else []
+    return max([0.0, *liquidez])
+
+
 def _num(x):
     return f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",")
 
@@ -228,13 +236,18 @@ def adelgazar(puntos, maximo):
     return [puntos[round(i * paso)] for i in range(maximo)]
 
 
-def elegir(curva, tope, robustez, p_max=None, probs=None):
+def elegir(curva, tope, robustez, p_max=None, probs=None, piso=None):
     """De los que no pasan el tope, el de mayor rendimiento; a menos de `robustez` de ese máximo gana el de menor
     riesgo, porque esa diferencia el modelo no la distingue. None si ninguno cumple.
 
     `p_max` y `probs` ({reparto: chance de perderle a la inflación}): entre los que caben en el tope se prefieren los
-    que no pasan `p_max`; si ninguno lo logra, se elige como siempre (el aviso lo da quien llama)."""
+    que no pasan `p_max`; si ninguno lo logra, se elige como siempre (el aviso lo da quien llama).
+
+    `piso`: rendimiento esperado mínimo. Ningún reparto que rinda menos se elige, ni siquiera por `p_max`: una regla
+    de riesgo no puede empujar a algo que rinde menos que quedarse quieto en lo más seguro."""
     admisibles = [p for p in curva if p[2] <= tope + 1e-9]
+    if piso is not None:
+        admisibles = [p for p in admisibles if p[1] >= piso - 1e-9]
     if not admisibles:
         return None
     if p_max is not None and probs:

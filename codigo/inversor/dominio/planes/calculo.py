@@ -245,9 +245,15 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
         curva = [(p["w"], p["esperado"], p["cvar"]) for p in puntos]
         probs = {tuple(p["w"]): p["prob"] for p in puntos if "prob" in p}
         robustez = paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])
-        elegido = pl.elegir(curva, tope, robustez, topes.get("prob_max"), probs) if curva else None
+        piso = topes.get("piso")
+        elegido = pl.elegir(curva, tope, robustez, topes.get("prob_max"), probs, piso) if curva else None
         if elegido is None:
             motivo = paquete["plan"][plan][h]["motivo"] or "Ningún reparto cumple el riesgo pedido."
+            if curva and pl.elegir(curva, tope, robustez) is not None:
+                motivo = (
+                    "Ningún reparto dentro del riesgo aceptado espera ganarle a la inflación ni rendir más que "
+                    "lo más seguro: hoy no hay una inversión que lo justifique."
+                )
             return {
                 **salida,
                 "estado": "sin_plan",
@@ -272,6 +278,12 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
                 "limite": tope,
                 "texto": f"Pérdida en el peor 5% de {pct(decide['cvar'])}: el máximo es {pct(tope)}.",
             }
+        )
+    piso = topes.get("piso")
+    if plan != "largo" and piso is not None and decide["esperado"] < piso - 1e-9:
+        salida["avisos"].append(
+            f"Este reparto espera {pct(decide['esperado'], True)} real, menos que la inflación o que lo más seguro "
+            f"({pct(piso, True)}): no conviene frente a quedarse quieto."
         )
     prob_max = topes.get("prob_max")
     if plan != "largo" and prob_max is not None and decide["prob_perdida"] > prob_max + 1e-9:

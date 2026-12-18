@@ -183,3 +183,24 @@ Rama `v5/g08-p-max`. Cierra la parte de `p_max` (D3) del pendiente 1. El program
 | Alto 6 m (máx. 40 %) | +2,78 %, 43,9 % | **+1,61 %**, **39,3 %**, CVaR 27,0 % — 45 % liquidez |
 
 Bajar la chance de perderle a la inflación cuesta rendimiento esperado: el moderado a 3 meses queda sin ventaja esperada sobre la inflación. Es la contrapartida que la persona tiene que mirar antes de confirmar D3.
+
+### G9 · Piso de rendimiento: una regla de riesgo no puede recomendar algo que pierde
+
+La persona señaló que recomendar un plan con saldo negativo es absurdo: si el sistema busca el mayor retorno real, ninguna regla de
+riesgo puede empujarlo a un reparto que rinde menos que quedarse quieto. Con `p_max` prendido (G8) el moderado a 3 meses terminó en
+−0,04 % real con 90 % en liquidez.
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-43 | `planificador.piso_de_rendimiento(mu, dentro)`: el piso es el máximo entre 0 (no perderle a la inflación) y lo que rinde la liquidez, que siempre se puede mantener al 100 %. Las letras no cuentan como piso: tienen topes por perfil y no se pueden tener al 100 %. | Conservador y reversible: es la alternativa más segura que siempre está disponible. |
+| V5-44 | `elegir(curva, tope, robustez, p_max, probs, piso)`: se descartan primero los repartos que rinden menos que el piso; `p_max` solo elige entre los que quedan. Si ninguno pasa, devuelve `None`. | `p_max` queda subordinado al rendimiento, no al revés. |
+| V5-45 | Si ningún reparto pasa el piso, el plan queda `sin_plan` con el motivo «hoy no hay una inversión que lo justifique». Un ajuste a mano por debajo del piso no se bloquea: se avisa que no conviene frente a quedarse quieto. | No se inventa un plan, pero la persona conserva el control. |
+| V5-46 | `topes[...]["piso"]` se publica en el paquete, y `topes[...]["minimo"]` pasa a ser el riesgo más bajo entre los repartos que pasan el piso (`None` si no hay). | El deslizador de riesgo no ofrece topes sin plan. |
+| V5-47 | La prueba histórica usa el mismo piso y su huella pasa a `prueba = "pesos_reales-3"`: toda validación guardada antes queda vieja y se repite. | Plan vivo y prueba histórica tienen que decidir igual. |
+| V5-48 | Espejo en TypeScript (`elegir(..., piso)`) y vectores de paridad con piso en un generador aparte (`SEMILLA + 19`): solo cambia `planes.json`, los otros cinco conjuntos no se mueven. | Mismas entradas, mismo resultado en Python y TypeScript. |
+| V5-49 | Golden regenerado con `--actualizar-golden`. Se revisó `diferencias_golden.md`: solo aparece la clave nueva `piso` en los topes y las huellas que derivan de ella. Ningún plan de la base de prueba cambia. | Cambio intencional. |
+| V5-50 | `test_dolares_fuera_del_optimizador`: con dólares como último recurso, un plan puede quedar `sin_plan` si ni así supera el piso. La prueba lo acepta con ese motivo y sigue exigiendo el aviso cuando sí hay plan. | No se aflojó ninguna aserción: se agregó el caso que el piso vuelve posible. |
+
+Datos incompletos: no se inventa nada. Una clase sin datos ya sale del cálculo con el aviso «quedó afuera: motivo» y el plan queda
+«parcial»; lo que cambia en G9 es que ese plan tampoco se recomienda si no supera el piso. En la copia de la base de desarrollo del
+17/12 la clase «pesos» (letras) quedó vacía porque la copia se descargó antes del arreglo de G1: hay que refrescar esa base.

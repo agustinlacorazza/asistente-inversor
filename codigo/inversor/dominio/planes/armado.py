@@ -131,15 +131,21 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
     robustez = robustez_del_plazo(cfg, h["meses"])
     salida = {}
     topes = {r["clave"]: r["cvar"] for r in refs}
+    piso = pl.piso_de_rendimiento(mu, h["dentro"])
     for nombre, (lim, propios, curva, probs) in fronteras(
         m, mu, h["dentro"], cfg, perfil, preferido, nivel, topes
     ).items():
         referencia = next(r for r in refs if r["clave"] == nombre)
         tope = referencia["cvar"]
-        elegido = pl.elegir(curva, tope, robustez)
+        elegido = pl.elegir(curva, tope, robustez, piso=piso)
         motivo, sensibilidad = "", None
         if not curva:
             motivo = "Ningún reparto cumple los límites con los instrumentos disponibles hoy."
+        elif elegido is None and pl.elegir(curva, tope, robustez) is not None:
+            motivo = (
+                "Ningún reparto dentro del riesgo aceptado espera ganarle a la inflación ni rendir más que lo más "
+                "seguro: hoy no hay una inversión que lo justifique."
+            )
         elif elegido is None:
             motivo = (
                 f"Ni el reparto menos riesgoso entra en el tope: pierde {pct(curva[0][2])} en el peor 5% y "
@@ -155,11 +161,12 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
             "sensibilidad": sensibilidad,
             "frontera": [{"w": list(w), "esperado": e, "cvar": r, "prob": round(probs[w], 6)} for w, e, r in curva],
             "topes": {
-                "minimo": curva[0][2] if curva else None,
+                "minimo": min((r for _, e, r in curva if e >= piso - 1e-9), default=None),
                 "maximo": tope,
                 "defecto": tope,
                 "referencia": referencia["nombre"],
                 "prob_max": prob_maxima(cfg, nombre, h["meses"]),
+                "piso": piso,
             },
         }
     return salida

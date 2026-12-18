@@ -85,7 +85,10 @@ def test_los_dolares_son_el_ultimo_recurso_cuando_nada_mas_entra_en_el_tope(por_
                 con_dolares.append((perfil, int(h)))
     for plan in por_defecto["planes"]:
         if (plan["perfil"], plan["horizonte"]) in con_dolares:
-            assert plan["estado"] != "sin_plan"
+            if plan["estado"] == "sin_plan":
+                # Con dólares tampoco hay un reparto que le gane a la inflación: el piso (G9) lo descarta.
+                assert "inflación" in plan["motivo"]
+                continue
             assert plan["clases"].get("dolares", 0) > 0
             assert any("dólares sin invertir" in a for a in plan["avisos"]), plan["avisos"]
         else:

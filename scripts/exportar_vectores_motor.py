@@ -415,6 +415,7 @@ def _generar_riesgo(rng: random.Random) -> list[dict[str, Any]]:
 def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
     vectores = []
     azar = random.Random(SEMILLA + 17)  # aparte: agregar la chance de perder no mueve los demás vectores
+    azar_piso = random.Random(SEMILLA + 19)  # aparte: agregar el piso de rendimiento tampoco
     for _ in range(CANTIDAD_POR_MODULO):
         n_pts = rng.randint(0, 15)
         curva = []
@@ -428,9 +429,12 @@ def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
         tope = round(rng.uniform(0.01, 0.14), 4)
         robustez = round(rng.uniform(0.001, 0.01), 4)
         prob_max = round(azar.uniform(0.25, 0.65), 4) if azar.random() < 0.7 else None
+        piso = round(azar_piso.uniform(0.0, max(e_base, 0.01)), 4) if azar_piso.random() < 0.6 else None
         probs = {tuple(pt[0]): pt[3] for pt in curva}
         eleg = (
-            elegir([(tuple(pt[0]), pt[1], pt[2]) for pt in curva], tope, robustez, prob_max, probs) if curva else None
+            elegir([(tuple(pt[0]), pt[1], pt[2]) for pt in curva], tope, robustez, prob_max, probs, piso)
+            if curva
+            else None
         )
 
         lim = {
@@ -449,6 +453,7 @@ def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
                     "tope": tope,
                     "robustez": robustez,
                     "probMax": prob_max,
+                    "piso": piso,
                     "wCumple": w_eval,
                     "limites": lim,
                 },
