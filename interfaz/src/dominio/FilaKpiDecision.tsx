@@ -37,8 +37,9 @@ export function FilaKpiDecision({
 
   const cvarPesos = riesgo ? Math.round(-Math.abs(riesgo.cvar) * aporteArs) : null;
   const plazo = plazoMeses ? `a ${plazoMeses} meses` : "al plazo";
+  const unidad = contraInflacion?.enPesosReales ? "Sobre la inflación, en pesos" : "En dólares";
   const rangoUsd = riesgo
-    ? `En dólares: ${porcentaje(riesgo.esperado, 1)}, entre ${porcentaje(riesgo.p10, 1)} y ${porcentaje(riesgo.p90, 1)} en 8 de cada 10 escenarios`
+    ? `${unidad}: ${porcentaje(riesgo.esperado, 1)}, entre ${porcentaje(riesgo.p10, 1)} y ${porcentaje(riesgo.p90, 1)} en 8 de cada 10 escenarios`
     : "Calculado con el reparto por reglas";
   const ctxRinde = contraInflacion
     ? `Estimado ${plazo}, en pesos y descontada la inflación (${porcentaje(contraInflacion.inflacion, 1)}). Chance de quedar debajo de la inflación: ${porcentaje(contraInflacion.probPerder, 0)}. ${rangoUsd}`
@@ -72,7 +73,11 @@ export function FilaKpiDecision({
           formato="pesos"
           decimales={0}
           procedencia={procBase("escenarios.cvar95")}
-          contexto="1 de cada 20 escenarios podría bajar hasta esto"
+          contexto={
+            contraInflacion?.enPesosReales
+              ? "1 de cada 20 escenarios podría perder hasta esto de poder de compra"
+              : "1 de cada 20 escenarios podría bajar hasta esto"
+          }
         />
         <KpiCard
           etiqueta={TEXTOS.decidir.kpiCosto}

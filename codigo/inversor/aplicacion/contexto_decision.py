@@ -81,7 +81,9 @@ def _armar_planes_contexto(paquete: dict[str, Any] | None) -> dict[str, dict[str
             continue
         clave = clave_defecto if clave_defecto in lim_h else next(iter(lim_h))
         limites = lim_h[clave]
-        esc_raw = escenarios_map.get(clave)
+        # Si hay inflación histórica el plan se eligió y se mide en pesos reales: la interfaz usa esos escenarios.
+        reales = (paquete.get("escenarios_real") or {}).get(clave)
+        esc_raw = reales or escenarios_map.get(clave)
         escenarios = (
             {
                 "R": esc_raw.get("R") or [],
@@ -94,8 +96,18 @@ def _armar_planes_contexto(paquete: dict[str, Any] | None) -> dict[str, dict[str
         tope_info = (topes_map.get(nombre) or {}).get(clave) or {}
         curva_raw = (frontera_map.get(nombre) or {}).get(clave) or []
         real = real_por_clase(paquete, clave)
+        macro = (paquete.get("macro") or {}).get(clave) or {}
+        if reales:
+            real = (
+                paquete["esperado_real"][clave],
+                {
+                    "inflacion": macro.get("inflacion"),
+                    "dolar": macro.get("dolar_neutro"),
+                    "supuesto": macro.get("supuesto"),
+                },
+            )
         salida[nombre] = {
-            "real": {"por_clase": real[0], **real[1]} if real else None,
+            "real": {"por_clase": real[0], **real[1], "en_pesos_reales": bool(reales)} if real else None,
             "horizonte": nombre,
             "tope": float(tope_info["defecto"]) if tope_info.get("defecto") is not None else None,
             "robustez": robustez,

@@ -2,8 +2,6 @@
 
 import math
 
-import numpy as np
-
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, construir
 from inversor.dominio.planes import planificador as pl
 from inversor.dominio.planes.calculo import (
@@ -13,16 +11,16 @@ from inversor.dominio.planes.calculo import (
     huella,
     perder_y_calendario,
     pesos_por_clase,
+    rango_calibrado,
     referencias,
     seguimiento_de,
 )
 from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO
+from inversor.dominio.planes.escenarios_reales import con_real
 from inversor.dominio.planes.real import macro_del_plazo
 from inversor.dominio.reglas.backtest import SECTORES, momentum_sectores
 from inversor.dominio.renta_variable.metricas import metricas_serie
-from inversor.dominio.riesgo.bootstrap import remuestrear_estacionario
 from inversor.dominio.riesgo.escenarios import CLASES
-from inversor.dominio.riesgo.medidas import rendimientos
 from inversor.nucleo.formato import num, pct
 
 
@@ -107,6 +105,7 @@ def _horizonte(dia, dentro, faltan, meses, validacion):
     m = dia.matriz(dentro, meses, mu, factor)
     m["R"] = [[round(x, 6) for x in fila] for fila in m["R"]]
     return {
+        "real": con_real(dia, dentro, esperados, meses, factor),
         "meses": meses,
         "dentro": dentro,
         "faltan": faltan,
@@ -115,6 +114,11 @@ def _horizonte(dia, dentro, faltan, meses, validacion):
         "mu": [round(mu.get(c, 0.0), 8) for c in CLASES],
         "tau": tau,
     }
+
+
+def mundo(h):
+    """(escenarios, esperado por clase) con los que se elige y se mide: pesos reales si hay inflación histórica."""
+    return (h["real"]["m"], h["real"]["mu"]) if h["real"] else (h["m"], h["mu"])
 
 
 def _union(limites):
@@ -146,7 +150,7 @@ def fronteras(m, mu, dentro, cfg, perfil, preferido, nivel):
 
 def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
     """Frontera, límites, topes y sensibilidad de cada perfil de riesgo para un plazo."""
-    m = h["m"]
+    m, mu = mundo(h)
     deltas = []
     for k in range(len(CLASES)):
         media = sum(p * fila[k] for p, fila in zip(m["p"], m["R"]))
@@ -154,7 +158,7 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
         deltas.append(desvio / math.sqrt(max(m["independientes"], 1)))
     robustez = cfg["robustez_pp"] / 100
     salida = {}
-    for nombre, (lim, propios, curva) in fronteras(m, h["mu"], h["dentro"], cfg, perfil, preferido, nivel).items():
+    for nombre, (lim, propios, curva) in fronteras(m, mu, h["dentro"], cfg, perfil, preferido, nivel).items():
         referencia = next(r for r in refs if r["clave"] == nombre)
         tope = referencia["cvar"]
         elegido = pl.elegir(curva, tope, robustez)
@@ -294,6 +298,9 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
         "seguimiento": {},
         "r_pesos": {},
         "macro": {},
+        "escenarios_real": {},
+        "esperado_real": {},
+        "mundo": {},
     }
     for meses, h in horizontes.items():
         clave = str(meses)
@@ -307,6 +314,11 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
             "desde": m["desde"],
         }
         paquete["esperado"][clave] = h["mu"]
+        paquete["mundo"][clave] = "pesos_reales" if h["real"] else "dolares"
+        if h["real"]:
+            r = h["real"]["m"]
+            paquete["escenarios_real"][clave] = {k: r[k] for k in ("R", "p", "nombres", "historicos", "desde")}
+            paquete["esperado_real"][clave] = h["real"]["mu"]
         paquete["expectativas"][clave] = {
             t: {k: e[k] for k in ("mu", "componentes", "confianza", "fuentes", "texto")}
             for t, e in h["esperados"].items()
@@ -360,20 +372,7 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
                 r.update(seguimiento_de(paquete, meses, r["posiciones"], r["metricas"]))
                 for p in r["posiciones"]:
                     p["motivo"] = f"{p['motivo']}. {paquete['expectativas'][clave][p['ticker']]['texto']}"
-            rango_cal = None
-            esc = paquete["escenarios"].get(clave)
-            if r["metricas"] and esc and int(esc.get("historicos") or 0) >= 12:
-                w_plan = [r["clases"].get(c, 0) / 100 for c in CLASES]
-                r_hist = np.asarray(rendimientos(esc["R"][: esc["historicos"]], w_plan), dtype=np.float64)
-                muestra = remuestrear_estacionario(
-                    r_hist, n_meses=1, n_caminos=1200, bloque_medio=6.0, semilla=7, incertidumbre_parametros=True
-                )[:, 0]
-                despl = muestra + (float(r["metricas"]["esperado"]) - float(np.mean(r_hist)))
-                rango_cal = {
-                    "p10": float(np.percentile(despl, 10)),
-                    "p90": float(np.percentile(despl, 90)),
-                    "metodo": "bootstrap_estacionario_incertidumbre",
-                }
+            rango_cal = rango_calibrado(paquete["escenarios"].get(clave), r)
             planes.append(
                 {
                     "perfil": nombre,

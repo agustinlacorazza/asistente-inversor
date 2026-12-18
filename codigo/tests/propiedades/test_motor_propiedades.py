@@ -169,10 +169,12 @@ def test_propiedades_5_y_6_planes_respetan_cvar_y_monotonicidad(_paquete_planes_
                 res = calcular(paquete, nombre, h, 1_000_000, tope=t)
                 if res["estado"] in ("ok", "parcial") and res["metricas"] is not None:
                     assert abs(sum(res["clases"].values()) - 100.0) <= 1e-6
-                    assert res["metricas"]["cvar"] <= t + 1e-6
+                    # El tope vive en el mundo en que se eligió el plan: pesos reales si hay inflación histórica.
+                    donde = res["real"] if res.get("real") and "cvar" in res["real"] else res["metricas"]
+                    assert donde["cvar"] <= t + 1e-6
                     if prev_esp is not None:
-                        assert res["metricas"]["esperado"] >= prev_esp - 1e-9
-                    prev_esp = res["metricas"]["esperado"]
+                        assert donde["esperado"] >= prev_esp - 1e-9
+                    prev_esp = donde["esperado"]
 
 
 @given(precio=st.floats(min_value=25.0, max_value=110.0, allow_nan=False, allow_infinity=False))

@@ -4,11 +4,14 @@ import hashlib
 import json
 import math
 
+import numpy as np
+
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, compras
 from inversor.dominio.planes import planificador as pl
 from inversor.dominio.planes.real import en_pesos_reales
 from inversor.dominio.renta_fija.flujos import flujos as flujos_bono
 from inversor.dominio.renta_fija.rendimiento import hpr
+from inversor.dominio.riesgo.bootstrap import remuestrear_estacionario
 from inversor.dominio.riesgo.escenarios import CLASES
 from inversor.dominio.riesgo.medidas import contribuciones, metricas, rendimientos
 from inversor.nucleo.fechas import a_fecha, sumar_meses
@@ -63,20 +66,22 @@ def evaluar(m, w, nivel):
 
 def referencias(dia, h, cfg, largo, nivel):
     """Carteras conocidas, medidas con los mismos escenarios del plazo."""
-    spy, p = h["m"]["extra"]["spy"], h["m"]["p"]
+    base = h["real"]["m"] if h["real"] else h["m"]
+    spy, p = base["extra"]["spy"], base["p"]
     rf = (1 + dia.irx / 100) ** (h["meses"] / 12) - 1
+    letra = base["extra"].get("irx") or [rf] * len(spy)  # en pesos reales la letra también cambia con el dólar
     salida = []
     for nombre, plan in cfg["perfiles"].items():
         partes = plan["referencia"]
         total = sum(partes.values())
-        r = [(partes.get("SPY", 0) * x + partes.get("^IRX", 0) * rf) / total for x in spy]
+        r = [(partes.get("SPY", 0) * x + partes.get("^IRX", 0) * y) / total for x, y in zip(spy, letra, strict=True)]
         m = metricas(r, p, nivel)
         texto = " + ".join(
             f"{num(v)}% {'S&P 500' if t == 'SPY' else 'letra del Tesoro de EE.UU.'}" for t, v in partes.items()
         )
         salida.append({"clave": nombre, "nombre": texto, "esperado": m["esperado"], "cvar": m["cvar"]})
     if all(not w or c in h["dentro"] for c, w in zip(CLASES, largo)):
-        m = evaluar(h["m"], largo, nivel)
+        m = evaluar(base, largo, nivel)
         salida.append(
             {"clave": "largo", "nombre": "Tu plan de largo plazo", "esperado": m["esperado"], "cvar": m["cvar"]}
         )
@@ -252,15 +257,17 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
             }
         w = elegido[0]
     escenarios = paquete["escenarios"][h]
-    met = evaluar(escenarios, w, paquete["nivel"])
+    met = evaluar(escenarios, w, paquete["nivel"])  # en dólares: con esto se sigue el plan después
+    reales = (paquete.get("escenarios_real") or {}).get(h)
+    decide = evaluar(reales, w, paquete["nivel"]) if reales else met  # con esto se eligió y se compara con el tope
     infracciones = [] if plan == "largo" and manual is None else pl.cumple(w, limites)
-    if tope is not None and met["cvar"] > tope + 1e-9:
+    if tope is not None and decide["cvar"] > tope + 1e-9:
         infracciones.append(
             {
                 "clave": "cvar",
-                "valor": met["cvar"],
+                "valor": decide["cvar"],
                 "limite": tope,
-                "texto": f"Pérdida en el peor 5% de {pct(met['cvar'])}: el máximo es {pct(tope)}.",
+                "texto": f"Pérdida en el peor 5% de {pct(decide['cvar'])}: el máximo es {pct(tope)}.",
             }
         )
 
@@ -299,4 +306,21 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
         "compras": lista_compras,
         "sin_asignar": sin_asignar,
         "costo_estimado": costo * monto,
+    }
+
+
+def rango_calibrado(esc, plan):
+    """Rango 10–90 % por remuestreo de las ventanas históricas, en dólares. None sin historia suficiente."""
+    if not (plan["metricas"] and esc and int(esc.get("historicos") or 0) >= 12):
+        return None
+    w = [plan["clases"].get(c, 0) / 100 for c in CLASES]
+    r_hist = np.asarray(rendimientos(esc["R"][: esc["historicos"]], w), dtype=np.float64)
+    muestra = remuestrear_estacionario(
+        r_hist, n_meses=1, n_caminos=1200, bloque_medio=6.0, semilla=7, incertidumbre_parametros=True
+    )[:, 0]
+    despl = muestra + (float(plan["metricas"]["esperado"]) - float(np.mean(r_hist)))
+    return {
+        "p10": float(np.percentile(despl, 10)),
+        "p90": float(np.percentile(despl, 90)),
+        "metodo": "bootstrap_estacionario_incertidumbre",
     }

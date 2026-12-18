@@ -306,6 +306,8 @@ export interface RealPlan {
   inflacion: number;
   dolar: number;
   supuesto: string;
+  /** Los escenarios ya están en pesos reales (se eligió y se mide en el mismo mundo). */
+  en_pesos_reales?: boolean;
 }
 
 export interface ResultadoReal {
@@ -315,6 +317,8 @@ export interface ResultadoReal {
   probPerder: number;
   inflacion: number;
   supuesto: string;
+  /** Los escenarios que se usaron ya estaban en pesos reales: el rango y el peor caso también. */
+  enPesosReales: boolean;
 }
 
 /**
@@ -328,14 +332,36 @@ export function evaluarContraInflacion(
   esperadoUsd: number,
 ): ResultadoReal {
   const fracciones = w.map((x) => x / 100);
+  const r = rendimientos(escenarios.R, fracciones);
+  if (real.en_pesos_reales) {
+    // Los escenarios ya están en pesos reales: no hay nada que estimar.
+    let media = 0;
+    let perder = 0;
+    for (let i = 0; i < r.length; i++) {
+      media += (r[i] ?? 0) * (escenarios.p[i] ?? 0);
+      if ((r[i] ?? 0) < 0) perder += escenarios.p[i] ?? 0;
+    }
+    return {
+      esperado: media,
+      probPerder: perder,
+      inflacion: real.inflacion,
+      supuesto: real.supuesto,
+      enPesosReales: true,
+    };
+  }
   let esperado = 0;
   for (let k = 0; k < fracciones.length; k++) {
     esperado += (fracciones[k] ?? 0) * (real.por_clase[k] ?? 0);
   }
-  const r = rendimientos(escenarios.R, fracciones);
   let probPerder = 0;
   for (let i = 0; i < r.length; i++) {
     if ((r[i] ?? 0) - esperadoUsd + esperado < 0) probPerder += escenarios.p[i] ?? 0;
   }
-  return { esperado, probPerder, inflacion: real.inflacion, supuesto: real.supuesto };
+  return {
+    esperado,
+    probPerder,
+    inflacion: real.inflacion,
+    supuesto: real.supuesto,
+    enPesosReales: false,
+  };
 }

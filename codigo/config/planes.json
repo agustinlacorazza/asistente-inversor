@@ -17,6 +17,12 @@
     "_nota": "Fracción del spread de cada bono contra el Tesoro que se toma como pérdida esperada por impago por año. El resto del spread paga liquidez y aversión al riesgo. Supuesto del equipo, editable: sin fuente propia, el spread de cada bono es el dato.",
     "fraccion_del_spread": 0.5
   },
+  "tipo_de_cambio_real": {
+    "_nota": "Inflación esperada de EE. UU. por año. Con el tipo de cambio real quieto, el dólar sube la inflación argentina menos esta. Sin valor (s/d), el dólar se supone igual a la inflación argentina y los activos en dólares salen levemente optimistas: se avisa.",
+    "inflacion_eeuu_anual_pct": null,
+    "fuente": null,
+    "fecha": null
+  },
   "costos_ida_y_vuelta_pct": {
     "_nota": "Comisión, derechos y diferencia compra-venta. null: se usa el costo por operación del perfil, dos veces.",
     "cedear": null,

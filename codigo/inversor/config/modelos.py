@@ -545,6 +545,23 @@ class ImpagoConfig(_ModeloBase):
     fraccion_del_spread: NumeroFinito = Field(ge=0, le=1)
 
 
+class TipoCambioRealConfig(_ModeloBase):
+    """Inflación de EE. UU. esperada, para saber cuánto sube el dólar si el tipo de cambio real queda quieto.
+
+    Con tipo de cambio real constante el dólar sube la inflación argentina menos la de EE. UU. Sin valor (s/d), se
+    supone que el dólar sube igual que la inflación argentina y los activos en dólares salen levemente optimistas."""
+
+    inflacion_eeuu_anual_pct: NumeroFinito | None = Field(default=None, ge=0, le=30)
+    fuente: str | None = None
+    fecha: str | None = None
+
+    @model_validator(mode="after")
+    def _validar_fuente_y_fecha(self) -> TipoCambioRealConfig:
+        if self.inflacion_eeuu_anual_pct is not None and (not self.fuente or not self.fecha):
+            raise ValueError("La inflación de EE. UU. necesita fuente y fecha cuando tiene valor.")
+        return self
+
+
 class InclinacionConfig(_ModeloBase):
     fraccion: NumeroFinito = Field(ge=0, le=1)
     maximo_pp_anual: NumeroFinito = Field(ge=0, le=50)
@@ -584,6 +601,7 @@ class ConfigPlanes(_ModeloBase):
     sustitutos: dict[str, str]
     prima_acciones: PrimaAccionesConfig
     impago: ImpagoConfig | None = None
+    tipo_de_cambio_real: TipoCambioRealConfig | None = None
     costos_ida_y_vuelta_pct: CostosPlanConfig
     grilla: GrillaPlanConfig
     robustez_pp: NumeroFinito = Field(ge=0, le=50)

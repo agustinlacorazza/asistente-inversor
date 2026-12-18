@@ -15,6 +15,7 @@ from inversor.dominio.planes.escenarios_plan import (
 from inversor.dominio.planes.escenarios_plan import (
     matriz as construir_matriz,
 )
+from inversor.dominio.planes.escenarios_reales import matriz_real as construir_matriz_real
 from inversor.dominio.proyecciones.expectativas import (
     accion,
     ccl_escenarios,
@@ -82,6 +83,14 @@ class Dia:
             esperada = (1 + perfil["proyecciones"]["inflacion_largo_plazo_pct"] / 100) ** (1 / 12) - 1
             self.avisos.append("Sin el REM del BCRA: se usa la inflación de largo plazo del perfil.")
         self.inflacion_mensual = esperada
+        tipo_de_cambio = cfg.get("tipo_de_cambio_real") or {}
+        eeuu = tipo_de_cambio.get("inflacion_eeuu_anual_pct")
+        self.inflacion_eeuu = None if eeuu is None else eeuu / 100
+        if self.inflacion_eeuu is None:
+            self.avisos.append(
+                "Sin la inflación esperada de EE. UU. (s/d): se supone que el dólar sube igual que la inflación "
+                "argentina, así que lo que está en dólares sale levemente optimista contra la inflación."
+            )
         if any(not b["verificado"] for b in self.bonos):
             self.avisos.append("Algunos cronogramas de bonos no están verificados contra el prospecto.")
 
@@ -340,3 +349,7 @@ class Dia:
 
     def matriz(self, dentro, meses, mu, factor=1.0):
         return construir_matriz(self, dentro, meses, mu, factor)
+
+    def matriz_real(self, dentro, meses, mu, factor=1.0):
+        """Escenarios en pesos reales con `mu` real por clase; None si falta la inflación histórica."""
+        return construir_matriz_real(self, dentro, meses, mu, factor)

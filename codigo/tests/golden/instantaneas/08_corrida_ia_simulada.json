@@ -187,7 +187,7 @@
     "costo_usd": "0.2066",
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
-    "huella_foto": "4d2b4e4ac430cdcde7b7e5839fb7a661553ab25c4c615174d745aac685c80d89",
+    "huella_foto": "b01ed9f4a480a0892fc2b3724e85d9008dbf38a35048a507f3d8567cda737b12",
     "huella_textos": "e1f1da669b168d905e57d884c233bbc4891fd915cb54439a6a860f1d447730d9",
     "id": 1,
     "modelo": "claude-opus-5-5",
@@ -4836,86 +4836,67 @@
     "aviso": "Sugerencia generada por reglas con los datos del día. No es asesoramiento financiero. Los rangos son escenarios, no promesas.",
     "avisos": [
       "Costos de compra y venta sin fuente propia: se descuenta 1,2% ida y vuelta (el del perfil, dos veces).",
+      "Sin la inflación esperada de EE. UU. (s/d): se supone que el dólar sube igual que la inflación argentina, así que lo que está en dólares sale levemente optimista contra la inflación.",
       "Algunos cronogramas de bonos no están verificados contra el prospecto.",
-      "Plan sensible a los supuestos: si mercado amplio rinde menos de lo esperado, algún peso cambia 30 puntos.",
+      "Plan sensible a los supuestos: si liquidez en pesos rinde menos de lo esperado, algún peso cambia 20 puntos.",
       "El planificador todavía no pasó la prueba histórica.",
       "No se calculan impuestos.",
-      "Plan sensible a los supuestos: si refugio rinde más de lo esperado, algún peso cambia 20 puntos.",
       "La parte argentina tiene poca historia y cambios de reglas: evidencia débil.",
-      "Plan sensible a los supuestos: si liquidez en pesos rinde más de lo esperado, algún peso cambia 65 puntos."
+      "Plan sensible a los supuestos: si mercado amplio rinde menos de lo esperado, algún peso cambia 25 puntos."
     ],
     "fecha": "2026-12-08",
-    "huella": "9e376aef33b8a88e",
+    "huella": "b2419cf8be8ae428",
     "planes": [
       {
         "clases": {
-          "dolares": 65,
-          "liquidez": 5,
-          "mercado_amplio": 30
+          "dolares": 5,
+          "liquidez": 90,
+          "mercado_amplio": 5
         },
-        "cvar": 0.052846263457627114,
-        "esperado": -0.005563262549152544,
+        "cvar": 0.17030490501694912,
+        "esperado": 0.0004570747661016925,
         "estado": "ok",
         "horizonte": 3,
         "motivo": "",
-        "p10": -0.03671225,
-        "p90": 0.023789699999999997,
+        "p10": -0.08130949999999999,
+        "p90": 0.09401435000000001,
         "perfil": "moderado",
         "posiciones": [
           {
-            "peso": 17.142857142857142,
+            "peso": 2.8571428571428568,
             "ticker": "SPY"
           },
           {
-            "peso": 12.857142857142856,
+            "peso": 2.142857142857143,
             "ticker": "VEA"
           },
           {
-            "peso": 65.0,
+            "peso": 5.0,
             "ticker": "DOLARES"
           },
           {
-            "peso": 5.0,
+            "peso": 90.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.6257627118644067,
-        "tope": 0.06826562606986047
+        "prob_perdida": 0.5064406779661016,
+        "tope": 0.1486839011569014
       },
       {
         "clases": {
           "acciones_ar": 5,
-          "dolares": 10,
-          "energia": 15,
-          "liquidez": 25,
-          "mercado_amplio": 35,
-          "tecnologia_ia": 10
+          "dolares": 5,
+          "liquidez": 90
         },
-        "cvar": 0.11609441908474576,
-        "esperado": 0.0032556721559322014,
+        "cvar": 0.17362714461016945,
+        "esperado": 7.455080677966006e-05,
         "estado": "ok",
         "horizonte": 3,
         "motivo": "",
-        "p10": -0.06640555000000001,
-        "p90": 0.07923914999999998,
+        "p10": -0.08443350000000001,
+        "p90": 0.10084925,
         "perfil": "alto",
         "posiciones": [
-          {
-            "peso": 20.0,
-            "ticker": "SPY"
-          },
-          {
-            "peso": 15.0,
-            "ticker": "VEA"
-          },
-          {
-            "peso": 10.0,
-            "ticker": "QQQ"
-          },
-          {
-            "peso": 15.0,
-            "ticker": "XLE"
-          },
           {
             "peso": 1.25,
             "ticker": "BYMA"
@@ -4933,32 +4914,30 @@
             "ticker": "PAMP"
           },
           {
-            "peso": 10.0,
+            "peso": 5.0,
             "ticker": "DOLARES"
           },
           {
-            "peso": 25.0,
+            "peso": 90.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.4901694915254236,
-        "tope": 0.14510836451057094
+        "prob_perdida": 0.5172881355932202,
+        "tope": 0.20502617334152903
       },
       {
         "clases": {
-          "dolares": 60,
-          "liquidez": 5,
+          "liquidez": 55,
           "mercado_amplio": 25,
-          "pesos": 5,
-          "refugio": 5
+          "pesos": 20
         },
-        "cvar": 0.06568455606896549,
-        "esperado": 0.000705273489655173,
+        "cvar": 0.16577335310344823,
+        "esperado": 0.011393072689655169,
         "estado": "ok",
         "horizonte": 6,
         "motivo": "",
-        "p10": -0.0430447,
-        "p90": 0.04139075,
+        "p10": -0.11602015,
+        "p90": 0.11692430000000002,
         "perfil": "moderado",
         "posiciones": [
           {
@@ -4970,83 +4949,51 @@
             "ticker": "VEA"
           },
           {
-            "peso": 5.0,
-            "ticker": "GLD"
-          },
-          {
-            "peso": 5.0,
+            "peso": 20.0,
             "ticker": "S0150"
           },
           {
-            "peso": 60.0,
-            "ticker": "DOLARES"
-          },
-          {
-            "peso": 5.0,
+            "peso": 55.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.445793103448276,
-        "tope": 0.0732660427351775
+        "prob_perdida": 0.39310344827586213,
+        "tope": 0.1908620489327412
       },
       {
         "clases": {
-          "bonos_usd": 10,
-          "energia": 5,
-          "liquidez": 5,
-          "mercado_amplio": 35,
-          "pesos": 20,
-          "refugio": 20,
-          "tecnologia_ia": 5
+          "liquidez": 55,
+          "mercado_amplio": 25,
+          "pesos": 20
         },
-        "cvar": 0.14728335813793098,
-        "esperado": 0.0195075040137931,
+        "cvar": 0.16577335310344823,
+        "esperado": 0.011393072689655169,
         "estado": "ok",
         "horizonte": 6,
         "motivo": "",
-        "p10": -0.08323740000000002,
-        "p90": 0.10488415000000001,
+        "p10": -0.11602015,
+        "p90": 0.11692430000000002,
         "perfil": "alto",
         "posiciones": [
           {
-            "peso": 20.0,
+            "peso": 14.285714285714285,
             "ticker": "SPY"
           },
           {
-            "peso": 15.0,
+            "peso": 10.714285714285714,
             "ticker": "VEA"
-          },
-          {
-            "peso": 5.0,
-            "ticker": "QQQ"
-          },
-          {
-            "peso": 5.0,
-            "ticker": "XLE"
-          },
-          {
-            "peso": 20.0,
-            "ticker": "GLD"
-          },
-          {
-            "peso": 5.0,
-            "ticker": "GD29"
-          },
-          {
-            "peso": 5.0,
-            "ticker": "AL30"
           },
           {
             "peso": 20.0,
             "ticker": "S0150"
           },
           {
-            "peso": 5.0,
+            "peso": 55.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.3464827586206897,
-        "tope": 0.1637598770686773
+        "prob_perdida": 0.39310344827586213,
+        "tope": 0.25783629059606433
       }
     ],
     "revisar": [],

@@ -277,6 +277,52 @@
       },
       "title": "PrimaAccionesConfig",
       "type": "object"
+    },
+    "TipoCambioRealConfig": {
+      "additionalProperties": false,
+      "description": "Inflación de EE. UU. esperada, para saber cuánto sube el dólar si el tipo de cambio real queda quieto.\n\nCon tipo de cambio real constante el dólar sube la inflación argentina menos la de EE. UU. Sin valor (s/d), se\nsupone que el dólar sube igual que la inflación argentina y los activos en dólares salen levemente optimistas.",
+      "properties": {
+        "inflacion_eeuu_anual_pct": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "le": 30,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inflacion Eeuu Anual Pct"
+        },
+        "fuente": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente"
+        },
+        "fecha": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fecha"
+        }
+      },
+      "title": "TipoCambioRealConfig",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -344,6 +390,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/ImpagoConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "tipo_de_cambio_real": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TipoCambioRealConfig"
         },
         {
           "type": "null"

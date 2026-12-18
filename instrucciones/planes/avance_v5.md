@@ -39,3 +39,17 @@ Nada de esto se inventó ni se dejó a medias en el código: simplemente no est�
 Auditoría de la lógica del 18/12/2026 (anomalías A1–A10: escenarios en dólares contra medida en pesos reales, dólares quietos sin riesgo, rango "calibrado" que no calibra): `inversor5_auditoria_logica.md`. Los resultados de la tabla de arriba están afectados por esas anomalías y no deben leerse como definitivos.
 
 Decisiones tomadas por mi cuenta: `decisiones_autonomas.md`, sección "Inversor 5".
+
+## G3 · Escenarios en pesos reales (18/12/2026, rama `v5/g03-escenarios-reales`)
+
+Hecho (A1–A5 de `inversor5_auditoria_logica.md`): los planes de 3, 6 y 12 meses se eligen y se miden en pesos reales
+con un generador nuevo (`dominio/planes/escenarios_reales.py`). Dólares quietos y pesos tienen ahora el riesgo que
+muestra la historia; la chance de perderle a la inflación sale de los escenarios reales; el optimizador, el tope y la
+medida usan el mismo mundo. Pruebas nuevas: `tests/unidad/test_escenarios_reales.py` (15). Decisiones V5-9 a V5-15.
+
+Pendiente de esta etapa:
+- **A7** rango "calibrado" que no calibra; **A8** robustez de 0,25 pp fija; **A9** costos desparejos; **A10** peso de
+  las crisis que no escala con el plazo.
+- La **prueba histórica sigue en dólares** (V5-15): no valida lo mismo que el plan vivo.
+- **Inflación de EE. UU.** en s/d: los activos en dólares salen levemente optimistas (aviso en cada plan).
+- Los resultados de la tabla "antes y ahora" de arriba son anteriores a G3 y hay que recalcularlos con la base real.

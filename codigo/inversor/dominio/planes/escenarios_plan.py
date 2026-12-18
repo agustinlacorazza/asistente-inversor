@@ -97,12 +97,11 @@ def _ventana(dia, dentro, desde, hasta, meses, r_pesos):
     return fila
 
 
-def _estres(dia, dentro, meses, r_pesos, columnas):
-    peores = {c: min(v) for c, v in columnas.items()}
-    p = dia.perfil["proyecciones"]
+def episodios(dia, meses):
+    """[(episodio del perfil, nombre, desde, hasta)] ajustados al plazo del plan."""
     fines = fines_de_mes(dia.spy)
     salida = []
-    for e in p.get("estres", []):
+    for e in dia.perfil["proyecciones"].get("estres", []):
         anio, mes = int(e["desde"][:4]), int(e["desde"][5:7])
         desde = date(anio, mes, 1) - timedelta(days=1)
         hasta = sumar_meses(date(int(e["hasta"][:4]), int(e["hasta"][5:7]), 1), 1) - timedelta(days=1)
@@ -113,6 +112,15 @@ def _estres(dia, dentro, meses, r_pesos, columnas):
         if tramos:
             desde, hasta = min(tramos, key=lambda t: cambio(dia.spy, *t))
             nombre = f"{nombre} (peores {meses} meses)"
+        salida.append((e, nombre, desde, hasta))
+    return salida
+
+
+def _estres(dia, dentro, meses, r_pesos, columnas):
+    peores = {c: min(v) for c, v in columnas.items()}
+    p = dia.perfil["proyecciones"]
+    salida = []
+    for e, nombre, desde, hasta in episodios(dia, meses):
         fila = {"spy": cambio(dia.spy, desde, hasta)}
         for clase, lista in dentro.items():
             if clase == "dolares":

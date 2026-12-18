@@ -298,13 +298,20 @@ def texto_plan(p):
     if not p["metricas"]:
         return "\n".join(lineas + [p["motivo"]])
     m = p["metricas"]
+    real = p.get("real") or {}
+    # El tope vive en el mundo en que se eligió el plan: pesos reales si hay inflación histórica.
+    peor = real["cvar"] if "cvar" in real else m["cvar"]
     lineas += [
         f"Monto: ${num(p['monto'])}",
         f"Esperado {pct(m['esperado'], signo=True)} en dólares; rango {pct(m['p10'], signo=True)} a "
         f"{pct(m['p90'], signo=True)}; probabilidad de perder {pct(m['prob_perdida'], 0)}",
-        f"Peor 5%: -{pct(max(m['cvar'], 0))} (tope -{pct(p['tope']['cvar'])}, {p['tope']['referencia']})",
-        "",
     ]
+    if "cvar" in real:
+        lineas.append(
+            f"Contra la inflación, en pesos: {pct(real['esperado'], signo=True)}; probabilidad de quedar "
+            f"por debajo de la inflación {pct(real['prob_perder'], 0)}"
+        )
+    lineas += [f"Peor 5%: -{pct(max(peor, 0))} (tope -{pct(p['tope']['cvar'])}, {p['tope']['referencia']})", ""]
     compras = {c["ticker"]: c for c in p["compras"]}
     for x in p["posiciones"]:
         c = compras[x["ticker"]]

@@ -38,3 +38,26 @@ describe("evaluarContraInflacion", () => {
     expect(r.probPerder).toBe(0);
   });
 });
+
+describe("evaluarContraInflacion con escenarios ya en pesos reales", () => {
+  const reales = {
+    R: [
+      [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [-0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    ],
+    p: [0.75, 0.25],
+    nombres: ["sube", "baja"],
+  };
+  const realReal = { ...real, en_pesos_reales: true };
+
+  it("el esperado es la media de los escenarios y no se vuelve a estimar", () => {
+    const r = evaluarContraInflacion(reales, [100, 0, 0, 0, 0, 0, 0, 0, 0, 0], realReal, 0);
+    expect(r.esperado).toBeCloseTo(0.75 * 0.1 + 0.25 * -0.05, 10);
+    expect(r.enPesosReales).toBe(true);
+  });
+
+  it("la chance de perderle a la inflación es la probabilidad de los escenarios negativos", () => {
+    const r = evaluarContraInflacion(reales, [100, 0, 0, 0, 0, 0, 0, 0, 0, 0], realReal, 0);
+    expect(r.probPerder).toBeCloseTo(0.25, 10);
+  });
+});

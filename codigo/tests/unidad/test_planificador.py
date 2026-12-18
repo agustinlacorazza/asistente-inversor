@@ -46,6 +46,12 @@ def letras(base, plazos):
     base.commit()
 
 
+def _donde_se_decide(resultado):
+    """Las métricas del mundo en que se eligió el plan y vive su tope: pesos reales si hay inflación histórica."""
+    real = resultado.get("real")
+    return real if real and "cvar" in real else resultado["metricas"]
+
+
 class ConPlanes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -81,7 +87,7 @@ class Planificador(ConPlanes):
             r = planes.calcular(self.paquete, nombre, h, azar.uniform(1e3, 5e8), tope=tope)
             self.assertEqual(r["estado"], "ok")
             self.assertEqual(r["infracciones"], [])
-            self.assertLessEqual(r["metricas"]["cvar"], tope + 1e-9)
+            self.assertLessEqual(_donde_se_decide(r)["cvar"], tope + 1e-9)
             self.assertAlmostEqual(sum(r["clases"].values()), 100)
 
     def test_un_ajuste_al_azar_se_acepta_solo_si_cumple_los_limites(self):
@@ -107,7 +113,7 @@ class Planificador(ConPlanes):
                 self.assertLessEqual(peso, limites["max_clase"][clase] + 1e-6)
             self.assertLessEqual(sum(pesos[CLASES.index(c)] for c in pl.ARGENTINA), 40)
             self.assertLessEqual(sum(pesos[CLASES.index(c)] for c in pl.RENTA_VARIABLE), 60)
-            self.assertLessEqual(r["metricas"]["cvar"], r["tope"]["cvar"] + 1e-9)
+            self.assertLessEqual(_donde_se_decide(r)["cvar"], r["tope"]["cvar"] + 1e-9)
         self.assertGreater(rechazados, 0)
         self.assertGreater(aceptados, 20)
 
