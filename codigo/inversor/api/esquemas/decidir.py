@@ -87,6 +87,8 @@ class RespuestaAprobacionDecisionAPI(Modelo):
     coincide: bool
     momento: str
     resultado: dict[str, Any]
+    plan_seguido_id: int | None = None
+    plan_seguido_motivo: str = ""
 
 
 class ChipConsultaAPI(Modelo):

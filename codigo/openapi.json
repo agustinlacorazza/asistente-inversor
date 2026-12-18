@@ -8113,6 +8113,22 @@
             "title": "Momento",
             "type": "string"
           },
+          "plan_seguido_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Seguido Id"
+          },
+          "plan_seguido_motivo": {
+            "default": "",
+            "title": "Plan Seguido Motivo",
+            "type": "string"
+          },
           "resultado": {
             "additionalProperties": true,
             "title": "Resultado",

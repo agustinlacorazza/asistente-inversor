@@ -171,6 +171,9 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
   const [recalculadoSeq, setRecalculadoSeq] = useState(0);
   const [aprobacionExito, setAprobacionExito] = useState(false);
   const [ultimaAprobacionId, setUltimaAprobacionId] = useState<number | null>(null);
+  const [planSeguido, setPlanSeguido] = useState<{ id: number | null; motivo: string } | null>(
+    null,
+  );
 
   const ctx = ctxQuery.data ?? null;
   const montoDefecto = Number(inf?.recomendacion.aporte ?? 0) || 0;
@@ -265,6 +268,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
   const marcarRecalculo = () => {
     setAprobacionExito(false);
     setUltimaAprobacionId(null);
+    setPlanSeguido(null);
     setRecalculadoSeq((n) => n + 1);
   };
 
@@ -327,8 +331,11 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
       setConfirmarAprobar(false);
       setAprobacionExito(true);
       setUltimaAprobacionId(resp.aprobacion_id);
+      setPlanSeguido({ id: resp.plan_seguido_id ?? null, motivo: resp.plan_seguido_motivo ?? "" });
       avisar.exito(TEXTOS.decidir.aprobadaExito);
       void qc.invalidateQueries({ queryKey: ["informe"] });
+      void qc.invalidateQueries({ queryKey: ["mi-plan"] });
+      void qc.invalidateQueries({ queryKey: ["planes"] });
     },
     onError: (err) => {
       setConfirmarAprobar(false);
@@ -639,6 +646,10 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
               Registramos tu compra aprobada en el historial y la dejamos lista para cargar órdenes.
+              {planSeguido?.id != null ? ` ${TEXTOS.decidir.planSeguido}` : null}
+              {planSeguido && planSeguido.id == null && planSeguido.motivo
+                ? ` ${TEXTOS.decidir.planNoSeguido} ${planSeguido.motivo}`
+                : null}
             </span>
             {ultimaAprobacionId != null ? (
               <Boton

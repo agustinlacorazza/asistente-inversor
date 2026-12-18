@@ -134,6 +134,9 @@ def test_aprobar_decision_con_resultado_coincidente_persiste_y_audita(entorno_ap
     body = r.json()
     assert body["coincide"] is True
     assert body["corrida_id"] == cid
+    # Sin planes generados para esa corrida, la aprobación vale igual y dice por qué no se sigue ningún plan.
+    assert body["plan_seguido_id"] is None
+    assert body["plan_seguido_motivo"]
 
     repo = RepositorioSQLite.abrir(entorno_aprobaciones["bd"])
     try:

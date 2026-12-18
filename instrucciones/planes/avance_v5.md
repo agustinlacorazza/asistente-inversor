@@ -148,3 +148,8 @@ la ventana del plazo; el escenario de 2018 pasa de −43 % a ≈ −13 % real pa
 
 Pendiente: clase `cer` propia con su riesgo; programa lineal; «Aprobar» de Decidir hoy; acierto del sistema en Seguimiento; design
 system; inflación de EE. UU.; decidir `prob_perder_max_pct`; publicar 3.2.0 (solo la persona).
+\n
+## G14 · Aprobar crea el plan seguido (18/12/2026, rama `v5/g14-aprobar-crea-plan`)
+
+Hecho: aprobar una decisión en «Decidir hoy» crea el plan que se sigue en «Mi plan», sin que la aprobación pueda fallar por eso
+(V5-67 a V5-70). 8 pruebas de integración y 1 de la API.

@@ -18,6 +18,7 @@ from inversor.dominio.planes.seguimiento import (
 from inversor.dominio.planes.validacion import correr_desde_historia, parametros
 from inversor.dominio.reglas.backtest import SECTORES, pesos_base
 from inversor.dominio.renta_fija.flujos import liquidacion
+from inversor.dominio.riesgo.escenarios import CLASES
 from inversor.nucleo import rutas
 from inversor.nucleo.errores import ErrorConfiguracion
 from inversor.nucleo.fechas import a_fecha
@@ -26,6 +27,7 @@ from inversor.nucleo.formato import num, pct
 
 DIAS_DE_VIGENCIA = 90
 PLANES = ("largo", "moderado", "alto")
+MESES_PLAN_DE_RIESGO = 6  # el plazo con el que «Decidir hoy» evalúa los planes moderado y alto
 
 
 class PlanInvalido(ValueError):
@@ -232,6 +234,36 @@ def guardar_ajuste(repo, pedido):
     )
     repo.reemplazar_anteriores(resultado["id"])  # un plan seguido por plazo: el nuevo cierra al anterior
     return resultado
+
+
+def seguir_aprobada(repo, corrida, entrada, resultado):
+    """Una decisión aprobada en «Decidir hoy» pasa a ser el plan que se sigue: (plan guardado, motivo).
+
+    Se guarda lo que se aprobó (el monto, el plazo y el reparto de esa pantalla) con la misma validación que
+    «Seguir este plan»; el nuevo cierra al anterior del mismo plazo. Si no se puede (no hay planes para esa corrida,
+    el reparto rompe un límite), no falla: devuelve `(None, motivo)` y la aprobación sigue valiendo. Un horizonte que
+    no es un plan no es un error: `(None, "")`."""
+    plan = str(entrada.get("horizonte") or (entrada.get("objetivo") or {}).get("plan") or "largo")
+    if plan not in PLANES:
+        return None, ""
+    try:
+        monto = float(entrada.get("aporte_ars") or entrada.get("aporteArs") or entrada.get("aporte") or 0)
+    except (TypeError, ValueError):
+        monto = 0.0
+    if monto < 1:
+        return None, "No hay un aporte para seguir: el plan se sigue con el monto de la decisión."
+    pesos = resultado.get("pesos_por_clase")
+    if not isinstance(pesos, list) or len(pesos) != len(CLASES):
+        return None, "No pudimos armar el reparto aprobado para seguirlo."
+    manual = {c: float(w) for c, w in zip(CLASES, pesos, strict=True) if w}
+    horizonte = MESES_LARGO if plan == "largo" else MESES_PLAN_DE_RIESGO
+    try:
+        guardado = guardar_ajuste(
+            repo, {"corrida": corrida, "plan": plan, "horizonte": horizonte, "monto": monto, "manual": manual}
+        )
+    except ValueError as error:  # PlanInvalido es un ValueError
+        return None, str(error)
+    return guardado, ""
 
 
 def guardados(repo, hoy=None):

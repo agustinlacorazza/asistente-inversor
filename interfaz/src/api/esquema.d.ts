@@ -4664,6 +4664,13 @@ export interface components {
       huella_contexto: string;
       /** Momento */
       momento: string;
+      /** Plan Seguido Id */
+      plan_seguido_id?: number | null;
+      /**
+       * Plan Seguido Motivo
+       * @default
+       */
+      plan_seguido_motivo: string;
       /** Resultado */
       resultado: {
         [key: string]: unknown;

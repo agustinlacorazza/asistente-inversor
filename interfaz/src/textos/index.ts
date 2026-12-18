@@ -177,6 +177,9 @@ export const TEXTOS = {
     calculoDistinto:
       "El cálculo oficial del servidor difiere del cliente. Revisá la tabla actualizada y volvé a aprobar.",
     aprobadaExito: "Decisión aprobada y guardada en el historial.",
+    planSeguido:
+      "Además la seguimos en «Mi plan»: te mostramos mes a mes cuánto le gana a la inflación.",
+    planNoSeguido: "No la sumamos a «Mi plan»:",
     listaCopiada: "Lista copiada al portapapeles.",
     fundamentos: "Fundamentos de esta corrida",
     evidenciaTitulo: "Evidencia citada",

@@ -63,6 +63,7 @@ from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import contexto_decision as app_contexto_decision
 from inversor.aplicacion import observatorio as app_observatorio
 from inversor.aplicacion import ordenes as app_ordenes
+from inversor.aplicacion import planes as app_planes
 from inversor.aplicacion import renta_fija as app_renta_fija
 from inversor.aplicacion import seguimiento as app_seguimiento
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
@@ -924,7 +925,25 @@ def aprobar_decision_oficial(
         f"corrida:{corrida_id}",
         {"aprobacion_id": guardada["aprobacion_id"], "huella_contexto": huella_contexto},
     )
-    return ("ok", {**guardada, "resultado": oficial})
+    plan_id, motivo_plan = _seguir_lo_aprobado(repo, corrida_id, entrada, oficial)
+    return ("ok", {**guardada, "resultado": oficial, "plan_seguido_id": plan_id, "plan_seguido_motivo": motivo_plan})
+
+
+def _seguir_lo_aprobado(repo, corrida_id, entrada, oficial) -> tuple[int | None, str]:
+    """Lo aprobado pasa a ser el plan que se sigue. Si no se puede, la aprobación sigue valiendo y se dice por qué."""
+    try:
+        plan, motivo = app_planes.seguir_aprobada(repo, corrida_id, entrada, oficial)
+    except Exception:  # un problema al guardar el plan no puede tirar abajo una aprobación ya guardada
+        return None, "No pudimos guardar el plan para seguirlo."
+    if plan is None:
+        return None, motivo
+    auditoria.registrar(
+        repo.conexion,
+        "plan.seguido",
+        f"plan:{plan['id']}",
+        {"corrida": corrida_id, "plan": plan["plan"], "horizonte": plan["horizonte"], "origen": "aprobacion"},
+    )
+    return int(plan["id"]), ""
 
 
 def obtener_contexto_decision(repo, *, corrida_id: int | None = None) -> dict | None:

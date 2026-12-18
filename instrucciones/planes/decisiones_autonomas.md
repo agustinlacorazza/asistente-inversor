@@ -280,3 +280,15 @@ menos de 0,4 puntos y ningún plan cambia de reparto. El resto de ese 16 % es hi
 
 Nota: el rango «0,7 % a 0,7 %» visto en la captura de Planes viene de los datos sintéticos de la prueba visual, no de la base real
 (ahí es −4,2 % a +4,1 %).
+
+### G14 · «Aprobar» en Decidir hoy crea el plan seguido
+
+Cierra el pendiente de V5-30. La persona pidió que Inversor siga solo hasta dejar la última versión lista para probar y no preguntar:
+las decisiones de esta etapa en adelante las tomó el asistente y quedan acá.
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-67 | Al aprobar una decisión, el servidor guarda lo aprobado como el plan que se sigue (`seguir_aprobada`): el monto y el plazo de la decisión (largo = 12 meses; moderado y alto = 6) y el reparto aprobado como ajuste a mano, con la misma validación que «Seguir este plan». El nuevo cierra al anterior del mismo plazo; nada se borra. | Diseño del documento estructural §4.3: aprobar = plan seguido; un solo concepto. |
+| V5-68 | Si no se puede (no hay planes para esa corrida, el reparto rompe un límite, aporte en cero), **la aprobación sigue valiendo** y la respuesta trae `plan_seguido_id = null` y `plan_seguido_motivo`. Cualquier error al guardar el plan se atrapa y se dice «No pudimos guardar el plan para seguirlo». | La aprobación ya está guardada; un problema del seguimiento no puede tumbarla. |
+| V5-69 | La pantalla dice si quedó en «Mi plan» o por qué no, e invalida «Mi plan» y «Planes». Se audita `plan.seguido`. `POST /api/v1/decidir/aprobaciones` suma dos campos opcionales (OpenAPI y `esquema.d.ts` regenerados). | Que se vea qué pasó. |
+| V5-70 | «Seguir este plan» en Planes sigue existiendo (no se lo convirtió a solo lectura). | Cambio reversible y acotado; no se pierde un camino que ya funciona. |
