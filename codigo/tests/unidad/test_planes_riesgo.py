@@ -83,20 +83,27 @@ class Expectativas(unittest.TestCase):
         self.assertAlmostEqual(con_salto, 0.5 * r_pesos + 0.5 * ((1 + r_pesos) / 1.25 - 1) - 0.01)
 
     def test_escenarios_del_dolar(self):
-        salida = dict(
-            (n, (q, d))
-            for n, q, d in expectativas.ccl_escenarios(
-                {"acompaña_inflacion": 60, "va_al_techo_de_banda": 30, "salto_cambiario": 10},
-                meses=3,
-                inflacion_mensual=0.02,
-                techo=0.15,
-                salto=0.30,
-            )
-        )
-        self.assertEqual(salida["acompaña_inflacion"][0], 0.6)
-        self.assertAlmostEqual(salida["acompaña_inflacion"][1], 1.02**3 - 1)
-        self.assertAlmostEqual(salida["va_al_techo_de_banda"][1], 0.15)
-        self.assertAlmostEqual(salida["salto_cambiario"][1], 0.30)
+        """A 12 meses valen las probabilidades del perfil; a 3 meses los saltos pesan un cuarto."""
+        pesos = {"acompaña_inflacion": 60, "va_al_techo_de_banda": 30, "salto_cambiario": 10}
+
+        def a(meses):
+            return {
+                n: (q, d)
+                for n, q, d in expectativas.ccl_escenarios(
+                    pesos, meses=meses, inflacion_mensual=0.02, techo=0.15, salto=0.30
+                )
+            }
+
+        anual = a(12)
+        self.assertAlmostEqual(anual["acompaña_inflacion"][0], 0.6)
+        self.assertAlmostEqual(anual["va_al_techo_de_banda"][0], 0.3)
+        trimestre = a(3)
+        self.assertAlmostEqual(trimestre["acompaña_inflacion"][1], 1.02**3 - 1)
+        self.assertAlmostEqual(trimestre["va_al_techo_de_banda"][0], 0.3 / 4)
+        self.assertAlmostEqual(trimestre["salto_cambiario"][0], 0.1 / 4)
+        self.assertAlmostEqual(trimestre["va_al_techo_de_banda"][1], 0.15)
+        self.assertAlmostEqual(trimestre["salto_cambiario"][1], 0.30)
+        self.assertAlmostEqual(sum(q for q, _ in trimestre.values()), 1.0)
 
     def test_bono_con_tir_constante_es_carry(self):
         """Con la misma TIR a la salida, rinde la TIR llevada al plazo (cupón cobrado incluido, sin reinvertir)."""

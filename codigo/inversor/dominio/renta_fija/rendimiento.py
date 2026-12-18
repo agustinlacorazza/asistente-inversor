@@ -13,10 +13,19 @@ def precio_desde_tir(ticker, tir, liq, datos):
     return sum(m / (1 + tir) ** t for t, m in pagos_futuros(ticker, liq, datos))
 
 
-def hpr(ticker, precio, tir_salida, liq, meses, datos):
-    """Rendimiento de comprar a `precio` y valuar a `tir_salida` dentro de `meses`, con lo cobrado en el medio."""
+def hpr(ticker, precio, tir_salida, liq, meses, datos, reinvertir_a=None):
+    """Rendimiento de comprar a `precio` y valuar a `tir_salida` dentro de `meses`, con lo cobrado en el medio.
+
+    Sin `reinvertir_a`, lo cobrado queda quieto (0 %). Con una tasa anual, cada pago se reinvierte hasta el
+    horizonte: es lo que el inversor puede hacer de verdad y el rendimiento que dice la TIR."""
     fin = sumar_meses(liq, meses)
-    cobrado = sum(f["interes"] + f["capital"] for f in flujos(ticker, datos) if liq < f["fecha"] <= fin)
+    cobrado = 0.0
+    for f in flujos(ticker, datos):
+        if liq < f["fecha"] <= fin:
+            monto = f["interes"] + f["capital"]
+            if reinvertir_a is not None:
+                monto *= (1 + reinvertir_a) ** ((fin - f["fecha"]).days / 365)
+            cobrado += monto
     return (cobrado + precio_desde_tir(ticker, tir_salida, fin, datos)) / precio - 1
 
 

@@ -22,7 +22,7 @@ from inversor.dominio.proyecciones.expectativas import (
     tasa_libre,
 )
 from inversor.dominio.renta_fija.flujos import liquidacion
-from inversor.nucleo.fechas import sumar_meses
+from inversor.nucleo.fechas import a_fecha, sumar_meses
 from inversor.nucleo.formato import num
 
 
@@ -70,6 +70,11 @@ class Dia:
             self.avisos.append(
                 "Falta la prima de las acciones con fuente: se las toma rindiendo solo la tasa del "
                 "Tesoro, así que los planes las eligen menos de lo que podrían."
+            )
+        elif prima.get("fecha") and (hoy - a_fecha(prima["fecha"])).days > 60:
+            self.avisos.append(
+                f"La prima de las acciones es del {a_fecha(prima['fecha']):%d/%m/%Y}: tiene más de 60 días, "
+                "actualizala en config/planes.json con su fuente."
             )
         self.tna_caucion, self.fuente_caucion = self._caucion()
         esperada = self.pesos["inflacion_esperada_mensual"]
@@ -264,6 +269,7 @@ class Dia:
             "precio_ars": bono["precio_ars"] / 100,
             "precio_usd": bono["precio"],
             "tir": bono["tir"],
+            "spread": bono.get("spread"),
             "duracion": bono["duracion"],
             "volumen_ars": self.volumen_ars("arg_bonds", bono["ticker"], 100),
         }

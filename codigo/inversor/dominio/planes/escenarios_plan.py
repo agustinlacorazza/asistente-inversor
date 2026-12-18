@@ -177,8 +177,23 @@ def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
     base_irx = f"Tesoro de EE.UU. a 3 meses ({num(dia.irx, 2)}% al {fecha_irx:%d/%m/%Y}), Yahoo"
     if clase == "bonos_usd":
         p = dia.perfil["proyecciones"]
-        carry = hpr(ticker, instrumento["precio_usd"], instrumento["tir"], dia.liq, meses, dia.datos_bonos)
+        carry = hpr(
+            ticker,
+            instrumento["precio_usd"],
+            instrumento["tir"],
+            dia.liq,
+            meses,
+            dia.datos_bonos,
+            reinvertir_a=instrumento["tir"],
+        )
         perdida = perdida_esperada(p["probabilidad_default_anual_pct"] / 100, p["recupero_pct"] / 100, meses)
+        # El mercado también opina: del spread contra el Tesoro, una fracción paga el riesgo de impago y el
+        # resto, liquidez y aversión. Se toma la mayor de las dos pérdidas: nunca menos que lo que el mercado ya
+        # descuenta.
+        fraccion = (dia.cfg.get("impago") or {}).get("fraccion_del_spread")
+        spread = instrumento.get("spread")
+        if fraccion is not None and spread is not None:
+            perdida = max(perdida, fraccion * max(spread, 0.0) * meses / 12)
         return {
             "mu": carry - perdida - costo,
             "confianza": "alta",
@@ -186,7 +201,7 @@ def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
             "fuentes": [
                 "data912 (precio)",
                 "cronograma de config/bonos.json",
-                "probabilidad de incumplimiento y recupero: supuestos del perfil",
+                "probabilidad de incumplimiento y recupero: supuestos del perfil; spread del mercado contra el Tesoro",
             ],
             "texto": f"TIR {pct(instrumento['tir'])} anual en dólares: en {meses} meses rinde {pct(carry)} "
             f"si el precio acompaña esa tasa; se descuentan {pct(perdida)} de riesgo de "

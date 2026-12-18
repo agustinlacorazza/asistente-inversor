@@ -77,3 +77,17 @@ Registro de las decisiones conservadoras y reversibles tomadas durante la ejecuc
 
 ### V4 · Fases 5–7 (`v4/f05-consultas` a `v4/f07-renta-fija`)
 - **Corrimiento de numeración de migraciones SQLite (18–21):** `trabajos.tipo` tenía un `CHECK` cerrado sin `'consulta_ia'`. Para ejecutar "Preguntale a la IA" sobre el carril `ia` sin violar el esquema `STRICT` ni romper el orden secuencial de las fases, se asigna la **Migración 18** a ampliar `trabajos.tipo` (`consulta_ia`), corriendo las tablas nuevas posteriores de `SPEC_V4` §5.5 en un punto: **Migración 19** para órdenes manuales (`lotes_orden`, `ordenes_v4`, `eventos_orden`, Fase 6) y **Migraciones 20 y 21** para renta fija ampliada (`instrumentos`, `verificaciones_cronograma`) y seguimiento (`seguimiento_recomendaciones`) en Fase 7. Todas son aditivas y no destructivas.
+
+## Inversor 5 (v5) — decisiones autónomas, 18/12/2026
+
+Autorización: pedido explícito de la persona del 18/12/2026 de ejecutar `inversor5_documento_estructural.md`,
+unir a `main` y probar el instalador. Cada decisión es la opción más conservadora y reversible.
+
+| # | Decisión | Motivo |
+|---|---|---|
+| V5-1 | Los golden de planes se regeneraron con `--actualizar-golden` en G2: los planes cambian a propósito (prima de las acciones, dólar escalado por plazo, cupones reinvertidos, impago desde el spread). | El documento (§5 C2) lo pide; se revisó `diferencias_golden.md`: solo cambian planes, riesgos y avisos de planes. |
+| V5-2 | Prima de las acciones = 4,62 % (Damodaran, trailing 12 meses con pagos ajustados, 1/12/2026), con aviso si pasa de 60 días. | D1 del documento: es la medida que el autor usa por defecto. Editable en `planes.json`. |
+| V5-3 | Impago: la pérdida esperada de un bono es la mayor entre la del perfil y `0,5 × spread` (config `impago.fraccion_del_spread`). | D2: nunca menos de lo que el mercado ya descuenta. |
+| V5-4 | Los costos NO se reparten por tenencia (`costo(h) = costo × min(1, h/tenencia)` del documento §5 C2): un plan a 3 o 6 meses se sale al final, así que se cobra la ida y vuelta entera. | Descontar menos subestimaría el costo real de un plan que se cierra. Queda dicho en el informe. |
+| V5-5 | Sin CPI de EE. UU.: la reversión del tipo de cambio real se mide contra la inflación argentina únicamente. | No hay fuente confiable ya integrada; agregar una fuente excede la lista cerrada de dependencias. |
+| V5-6 | Tests viejos que fijaban el comportamiento anterior (`test_escenarios_del_dolar`, `test_sin_prima…`) se reescribieron para el comportamiento nuevo y se agregaron pruebas de G2. Ninguna prueba se borró ni se aflojó. | El cambio de comportamiento es el objetivo. |

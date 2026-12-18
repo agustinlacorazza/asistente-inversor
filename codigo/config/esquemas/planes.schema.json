@@ -114,6 +114,23 @@
       "title": "GrillaPlanConfig",
       "type": "object"
     },
+    "ImpagoConfig": {
+      "additionalProperties": false,
+      "description": "Cuánto del spread de un bono contra el Tesoro se toma como pérdida esperada por impago.",
+      "properties": {
+        "fraccion_del_spread": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Fraccion Del Spread",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fraccion_del_spread"
+      ],
+      "title": "ImpagoConfig",
+      "type": "object"
+    },
     "InclinacionConfig": {
       "additionalProperties": false,
       "properties": {
@@ -322,6 +339,17 @@
     },
     "prima_acciones": {
       "$ref": "#/$defs/PrimaAccionesConfig"
+    },
+    "impago": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ImpagoConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "costos_ida_y_vuelta_pct": {
       "$ref": "#/$defs/CostosPlanConfig"

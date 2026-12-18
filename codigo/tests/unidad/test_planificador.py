@@ -157,9 +157,17 @@ class Planificador(ConPlanes):
                 self.assertIn(e["confianza"], ("alta", "media", "baja"))
 
     def test_sin_prima_las_acciones_rinden_la_tasa_sin_riesgo_y_se_avisa(self):
-        spy = self.paquete["expectativas"]["3"]["SPY"]["componentes"]
-        self.assertAlmostEqual(spy["prima"], 0)
-        self.assertTrue(any("prima" in a for a in self.paquete["avisos"]))
+        cfg = copy.deepcopy(self.cfg)
+        cfg["prima_acciones"] = {"valor_anual_pct": None, "fuente": None, "fecha": None}
+        sin = planes_armado.generar(app_planes._dia(self.repo, perfil(), cfg), perfil(), cfg)["paquete"]
+        self.assertAlmostEqual(sin["expectativas"]["3"]["SPY"]["componentes"]["prima"], 0)
+        self.assertTrue(any("prima" in a for a in sin["avisos"]))
+
+    def test_la_prima_de_la_configuracion_tiene_fuente_y_fecha(self):
+        prima = self.cfg["prima_acciones"]
+        self.assertGreater(prima["valor_anual_pct"], 0)
+        self.assertTrue(prima["fuente"] and prima["fecha"])
+        self.assertGreater(self.paquete["expectativas"]["3"]["SPY"]["componentes"]["prima"], 0)
 
     def test_con_prima_las_acciones_rinden_mas(self):
         cfg = copy.deepcopy(self.cfg)

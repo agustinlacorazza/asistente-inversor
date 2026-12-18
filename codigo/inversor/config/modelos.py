@@ -539,6 +539,12 @@ class GrillaPlanConfig(_ModeloBase):
         return self
 
 
+class ImpagoConfig(_ModeloBase):
+    """Cuánto del spread de un bono contra el Tesoro se toma como pérdida esperada por impago."""
+
+    fraccion_del_spread: NumeroFinito = Field(ge=0, le=1)
+
+
 class InclinacionConfig(_ModeloBase):
     fraccion: NumeroFinito = Field(ge=0, le=1)
     maximo_pp_anual: NumeroFinito = Field(ge=0, le=50)
@@ -577,6 +583,7 @@ class ConfigPlanes(_ModeloBase):
     inicio_validacion_anios_despues: EnteroEstricto = Field(ge=0, le=30)
     sustitutos: dict[str, str]
     prima_acciones: PrimaAccionesConfig
+    impago: ImpagoConfig | None = None
     costos_ida_y_vuelta_pct: CostosPlanConfig
     grilla: GrillaPlanConfig
     robustez_pp: NumeroFinito = Field(ge=0, le=50)

@@ -9,9 +9,13 @@
   "sustitutos": { "VEA": "EFA", "IBIT": "BTC-USD" },
   "prima_acciones": {
     "_nota": "Prima anual de las acciones sobre la tasa del Tesoro. Sin valor, las acciones rinden solo la tasa sin riesgo.",
-    "valor_anual_pct": null,
-    "fuente": null,
-    "fecha": null
+    "valor_anual_pct": 4.62,
+    "fuente": "Damodaran (NYU Stern), prima implícita del S&P 500, trailing 12 meses con pagos ajustados, https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm",
+    "fecha": "2026-12-01"
+  },
+  "impago": {
+    "_nota": "Fracción del spread de cada bono contra el Tesoro que se toma como pérdida esperada por impago por año. El resto del spread paga liquidez y aversión al riesgo. Supuesto del equipo, editable: sin fuente propia, el spread de cada bono es el dato.",
+    "fraccion_del_spread": 0.5
   },
   "costos_ida_y_vuelta_pct": {
     "_nota": "Comisión, derechos y diferencia compra-venta. null: se usa el costo por operación del perfil, dos veces.",

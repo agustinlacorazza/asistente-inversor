@@ -37,14 +37,24 @@ def accion(rf, beta_ajustada, prima_anual, meses, costo, inclinacion=0.0):
 
 
 def ccl_escenarios(probabilidades, meses, inflacion_mensual, techo, salto):
-    """[(nombre, probabilidad, suba del dólar hasta el horizonte)]."""
+    """[(nombre, probabilidad, suba del dólar hasta el horizonte)].
+
+    Las probabilidades del perfil son **anuales**. Los escenarios de ruptura (ir al techo de la banda, salto)
+    se escalan al plazo: a 3 meses pesan un cuarto que a 12. El resto lo absorbe el escenario base, en que el
+    dólar acompaña a la inflación. Así la suba esperada a corto plazo queda cerca de la inflación esperada y no
+    de la mitad del camino hacia el techo de la banda. A 12 meses el reparto es el del perfil."""
     suba = {
         "acompaña_inflacion": (1 + inflacion_mensual) ** meses - 1,
         "va_al_techo_de_banda": max(techo, 0.0),
         "salto_cambiario": max(techo, salto),
     }
     total = sum(probabilidades.values())
-    return [(nombre, probabilidades[nombre] / total, suba[nombre]) for nombre in probabilidades if nombre in suba]
+    escala = min(1.0, meses / 12)
+    base = "acompaña_inflacion"
+    reparto = {n: (probabilidades[n] / total) * (escala if n != base else 1.0) for n in probabilidades if n in suba}
+    if base in reparto:
+        reparto[base] = 1 - sum(q for n, q in reparto.items() if n != base)
+    return [(n, q, suba[n]) for n, q in reparto.items()]
 
 
 def pesos_en_dolares(r_pesos, escenarios, costo):
