@@ -28,3 +28,6 @@ software/informes/
 interfaz/node_modules/
 interfaz/test-results/
 interfaz/playwright-report/
+
+# Understand Anything (grafo de conocimiento generado)
+.ua/
