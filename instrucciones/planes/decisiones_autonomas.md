@@ -134,3 +134,16 @@ Rama `v5/g05-validacion-real`. Arregla A7 de `inversor5_auditoria_logica.md` y c
 | V5-25 | La huella de la prueba incluye `prueba = "pesos_reales-1"`: toda validación guardada antes de G5 queda vieja y se repite. El peso de las crisis de la prueba histórica sigue la misma regla que el plan vivo (V5-18). | Una validación en dólares no puede seguir valiendo para planes en pesos reales. |
 
 Resultado sobre la copia de la base de desarrollo (17/12/2026): la cobertura del rango pasó de ~50 % (prueba en dólares) a 68–71 % sin ensanchar; con factor 1,3 a 1,6 llega a 80–83 % en la mitad nueva. Los planes le ganan a su referencia entre 43 % y 51 % de las veces: siguen en `inclinaciones_apagadas` ("usalo como control de riesgo"), que es coherente con la premisa (ningún activo le gana a la inflación todos los meses).
+
+## Inversor 5 · G6 un plan seguido por plazo y seguimiento mensual — 18/12/2026
+
+Rama `v5/g06-seguimiento-mensual`. Implementa C7 y H24–H26 de `inversor5_documento_estructural.md`.
+
+| # | Decisión | Motivo |
+|---|---|---|
+| V5-26 | **Migración 22** agrega solo dos tablas, ambas inmutables (sin `UPDATE` ni `DELETE`): `seguimiento_mensual` y `planes_reemplazados`. **No** se crea `planes_sistema` ni la columna `planes.aprobado_en`: los planes del sistema ya se distinguen por `origen = 'sistema'` y moverlos sería reescribir historia. | Lo más conservador y reversible; nada se borra ni se mueve. |
+| V5-27 | **Un plan seguido por plazo.** Guardar un plan propio (`usuario` o `ajuste`) registra en `planes_reemplazados` a los anteriores del mismo horizonte. El resultado final del reemplazado es su seguimiento mensual hasta ese día; no se calcula un `plan_resultados` anticipado. | `plan_resultados` solo se escribe al vencer el plazo; calcularlo antes exigiría otro criterio de cierre. |
+| V5-28 | **El mes se mide en tramos calendario.** El primero arranca el día del plan y el último termina con el plan; la inflación del INDEC se prorratea `(1 + i)^(días / días del mes) − 1`. El rendimiento de cada mes sale del acumulado en pesos del plan (que descuenta el costo una sola vez): `(1 + acumulado_k) / (1 + acumulado_k−1) − 1`. | Evita descontar el costo de entrada todos los meses y respeta la fecha real de cada plan. |
+| V5-29 | **Inflación estimada.** Si el INDEC todavía no publicó un mes, se usa la inflación de largo plazo del perfil, la fila queda con `fuente_inflacion = 'estimada'` y la pantalla la marca. Cuando sale el dato se **agrega** otra fila con `'indec'`; la lectura usa la del INDEC y la estimada queda guardada. | Regla de `AGENTS.md` (nunca pisar) y §9.7 del documento. No hay serie histórica del REM de inflación mensual. |
+| V5-30 | "Decidir hoy" **no** crea el plan seguido todavía: el único camino es «Seguir este plan» de Planes. La tarjeta "Mi plan" se muestra en Decidir (Inicio) y en Historial (Seguimiento) y no aparece mientras no haya un plan propio. Los planes del sistema no se siguen mes a mes. | Cambiar el flujo de aprobación de "Decidir hoy" es una etapa de interfaz aparte (G7). |
+| V5-31 | `GET /api/v1/mi-plan` completa los meses pendientes antes de responder (agrega filas, idempotente); la corrida mensual también los agrega. Si falla, muestra lo ya guardado. | Que la tarjeta esté al día aunque no se haya corrido el informe del mes. |

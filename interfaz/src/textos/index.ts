@@ -321,6 +321,39 @@ export const TEXTOS = {
     amortizacion: "Amortización",
     procedencia: "Procedencia",
   },
+  miPlan: {
+    titulo: "Mi plan",
+    cargando: "Cargando tu plan…",
+    desde: (fecha: string) => `desde ${fecha}`,
+    estados: {
+      en_curso: "En curso",
+      para_revisar: "Para revisar",
+      terminado_gano: "Terminado: le ganó a la inflación",
+      terminado_no_gano: "Terminado: no le ganó a la inflación",
+    },
+    contraInflacion: "Contra la inflación",
+    acumulado: (fecha: string, valor: string) =>
+      `Desde que empezaste (${fecha}): ${valor} sobre la inflación.`,
+    ganados: (g: number, t: number) =>
+      t === 0
+        ? "Todavía no terminó ningún mes."
+        : `Le ganaste a la inflación ${g} de ${t} ${t === 1 ? "mes" : "meses"}.`,
+    contraPrevisto: "Contra lo previsto",
+    previsto: (va: string, esperado: string) =>
+      `Va ${va}; lo esperado a esta altura era ${esperado}.`,
+    rangoPrevisto: (a: string, b: string) => `Rango previsto para todo el plazo: de ${a} a ${b}.`,
+    sinPrevisto: "Este plan se guardó sin un previsto en pesos reales.",
+    revisar: "Para revisar",
+    cierre: "Al vencer: ¿renovás con los datos de hoy?",
+    mesesTitulo: "Mes a mes",
+    columnas: { mes: "Mes", plan: "Plan", inflacion: "Inflación", real: "Sobre la inflación" },
+    estimada: "Estimada",
+    estimadaAyuda:
+      "El INDEC todavía no publicó este mes: se usa la inflación de largo plazo del perfil.",
+    vacioTitulo: "Todavía no seguís ningún plan",
+    vacioDesc:
+      "Elegí «Seguir este plan» en Estrategia → Planes y acá ves si le gana a la inflación.",
+  },
   seguimiento: {
     titulo: "Seguimiento real de recomendaciones",
     subtitulo: "Rendimiento observado en dólares CCL incluyendo cupones y amortizaciones.",

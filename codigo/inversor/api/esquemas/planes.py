@@ -48,6 +48,10 @@ class ResultadoPlanesListaAPI(Modelo):
     avisos: list[str] = Field(default_factory=list)
 
 
+class MiPlanAPI(Modelo):
+    tarjetas: list[dict[str, Any]]
+
+
 class SeguimientoFilaAPI(Modelo):
     corrida_id: int
     fecha: str

@@ -18,6 +18,7 @@ from inversor.adaptadores.base import (
     renta_fija_repo,
     repositorios,
     respaldos,
+    seguimiento_planes_repo,
     seguimiento_repo,
     telemetria_repo,
     trabajos_repo,
@@ -123,6 +124,18 @@ class RepositorioSQLite:
 
     def existe_plan(self, huella, perfil_riesgo, horizonte, origen):
         return repositorios.existe_plan(self.conexion, huella, perfil_riesgo, horizonte, origen)
+
+    def guardar_seguimiento_mensual(self, plan_id, filas):
+        return seguimiento_planes_repo.guardar_seguimiento_mensual(self.conexion, plan_id, filas)
+
+    def leer_seguimiento_mensual(self, plan_id):
+        return seguimiento_planes_repo.leer_seguimiento_mensual(self.conexion, plan_id)
+
+    def reemplazar_anteriores(self, plan_id):
+        return seguimiento_planes_repo.reemplazar_anteriores(self.conexion, plan_id)
+
+    def planes_seguidos(self):
+        return seguimiento_planes_repo.planes_seguidos(self.conexion)
 
     def listar_planes(self, limite=200):
         return repositorios.listar_planes(self.conexion, limite=limite)

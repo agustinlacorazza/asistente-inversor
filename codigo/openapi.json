@@ -5968,6 +5968,24 @@
         "title": "MapeoImportacionAPI",
         "type": "object"
       },
+      "MiPlanAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "tarjetas": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Tarjetas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tarjetas"
+        ],
+        "title": "MiPlanAPI",
+        "type": "object"
+      },
       "MigracionBoveda": {
         "additionalProperties": false,
         "description": "Cuerpo de `POST /api/v1/ia/boveda-vieja/migracion`.",
@@ -13270,6 +13288,28 @@
         "summary": "Listar Verificaciones Mercado",
         "tags": [
           "mercado"
+        ]
+      }
+    },
+    "/api/v1/mi-plan": {
+      "get": {
+        "description": "El plan que la persona sigue en cada plazo, medido mes a mes contra la inflación.",
+        "operationId": "mi_plan_api_v1_mi_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiPlanAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mi Plan",
+        "tags": [
+          "planes"
         ]
       }
     },

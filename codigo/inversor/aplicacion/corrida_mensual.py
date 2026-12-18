@@ -1,7 +1,7 @@
 """Caso de uso de la corrida mensual: datos -> controles -> análisis -> reglas -> cartera -> proyección -> IA."""
 
 from inversor import __version__
-from inversor.aplicacion import mercado
+from inversor.aplicacion import mercado, seguimiento_mensual
 from inversor.aplicacion import planes as gestion_planes
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
@@ -273,6 +273,7 @@ def mensual(
     if guardar:
         try:
             gestion_planes.cerrar_vencidos(repo, hoy=hoy)
+            seguimiento_mensual.actualizar(repo, hoy=hoy)
             revisar = gestion_planes.avisos_planes(repo, hoy=hoy)
         except Exception as e:
             avisos.append(f"No se pudo hacer el seguimiento de los planes guardados: {e}")

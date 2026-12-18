@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
-import { ListaCompras } from "../dominio";
+import { ListaCompras, TarjetaMiPlan } from "../dominio";
 import { fechaCorta } from "../formato";
 import { useInformePorId } from "../funciones/informe";
 import Seguimiento from "./Seguimiento";
@@ -97,6 +97,7 @@ export default function Historial({
 
   return (
     <div className="flex flex-col gap-4">
+      <TarjetaMiPlan />
       <Seguimiento />
       <Tarjeta titulo="Historial de informes">
         <Tabla

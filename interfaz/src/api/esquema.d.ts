@@ -1063,6 +1063,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/mi-plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Mi Plan
+     * @description El plan que la persona sigue en cada plazo, medido mes a mes contra la inflación.
+     */
+    get: operations["mi_plan_api_v1_mi_plan_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/observatorio/aciertos": {
     parameters: {
       query?: never;
@@ -3900,6 +3920,13 @@ export interface components {
       id: number;
       /** Nombre */
       nombre: string;
+    };
+    /** MiPlanAPI */
+    MiPlanAPI: {
+      /** Tarjetas */
+      tarjetas: {
+        [key: string]: unknown;
+      }[];
     };
     /**
      * MigracionBoveda
@@ -7407,6 +7434,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RespuestaVerificacionesAPI"];
+        };
+      };
+    };
+  };
+  mi_plan_api_v1_mi_plan_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MiPlanAPI"];
         };
       };
     };

@@ -648,6 +648,29 @@ MIGRACIONES = [
             *_triggers_inmutable("seguimiento_recomendaciones", "seguimiento de recomendaciones"),
         ],
     ),
+    (
+        22,
+        [
+            """CREATE TABLE seguimiento_mensual (
+            id INTEGER PRIMARY KEY,
+            plan_id INTEGER NOT NULL REFERENCES planes(id),
+            mes TEXT NOT NULL,
+            r_pesos REAL NOT NULL,
+            inflacion REAL NOT NULL,
+            fuente_inflacion TEXT NOT NULL CHECK (fuente_inflacion IN ('indec','estimada')),
+            real REAL NOT NULL,
+            creado TEXT NOT NULL,
+            UNIQUE (plan_id, mes, fuente_inflacion)) STRICT""",
+            "CREATE INDEX idx_seguimiento_mensual_plan ON seguimiento_mensual (plan_id, mes)",
+            *_triggers_inmutable("seguimiento_mensual", "meses de seguimiento de planes"),
+            """CREATE TABLE planes_reemplazados (
+            plan_id INTEGER PRIMARY KEY REFERENCES planes(id),
+            reemplazado_por INTEGER NOT NULL REFERENCES planes(id),
+            fecha TEXT NOT NULL,
+            creado TEXT NOT NULL) STRICT""",
+            *_triggers_inmutable("planes_reemplazados", "planes reemplazados"),
+        ],
+    ),
 ]
 
 

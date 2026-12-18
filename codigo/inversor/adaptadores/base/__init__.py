@@ -11,6 +11,7 @@ from inversor.adaptadores.base import (
     ordenes_repo,
     preferencias,
     renta_fija_repo,
+    seguimiento_planes_repo,
     seguimiento_repo,
     trabajos_repo,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "ordenes_repo",
     "preferencias",
     "renta_fija_repo",
+    "seguimiento_planes_repo",
     "seguimiento_repo",
     "trabajos_repo",
     "existe_plan",

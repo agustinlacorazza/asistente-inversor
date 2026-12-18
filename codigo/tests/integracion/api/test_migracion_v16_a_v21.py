@@ -1,4 +1,4 @@
-"""Prueba de migración aditiva desde v16 hasta v21 conservando corridas y auditoría."""
+"""Prueba de migración aditiva desde v16 hasta la última (v22) conservando corridas y auditoría."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_migra_v16_a_v21_conservando_filas_y_triggers(tmp_path: Path) -> None:
 
     repo = RepositorioSQLite.abrir(db_path)
     try:
-        assert repo.version_esquema() == 21
+        assert repo.version_esquema() == 22
         assert repo.conexion.execute("SELECT COUNT(*) FROM corridas").fetchone()[0] == 1
         assert repo.conexion.execute("SELECT COUNT(*) FROM auditoria").fetchone()[0] == 1
 
@@ -46,6 +46,8 @@ def test_migra_v16_a_v21_conservando_filas_y_triggers(tmp_path: Path) -> None:
             "lotes_orden",
             "ordenes_v4",
             "eventos_orden",
+            "seguimiento_mensual",
+            "planes_reemplazados",
         } <= tablas
 
         repo.conexion.execute(

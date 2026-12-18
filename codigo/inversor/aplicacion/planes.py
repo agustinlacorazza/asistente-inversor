@@ -230,6 +230,7 @@ def guardar_ajuste(repo, pedido):
         "ajuste" if ajustado else "usuario",
         _posiciones(paquete, resultado["posiciones"]),
     )
+    repo.reemplazar_anteriores(resultado["id"])  # un plan seguido por plazo: el nuevo cierra al anterior
     return resultado
 
 

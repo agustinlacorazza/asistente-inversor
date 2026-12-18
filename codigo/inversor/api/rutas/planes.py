@@ -12,6 +12,7 @@ from inversor.api import dependencias as deps
 from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.planes import (
     AporteAPI,
+    MiPlanAPI,
     PedidoAporte,
     PedidoCalculoPlan,
     PedidoGuardarPlan,
@@ -20,7 +21,7 @@ from inversor.api.esquemas.planes import (
     RespuestaSeguimientoAPI,
     ResultadoPlanesListaAPI,
 )
-from inversor.aplicacion import mercado
+from inversor.aplicacion import mercado, seguimiento_mensual
 from inversor.aplicacion import planes as gestion_planes
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.dominio.proyecciones.simulacion import estres
@@ -123,6 +124,20 @@ def listar_planes() -> ResultadoPlanesListaAPI:
     try:
         datos = gestion_planes.guardados(repo)
         return ResultadoPlanesListaAPI(**datos)
+    finally:
+        repo.cerrar()
+
+
+@router.get("/api/v1/mi-plan", response_model=MiPlanAPI)
+def mi_plan() -> MiPlanAPI:
+    """El plan que la persona sigue en cada plazo, medido mes a mes contra la inflación."""
+    repo = deps.abrir_repositorio()
+    try:
+        try:
+            seguimiento_mensual.actualizar(repo)  # solo agrega los meses que ya terminaron
+        except Exception:  # noqa: BLE001 - sin datos nuevos se muestra lo ya guardado
+            pass
+        return MiPlanAPI(tarjetas=seguimiento_mensual.mi_plan(repo))
     finally:
         repo.cerrar()
 

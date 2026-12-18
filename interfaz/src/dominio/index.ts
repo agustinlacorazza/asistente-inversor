@@ -17,6 +17,7 @@ export { FrescuraDatos } from "./FrescuraDatos";
 export { IndicadorDatos, useSaludDatos } from "./IndicadorDatos";
 export { SelectorMoneda } from "./SelectorMoneda";
 export { KpiCard, type PropiedadesKpiCard } from "./KpiCard";
+export { TarjetaMiPlan } from "./TarjetaMiPlan";
 export {
   LineaTiempoIA,
   type EstimacionIAApi,

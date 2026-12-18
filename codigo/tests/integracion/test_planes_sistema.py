@@ -165,6 +165,18 @@ class ConServidor(unittest.TestCase):
         # Lo que la persona elige seguir se guarda como suyo ("usuario"); los del sistema calibran el motor.
         self.assertEqual((guardado["origen"], guardado["monto"]), ("usuario", 1_000_000))
 
+    def test_seguir_otro_plan_del_mismo_plazo_reemplaza_al_anterior_sin_borrar_nada(self):
+        pedido = {"horizonte": 6, "monto": "1000000", "confirmacion": "CONFIRMAR"}
+        antes = self.contar_planes()
+        primero = self.pedir("POST", "/api/v1/planes", {**pedido, "plan": "moderado"})[1]["id"]
+        segundo = self.pedir("POST", "/api/v1/planes", {**pedido, "plan": "alto"})[1]["id"]
+        tarjetas = self.pedir("GET", "/api/v1/mi-plan")[1]["tarjetas"]
+        a_6_meses = [t for t in tarjetas if t["horizonte"] == 6]
+        self.assertEqual([t["plan_id"] for t in a_6_meses], [segundo])
+        self.assertEqual(a_6_meses[0]["perfil"], "alto")
+        self.assertEqual(self.contar_planes(), antes + 2)  # nada se borró
+        self.assertIsNotNone(self.pedir("GET", f"/api/v1/planes/{primero}")[1])
+
     def test_un_ajuste_que_viola_un_limite_da_422_y_no_se_guarda(self):
         antes = self.contar_planes()
         codigo, cuerpo, _ = self.pedir(

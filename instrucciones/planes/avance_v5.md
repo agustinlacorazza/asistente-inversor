@@ -73,3 +73,12 @@ Resultado con la base de desarrollo: cobertura del rango 68–71 % sin ensanchar
 
 Pendiente: la calibración y la prueba usan la inflación de los últimos 6 meses como esperada (no hay REM histórico); CER, tasa fija y
 TAMAR como clases; seguimiento mensual contra el INDEC; design system; publicar 3.2.0 (solo la persona).
+
+## G6 · Un plan seguido por plazo y seguimiento mensual (18/12/2026, rama `v5/g06-seguimiento-mensual`)
+
+Hecho: migración 22 (`seguimiento_mensual` y `planes_reemplazados`, inmutables), un plan seguido por plazo, seguimiento mes a mes
+en pesos contra la inflación del INDEC (o una estimación marcada), `GET /api/v1/mi-plan` y la tarjeta **Mi plan** en Decidir
+y en Seguimiento. Decisiones V5-26 a V5-31. 14 pruebas de Python, 1 de la API y 4 de la interfaz, escritas antes del código.
+
+Pendiente: que "Aprobar" de Decidir hoy cree el plan seguido (hoy solo «Seguir este plan» de Planes), «Comparar» de solo lectura,
+el acierto del sistema en Seguimiento y el resto de G7 (design system).
