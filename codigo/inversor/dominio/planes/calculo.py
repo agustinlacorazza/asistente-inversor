@@ -242,7 +242,9 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
         w = paquete["largo"]
     else:
         curva = [(p["w"], p["esperado"], p["cvar"]) for p in paquete["frontera"][plan][h]]
-        elegido = pl.elegir(curva, tope, paquete["robustez"]) if curva else None
+        elegido = (
+            pl.elegir(curva, tope, paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])) if curva else None
+        )
         if elegido is None:
             motivo = paquete["plan"][plan][h]["motivo"] or "Ningún reparto cumple el riesgo pedido."
             return {
@@ -324,3 +326,13 @@ def rango_calibrado(esc, plan):
         "p90": float(np.percentile(despl, 90)),
         "metodo": "bootstrap_estacionario_incertidumbre",
     }
+
+
+def robustez_del_plazo(cfg, meses):
+    """Diferencia de rendimiento que el modelo no distingue: `robustez_pp` es a 12 meses y crece con el plazo."""
+    return cfg["robustez_pp"] / 100 * meses / 12
+
+
+def mundo(h):
+    """(escenarios, esperado por clase) con los que se elige y se mide: pesos reales si hay inflación histórica."""
+    return (h["real"]["m"], h["real"]["mu"]) if h["real"] else (h["m"], h["mu"])

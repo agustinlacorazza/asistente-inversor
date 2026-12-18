@@ -187,7 +187,7 @@
     "costo_usd": "0.2066",
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
-    "huella_foto": "b01ed9f4a480a0892fc2b3724e85d9008dbf38a35048a507f3d8567cda737b12",
+    "huella_foto": "ff075573ea3bcb8db89a50117b26523959943320eefe94c073e713e1643c8f07",
     "huella_textos": "e1f1da669b168d905e57d884c233bbc4891fd915cb54439a6a860f1d447730d9",
     "id": 1,
     "modelo": "claude-opus-5-5",
@@ -4838,162 +4838,118 @@
       "Costos de compra y venta sin fuente propia: se descuenta 1,2% ida y vuelta (el del perfil, dos veces).",
       "Sin la inflación esperada de EE. UU. (s/d): se supone que el dólar sube igual que la inflación argentina, así que lo que está en dólares sale levemente optimista contra la inflación.",
       "Algunos cronogramas de bonos no están verificados contra el prospecto.",
-      "Plan sensible a los supuestos: si liquidez en pesos rinde menos de lo esperado, algún peso cambia 20 puntos.",
+      "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 20 puntos.",
       "El planificador todavía no pasó la prueba histórica.",
-      "No se calculan impuestos.",
       "La parte argentina tiene poca historia y cambios de reglas: evidencia débil.",
-      "Plan sensible a los supuestos: si mercado amplio rinde menos de lo esperado, algún peso cambia 25 puntos."
+      "No se calculan impuestos.",
+      "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 30 puntos."
     ],
     "fecha": "2026-12-08",
-    "huella": "b2419cf8be8ae428",
+    "huella": "cd32bd688b169eea",
     "planes": [
       {
         "clases": {
-          "dolares": 5,
-          "liquidez": 90,
-          "mercado_amplio": 5
+          "liquidez": 80,
+          "pesos": 20
         },
-        "cvar": 0.17030490501694912,
-        "esperado": 0.0004570747661016925,
+        "cvar": 0.15142360205614225,
+        "esperado": 0.001684631036897713,
         "estado": "ok",
         "horizonte": 3,
         "motivo": "",
-        "p10": -0.08130949999999999,
-        "p90": 0.09401435000000001,
+        "p10": -0.0856906,
+        "p90": 0.10377100000000002,
         "perfil": "moderado",
         "posiciones": [
           {
-            "peso": 2.8571428571428568,
-            "ticker": "SPY"
+            "peso": 20.0,
+            "ticker": "S0080"
           },
           {
-            "peso": 2.142857142857143,
-            "ticker": "VEA"
-          },
-          {
-            "peso": 5.0,
-            "ticker": "DOLARES"
-          },
-          {
-            "peso": 90.0,
+            "peso": 80.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.5064406779661016,
-        "tope": 0.1486839011569014
+        "prob_perdida": 0.5116444882014042,
+        "tope": 0.15034866283227866
       },
       {
         "clases": {
-          "acciones_ar": 5,
-          "dolares": 5,
-          "liquidez": 90
+          "liquidez": 80,
+          "pesos": 20
         },
-        "cvar": 0.17362714461016945,
-        "esperado": 7.455080677966006e-05,
+        "cvar": 0.15142360205614225,
+        "esperado": 0.001684631036897713,
         "estado": "ok",
         "horizonte": 3,
         "motivo": "",
-        "p10": -0.08443350000000001,
-        "p90": 0.10084925,
+        "p10": -0.0856906,
+        "p90": 0.10377100000000002,
         "perfil": "alto",
         "posiciones": [
           {
-            "peso": 1.25,
-            "ticker": "BYMA"
+            "peso": 20.0,
+            "ticker": "S0080"
           },
           {
-            "peso": 1.25,
-            "ticker": "CEPU"
-          },
-          {
-            "peso": 1.25,
-            "ticker": "ALUA"
-          },
-          {
-            "peso": 1.25,
-            "ticker": "PAMP"
-          },
-          {
-            "peso": 5.0,
-            "ticker": "DOLARES"
-          },
-          {
-            "peso": 90.0,
+            "peso": 80.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.5172881355932202,
-        "tope": 0.20502617334152903
+        "prob_perdida": 0.5116444882014042,
+        "tope": 0.20417077837081377
       },
       {
         "clases": {
-          "liquidez": 55,
-          "mercado_amplio": 25,
+          "liquidez": 80,
           "pesos": 20
         },
-        "cvar": 0.16577335310344823,
-        "esperado": 0.011393072689655169,
+        "cvar": 0.1968917598705659,
+        "esperado": 0.006528306592936153,
         "estado": "ok",
         "horizonte": 6,
         "motivo": "",
-        "p10": -0.11602015,
-        "p90": 0.11692430000000002,
+        "p10": -0.14389860000000002,
+        "p90": 0.1585998,
         "perfil": "moderado",
         "posiciones": [
-          {
-            "peso": 14.285714285714285,
-            "ticker": "SPY"
-          },
-          {
-            "peso": 10.714285714285714,
-            "ticker": "VEA"
-          },
           {
             "peso": 20.0,
             "ticker": "S0150"
           },
           {
-            "peso": 55.0,
+            "peso": 80.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.39310344827586213,
-        "tope": 0.1908620489327412
+        "prob_perdida": 0.4843942759296666,
+        "tope": 0.19044956321628326
       },
       {
         "clases": {
-          "liquidez": 55,
-          "mercado_amplio": 25,
+          "liquidez": 80,
           "pesos": 20
         },
-        "cvar": 0.16577335310344823,
-        "esperado": 0.011393072689655169,
+        "cvar": 0.1968917598705659,
+        "esperado": 0.006528306592936153,
         "estado": "ok",
         "horizonte": 6,
         "motivo": "",
-        "p10": -0.11602015,
-        "p90": 0.11692430000000002,
+        "p10": -0.14389860000000002,
+        "p90": 0.1585998,
         "perfil": "alto",
         "posiciones": [
-          {
-            "peso": 14.285714285714285,
-            "ticker": "SPY"
-          },
-          {
-            "peso": 10.714285714285714,
-            "ticker": "VEA"
-          },
           {
             "peso": 20.0,
             "ticker": "S0150"
           },
           {
-            "peso": 55.0,
+            "peso": 80.0,
             "ticker": "LIQUIDEZ"
           }
         ],
-        "prob_perdida": 0.39310344827586213,
-        "tope": 0.25783629059606433
+        "prob_perdida": 0.4843942759296666,
+        "tope": 0.25781379151239575
       }
     ],
     "revisar": [],

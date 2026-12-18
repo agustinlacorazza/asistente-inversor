@@ -9,13 +9,15 @@ from inversor.dominio.planes.calculo import (
     MESES_LARGO,
     calcular,
     huella,
+    mundo,
     perder_y_calendario,
     pesos_por_clase,
     rango_calibrado,
     referencias,
+    robustez_del_plazo,
     seguimiento_de,
 )
-from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO
+from inversor.dominio.planes.escenarios_plan import costo_de
 from inversor.dominio.planes.escenarios_reales import con_real
 from inversor.dominio.planes.real import macro_del_plazo
 from inversor.dominio.reglas.backtest import SECTORES, momentum_sectores
@@ -116,11 +118,6 @@ def _horizonte(dia, dentro, faltan, meses, validacion):
     }
 
 
-def mundo(h):
-    """(escenarios, esperado por clase) con los que se elige y se mide: pesos reales si hay inflación histórica."""
-    return (h["real"]["m"], h["real"]["mu"]) if h["real"] else (h["m"], h["mu"])
-
-
 def _union(limites):
     """Límites más laxos de todos los planes: la grilla se evalúa una vez por plazo."""
     return {
@@ -156,7 +153,7 @@ def _planes_del_plazo(h, cfg, perfil, refs, preferido, nivel):
         media = sum(p * fila[k] for p, fila in zip(m["p"], m["R"]))
         desvio = math.sqrt(sum(p * (fila[k] - media) ** 2 for p, fila in zip(m["p"], m["R"])))
         deltas.append(desvio / math.sqrt(max(m["independientes"], 1)))
-    robustez = cfg["robustez_pp"] / 100
+    robustez = robustez_del_plazo(cfg, h["meses"])
     salida = {}
     for nombre, (lim, propios, curva) in fronteras(m, mu, h["dentro"], cfg, perfil, preferido, nivel).items():
         referencia = next(r for r in refs if r["clave"] == nombre)
@@ -277,6 +274,7 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
         "monto": monto,
         "nivel": nivel,
         "robustez": cfg["robustez_pp"] / 100,
+        "robustez_por_plazo": {str(m): robustez_del_plazo(cfg, m) for m in horizontes},
         "liquidez_orden_pct": cfg["liquidez_orden_pct_volumen"],
         "aviso": AVISO,
         "avisos": dia.avisos,
@@ -332,7 +330,7 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
                     "precio": i["precio_ars"],
                     "unidad": i["unidad"],
                     "volumen_ars": i["volumen_ars"],
-                    "costo": dia.costos[GRUPO_COSTO[clase]],
+                    "costo": costo_de(dia, clase, i, meses),
                 }
                 paquete["seguimiento"][i["ticker"]] = _precio_de_seguimiento(dia, clase, i)
         paquete["referencias"][clave] = referencias(dia, h, cfg, largo, nivel)

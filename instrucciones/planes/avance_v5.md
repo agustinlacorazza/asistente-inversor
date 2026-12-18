@@ -53,3 +53,11 @@ Pendiente de esta etapa:
 - La **prueba histórica sigue en dólares** (V5-15): no valida lo mismo que el plan vivo.
 - **Inflación de EE. UU.** en s/d: los activos en dólares salen levemente optimistas (aviso en cada plan).
 - Los resultados de la tabla "antes y ahora" de arriba son anteriores a G3 y hay que recalcularlos con la base real.
+
+## G4 · Robustez, costos y peso de las crisis (18/12/2026, rama `v5/g04-robustez-costos-crisis`)
+
+Hecho: **A8** (robustez que escala con el plazo), **A9** (la letra hasta el vencimiento no paga la venta) y **A10** (las crisis y el
+impago pesan según el plazo). 6 pruebas nuevas en `test_escenarios_reales.py`. Decisiones V5-16 a V5-20.
+
+Pendiente: **A7** (calibración del rango) y la **prueba histórica en pesos reales** (V5-15, V5-20): son una sola etapa, porque el
+rango se calibra con esa prueba. Mientras tanto cada plan trae el aviso de rango poco confiable.

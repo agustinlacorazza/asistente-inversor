@@ -40,17 +40,24 @@ def empalmar(propia, sustituto):
     return [(d, p * escala) for d, p in sustituto if d < primera] + propia
 
 
-def matriz(columnas, nombres, estres, peso_estres, mu, factor=1.0, extra=None):
-    """Devuelve {R: filas × clases, p, nombres, extra}."""
+def matriz(columnas, nombres, estres, peso_estres, mu, factor=1.0, extra=None, pesos_estres=None):
+    """Devuelve {R: filas × clases, p, nombres, extra}.
+
+    `peso_estres` se reparte en partes iguales entre las filas de estrés; con `pesos_estres` (uno por fila) cada
+    una pesa lo suyo y el resto se reparte entre las ventanas históricas."""
     historicos, pruebas = len(nombres), len(estres)
     if not historicos:
         raise ValueError("No hay historia suficiente para armar escenarios.")
-    peso = peso_estres if pruebas else 0.0
-    p = (
-        [(1 - peso) / historicos] * historicos + [peso / pruebas] * pruebas
-        if pruebas
-        else [1 / historicos] * historicos
-    )
+    if pesos_estres is not None and len(pesos_estres) != pruebas:
+        raise ValueError("Hace falta un peso por cada escenario de estrés.")
+    if not pruebas:
+        propios = []
+    elif pesos_estres is not None:
+        propios = list(pesos_estres)
+    else:
+        propios = [peso_estres / pruebas] * pruebas
+    peso = sum(propios)
+    p = [(1 - peso) / historicos] * historicos + propios
 
     def centrar(valores, esperado):
         media = sum(a * b for a, b in zip(valores, p))

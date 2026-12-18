@@ -6,7 +6,14 @@ ventana histórica se convierte con `(1 + r en dólares) × (1 + suba del CCL) /
 usan la tasa que de verdad rigió en la ventana (BADLAR) y no la de hoy. Después se centran en el esperado real.
 """
 
-from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO, _canasta, _ventana, episodios, inicio_comun
+from inversor.dominio.planes.escenarios_plan import (
+    _canasta,
+    _ventana,
+    costo_de,
+    episodios,
+    inicio_comun,
+    pesos_de_estres,
+)
 from inversor.dominio.proyecciones.expectativas import tasa_libre
 from inversor.dominio.reglas.backtest import fines_de_mes
 from inversor.dominio.riesgo.escenarios import CLASES, cambio, ventanas
@@ -79,10 +86,10 @@ def factor_neutro(dia, meses):
     return 1 / (1 + dia.inflacion_eeuu) ** (meses / 12)
 
 
-def esperado_real(dia, clase, esperado, meses):
+def esperado_real(dia, clase, instrumento, esperado, meses):
     """Esperado de un instrumento sobre la inflación, en pesos (lo que se optimiza)."""
     if clase in CLASES_EN_PESOS:
-        costo = dia.costos[GRUPO_COSTO[clase]]
+        costo = costo_de(dia, clase, instrumento, meses)
         return (1 + esperado["r_pesos"]) / (1 + inflacion_esperada(dia, meses)) - 1 - costo
     return a_real(esperado["mu"], factor_neutro(dia, meses))
 
@@ -176,6 +183,7 @@ def matriz_real(dia, dentro, meses, mu, factor=1.0):
             "spy": (spy, [f["spy"] for _, f in estres], referencias["spy"]),
             "irx": (irx, [f["irx"] for _, f in estres], referencias["irx"]),
         },
+        pesos_estres=pesos_de_estres(dia, meses, len(estres) - 1),
     )
     m["historicos"] = len(filas)
     m["independientes"] = len(filas) / meses
@@ -186,7 +194,7 @@ def matriz_real(dia, dentro, meses, mu, factor=1.0):
 def con_real(dia, dentro, esperados, meses, factor=1.0):
     """{"m", "mu"} del plazo en pesos reales, o None si falta la inflación histórica."""
     mu = {
-        c: sum(i["q"] * esperado_real(dia, c, esperados[i["ticker"]], meses) for i in lista)
+        c: sum(i["q"] * esperado_real(dia, c, i, esperados[i["ticker"]], meses) for i in lista)
         for c, lista in dentro.items()
     }
     m = matriz_real(dia, dentro, meses, mu, factor)

@@ -140,3 +140,31 @@ class TestPlanes:
             assert plan["real"]["esperado"] >= caucion - pq["robustez"] - 1e-9, (plan["perfil"], h)
             vistos += 1
         assert vistos
+
+
+class TestRobustezCostosYCrisis:
+    """A8, A9 y A10 de la auditoría: robustez, costos y peso de las crisis acordes al plazo."""
+
+    @pytest.mark.parametrize("h", [3, 6])
+    def test_a8_la_robustez_escala_con_el_plazo(self, resultado, h):
+        pq = resultado["paquete"]
+        anual = pq["robustez"]  # lo que se toleraba a 12 meses
+        assert pq["robustez_por_plazo"][str(h)] == pytest.approx(anual * h / 12)
+
+    @pytest.mark.parametrize("h", ["3", "6", "12"])
+    def test_a10_las_crisis_pesan_segun_el_plazo(self, resultado, h):
+        esc = resultado["paquete"]["escenarios_real"][h]
+        p, hist, meses = esc["p"], esc["historicos"], int(h)
+        episodios = sum(p[hist:-1])
+        assert episodios == pytest.approx(1 - (1 - 0.04) ** (meses / 12))
+        assert p[-1] == pytest.approx(1 - (1 - 0.03) ** (meses / 12))  # impago: 3 % anual del perfil
+        assert sum(p) == pytest.approx(1.0)
+
+    def test_a9_la_letra_que_se_tiene_hasta_el_vencimiento_no_paga_la_venta(self, resultado):
+        pq = resultado["paquete"]
+        completo = pq["instrumentos"]["SPY"]["costo"]  # ida y vuelta de un CEDEAR
+        assert pq["instrumentos"]["S0001"]["costo"] == pytest.approx(completo / 2)
+        tasa = pq["r_pesos"]["6"]["S0001"]
+        esperado = (1 + tasa) / (1 + pq["macro"]["6"]["inflacion"]) - 1 - completo / 2
+        letras = [c["clave"] for c in pq["clases"]].index("pesos")
+        assert pq["esperado_real"]["6"][letras] == pytest.approx(esperado, abs=1e-6)

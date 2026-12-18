@@ -110,7 +110,7 @@ def _armar_planes_contexto(paquete: dict[str, Any] | None) -> dict[str, dict[str
             "real": {"por_clase": real[0], **real[1], "en_pesos_reales": bool(reales)} if real else None,
             "horizonte": nombre,
             "tope": float(tope_info["defecto"]) if tope_info.get("defecto") is not None else None,
-            "robustez": robustez,
+            "robustez": (paquete.get("robustez_por_plazo") or {}).get(clave, robustez),
             "curvas": _serializar_curva(curva_raw),
             "limites": limites,
             "escenarios": escenarios,

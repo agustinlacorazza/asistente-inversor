@@ -34,6 +34,27 @@ GRUPO_COSTO = {
 SIN_FLUJOS = ("refugio", "cripto")  # no generan ingresos: sin prima
 
 
+def costo_de(dia, clase, instrumento, meses):
+    """Costo de operar un instrumento en el plan. Una letra que se tiene hasta el vencimiento no paga la venta."""
+    costo = dia.costos[GRUPO_COSTO[clase]]
+    if clase == "pesos":
+        plazo = (sumar_meses(dia.hoy, meses) - dia.hoy).days
+        if instrumento["dias"] <= plazo:
+            return costo / 2
+    return costo
+
+
+def pesos_de_estres(dia, meses, episodios_n):
+    """Peso de cada fila de estrés al plazo: los episodios (en conjunto `peso_estres_pct` por año) y el impago.
+
+    Una crisis es menos probable en 3 meses que en 12: la probabilidad anual se lleva al plazo. El impago pesa lo
+    que dice el perfil (`probabilidad_default_anual_pct`), que es lo mismo que se descuenta de los bonos."""
+    anios = meses / 12
+    episodios = 1 - (1 - dia.cfg["peso_estres_pct"] / 100) ** anios
+    impago = 1 - (1 - dia.perfil["proyecciones"]["probabilidad_default_anual_pct"] / 100) ** anios
+    return [episodios / episodios_n] * episodios_n + [impago] if episodios_n else [impago]
+
+
 def backtest_clases():
     """Clases cuya historia fija desde cuándo hay escenarios (las acciones argentinas se promedian)."""
     return ("mercado_amplio", "tecnologia_ia", "energia", "refugio", "cripto")
@@ -170,6 +191,7 @@ def matriz(dia, dentro, meses, mu, factor=1.0):
         mu,
         factor,
         extra={"spy": (spy, [f["spy"] for _, f in estres], dia.esperado_spy(meses))},
+        pesos_estres=pesos_de_estres(dia, meses, len(estres) - 1),
     )
     m["historicos"] = len(filas)
     m["independientes"] = len(filas) / meses
@@ -179,7 +201,7 @@ def matriz(dia, dentro, meses, mu, factor=1.0):
 
 def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
     """{mu, componentes, confianza, fuentes, texto} del instrumento al horizonte, en dólares."""
-    ticker, costo = instrumento["ticker"], dia.costos[GRUPO_COSTO[clase]]
+    ticker, costo = instrumento["ticker"], costo_de(dia, clase, instrumento, meses)
     rf = tasa_libre(dia.irx, meses)
     fecha_irx = dia.serie("px:^IRX")[-1][0]
     base_irx = f"Tesoro de EE.UU. a 3 meses ({num(dia.irx, 2)}% al {fecha_irx:%d/%m/%Y}), Yahoo"
