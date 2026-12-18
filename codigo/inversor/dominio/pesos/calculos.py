@@ -19,6 +19,20 @@ def banda_en(banda_serie, dia):
     return valor * diario ** (dia - ultima).days
 
 
+# BYMA devolvió la TNA de caución en % (22.0) y, desde 12/2026, como fracción (0.22). Una caución en pesos
+# por debajo de 2 % anual no existió en la historia reciente y una por encima de 200 % tampoco: con la mediana
+# por debajo de 2 la foto ya viene como fracción.
+_UMBRAL_TNA_FRACCION = 2.0
+
+
+def _tna_caucion_a_fraccion(caucion):
+    tasas = sorted(t for _, t in caucion)
+    if not tasas:
+        return []
+    divisor = 1.0 if tasas[len(tasas) // 2] < _UMBRAL_TNA_FRACCION else 100.0
+    return [{"dias": d, "tna": t / divisor} for d, t in caucion]
+
+
 def pesos_desde_datos(hoy, foto_letras, precios_n, precios_b, ccl, rem, banda_serie, caucion, fecha_caucion, plazos):
     precios = {**(precios_b or {}), **(precios_n or {})}
     esperada = inflacion_mensual_esperada(rem)
@@ -50,7 +64,7 @@ def pesos_desde_datos(hoy, foto_letras, precios_n, precios_b, ccl, rem, banda_se
         "letras": sorted(letras, key=lambda x: x["dias"]),
         "datos_al": (foto_letras or {}).get("fechaActualizacion", "")[:10],
         "inflacion_esperada_mensual": esperada,
-        "caucion": [{"dias": d, "tna": t / 100} for d, t in (caucion or [])[:6]],
+        "caucion": _tna_caucion_a_fraccion((caucion or [])[:6]),
         "caucion_fecha": fecha_caucion,
         "plazo_fijo": sorted(plazos or [], key=lambda x: -x["tna"])[:10],
     }
