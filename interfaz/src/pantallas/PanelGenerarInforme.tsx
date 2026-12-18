@@ -270,7 +270,7 @@ export function PanelGenerarInforme({
                   </span>
                   <Chip tono="info">{estimacion.etiqueta_rango}</Chip>
                 </div>
-                <p className="mt-1.5 mb-0 text-texto-2">{estimacion.nota_transparencia}</p>
+                <p className="mt-2 mb-0 text-texto-2">{estimacion.nota_transparencia}</p>
                 <p className="mt-1 mb-0 text-texto-3">
                   {`${estimacion.desglose.llamadas_totales} llamadas pendientes`}
                   {estimacion.desglose.lectores_observatorio > 0

@@ -102,7 +102,7 @@ export default function InformeMes() {
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <aside className="lg:sticky lg:top-20 lg:w-52 shrink-0">
         <Tarjeta titulo="Secciones">
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-xs">
             {secciones.length > 0 ? (
               secciones.map((s) => (
                 <li key={s.seccion} className="flex items-center justify-between gap-2">

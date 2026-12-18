@@ -9,7 +9,12 @@ const escenarios = {
   p: [0.5, 0.5],
   nombres: ["sube", "baja"],
 };
-const real = { por_clase: [0.02, 0, 0, 0, 0, 0, 0, 0, 0, -0.01], inflacion: 0.05, dolar: 0.05, supuesto: "x" };
+const real = {
+  por_clase: [0.02, 0, 0, 0, 0, 0, 0, 0, 0, -0.01],
+  inflacion: 0.05,
+  dolar: 0.05,
+  supuesto: "x",
+};
 
 describe("evaluarContraInflacion", () => {
   it("pondera el rendimiento real de cada clase por su peso", () => {

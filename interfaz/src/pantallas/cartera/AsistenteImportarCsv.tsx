@@ -169,7 +169,7 @@ export function AsistenteImportarCsv({ alCompletar }: { alCompletar: () => void 
                 type="file"
                 accept=".csv,text/csv"
                 onChange={(e) => void leerArchivo(e)}
-                className="block w-full rounded-[var(--radio-md)] border border-borde bg-superficie px-2.5 py-1.5 text-sm text-texto"
+                className="block w-full rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2 text-sm text-texto"
               />
             </label>
             <Selector

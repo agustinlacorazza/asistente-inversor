@@ -197,7 +197,7 @@ export function PreguntaleIA({
                 type="button"
                 disabled={topeAgotado || enviarMut.isPending || Boolean(trabajoActivo)}
                 onClick={() => enviarMut.mutate({ chip: c.id, pregunta: c.plantilla })}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--radio-sm)] border border-borde bg-hundido px-2.5 text-[length:var(--texto-cuerpo-sm)] text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-7 cursor-pointer items-center gap-2 rounded-[var(--radio-sm)] border border-borde bg-hundido px-3 text-[length:var(--texto-cuerpo-sm)] text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Icono nombre="Sparkles" size={14} className="text-acento" />
                 <span>{c.texto}</span>
@@ -206,7 +206,7 @@ export function PreguntaleIA({
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <input
@@ -226,7 +226,7 @@ export function PreguntaleIA({
                     enviarLibre();
                   }
                 }}
-                className="h-9 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 pr-14 text-[length:var(--texto-cuerpo-sm)] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
+                className="h-9 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 pr-12 text-[length:var(--texto-cuerpo-sm)] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
               />
               <span className="tabular-nums pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-texto-3">
                 {texto.length}/280
@@ -281,7 +281,7 @@ export function PreguntaleIA({
               <span className="text-xs font-medium text-texto-2">
                 {ultimaLista.pregunta_saneada}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 {(ultimaLista.propuestas_creadas ?? 0) > 0 ? (
                   <Chip tono="info">
                     {TEXTOS.consultasIA.tarjetasAgregadas(ultimaLista.propuestas_creadas ?? 0)}
@@ -290,7 +290,7 @@ export function PreguntaleIA({
                 {ultimaLista.proveedor ? <Chip tono="neutral">{ultimaLista.proveedor}</Chip> : null}
               </div>
             </div>
-            <div className="flex flex-col gap-1.5 text-[length:var(--texto-cuerpo-sm)] leading-relaxed text-texto">
+            <div className="flex flex-col gap-2 text-[length:var(--texto-cuerpo-sm)] leading-relaxed text-texto">
               {(ultimaLista.parrafos ?? []).map((p, idx) => (
                 <p key={idx} className="m-0">
                   {p}

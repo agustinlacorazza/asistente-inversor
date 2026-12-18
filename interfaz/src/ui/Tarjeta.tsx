@@ -38,7 +38,7 @@ export function Tarjeta({
               </h2>
             ) : null}
             {subtitulo ? (
-              <p className="m-0 mt-0.5 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+              <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
                 {subtitulo}
               </p>
             ) : null}

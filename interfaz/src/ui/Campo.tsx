@@ -16,7 +16,7 @@ export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: Propi
   const describedBy = [descripcionId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label
         htmlFor={inputId}
         className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
@@ -28,7 +28,7 @@ export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: Propi
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-8 w-full rounded-[var(--radio-md)] border bg-hundido px-2.5 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto placeholder:text-texto-3 transition-colors duration-[var(--dur-rapida)]",
+          "h-8 w-full rounded-[var(--radio-md)] border bg-hundido px-3 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto placeholder:text-texto-3 transition-colors duration-[var(--dur-rapida)]",
           error
             ? "border-negativo"
             : "border-borde-fuerte hover:border-texto-3 focus:border-acento",

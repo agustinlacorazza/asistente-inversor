@@ -27,15 +27,15 @@ export function Pasos({ items, className }: { items: PasoItem[]; className?: str
         return (
           <li
             key={p.id}
-            className="flex items-start gap-2.5 rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2"
+            className="flex items-start gap-3 rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2"
           >
-            <Icono nombre={vis.icono} size={16} className={cn("mt-0.5 shrink-0", vis.color)} />
+            <Icono nombre={vis.icono} size={16} className={cn("mt-1 shrink-0", vis.color)} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-texto">{p.titulo}</span>
                 <span className="text-xs text-texto-3">{vis.etiqueta}</span>
               </div>
-              {p.detalle ? <p className="m-0 mt-0.5 text-xs text-texto-2">{p.detalle}</p> : null}
+              {p.detalle ? <p className="m-0 mt-1 text-xs text-texto-2">{p.detalle}</p> : null}
             </div>
           </li>
         );

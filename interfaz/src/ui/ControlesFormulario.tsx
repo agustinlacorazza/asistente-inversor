@@ -39,7 +39,7 @@ export function Interruptor({
         checked={activo}
         onCheckedChange={alCambiar}
         disabled={disabled}
-        className="relative mt-0.5 h-[18px] w-8 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-fuerte bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
+        className="relative mt-1 h-[18px] w-8 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-fuerte bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
       >
         <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-[var(--radio-pill)] bg-texto transition-transform duration-[var(--dur-rapida)] data-[state=checked]:translate-x-[15px] data-[state=checked]:bg-primario-texto" />
       </Switch.Root>
@@ -113,7 +113,7 @@ export function Radio({
           <label
             key={op.valor}
             className={cn(
-              "flex items-start gap-2.5 cursor-pointer",
+              "flex items-start gap-3 cursor-pointer",
               comoTarjetas
                 ? cn(
                     "rounded-[var(--radio-md)] border p-3 transition-colors duration-[var(--dur-rapida)]",
@@ -126,7 +126,7 @@ export function Radio({
           >
             <RadioGroup.Item
               value={op.valor}
-              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-hundido data-[state=checked]:border-acento"
+              className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-hundido data-[state=checked]:border-acento"
             >
               <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-acento" />
             </RadioGroup.Item>
@@ -174,7 +174,7 @@ export function TarjetaOpcion({
           : "border-borde bg-superficie hover:border-borde-fuerte",
       )}
     >
-      <span className="flex flex-col gap-0.5">
+      <span className="flex flex-col gap-1">
         <span className="text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-semibold text-texto">
           {titulo}
         </span>

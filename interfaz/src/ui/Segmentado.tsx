@@ -36,7 +36,7 @@ export function Segmentado<T extends string>({
       role="radiogroup"
       aria-label={etiqueta}
       className={cn(
-        "inline-flex items-center rounded-[var(--radio-md)] border border-borde bg-hundido p-0.5",
+        "inline-flex items-center rounded-[var(--radio-md)] border border-borde bg-hundido p-1",
         tamano === "sm" ? "h-7" : "h-8",
         className,
       )}
@@ -52,7 +52,7 @@ export function Segmentado<T extends string>({
             onClick={() => alCambiar(op.valor)}
             onKeyDown={(e) => manejarTecla(e, indice)}
             className={cn(
-              "inline-flex items-center rounded-[var(--radio-sm)] px-2.5 text-[length:var(--texto-etiqueta)] leading-[16px] transition-colors duration-[var(--dur-rapida)] cursor-pointer whitespace-nowrap",
+              "inline-flex items-center rounded-[var(--radio-sm)] px-3 text-[length:var(--texto-etiqueta)] leading-[16px] transition-colors duration-[var(--dur-rapida)] cursor-pointer whitespace-nowrap",
               tamano === "sm" ? "h-6" : "h-7",
               activo
                 ? "border border-borde-fuerte bg-elevado font-medium text-texto"

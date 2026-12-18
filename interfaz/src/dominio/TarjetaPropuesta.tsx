@@ -158,14 +158,14 @@ export function TarjetaPropuesta({
       ) : null}
 
       {propuesta.evidencia.length > 0 ? (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-2">
           {propuesta.evidencia.map((ev) => (
             <button
               key={ev.id}
               type="button"
               onClick={() => alAbrirEvidencia(ev)}
               title={ev.titulo}
-              className="inline-flex cursor-pointer items-center rounded-[var(--radio-sm)] border border-borde bg-hundido px-2 py-0.5 font-mono text-[12px] font-medium text-texto-2 transition-colors hover:border-borde-fuerte hover:text-texto"
+              className="inline-flex cursor-pointer items-center rounded-[var(--radio-sm)] border border-borde bg-hundido px-2 py-1 font-mono text-[12px] font-medium text-texto-2 transition-colors hover:border-borde-fuerte hover:text-texto"
             >
               {ev.id}
             </button>
@@ -175,7 +175,7 @@ export function TarjetaPropuesta({
 
       {propuesta.estado === "acotada" ? (
         <Globo contenido={globoLimiteAcotado(propuesta)}>
-          <div className="mt-3 flex flex-col gap-1 border-t border-borde pt-2.5">
+          <div className="mt-3 flex flex-col gap-1 border-t border-borde pt-3">
             <div className="relative h-1.5 w-full overflow-hidden rounded-[var(--radio-pill)] bg-hundido">
               <div
                 className="h-full rounded-[var(--radio-pill)] bg-acento"

@@ -18,7 +18,7 @@ export function DesgloseCosto({ desglose }: { desglose: DesgloseCostoApi }) {
         )
       }
     >
-      <dl className="m-0 grid grid-cols-2 gap-y-1.5 text-xs">
+      <dl className="m-0 grid grid-cols-2 gap-y-2 text-xs">
         <dt className="text-texto-2">Comisión</dt>
         <dd className="m-0 text-right">
           <Cifra

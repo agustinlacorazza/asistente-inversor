@@ -4,7 +4,7 @@ import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
 const variantesBoton = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radio-md)] font-medium transition-[background-color,color,border-color,transform] duration-[var(--dur-rapida)] ease-out active:translate-y-[0.5px] cursor-pointer disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radio-md)] font-medium transition-[background-color,color,border-color,transform] duration-[var(--dur-rapida)] ease-out active:translate-y-[0.5px] cursor-pointer disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variante: {
@@ -16,7 +16,7 @@ const variantesBoton = cva(
         enlace: "bg-transparent px-0 text-acento underline-offset-[3px] hover:underline",
       },
       tamano: {
-        sm: "h-7 min-h-7 px-2.5 text-[length:var(--texto-etiqueta)] leading-[16px]",
+        sm: "h-7 min-h-7 px-3 text-[length:var(--texto-etiqueta)] leading-[16px]",
         md: "h-8 min-h-8 px-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px]",
         lg: "h-9 min-h-9 px-4 text-[length:var(--texto-cuerpo)] leading-[20px]",
       },

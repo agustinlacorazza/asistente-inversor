@@ -12,7 +12,7 @@ export function CeldaCalor({ valor, sinSoloColor = false, className }: Propiedad
     return (
       <span
         className={cn(
-          "tabular-nums inline-block rounded-[var(--radio-sm)] px-2 py-0.5 text-xs text-texto-3",
+          "tabular-nums inline-block rounded-[var(--radio-sm)] px-2 py-1 text-xs text-texto-3",
           className,
         )}
       >
@@ -25,7 +25,7 @@ export function CeldaCalor({ valor, sinSoloColor = false, className }: Propiedad
   return (
     <span
       className={cn(
-        "tabular-nums inline-flex items-center gap-1 rounded-[var(--radio-sm)] border px-2 py-0.5 text-xs font-medium",
+        "tabular-nums inline-flex items-center gap-1 rounded-[var(--radio-sm)] border px-2 py-1 text-xs font-medium",
         pos
           ? cn(
               "border-positivo-borde bg-positivo-fondo text-positivo",

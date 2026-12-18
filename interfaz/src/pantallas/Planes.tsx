@@ -1,14 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { BarraAsignacion } from "../dominio";
 import { fechaCorta, pesos, porcentaje } from "../formato";
-import {
-  esNoEncontrado,
-  normalizarClases,
-  useListaPlanes,
-  useUltimoInforme,
-} from "../funciones/informe";
+import { normalizarClases, useListaPlanes, useUltimoInforme } from "../funciones/informe";
+import { etiquetaPlan } from "../textos/etiquetas";
 import {
   avisar,
   Boton,
@@ -22,15 +18,26 @@ import {
   type ColumnaTabla,
 } from "../ui";
 
-interface PlanPaquete {
-  id?: string;
-  plan: string;
-  horizonte: number;
-  esperado?: number | null;
-  p10?: number | null;
-  p90?: number | null;
-  cvar?: number | null;
-  clases?: Array<{ clase: string; peso: number }>;
+type NombrePlan = "moderado" | "alto";
+type Plazo = 3 | 6;
+
+const ALTERNATIVAS: ReadonlyArray<{ plan: NombrePlan; horizonte: Plazo }> = [
+  { plan: "moderado", horizonte: 3 },
+  { plan: "alto", horizonte: 3 },
+  { plan: "moderado", horizonte: 6 },
+  { plan: "alto", horizonte: 6 },
+];
+
+interface PlanCalculado {
+  estado?: string;
+  motivo?: string;
+  clases?: Record<string, number>;
+  metricas?: { esperado: number; p10: number; p90: number; cvar: number } | null;
+  real?: { esperado: number; prob_perder: number; inflacion: number } | null;
+}
+
+function SinDato({ motivo }: { motivo: string }) {
+  return <Chip tono="neutral">{motivo}</Chip>;
 }
 
 export default function Planes() {
@@ -44,101 +51,71 @@ export default function Planes() {
     if (aporteInf > 0) setMonto(aporteInf);
   }, [aporteInf]);
 
-  const paqueteQuery = useQuery({
-    queryKey: ["planes", "paquete"],
-    queryFn: async () => {
-      try {
-        return extraerDatos(await api.GET("/api/v1/planes/paquete"));
-      } catch (err) {
-        if (esNoEncontrado(err)) return null;
-        throw err;
-      }
-    },
-    retry: false,
+  const montoUsar = monto && monto > 0 ? monto : 500_000;
+
+  const calculos = useQueries({
+    queries: ALTERNATIVAS.map((a) => ({
+      queryKey: ["planes", "calculo", a.plan, a.horizonte, montoUsar],
+      queryFn: async (): Promise<PlanCalculado> => {
+        const r = await api.POST("/api/v1/planes/calculo", {
+          body: { plan: a.plan, horizonte: a.horizonte, monto: String(montoUsar) },
+        });
+        return extraerDatos(r) as unknown as PlanCalculado;
+      },
+      retry: false,
+    })),
   });
 
-  const guardarPlan = useMutation({
-    mutationFn: async (p: PlanPaquete) => {
-      const planNorm =
-        p.plan === "moderado" || p.plan === "alto" || p.plan === "largo" ? p.plan : "moderado";
-      const horNorm =
-        p.horizonte === 3 || p.horizonte === 6 || p.horizonte === 12 ? p.horizonte : 6;
-      const montoUsar = monto && monto > 0 ? monto : 500_000;
-      return extraerDatos(
+  const seguirPlan = useMutation({
+    mutationFn: async (a: { plan: NombrePlan; horizonte: Plazo }) =>
+      extraerDatos(
         await api.POST("/api/v1/planes", {
           body: {
-            plan: planNorm,
-            horizonte: horNorm,
+            plan: a.plan,
+            horizonte: a.horizonte,
             monto: String(montoUsar),
             confirmacion: "CONFIRMAR",
           },
         }),
-      );
-    },
+      ),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["planes"] });
-      avisar.exito("Plan guardado para seguimiento.");
+      void qc.invalidateQueries({ queryKey: ["planes", "lista"] });
+      avisar.exito("Listo: vas a ver cómo le va a este plan en «Planes que estás siguiendo».");
     },
     onError: (err) => {
       avisar.error(err instanceof Error ? err.message : "No pudimos guardar el plan.");
     },
   });
 
-  if (paqueteQuery.isLoading || guardadosQuery.isLoading) {
+  if (calculos.every((c) => c.isLoading) || guardadosQuery.isLoading) {
     return <Esqueleto className="h-64 w-full" />;
   }
-  if (paqueteQuery.isError) {
+  const primerError = calculos.find((c) => c.isError && !esSinPlanes(c.error));
+  if (primerError?.isError) {
     return (
-      <EstadoError error={paqueteQuery.error} alReintentar={() => void paqueteQuery.refetch()} />
+      <EstadoError error={primerError.error} alReintentar={() => void primerError.refetch()} />
     );
   }
 
-  const raw = (paqueteQuery.data ?? {}) as Record<string, unknown>;
-  const planesListaCruda = Array.isArray(raw.planes) ? (raw.planes as PlanPaquete[]) : [];
-  const planObj = (raw.plan ?? {}) as Record<string, Record<string, Record<string, unknown>>>;
-  const derivados: PlanPaquete[] = [];
-  for (const tipo of ["moderado", "alto"] as const) {
-    for (const h of ["3", "6"] as const) {
-      const nodo = planObj[tipo]?.[h];
-      if (!nodo) continue;
-      const met = (nodo.metricas ?? {}) as Record<string, number>;
-      derivados.push({
-        plan: tipo,
-        horizonte: Number(h),
-        esperado: typeof met.esperado === "number" ? met.esperado : null,
-        p10: typeof met.p10 === "number" ? met.p10 : null,
-        p90: typeof met.p90 === "number" ? met.p90 : null,
-        clases: normalizarClases(nodo.clases) ?? undefined,
-      });
-    }
-  }
-  const paquetes: PlanPaquete[] =
-    planesListaCruda.length > 0
-      ? planesListaCruda.map((p) => ({
-          ...p,
-          clases: normalizarClases(p.clases) ?? undefined,
-        }))
-      : derivados;
-  const guardados = (guardadosQuery.data?.planes ?? []) as Array<Record<string, unknown>>;
+  const hayPlanes = calculos.some((c) => c.data && c.data.estado !== undefined);
+  const guardados = ((guardadosQuery.data?.planes ?? []) as Array<Record<string, unknown>>).filter(
+    (g) => g.origen !== "sistema",
+  );
+  const acierto = guardadosQuery.data?.acierto as
+    { total?: { cerrados: number; dentro_del_rango: number; supero_var: number } } | undefined;
+  const totalAcierto = acierto?.total;
 
   const colsGuardados: ColumnaTabla<Record<string, unknown>>[] = [
     {
       clave: "plan",
       titulo: "Plan",
-      renderizar: (g) => {
-        const val = String(g.plan ?? "");
-        const mapa: Record<string, string> = {
-          moderado: "Moderado",
-          alto: "Más riesgo",
-          largo: "Largo plazo",
-        };
-        return mapa[val] ?? (val || "Sin dato");
-      },
-      textoCsv: (g) => String(g.plan ?? ""),
+      renderizar: (g) =>
+        `${etiquetaPlan(String(g.plan ?? ""))} · ${String(g.horizonte ?? "")} meses`,
+      textoCsv: (g) => `${String(g.plan ?? "")} ${String(g.horizonte ?? "")}`,
     },
     {
       clave: "fecha",
-      titulo: "Inicio",
+      titulo: "Desde",
       renderizar: (g) => fechaCorta(String(g.fecha ?? "")),
       textoCsv: (g) => String(g.fecha ?? ""),
     },
@@ -151,73 +128,98 @@ export default function Planes() {
     },
     {
       clave: "estado",
-      titulo: "Estado",
+      titulo: "Cómo va",
       renderizar: (g) => {
-        const st = String(g.estado ?? "");
-        const etiquetas: Record<string, string> = {
-          vigente: "Vigente",
-          cerrado: "Cerrado",
-          sin_plan: "Sin plan",
-          parcial: "Parcial",
-          vencido: "Vencido",
-        };
-        return (
-          <Chip tono={st === "vigente" ? "positivo" : "neutral"}>
-            {etiquetas[st] ?? (st || "Sin dato")}
-          </Chip>
+        if (g.cerrado) {
+          const r = typeof g.resultado_usd === "number" ? g.resultado_usd : null;
+          return r === null ? (
+            <Chip tono="neutral">Terminado</Chip>
+          ) : (
+            <span className="tabular-nums">{`Terminado: ${porcentaje(r, 1)} en dólares`}</span>
+          );
+        }
+        const avisos = (g.disparadores as string[] | undefined) ?? [];
+        return avisos.length > 0 ? (
+          <Chip tono="cautela">Para revisar</Chip>
+        ) : (
+          <Chip tono="positivo">En curso</Chip>
         );
       },
-      textoCsv: (g) => String(g.estado ?? ""),
+      textoCsv: (g) => (g.cerrado ? "Terminado" : "En curso"),
+    },
+    {
+      clave: "revisar",
+      titulo: "Qué revisar",
+      renderizar: (g) => {
+        const avisos = (g.disparadores as string[] | undefined) ?? [];
+        return avisos.length > 0 ? avisos.join(" · ") : "Nada por ahora";
+      },
+      textoCsv: (g) => ((g.disparadores as string[] | undefined) ?? []).join(" | "),
     },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <Tarjeta
-        titulo="Comparador de planes"
-        subtitulo="Elegí monto, plazo y perfil de riesgo para guardar o seguir"
+        titulo="Comparar planes"
+        subtitulo="Cuatro alternativas con los datos de hoy. Elegí una para seguirla: te mostramos cómo le va contra la inflación."
         accion={
           <div className="w-48">
             <CampoMonto etiqueta="Monto a planificar (ARS)" valor={monto} alCambiar={setMonto} />
           </div>
         }
       >
-        {paquetes.length === 0 ? (
+        {!hayPlanes ? (
           <EstadoVacio
             titulo="Sin planes calculados todavía"
             descripcion="Generá un informe para calcular las alternativas a 3 y 6 meses."
           />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {paquetes.map((p, idx) => {
-              const nombrePlan: Record<string, string> = {
-                moderado: "Moderado",
-                alto: "Más riesgo",
-                largo: "Largo plazo",
-              };
+          <div className="grid gap-3 md:grid-cols-2">
+            {ALTERNATIVAS.map((a, idx) => {
+              const q = calculos[idx];
+              const p = q?.data;
+              const clases = normalizarClases(p?.clases) ?? undefined;
               return (
                 <Tarjeta
-                  key={`${p.plan}-${p.horizonte}-${idx}`}
-                  titulo={`${nombrePlan[p.plan] ?? p.plan} · ${p.horizonte} meses`}
+                  key={`${a.plan}-${a.horizonte}`}
+                  titulo={`${etiquetaPlan(a.plan)} · ${a.horizonte} meses`}
                   accion={
                     <Boton
                       variante="secundario"
                       tamano="sm"
-                      cargando={guardarPlan.isPending}
-                      onClick={() => guardarPlan.mutate(p)}
+                      disabled={!p || p.estado === "sin_plan"}
+                      cargando={seguirPlan.isPending}
+                      onClick={() => seguirPlan.mutate(a)}
                     >
-                      Guardar plan
+                      Seguir este plan
                     </Boton>
                   }
                 >
-                  <p className="tabular-nums m-0 text-sm text-texto">
-                    {`Esperado: ${p.esperado != null ? porcentaje(p.esperado, 1) : "Sin dato"} · Banda ${p.p10 != null ? porcentaje(p.p10, 1) : "Sin dato"} a ${p.p90 != null ? porcentaje(p.p90, 1) : "Sin dato"}`}
-                  </p>
-                  {p.clases ? (
-                    <div className="mt-2">
-                      <BarraAsignacion segmentos={p.clases} compacta />
+                  {!p ? (
+                    <Esqueleto className="h-16 w-full" />
+                  ) : p.estado === "sin_plan" ? (
+                    <SinDato motivo={p.motivo || "Hoy no hay un reparto que cumpla el riesgo"} />
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      <p className="tabular-nums m-0 text-sm text-texto">
+                        {p.real
+                          ? `Sobre la inflación: ${porcentaje(p.real.esperado, 1)} en ${a.horizonte} meses (en pesos, con la inflación esperada de ${porcentaje(p.real.inflacion, 1)})`
+                          : "Sobre la inflación: falta el dato de inflación esperada"}
+                      </p>
+                      {p.real ? (
+                        <p className="tabular-nums m-0 text-sm text-texto-2">
+                          {`Chance de quedar por debajo de la inflación: ${porcentaje(p.real.prob_perder, 0)}`}
+                        </p>
+                      ) : null}
+                      {p.metricas ? (
+                        <p className="tabular-nums m-0 text-sm text-texto-2">
+                          {`En dólares: ${porcentaje(p.metricas.esperado, 1)}. En 8 de cada 10 escenarios, entre ${porcentaje(p.metricas.p10, 1)} y ${porcentaje(p.metricas.p90, 1)}. En un escenario muy malo (1 de cada 20): hasta ${pesos(Math.round(p.metricas.cvar * montoUsar))} de pérdida.`}
+                        </p>
+                      ) : null}
+                      {clases ? <BarraAsignacion segmentos={clases} compacta /> : null}
                     </div>
-                  ) : null}
+                  )}
                 </Tarjeta>
               );
             })}
@@ -225,22 +227,46 @@ export default function Planes() {
         )}
       </Tarjeta>
 
-      <Tarjeta titulo="Planes guardados en seguimiento">
+      <Tarjeta
+        titulo="Planes que estás siguiendo"
+        subtitulo="Cuando termina el plazo calculamos cuánto rindió de verdad. Mientras tanto, te avisamos si hay algo para revisar."
+      >
         {guardados.length === 0 ? (
           <EstadoVacio
-            titulo="Todavía no guardaste ningún plan"
-            descripcion="Podés guardar cualquiera de las opciones de arriba para seguir su avance mes a mes."
+            titulo="Todavía no elegiste ningún plan"
+            descripcion="Elegí «Seguir este plan» en una de las alternativas de arriba."
           />
         ) : (
           <Tabla
             filas={guardados}
             columnas={colsGuardados}
-            claveFila={(g) => String(g.id ?? Math.random())}
-            nombreArchivoCsv="planes_guardados.csv"
-            etiquetaTabla="Planes guardados"
+            claveFila={(g) => String(g.id)}
+            nombreArchivoCsv="planes_que_seguis.csv"
+            etiquetaTabla="Planes que estás siguiendo"
+          />
+        )}
+      </Tarjeta>
+
+      <Tarjeta
+        titulo="¿Cuánto acierta Inversor?"
+        subtitulo="Con cada plan que vence medimos si el resultado cayó en el rango que habíamos dicho."
+      >
+        {totalAcierto && totalAcierto.cerrados > 0 ? (
+          <p className="tabular-nums m-0 text-sm text-texto">
+            {`De ${totalAcierto.cerrados} planes terminados, ${totalAcierto.dentro_del_rango} cayeron dentro del rango (esperábamos 8 de cada 10) y ${totalAcierto.supero_var} perdieron más de lo previsto en el peor caso (esperábamos 1 de cada 20).`}
+          </p>
+        ) : (
+          <EstadoVacio
+            titulo="Todavía no hay planes terminados"
+            descripcion="La primera medición llega cuando venza el primer plan de 3 meses."
           />
         )}
       </Tarjeta>
     </div>
   );
+}
+
+function esSinPlanes(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /409|sin paquete|primero gener/i.test(msg);
 }

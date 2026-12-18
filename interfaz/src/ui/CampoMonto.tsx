@@ -78,7 +78,7 @@ export function CampoMonto({
   };
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       <label
         htmlFor={inputId}
         className={cn(
@@ -118,8 +118,8 @@ export function CampoMonto({
           }}
           onKeyDown={manejarTecla}
           className={cn(
-            "tabular-nums h-8 w-full rounded-[var(--radio-md)] border bg-hundido pr-2.5 text-right text-[length:var(--texto-cuerpo)] leading-[20px] font-medium text-texto transition-colors duration-[var(--dur-rapida)]",
-            enfocado ? "pl-6" : "pl-2.5",
+            "tabular-nums h-8 w-full rounded-[var(--radio-md)] border bg-hundido pr-3 text-right text-[length:var(--texto-cuerpo)] leading-[20px] font-medium text-texto transition-colors duration-[var(--dur-rapida)]",
+            enfocado ? "pl-6" : "pl-3",
             error
               ? "border-negativo"
               : "border-borde-fuerte hover:border-texto-3 focus:border-acento",

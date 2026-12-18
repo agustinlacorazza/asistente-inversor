@@ -3,10 +3,25 @@ export const ETIQUETA_CLASE = {
   tecnologia_ia: "Tecnología e IA",
   energia: "Energía",
   refugio: "Refugio (oro)",
+  cripto: "Cripto",
+  acciones_ar: "Acciones argentinas",
   bonos_usd: "Bonos en dólares",
   pesos: "Pesos",
+  dolares: "Dólares sin invertir",
   liquidez: "Liquidez",
 } as const satisfies Record<string, string>;
+
+export const ETIQUETA_PLAN = {
+  largo: "Largo plazo",
+  moderado: "Moderado",
+  alto: "Más riesgo",
+} as const satisfies Record<string, string>;
+
+export function etiquetaPlan(clave: string): string {
+  return Object.prototype.hasOwnProperty.call(ETIQUETA_PLAN, clave)
+    ? ETIQUETA_PLAN[clave as keyof typeof ETIQUETA_PLAN]
+    : "Otro plan";
+}
 
 export const ETIQUETA_INSTRUMENTO_TIPO = {
   bono_usd: "Bono en dólares",

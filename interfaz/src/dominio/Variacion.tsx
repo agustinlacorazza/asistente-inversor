@@ -25,7 +25,7 @@ export function Variacion({
   return (
     <span
       className={cn(
-        "tabular-nums inline-flex items-center gap-0.5 rounded-[var(--radio-sm)] px-1.5 py-0.5 text-xs font-medium",
+        "tabular-nums inline-flex items-center gap-1 rounded-[var(--radio-sm)] px-2 py-1 text-xs font-medium",
         positivo
           ? cn("text-positivo bg-positivo-fondo/70", sinSoloColor ? "trama-positivo" : "")
           : negativo

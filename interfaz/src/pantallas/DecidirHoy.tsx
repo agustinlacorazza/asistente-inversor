@@ -669,7 +669,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Globo
               contenido={
                 tieneTenencias
@@ -985,7 +985,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
             <strong>Argentina: </strong>
             {tesisObsQuery.data.panorama.nacional}
           </p>
-          <p className="m-0 mt-1.5 text-sm text-texto-2">
+          <p className="m-0 mt-2 text-sm text-texto-2">
             <strong>Mundo: </strong>
             {tesisObsQuery.data.panorama.internacional}
           </p>

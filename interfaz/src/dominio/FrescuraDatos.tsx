@@ -49,7 +49,7 @@ export function FrescuraDatos({
   );
 
   const clases = cn(
-    "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--radio-sm)] border border-neutral-borde bg-neutral-fondo px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2 transition-colors duration-[var(--dur-rapida)] hover:border-borde-fuerte hover:text-texto cursor-pointer",
+    "inline-flex h-6 shrink-0 items-center gap-2 rounded-[var(--radio-sm)] border border-neutral-borde bg-neutral-fondo px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2 transition-colors duration-[var(--dur-rapida)] hover:border-borde-fuerte hover:text-texto cursor-pointer",
     className,
   );
 

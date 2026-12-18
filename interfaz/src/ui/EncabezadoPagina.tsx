@@ -30,7 +30,7 @@ export function EncabezadoPagina({
           {titulo}
         </h1>
         {meta ? (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
             {meta}
           </div>
         ) : null}

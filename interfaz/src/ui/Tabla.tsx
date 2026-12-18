@@ -131,7 +131,7 @@ export function TablaFinanciera<T>({
               </h2>
             ) : null}
             {subtitulo ? (
-              <p className="m-0 mt-0.5 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+              <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
                 {subtitulo}
               </p>
             ) : null}
@@ -168,7 +168,7 @@ export function TablaFinanciera<T>({
                     setFiltro(e.target.value);
                     setTocoFiltro(true);
                   }}
-                  className="h-7 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido pl-8 pr-2.5 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto placeholder:text-texto-3"
+                  className="h-7 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido pl-8 pr-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto placeholder:text-texto-3"
                 />
               </div>
             ) : null}
@@ -215,7 +215,7 @@ export function TablaFinanciera<T>({
                       aria-sort={ariaSort}
                       className={cn(
                         "sticky top-12 z-10 bg-superficie font-medium whitespace-nowrap",
-                        compacta ? "py-1.5" : "py-2",
+                        compacta ? "py-2" : "py-2",
                         idxCol === 0
                           ? "sticky left-0 z-20 pl-5 pr-3 border-r border-transparent"
                           : idxCol === columnas.length - 1 && !accionesFila
@@ -306,7 +306,7 @@ export function TablaFinanciera<T>({
                           key={col.clave}
                           className={cn(
                             "text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto",
-                            compacta ? "py-1.5" : "py-2",
+                            compacta ? "py-2" : "py-2",
                             idxCol === 0
                               ? "sticky left-0 bg-inherit pl-5 pr-3"
                               : idxCol === columnas.length - 1 && !accionesFila

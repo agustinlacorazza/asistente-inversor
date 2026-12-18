@@ -233,7 +233,7 @@ export function MarcoAplicacion() {
         aria-label={barraColapsada ? item.etiqueta : undefined}
         className={cn(
           "flex h-8 items-center rounded-[var(--radio-md)] text-[length:var(--texto-cuerpo-sm)] leading-[20px] no-underline transition-colors duration-[var(--dur-rapida)]",
-          barraColapsada ? "mx-auto w-8 justify-center px-0" : "gap-2.5 px-2.5",
+          barraColapsada ? "mx-auto w-8 justify-center px-0" : "gap-3 px-3",
           activo
             ? "bg-elevado font-medium text-texto"
             : "text-texto-2 hover:bg-elevado hover:text-texto",
@@ -274,7 +274,7 @@ export function MarcoAplicacion() {
             return (
               <div key={grupo.id} className="flex flex-col gap-1">
                 {grupo.titulo && !barraColapsada ? (
-                  <span className="px-2.5 pt-4 pb-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3">
+                  <span className="px-3 pt-4 pb-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3">
                     {grupo.titulo}
                   </span>
                 ) : barraColapsada && indice > 0 ? (
@@ -293,7 +293,7 @@ export function MarcoAplicacion() {
           <div
             className={cn(
               "mt-2 flex items-center text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3",
-              barraColapsada ? "flex-col gap-1" : "justify-between px-2.5",
+              barraColapsada ? "flex-col gap-1" : "justify-between px-3",
             )}
           >
             {!barraColapsada && versionApp ? <span>{`v${versionApp}`}</span> : <span />}
@@ -409,7 +409,7 @@ export function MarcoAplicacion() {
               {meta.grupo && meta.etiqueta !== TEXTOS.navegacion.items.decidirHoy ? (
                 <>
                   <span className="truncate text-texto-3">{meta.grupo}</span>
-                  <span aria-hidden="true" className="mx-1.5 text-texto-3">
+                  <span aria-hidden="true" className="mx-2 text-texto-3">
                     /
                   </span>
                 </>
@@ -434,7 +434,7 @@ export function MarcoAplicacion() {
                   seccion: "trabajos",
                   trabajo: estadoTrabajo.trabajoId,
                 }}
-                className="inline-flex h-6 items-center gap-1.5 rounded-[var(--radio-sm)] border border-info-borde bg-info-fondo px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-info no-underline"
+                className="inline-flex h-6 items-center gap-2 rounded-[var(--radio-sm)] border border-info-borde bg-info-fondo px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-info no-underline"
               >
                 <span
                   aria-hidden="true"
@@ -447,7 +447,7 @@ export function MarcoAplicacion() {
             <button
               type="button"
               onClick={() => setPaletaAbierta(true)}
-              className="hidden lg:inline-flex h-7 min-w-[240px] items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-2.5 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-3 transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 hover:text-texto cursor-pointer"
+              className="hidden lg:inline-flex h-7 min-w-[240px] items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-3 transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 hover:text-texto cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <Icono nombre="Search" size={14} className="shrink-0 text-texto-3" />

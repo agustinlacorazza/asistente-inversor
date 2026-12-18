@@ -233,8 +233,9 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     await page.getByPlaceholder("Ir a una pantalla o acción...").fill("Estrategia");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/estrategia/);
-    await expect(page.getByText("Comparador de planes")).toBeVisible();
-    await page.getByRole("button", { name: "Guardar plan" }).first().click();
+    await expect(page.getByText("Comparar planes")).toBeVisible();
+    await page.getByRole("button", { name: "Seguir este plan" }).first().click();
+    await expect(page.getByText("Planes que estás siguiendo")).toBeVisible();
 
     // R-5: Gráfico -> Ver como tabla + cambiar plazo + cambiar tema (redirección /argentina)
     await page.goto(`${srv.info.urlBase}/argentina`, { waitUntil: "networkidle" });

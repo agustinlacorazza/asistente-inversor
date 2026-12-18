@@ -43,6 +43,11 @@ export default tseslint.config(
           message: "Usá tokens CSS de 08 §2 en lugar de colores hexadecimales sueltos.",
         },
         {
+          selector:
+            "Literal[value=/(^|[\\s:])-?(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(0\\.5|1\\.5|2\\.5|3\\.5|7|9|11|14)([\\s\\]]|$)/]",
+          message: "Espaciado fuera de la grilla de 4 px (4 8 12 16 20 24 32 40 48 64): usá p-1, p-2, p-3, p-4…",
+        },
+        {
           selector: "JSXText[value=/^\\s*[a-z]+(_[a-z]+)+\\s*$/]",
           message: "No muestres claves internas en snake_case en JSX; usá textos/etiquetas.ts.",
         },

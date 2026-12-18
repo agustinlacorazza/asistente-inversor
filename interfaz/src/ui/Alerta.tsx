@@ -50,7 +50,7 @@ export function Alerta({
       role={variante === "peligro" || variante === "cautela" ? "alert" : "status"}
       className={cn(variantesAlerta({ variante }), className)}
     >
-      <Icono nombre={cfg.nombre} size={16} className={cn("mt-0.5 shrink-0", cfg.color)} />
+      <Icono nombre={cfg.nombre} size={16} className={cn("mt-1 shrink-0", cfg.color)} />
       <div className="min-w-0 flex-1">
         {titulo ? <p className="m-0 font-semibold text-texto">{titulo}</p> : null}
         <div className="text-texto-2">{children}</div>

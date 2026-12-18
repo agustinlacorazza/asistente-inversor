@@ -124,7 +124,7 @@ export default function Registros() {
                 { valor: "INFO", etiqueta: "Info" },
               ]}
             />
-            <label className="flex items-center gap-2 rounded-[var(--radio-md)] border border-borde bg-fondo px-2.5 py-1.5 text-xs text-texto-2">
+            <label className="flex items-center gap-2 rounded-[var(--radio-md)] border border-borde bg-fondo px-3 py-2 text-xs text-texto-2">
               <span className="sr-only">Buscar en registros</span>
               <input
                 type="search"
@@ -169,13 +169,13 @@ export default function Registros() {
                   {formatearHora(it.momento)}
                 </span>
               </div>
-              <p className="m-0 mt-1.5 text-xs text-texto">{it.mensaje}</p>
+              <p className="m-0 mt-2 text-xs text-texto">{it.mensaje}</p>
               {it.detalle ? (
                 <details className="mt-2">
                   <summary className="cursor-pointer text-xs text-texto-2 hover:text-texto">
                     Ver detalle técnico
                   </summary>
-                  <pre className="m-0 mt-1.5 overflow-x-auto rounded-[var(--radio-sm)] bg-fondo p-2.5 font-mono text-xs text-texto-2">
+                  <pre className="m-0 mt-2 overflow-x-auto rounded-[var(--radio-sm)] bg-fondo p-3 font-mono text-xs text-texto-2">
                     {it.detalle}
                   </pre>
                 </details>

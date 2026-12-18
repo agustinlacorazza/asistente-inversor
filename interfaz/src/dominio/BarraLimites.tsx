@@ -51,7 +51,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
         const enLimite =
           r.actualPct >= r.maxPct - 0.1 || (r.minPct != null && r.actualPct <= r.minPct + 0.1);
         return (
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <span>{porcentaje(r.maxPct / 100, 0)}</span>
             {enLimite ? (
               <span className="text-[12px] text-cautela">{TEXTOS.decidir.enElLimite}</span>
@@ -85,7 +85,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
           <div
             role="img"
             aria-label="Reparto objetivo por clase"
-            className="flex h-2 w-full gap-0.5 overflow-hidden rounded-[var(--radio-sm)] bg-hundido"
+            className="flex h-2 w-full gap-1 overflow-hidden rounded-[var(--radio-sm)] bg-hundido"
           >
             {activas.map((c, idx) => {
               const anchoPct = (c.actualPct / total) * 100;
@@ -114,7 +114,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
               return (
                 <li
                   key={c.clase}
-                  className="flex items-center justify-between gap-3 rounded-[var(--radio-sm)] px-1.5 py-1 hover:bg-elevado"
+                  className="flex items-center justify-between gap-3 rounded-[var(--radio-sm)] px-2 py-1 hover:bg-elevado"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <span

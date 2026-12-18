@@ -57,7 +57,7 @@ export function MarcoGrafico<T>({
           {subtitulo ? (
             <p
               id={descId}
-              className="m-0 mt-0.5 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2"
+              className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2"
             >
               {subtitulo}
             </p>
@@ -86,7 +86,7 @@ export function MarcoGrafico<T>({
       {leyenda && leyenda.length > 1 && !comoTabla && !vacio ? (
         <ul className="m-0 mb-3 flex list-none flex-wrap gap-3 p-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
           {leyenda.map((l) => (
-            <li key={l.etiqueta} className="inline-flex items-center gap-1.5">
+            <li key={l.etiqueta} className="inline-flex items-center gap-2">
               <span
                 aria-hidden="true"
                 className="inline-block h-2 w-2 rounded-[var(--radio-pill)]"

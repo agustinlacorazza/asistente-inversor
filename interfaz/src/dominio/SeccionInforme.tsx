@@ -85,7 +85,7 @@ function cuerpoSeccion(sec: SeccionApi) {
             {c.ajustes.map((a, i) => (
               <li
                 key={`${a.objetivo}-${i}`}
-                className="rounded-[var(--radio-md)] border border-borde bg-hundido p-2.5"
+                className="rounded-[var(--radio-md)] border border-borde bg-hundido p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-texto">{a.objetivo}</span>
@@ -144,7 +144,7 @@ function cuerpoSeccion(sec: SeccionApi) {
     return (
       <div className="flex flex-col gap-3 text-sm text-texto">
         {panorama.nacional || panorama.internacional ? (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             {panorama.nacional ? (
               <p className="m-0">
                 <strong>Argentina: </strong>
@@ -160,7 +160,7 @@ function cuerpoSeccion(sec: SeccionApi) {
           </div>
         ) : null}
         {ejes.length > 0 ? (
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {ejes.slice(0, 6).map((e, i) => (
               <li key={`${String(e.eje ?? i)}`} className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-texto">{String(e.eje ?? "")}</span>

@@ -22,8 +22,8 @@ export function EstadoError({ error, alReintentar, acciones }: PropiedadesEstado
       role="alert"
       className="flex flex-col items-start gap-3 rounded-[var(--radio-lg)] border border-negativo-borde bg-negativo-fondo p-4"
     >
-      <div className="flex items-start gap-2.5">
-        <Icono nombre="OctagonAlert" size={16} className="mt-0.5 shrink-0 text-negativo" />
+      <div className="flex items-start gap-3">
+        <Icono nombre="OctagonAlert" size={16} className="mt-1 shrink-0 text-negativo" />
         <div>
           <h2 className="m-0 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto">
             {titulo}

@@ -97,13 +97,13 @@ export function RegistroActividad({ lineas }: { lineas: LineaActividad[] }) {
                 key={l.id}
                 style={{ top, height: ALTO_FILA }}
                 className={cn(
-                  "absolute left-0 right-0 flex items-center gap-2.5 border-b border-borde px-3",
+                  "absolute left-0 right-0 flex items-center gap-3 border-b border-borde px-3",
                   vistaTecnica ? "fuente-mono text-xs" : "text-sm",
                 )}
               >
                 <Icono nombre={iconoNivel} size={14} className={cn("shrink-0", colorNivel)} />
                 <span className="tabular-nums shrink-0 text-xs text-texto-3">{l.hora}</span>
-                <span className="shrink-0 rounded-[var(--radio-sm)] bg-superficie px-1.5 py-0.5 text-xs font-medium text-texto-2">
+                <span className="shrink-0 rounded-[var(--radio-sm)] bg-superficie px-2 py-1 text-xs font-medium text-texto-2">
                   {l.paso}
                 </span>
                 <span className="min-w-0 truncate text-texto">{l.mensaje}</span>

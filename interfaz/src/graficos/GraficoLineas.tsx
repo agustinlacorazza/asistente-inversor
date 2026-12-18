@@ -251,7 +251,7 @@ export function GraficoLineas({
                   const encontrado = s.puntos.find((p) => p.fecha === fechaActiva);
                   return (
                     <div key={s.id} className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 text-texto-2">
+                      <span className="inline-flex items-center gap-2 text-texto-2">
                         <span
                           aria-hidden="true"
                           className="h-2 w-2 rounded-[var(--radio-pill)]"

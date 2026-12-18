@@ -84,10 +84,10 @@ function NotaDeHecho({ hecho, alCerrar }: { hecho: Hecho | null; alCerrar: () =>
             {hecho.citas.map((c, i) => (
               <li
                 key={`${c.doc}-${i}`}
-                className="rounded-[var(--radio-md)] border border-borde p-2.5 text-xs"
+                className="rounded-[var(--radio-md)] border border-borde p-3 text-xs"
               >
                 <p className="m-0 italic text-texto">“{c.texto}”</p>
-                <div className="mt-1.5 flex items-center gap-2 text-texto-2">
+                <div className="mt-2 flex items-center gap-2 text-texto-2">
                   <span>
                     {c.fuente} {c.oficial ? <Chip tono="info">Oficial</Chip> : null}
                   </span>
@@ -190,7 +190,7 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
           </div>
         </div>
         {enfriamientoMsg ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-2.5 text-xs text-texto-2">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-3 text-xs text-texto-2">
             <span>{enfriamientoMsg}</span>
             <Boton
               tamano="sm"
@@ -380,7 +380,7 @@ function TabVision({
               <button
                 type="button"
                 onClick={() => setHechoAbierto(hechosPorCodigo.get(h.codigo) ?? null)}
-                className="cursor-pointer rounded-[var(--radio-pill)] border border-borde bg-superficie px-2.5 py-1 text-xs text-texto hover:bg-elevado"
+                className="cursor-pointer rounded-[var(--radio-pill)] border border-borde bg-superficie px-3 py-1 text-xs text-texto hover:bg-elevado"
               >
                 [{h.codigo}] {h.afirmacion.slice(0, 60)}
                 {h.afirmacion.length > 60 ? "…" : ""}
@@ -590,7 +590,7 @@ function TabHistorial() {
             <p className="m-0 text-sm font-medium text-texto">
               Corrida #{r.corrida_id} · {fechaCorta(r.fecha)}
             </p>
-            <div className="mt-1 flex flex-wrap gap-1.5">
+            <div className="mt-1 flex flex-wrap gap-2">
               {r.mapa_ejes.map((e, i) => (
                 <Chip
                   key={`${e.eje}-${i}`}
@@ -680,7 +680,7 @@ function TabFuentes() {
                     {f.nombre} {f.oficial ? <Chip tono="info">Oficial</Chip> : null}{" "}
                     {f.propia ? <Chip tono="neutral">propia</Chip> : null}
                   </p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-texto-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-texto-2">
                     <span>{f.ambito}</span>
                     {f.salud?.ultimo_ok ? (
                       <Chip tono="positivo">OK {fechaCorta(f.salud.ultimo_ok)}</Chip>

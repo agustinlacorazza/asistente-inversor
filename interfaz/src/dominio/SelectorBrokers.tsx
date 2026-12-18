@@ -59,7 +59,7 @@ export function SelectorBrokers({
             className="flex flex-col gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie p-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2.5 cursor-pointer">
+              <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={activo}
@@ -90,7 +90,7 @@ export function SelectorBrokers({
                   <button
                     type="button"
                     onClick={() => alCambiar({ elegidos, principal: b.id, planes })}
-                    className="min-h-8 rounded-[var(--radio-md)] border border-borde bg-hundido px-2.5 text-xs font-medium text-texto hover:bg-elevado cursor-pointer"
+                    className="min-h-8 rounded-[var(--radio-md)] border border-borde bg-hundido px-3 text-xs font-medium text-texto hover:bg-elevado cursor-pointer"
                   >
                     Marcar como principal
                   </button>

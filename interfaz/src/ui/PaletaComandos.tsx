@@ -70,9 +70,9 @@ export function PaletaComandos({ abierta, alCambiarAbierta, comandos }: Propieda
                           alCambiarAbierta(false);
                           cmd.alEjecutar();
                         }}
-                        className="flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[var(--radio-md)] px-2.5 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto aria-selected:bg-superficie aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
+                        className="flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[var(--radio-md)] px-3 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto aria-selected:bg-superficie aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-3">
                           {cmd.icono ? (
                             <Icono nombre={cmd.icono} size={16} className="shrink-0 text-texto-2" />
                           ) : null}

@@ -133,7 +133,7 @@ export default function Proyecciones() {
         <Tabla
           filas={filasEstres}
           columnas={colsEstres}
-          claveFila={(f) => f.episodio ?? f.nombre ?? String(Math.random())}
+          claveFila={(f) => f.episodio ?? f.nombre ?? JSON.stringify(f)}
           nombreArchivoCsv="estres_historico.csv"
           etiquetaTabla="Escenarios de estrés"
         />

@@ -74,7 +74,7 @@ export function IndicadorDatos({
         type="button"
         onClick={() => setAbierto(true)}
         className={cn(
-          "inline-flex h-6 items-center gap-1.5 rounded-[var(--radio-sm)] border px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium transition-colors duration-[var(--dur-rapida)] hover:border-borde-fuerte cursor-pointer",
+          "inline-flex h-6 items-center gap-2 rounded-[var(--radio-sm)] border px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium transition-colors duration-[var(--dur-rapida)] hover:border-borde-fuerte cursor-pointer",
           bordeChip,
         )}
       >
@@ -166,7 +166,7 @@ export function IndicadorDatos({
                     />
                     <div className="min-w-0">
                       {av.instrumento ? (
-                        <strong className="mr-1.5 font-mono text-texto">{av.instrumento}</strong>
+                        <strong className="mr-2 font-mono text-texto">{av.instrumento}</strong>
                       ) : null}
                       <span className="text-texto-2">{av.texto}</span>
                     </div>

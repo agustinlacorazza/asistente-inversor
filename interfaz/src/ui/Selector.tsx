@@ -33,7 +33,7 @@ export function Selector({
   const labelId = useId();
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       <span
         id={labelId}
         className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
@@ -44,7 +44,7 @@ export function Selector({
         <Select.Trigger
           aria-labelledby={labelId}
           className={cn(
-            "inline-flex w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-2.5 text-texto transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 cursor-pointer disabled:opacity-50",
+            "inline-flex w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 text-texto transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 cursor-pointer disabled:opacity-50",
             tamano === "sm"
               ? "h-7 text-[length:var(--texto-etiqueta)] leading-[16px]"
               : "h-8 text-[length:var(--texto-cuerpo-sm)] leading-[20px]",
@@ -67,7 +67,7 @@ export function Selector({
                   key={op.valor}
                   value={op.valor}
                   disabled={op.deshabilitada}
-                  className="relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radio-sm)] px-2.5 py-1.5 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto outline-none data-[highlighted]:bg-superficie data-[disabled]:opacity-40"
+                  className="relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-[var(--radio-sm)] px-3 py-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto outline-none data-[highlighted]:bg-superficie data-[disabled]:opacity-40"
                 >
                   <Select.ItemText>{op.etiqueta}</Select.ItemText>
                   <Select.ItemIndicator>

@@ -66,7 +66,7 @@ export function LineaTiempoIA({
 
   if (compacto) {
     return (
-      <div className="flex flex-col gap-1.5" aria-label={TEXTOS.lineaTiempoIA.titulo}>
+      <div className="flex flex-col gap-2" aria-label={TEXTOS.lineaTiempoIA.titulo}>
         {ordenadas.map((et) => {
           const meta = colorEstado(et.estado);
           const durTexto =
@@ -78,7 +78,7 @@ export function LineaTiempoIA({
               key={et.id}
               className="flex items-center justify-between gap-2 text-[length:var(--texto-etiqueta)] leading-[16px]"
             >
-              <span className="flex min-w-0 items-center gap-1.5 text-texto-2">
+              <span className="flex min-w-0 items-center gap-2 text-texto-2">
                 <Icono
                   nombre={meta.icono}
                   size={12}
@@ -117,7 +117,7 @@ export function LineaTiempoIA({
     <Tarjeta
       titulo={TEXTOS.lineaTiempoIA.titulo}
       accion={
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {origen ? (
             <Chip tono={origen === "calibrado" ? "positivo" : "neutral"}>
               {origen === "calibrado"

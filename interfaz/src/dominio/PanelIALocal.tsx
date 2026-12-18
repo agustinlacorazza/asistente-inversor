@@ -168,9 +168,9 @@ export function PanelIALocal({
       : `Descargar y configurar ${modeloActivo}`;
 
   return (
-    <div className="mt-2 flex flex-col gap-3 rounded-[var(--radio-md)] border border-borde bg-hundido p-3.5">
+    <div className="mt-2 flex flex-col gap-3 rounded-[var(--radio-md)] border border-borde bg-hundido p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Chip
             tono={est.ollama_corriendo ? "positivo" : est.ollama_instalado ? "info" : "neutral"}
           >

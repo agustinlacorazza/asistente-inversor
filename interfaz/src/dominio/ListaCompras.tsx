@@ -38,7 +38,7 @@ export function ListaCompras({
       renderizar: (c) => (
         <div>
           <span className="font-semibold text-texto">{c.ticker}</span>
-          {c.nota ? <span className="ml-1.5 text-xs text-texto-3">{c.nota}</span> : null}
+          {c.nota ? <span className="ml-2 text-xs text-texto-3">{c.nota}</span> : null}
         </div>
       ),
       textoCsv: (c) => c.ticker,

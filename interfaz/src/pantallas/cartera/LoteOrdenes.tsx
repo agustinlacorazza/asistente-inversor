@@ -151,7 +151,7 @@ export function LoteOrdenes({
       renderizar: (o) => {
         if (editandoId === o.id) {
           return (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-end gap-2">
               <div className="w-28">
                 <input
                   aria-label={TEXTOS.ordenes.colPrecioLimite}
@@ -227,7 +227,7 @@ export function LoteOrdenes({
       clave: "acciones",
       titulo: TEXTOS.ordenes.colAcciones,
       renderizar: (o) => (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Boton variante="fantasma" tamano="sm" onClick={() => void copiarOrden(o)}>
             {TEXTOS.ordenes.copiar}
           </Boton>
