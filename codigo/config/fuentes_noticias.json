@@ -185,8 +185,8 @@
         "MU-FED",
         "MU-CRE"
       ],
-      "activa": true,
-      "nota_terminos": "Feed RSS oficial del BLS (EE.UU., dominio público). Verificado 09/12/2026.",
+      "activa": false,
+      "nota_terminos": "Feed RSS oficial del BLS (EE.UU., dominio público). Verificado 09/12/2026. Desactivada el 19/12/2026: www.bls.gov responde 403 a su robots.txt y sin poder comprobarlo no se descarga.",
       "max_items": 200
     },
     {
@@ -208,7 +208,7 @@
         "MU-CRE"
       ],
       "activa": false,
-      "nota_terminos": "Feed RSS oficial de BEA (EE.UU., dominio público). Verificado 09/12/2026. Desactivada por defecto el 19/12/2026: el robots.txt de apps.bea.gov no autoriza /rss/ y el sistema lo respeta.",
+      "nota_terminos": "Feed RSS oficial de BEA (EE.UU., dominio público). Verificado 09/12/2026. Desactivada el 19/12/2026: el robots.txt de apps.bea.gov no autoriza /rss/.",
       "max_items": 200
     },
     {
@@ -228,7 +228,7 @@
         "MU-COM"
       ],
       "activa": false,
-      "nota_terminos": "Feed RSS oficial de EIA (EE.UU., dominio público). Verificado 09/12/2026. Desactivada por defecto el 19/12/2026: www.eia.gov responde 403 al cliente, incluido su robots.txt, y el sistema no descarga sin poder comprobarlo.",
+      "nota_terminos": "Feed RSS oficial de EIA (EE.UU., dominio público). Verificado 09/12/2026. Desactivada el 19/12/2026: www.eia.gov responde 403 (también su robots.txt).",
       "max_items": 200
     },
     {
@@ -287,8 +287,8 @@
       "texto_completo": false,
       "ejes_sugeridos": [],
       "activa": true,
-      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
-      "max_items": 200
+      "nota_terminos": "Feed RSS público (HTTP 200 y robots.txt permite la ruta, 19/12/2026). Feed general del sitio, no solo economía: lo demás se descarta por clasificación.",
+      "max_items": 100
     },
     {
       "id": "cnbc",
