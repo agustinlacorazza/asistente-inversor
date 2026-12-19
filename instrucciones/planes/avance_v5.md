@@ -192,3 +192,9 @@ API real (ninguna llamada real a IA se hizo), cargar los precios de Claude en `i
 Hecho: las fuentes propias activadas quedan activas al recargar (A1); sondeo de feed al agregar una fuente con candidatos «Usar este» y botón «Probar ahora» (A2); catálogo con feeds verificados, sin fuentes sin dirección (A3); causa de BEA/EIA/BLS identificada y fuentes desactivadas con nota (A4); pantalla de fuentes agrupada con estados con ícono, botón deshabilitado con motivo y formulario con ayuda (A5). Decisiones V5-94 a V5-103. Especificaciones en `inversor7_specs/g22_*.md` (UX y economista).
 
 Pendiente: objeciones no bloqueantes del economista (V5-102); mirar la pantalla en el navegador contra axe por pantalla se cubre con la prueba a11y existente.
+
+## G23 · «Decidir hoy» por plazo (19/12/2026, rama `v5/g23-decidir-por-plazo`)
+
+Hecho: «Decidir hoy» compra el reparto del plan del plazo y riesgo elegidos (cinco claves), igual al de «Planes»; con el piso sin cumplir propone liquidez y pesos y lo dice; `largo` sigue la estrategia y se rotula si no está justificada; la aprobación recalcula con la misma clave y sigue el plan del plazo. Motor Python y TypeScript con 500 vectores de paridad y los casos del economista. Decisiones V5-104 a V5-110. Revisión del economista: aprobada (`inversor7_specs/g23_revision_economista.md`).
+
+Pendiente: textos de interfaz O7, O8, O11 y siguientes (V5-110), en G24.
