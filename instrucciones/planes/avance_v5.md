@@ -186,3 +186,9 @@ Ramas encadenadas `v5/g16` … `v5/g20` y `v5/g18-cuaderno-de-datos` (la última
 Pendiente de la persona o de la primera corrida real: confirmar que las fuentes nuevas devuelven datos (la forma de BLS y de
 datos.gob.ar no se pudo comprobar contra la red en esta sesión; ver V5-80 y V5-81), probar un estudio con el modelo local y con una
 API real (ninguna llamada real a IA se hizo), cargar los precios de Claude en `ia.json` (siguen en «s/d»), y publicar (solo la persona).
+
+## G22 · Fuentes (19/12/2026, rama `v5/g22-fuentes`)
+
+Hecho: las fuentes propias activadas quedan activas al recargar (A1); sondeo de feed al agregar una fuente con candidatos «Usar este» y botón «Probar ahora» (A2); catálogo con feeds verificados, sin fuentes sin dirección (A3); causa de BEA/EIA/BLS identificada y fuentes desactivadas con nota (A4); pantalla de fuentes agrupada con estados con ícono, botón deshabilitado con motivo y formulario con ayuda (A5). Decisiones V5-94 a V5-103. Especificaciones en `inversor7_specs/g22_*.md` (UX y economista).
+
+Pendiente: objeciones no bloqueantes del economista (V5-102); mirar la pantalla en el navegador contra axe por pantalla se cubre con la prueba a11y existente.
