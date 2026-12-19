@@ -207,8 +207,8 @@
         "MU-FED",
         "MU-CRE"
       ],
-      "activa": true,
-      "nota_terminos": "Feed RSS oficial de BEA (EE.UU., dominio público). Verificado 09/12/2026.",
+      "activa": false,
+      "nota_terminos": "Feed RSS oficial de BEA (EE.UU., dominio público). Verificado 09/12/2026. Desactivada por defecto el 19/12/2026: el robots.txt de apps.bea.gov no autoriza /rss/ y el sistema lo respeta.",
       "max_items": 200
     },
     {
@@ -227,8 +227,8 @@
       "ejes_sugeridos": [
         "MU-COM"
       ],
-      "activa": true,
-      "nota_terminos": "Feed RSS oficial de EIA (EE.UU., dominio público). Verificado 09/12/2026.",
+      "activa": false,
+      "nota_terminos": "Feed RSS oficial de EIA (EE.UU., dominio público). Verificado 09/12/2026. Desactivada por defecto el 19/12/2026: www.eia.gov responde 403 al cliente, incluido su robots.txt, y el sistema no descarga sin poder comprobarlo.",
       "max_items": 200
     },
     {
