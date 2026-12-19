@@ -1,3 +1,4 @@
+export { AvisoPlanDecision } from "./AvisoPlanDecision";
 export { AvisoActualizacion } from "./AvisoActualizacion";
 export { AvisoLegalGate } from "./AvisoLegalGate";
 export { BandaAvisosDatos } from "./BandaAvisosDatos";

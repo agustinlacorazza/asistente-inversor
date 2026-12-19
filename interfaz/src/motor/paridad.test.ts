@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import asignacionVecs from "./__vectores__/asignacion.json";
 import comprasVecs from "./__vectores__/compras.json";
 import costosVecs from "./__vectores__/costos.json";
+import decisionPlazoVecs from "./__vectores__/decision_plazo.json";
 import planesVecs from "./__vectores__/planes.json";
 import rebalanceoVecs from "./__vectores__/rebalanceo.json";
 import riesgoVecs from "./__vectores__/riesgo.json";
 import {
+  agregarPesosPorClase,
   construirDetallado,
   compras,
   comprasConModo,
@@ -14,10 +16,12 @@ import {
   cumple,
   elegir,
   evaluarRiesgo,
+  filasDesdePlan,
   type ModoRebalanceo,
+  type PlanParaFilas,
 } from "./index";
 
-describe("Paridad exacta Python <-> TypeScript (3.000 vectores)", () => {
+describe("Paridad exacta Python <-> TypeScript (3.500 vectores)", () => {
   it("asignacion: 500/500 coinciden en filas, recortes y recortesDetalle", () => {
     expect(asignacionVecs).toHaveLength(500);
     for (const [i, vec] of asignacionVecs.entries()) {
@@ -147,6 +151,71 @@ describe("Paridad exacta Python <-> TypeScript (3.000 vectores)", () => {
       expect(eleg, `planes[${i}].elegido`).toEqual(salida.elegido);
       const infrac = cumple(entrada.wCumple, entrada.limites);
       expect(infrac, `planes[${i}].infracciones`).toEqual(salida.infracciones);
+    }
+  });
+
+  it("decision por plazo: 500/500 coinciden en filas, recortesDetalle y pesos por clase", () => {
+    expect(decisionPlazoVecs).toHaveLength(500);
+    for (const [i, vec] of decisionPlazoVecs.entries()) {
+      const { entrada, salida } = vec;
+      const res = filasDesdePlan(
+        entrada.plan as PlanParaFilas,
+        { limites: entrada.limites },
+        entrada.ajustes,
+      );
+      expect(res.filas, `decision_plazo[${i}].filas.length`).toHaveLength(salida.filas.length);
+      for (const [j, exp] of salida.filas.entries()) {
+        const act = res.filas[j];
+        expect(act).toBeDefined();
+        if (!act) continue;
+        expect(act.ticker, `decision_plazo[${i}].filas[${j}].ticker`).toEqual(exp.ticker);
+        expect(act.clase, `decision_plazo[${i}].filas[${j}].clase`).toEqual(exp.clase);
+        expect(act.motivo, `decision_plazo[${i}].filas[${j}].motivo`).toEqual(exp.motivo);
+        expect(
+          Math.abs(act.peso - exp.peso),
+          `decision_plazo[${i}].filas[${j}].peso`,
+        ).toBeLessThanOrEqual(1e-9);
+        expect(
+          Math.abs((act.estrategico ?? 0) - exp.estrategico),
+          `decision_plazo[${i}].filas[${j}].estrategico`,
+        ).toBeLessThanOrEqual(1e-9);
+      }
+      // Los textos son informativos: la paridad se mide en la cantidad y en los datos estructurados.
+      expect(res.recortes, `decision_plazo[${i}].recortes.length`).toHaveLength(
+        salida.recortes.length,
+      );
+      expect(res.recortesDetalle, `decision_plazo[${i}].recortesDetalle.length`).toHaveLength(
+        salida.recortesDetalle.length,
+      );
+      for (const [j, exp] of salida.recortesDetalle.entries()) {
+        const act = res.recortesDetalle[j];
+        expect(act).toBeDefined();
+        if (!act) continue;
+        const ref = `decision_plazo[${i}].recortesDetalle[${j}]`;
+        expect(act.tipo, `${ref}.tipo`).toEqual(exp.tipo);
+        expect(act.objetivo, `${ref}.objetivo`).toEqual(exp.objetivo);
+        expect(act.grupo, `${ref}.grupo`).toEqual(exp.grupo);
+        expect(Math.abs(act.pedido_pp - exp.pedido_pp), `${ref}.pedido_pp`).toBeLessThanOrEqual(
+          1e-9,
+        );
+        expect(
+          Math.abs(act.aplicado_pp - exp.aplicado_pp),
+          `${ref}.aplicado_pp`,
+        ).toBeLessThanOrEqual(1e-9);
+        if (exp.limite === null) expect(act.limite, `${ref}.limite`).toBeNull();
+        else
+          expect(Math.abs((act.limite ?? NaN) - exp.limite), `${ref}.limite`).toBeLessThanOrEqual(
+            1e-9,
+          );
+      }
+      // Empates exactos de redondeo: Python redondea la mitad al par y JS hacia arriba (contrato, 0,011).
+      const pesosClase = agregarPesosPorClase(res.filas);
+      for (const [k, exp] of salida.pesosPorClase.entries()) {
+        expect(
+          Math.abs((pesosClase[k] ?? NaN) - exp),
+          `decision_plazo[${i}].pesosPorClase[${k}]`,
+        ).toBeLessThanOrEqual(0.011);
+      }
     }
   });
 });

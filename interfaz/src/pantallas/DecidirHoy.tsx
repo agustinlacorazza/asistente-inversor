@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { ErrorApi } from "../api/errores";
 import {
+  AvisoPlanDecision,
   BarraLimites,
   BloqueIA,
   FilaKpiDecision,
@@ -24,6 +25,7 @@ import { useTrabajoEnCurso } from "../funciones/trabajos";
 import {
   CLASES_RIESGO,
   impactoPorPropuesta,
+  MESES_POR_CLAVE,
   recalcular,
   type AjusteAsignacion,
   type ContextoDecision,
@@ -196,11 +198,21 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
     });
   }, [propuestasQuery.data]);
 
+  // Cinco claves reales (G23): `largo` y los cuatro planes por plazo. «3 meses» y «6 meses» son planes distintos.
   const horizonteMotor: HorizontePlan =
-    objetivoPlazo === "largo" ? "largo" : nivelRiesgo === "alto" ? "alto" : "moderado";
+    objetivoPlazo === "largo"
+      ? "largo"
+      : `${nivelRiesgo === "alto" ? "alto" : "moderado"}_${objetivoPlazo === "3m" ? 3 : 6}`;
 
-  // El motor evalúa el largo plazo a 12 meses y los planes de riesgo a 6 (ver `_PLAN_A_CLAVE` del servidor).
-  const plazoMeses = horizonteMotor === "largo" ? 12 : 6;
+  const planDeLaClave = ctx?.planes[horizonteMotor];
+  // El plazo sale del plan (3, 6 o 12); sin plan generado vale el de la clave.
+  const plazoMeses = planDeLaClave?.meses ?? MESES_POR_CLAVE[horizonteMotor];
+  const etiquetaObjetivo =
+    objetivoPlazo === "largo"
+      ? TEXTOS.decidir.objetivoLargo
+      : objetivoPlazo === "6m"
+        ? TEXTOS.decidir.objetivo6m
+        : TEXTOS.decidir.objetivo3m;
 
   const modoMotor: ModoRebalanceo = !aporteInteligente
     ? "aislado"
@@ -485,7 +497,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
       const estSum = (resultado?.filas ?? [])
         .filter((f) => (f.ticker === "LIQUIDEZ" ? "liquidez" : f.clase) === clase)
         .reduce((acc, f) => acc + (f.estrategico ?? 0), 0);
-      const limPlan = ctx?.planes[horizonteMotor]?.limites;
+      const limPlan = planDeLaClave?.limites;
       return {
         clase,
         actualPct: pesoActual,
@@ -763,6 +775,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
             />
           </div>
         </div>
+        <AvisoPlanDecision clave={horizonteMotor} plan={planDeLaClave} hayContexto={Boolean(ctx)} />
       </Tarjeta>
 
       {/* Grilla principal: Paso 2 (4 col) + Paso 3 (8 col) */}
@@ -932,8 +945,8 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
             <span className="text-[length:var(--texto-cuerpo-sm)] text-texto-2">
               {aplicadasCount} de {elegiblesCount} propuestas aplicadas ·{" "}
               {objetivoPlazo === "largo"
-                ? TEXTOS.decidir.objetivoLargo
-                : `${objetivoPlazo === "6m" ? TEXTOS.decidir.objetivo6m : TEXTOS.decidir.objetivo3m} · ${
+                ? etiquetaObjetivo
+                : `${etiquetaObjetivo} · ${
                     nivelRiesgo === "prudente"
                       ? TEXTOS.decidir.riesgoPrudente
                       : TEXTOS.decidir.riesgoAlto
@@ -1026,9 +1039,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
         textoConfirmar={TEXTOS.decidir.confirmarBoton}
         cargando={aprobarMut.isPending}
       >
-        {`${
-          objetivoPlazo === "largo" ? TEXTOS.decidir.objetivoLargo : TEXTOS.decidir.objetivo6m
-        } · ${pesos(montoEfectivo)} · ${filasTabla.length} instrumentos · ${aplicadasCount} propuestas · Costo ${
+        {`${etiquetaObjetivo} · ${pesos(montoEfectivo)} · ${filasTabla.length} instrumentos · ${aplicadasCount} propuestas · Costo ${
           costoTotalArs !== null ? pesos(costoTotalArs) : "Sin dato"
         }`}
       </DialogoConfirmacion>

@@ -13,6 +13,14 @@ import {
 import { type FilaAsignacion, LIQUIDEZ } from "./compras";
 import { type CatalogoCostos, type ComisionPropia } from "./costos";
 import { huellaJson } from "./decimal";
+import {
+  controlesDeRiesgo,
+  entradaSinPlan,
+  filasDesdePlan,
+  type HorizontePlan,
+  type PlanParaFilas,
+  type ResultadoFilasDesdePlan,
+} from "./decisionPlazo";
 import { cumple, type InfraccionPlan, type LimitesPlan, type PuntoFrontera } from "./planes";
 import {
   comprasConModo,
@@ -31,16 +39,40 @@ import {
   type ResultadoRiesgo,
 } from "./riesgo";
 
-export type HorizontePlan = "largo" | "moderado" | "alto";
+export type OrigenPlan = "plan" | "refugio" | "estrategia" | "sin_datos";
 
+export interface ProcedenciaPlan {
+  fecha_paquete: string | null;
+  huella_paquete: string | null;
+  plazo_meses: number | null;
+  fuente_inflacion: string | null;
+  supuesto: string | null;
+}
+
+/** `ctx.planes[clave]` (contrato G23). `tope`, `piso` y `prob_max` son `null` en `largo`. */
 export interface PlanContexto {
+  clave?: HorizontePlan;
+  plan?: "largo" | "moderado" | "alto";
+  meses?: 12 | 3 | 6;
   horizonte: HorizontePlan;
-  tope: number;
+  mundo?: "pesos_reales" | "dolares";
+  pesos_clase?: number[] | null;
+  dentro_de_clase?: Record<string, Record<string, number>>;
+  justificado?: boolean;
+  motivo?: string;
+  origen?: OrigenPlan;
+  piso?: number | null;
+  tope: number | null;
+  prob_max?: number | null;
   robustez: number;
   curvas: PuntoFrontera[];
   limites: LimitesPlan;
   escenarios: EscenariosMatriz | null;
   real?: RealPlan | null;
+  calendario?: Record<string, { fecha: string; texto: string }[]>;
+  procedencia?: ProcedenciaPlan;
+  alineado_con_planes?: boolean | null;
+  diferencia_pp?: number | null;
 }
 
 export interface ContextoDecision {
@@ -106,16 +138,45 @@ export function agregarPesosPorClase(filas: readonly FilaAsignacion[]): number[]
   return CLASES_RIESGO.map((c) => Math.round((mapa[c] ?? 0) * 100) / 100);
 }
 
+/**
+ * Las filas de compra de una clave: `largo` sigue la asignación estratégica (`construirDetallado`); las claves de
+ * plazo compran el reparto de su plan (`filasDesdePlan`) y nunca caen a la estrategia (falla H7).
+ */
+export function filasDeLaClave(
+  ctx: ContextoDecision,
+  clave: HorizontePlan,
+  ajustes: readonly AjusteAsignacion[],
+): ResultadoFilasDesdePlan {
+  if (clave === "largo") {
+    return construirDetallado(ctx.perfil, ctx.bonos_disponibles, ctx.letras_disponibles, {
+      tendencias: ctx.tendencias,
+      ajustes,
+    });
+  }
+  const planCtx = ctx.planes[clave];
+  const plan: PlanParaFilas = planCtx
+    ? {
+        clave,
+        pesos_clase: planCtx.pesos_clase ?? null,
+        dentro_de_clase: planCtx.dentro_de_clase ?? {},
+        justificado: planCtx.justificado ?? false,
+      }
+    : entradaSinPlan(clave);
+  return filasDesdePlan(plan, ctx.perfil, ajustes);
+}
+
 export function recalcular(ctx: ContextoDecision, entrada: EntradaDecision): ResultadoDecision {
-  const asig = construirDetallado(ctx.perfil, ctx.bonos_disponibles, ctx.letras_disponibles, {
-    tendencias: ctx.tendencias,
-    ajustes: entrada.ajustes,
-  });
+  const asig = filasDeLaClave(ctx, entrada.horizonte, entrada.ajustes);
 
   const weights = agregarPesosPorClase(asig.filas);
   const planCtx = ctx.planes[entrada.horizonte];
-  const infracciones = planCtx ? cumple(weights, planCtx.limites) : [];
   const riesgo = planCtx?.escenarios ? evaluarRiesgo(planCtx.escenarios, weights) : null;
+  const infracciones = planCtx ? cumple(weights, planCtx.limites) : [];
+  if (planCtx && riesgo) {
+    infracciones.push(
+      ...controlesDeRiesgo({ ...planCtx, clave: entrada.horizonte }, riesgo.esperado, riesgo.cvar),
+    );
+  }
   const contraInflacion =
     planCtx?.escenarios && planCtx.real && riesgo
       ? evaluarContraInflacion(planCtx.escenarios, weights, planCtx.real, riesgo.esperado)
@@ -159,14 +220,8 @@ export function impactoPorPropuesta(
   entrada: EntradaDecision,
   ajustePropuesta: AjusteAsignacion,
 ): ImpactoPropuesta {
-  const asigBase = construirDetallado(ctx.perfil, ctx.bonos_disponibles, ctx.letras_disponibles, {
-    tendencias: ctx.tendencias,
-    ajustes: entrada.ajustes,
-  });
-  const asigCon = construirDetallado(ctx.perfil, ctx.bonos_disponibles, ctx.letras_disponibles, {
-    tendencias: ctx.tendencias,
-    ajustes: [...entrada.ajustes, ajustePropuesta],
-  });
+  const asigBase = filasDeLaClave(ctx, entrada.horizonte, entrada.ajustes);
+  const asigCon = filasDeLaClave(ctx, entrada.horizonte, [...entrada.ajustes, ajustePropuesta]);
 
   const wBase = agregarPesosPorClase(asigBase.filas);
   const wCon = agregarPesosPorClase(asigCon.filas);
@@ -181,6 +236,9 @@ export function impactoPorPropuesta(
 
   const rBase = esperadoYCvar(planCtx.escenarios, wBase);
   const rCon = esperadoYCvar(planCtx.escenarios, wCon);
+  infracciones.push(
+    ...controlesDeRiesgo({ ...planCtx, clave: entrada.horizonte }, rCon.esperado, rCon.cvar),
+  );
   return {
     esperadoPp: Math.round((rCon.esperado - rBase.esperado) * 10000) / 100,
     cvarPp: Math.round((rCon.cvar - rBase.cvar) * 10000) / 100,
@@ -193,6 +251,7 @@ export * from "./asignacion";
 export * from "./compras";
 export * from "./costos";
 export * from "./decimal";
+export * from "./decisionPlazo";
 export * from "./planes";
 export {
   comprasConModo,

@@ -71,8 +71,18 @@ export interface AjusteAsignacion {
   grupo?: string;
 }
 
+export type TipoRecorteDetalle =
+  | "banda_clase"
+  | "banda_instrumento"
+  | "fuera_de_cartera"
+  | "max_por_instrumento"
+  | "max_por_tema"
+  | "max_deuda_tesoro"
+  | "sin_instrumento"
+  | "plan_no_justificado";
+
 export interface RecorteDetalle {
-  tipo: string;
+  tipo: TipoRecorteDetalle;
   objetivo: string;
   pedido_pp: number;
   aplicado_pp: number;
@@ -237,7 +247,7 @@ export function construirDetallado(
     const delta = Number(a.delta_pp);
     const grupo = String(a.grupo ?? "");
     let banda: number;
-    let tipoBanda: string;
+    let tipoBanda: TipoRecorteDetalle;
     if (objetivo in pesos) {
       banda = limites.banda_instrumento_pp;
       tipoBanda = "banda_instrumento";

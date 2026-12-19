@@ -108,16 +108,32 @@ function crearContextoSintetico(): ContextoDecision {
         limites: limitesPlan,
         escenarios: esc,
       },
-      moderado: {
-        horizonte: "moderado",
+      moderado_3: {
+        horizonte: "moderado_3",
         tope: 0.06,
         robustez: 0.005,
         curvas: [],
         limites: limitesPlan,
         escenarios: esc,
       },
-      alto: {
-        horizonte: "alto",
+      moderado_6: {
+        horizonte: "moderado_6",
+        tope: 0.06,
+        robustez: 0.005,
+        curvas: [],
+        limites: limitesPlan,
+        escenarios: esc,
+      },
+      alto_3: {
+        horizonte: "alto_3",
+        tope: 0.11,
+        robustez: 0.005,
+        curvas: [],
+        limites: limitesPlan,
+        escenarios: esc,
+      },
+      alto_6: {
+        horizonte: "alto_6",
         tope: 0.11,
         robustez: 0.005,
         curvas: [],
@@ -174,9 +190,9 @@ function crearContextoSintetico(): ContextoDecision {
 }
 
 describe("Rendimiento del recálculo completo en el navegador", () => {
-  it("recalcula 8 propuestas × 2000 escenarios × 3 horizontes en p95 < 50 ms", () => {
+  it("recalcula 8 propuestas × 2000 escenarios × 5 horizontes en p95 < 50 ms", () => {
     const ctx = crearContextoSintetico();
-    const horizontes = ["largo", "moderado", "alto"] as const;
+    const horizontes = ["largo", "moderado_3", "moderado_6", "alto_3", "alto_6"] as const;
     const propuestas = [
       { objetivo: "SPY", delta_pp: 2, motivo: "P1" },
       { objetivo: "QQQ", delta_pp: -2, motivo: "P2" },

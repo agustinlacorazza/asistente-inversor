@@ -180,6 +180,19 @@ export const TEXTOS = {
     planSeguido:
       "Además la seguimos en «Mi plan»: te mostramos mes a mes cuánto le gana a la inflación.",
     planNoSeguido: "No la sumamos a «Mi plan»:",
+    planNoJustificadoTitulo: "Este plan no está justificado hoy",
+    planNoJustificadoRefugio:
+      "Con el piso sin cumplir no hay renta variable: te proponemos liquidez y pesos.",
+    planNoJustificadoRotulo: "Lo menos malo, no recomendado",
+    planSinDatosTitulo: "No hay un plan para este plazo",
+    planSinDatosAyuda:
+      "No te proponemos nada hasta que haya un plan: lo que sobra queda en liquidez.",
+    largoNoJustificadoTitulo: "Tu asignación de largo plazo: no justificada hoy",
+    largoNoJustificadoAyuda: "Es tu política, así que la dejamos a tu decisión.",
+    largoNoAlineado: (dif: string) =>
+      `Tu reparto estratégico difiere en ${dif} puntos del paquete de Planes. Para el reparto por clase manda el paquete de Planes.`,
+    largoSigueEstrategia: "Sigue tu asignación estratégica: el nivel de riesgo no cambia nada acá.",
+    plazoRiesgoEstandar: "Reparto con el riesgo estándar del plan.",
     listaCopiada: "Lista copiada al portapapeles.",
     fundamentos: "Fundamentos de esta corrida",
     evidenciaTitulo: "Evidencia citada",
