@@ -4,7 +4,7 @@ import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
 const variantesChip = cva(
-  "inline-flex h-5 items-center gap-2 whitespace-nowrap rounded-[var(--radio-sm)] border px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium",
+  "inline-flex h-5 min-w-0 max-w-full items-center gap-2 whitespace-nowrap rounded-[var(--radio-sm)] border px-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium",
   {
     variants: {
       tono: {
@@ -71,7 +71,7 @@ export function Chip({
         />
       ) : null}
       {conIcono ? <Icono nombre={nombreIcono} size={12} /> : null}
-      <span>{children}</span>
+      <span className="truncate">{children}</span>
     </span>
   );
 }

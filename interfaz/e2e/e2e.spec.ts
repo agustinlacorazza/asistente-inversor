@@ -433,9 +433,9 @@ test("recorrido 18: Observatorio — historias, nota de hecho y fuente propia in
 
     await page.getByRole("tab", { name: "Fuentes" }).click();
     await page.getByLabel("Nombre").fill("Fuente de prueba");
-    await page.getByLabel("Dirección (https, RSS)").fill("http://no-es-https.test/rss");
+    await page.getByLabel("Dirección del feed").fill("http://no-es-https.test/rss");
     await page.getByRole("button", { name: "Agregar" }).click();
-    await expect(page.getByText(/Esa dirección no es un RSS público válido/)).toBeVisible();
+    await expect(page.getByText("La dirección tiene que empezar con https://.")).toBeVisible();
   } finally {
     srv.cerrar();
   }

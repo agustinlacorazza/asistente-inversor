@@ -32,6 +32,8 @@ export type CodigoError =
   | "observatorio_ingesta_reciente"
   | "observatorio_fuente_invalida"
   | "observatorio_fuente_sin_url"
+  | "observatorio_fuente_no_es_feed"
+  | "observatorio_fuente_no_legible"
   | "observatorio_documento_no_encontrado"
   | "observatorio_sin_dossier"
   | "observatorio_sin_tesis"
@@ -40,6 +42,11 @@ export type CodigoError =
   | "privacidad_pregunta"
   | "tope_mensual"
   | "interno";
+
+export interface CandidatoFeed {
+  url: string;
+  titulo: string | null;
+}
 
 export interface Problema {
   type: string;
@@ -50,6 +57,7 @@ export interface Problema {
   campos?: Record<string, string> | null;
   reintentar_en_s?: number | null;
   trabajo_id?: string | null;
+  candidatos?: CandidatoFeed[] | null;
 }
 
 const MENSAJES_POR_CODIGO: Partial<Record<CodigoError, string>> = {
@@ -72,6 +80,7 @@ export class ErrorApi extends Error {
   readonly campos?: Record<string, string>;
   readonly reintentarEnS?: number;
   readonly trabajoId?: string;
+  readonly candidatos?: CandidatoFeed[];
 
   constructor(
     codigo: CodigoError | "red",
@@ -82,6 +91,7 @@ export class ErrorApi extends Error {
       campos?: Record<string, string>;
       reintentarEnS?: number;
       trabajoId?: string;
+      candidatos?: CandidatoFeed[];
     },
   ) {
     super(detalle);
@@ -92,6 +102,7 @@ export class ErrorApi extends Error {
     this.campos = extra?.campos;
     this.reintentarEnS = extra?.reintentarEnS;
     this.trabajoId = extra?.trabajoId;
+    this.candidatos = extra?.candidatos;
   }
 }
 
@@ -114,6 +125,7 @@ export function aErrorApi(error: unknown, fallbackStatus = 0): ErrorApi {
       campos: error.campos ?? undefined,
       reintentarEnS: error.reintentar_en_s ?? undefined,
       trabajoId: error.trabajo_id ?? undefined,
+      candidatos: error.candidatos ?? undefined,
     });
   }
   if (error instanceof Error) {

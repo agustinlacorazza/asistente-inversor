@@ -8,12 +8,12 @@ import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { PanelGenerarInforme } from "./PanelGenerarInforme";
 import { DialogoLecturaIA } from "./observatorio/DialogoLecturaIA";
 import { EstudioEconomico } from "./observatorio/EstudioEconomico";
+import { TabFuentes } from "./observatorio/fuentes/TabFuentes";
 import { etiquetaVerosimilitud, ordenarEscenarios } from "./observatorio/etiquetas";
 import {
   Alerta,
   avisar,
   Boton,
-  Campo,
   Chip,
   Dialogo,
   EnlaceExterno,
@@ -21,7 +21,6 @@ import {
   EstadoError,
   EstadoVacio,
   Pestanas,
-  Selector,
   Tarjeta,
 } from "../ui";
 
@@ -612,135 +611,6 @@ function TabHistorial() {
         ))}
       </ul>
     </Tarjeta>
-  );
-}
-
-function TabFuentes() {
-  const qc = useQueryClient();
-  const [nombre, setNombre] = useState("");
-  const [url, setUrl] = useState("");
-  const [ambito, setAmbito] = useState<"nacional" | "internacional">("nacional");
-
-  const fuentesQuery = useQuery({
-    queryKey: ["observatorio", "fuentes"],
-    queryFn: async () => extraerDatos(await api.GET("/api/v1/observatorio/fuentes")),
-  });
-
-  const activar = useMutation({
-    mutationFn: async ({ id, activa }: { id: string; activa: boolean }) =>
-      extraerDatos(
-        await api.PATCH("/api/v1/observatorio/fuentes/{fuente_id}", {
-          params: { path: { fuente_id: id } },
-          body: { activa },
-        }),
-      ),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["observatorio", "fuentes"] }),
-    onError: (err) =>
-      avisar.error(err instanceof Error ? err.message : "No pudimos cambiar la fuente."),
-  });
-
-  const agregar = useMutation({
-    mutationFn: async () =>
-      extraerDatos(
-        await api.POST("/api/v1/observatorio/fuentes", {
-          body: { nombre, url, ambito, idioma: "es" },
-        }),
-      ),
-    onSuccess: () => {
-      avisar.exito("Fuente agregada. Queda inactiva hasta que la actives.");
-      setNombre("");
-      setUrl("");
-      void qc.invalidateQueries({ queryKey: ["observatorio", "fuentes"] });
-    },
-    onError: (err) =>
-      avisar.error(
-        err instanceof Error
-          ? err.message
-          : "Esa dirección no es un RSS público válido (tiene que ser https y de un sitio público).",
-      ),
-  });
-
-  return (
-    <div className="flex flex-col gap-4">
-      <Tarjeta titulo="Fuentes de noticias">
-        {fuentesQuery.isLoading ? (
-          <Esqueleto className="h-48 w-full" />
-        ) : fuentesQuery.isError ? (
-          <EstadoError
-            error={fuentesQuery.error}
-            alReintentar={() => void fuentesQuery.refetch()}
-          />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {(fuentesQuery.data ?? []).map((f) => (
-              <li
-                key={f.id}
-                className="flex items-center justify-between gap-2 border-b border-borde pb-2 text-sm last:border-0"
-              >
-                <div>
-                  <p className="m-0 text-texto">
-                    {f.nombre} {f.oficial ? <Chip tono="info">Oficial</Chip> : null}{" "}
-                    {f.propia ? <Chip tono="neutral">propia</Chip> : null}
-                  </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-texto-2">
-                    <span>{f.ambito}</span>
-                    {f.salud?.ultimo_ok ? (
-                      <Chip tono="positivo">OK {fechaCorta(f.salud.ultimo_ok)}</Chip>
-                    ) : f.salud?.ultimo_error ? (
-                      <Chip tono="negativo">Error {fechaCorta(f.salud.ultimo_error)}</Chip>
-                    ) : null}
-                  </div>
-                </div>
-                <Boton
-                  tamano="sm"
-                  variante={f.activa ? "secundario" : "primario"}
-                  disabled={activar.isPending || (!f.activa && f.url === null)}
-                  onClick={() => activar.mutate({ id: f.id, activa: !f.activa })}
-                >
-                  {f.activa ? "Desactivar" : "Activar"}
-                </Boton>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Tarjeta>
-
-      <Tarjeta titulo="Agregar una fuente propia">
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            agregar.mutate();
-          }}
-        >
-          <Campo
-            etiqueta="Nombre"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
-          />
-          <Campo
-            etiqueta="Dirección (https, RSS)"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://ejemplo.com/rss"
-            required
-          />
-          <Selector
-            etiqueta="Ámbito"
-            valor={ambito}
-            alCambiar={(v) => setAmbito(v as "nacional" | "internacional")}
-            opciones={[
-              { valor: "nacional", etiqueta: "Nacional" },
-              { valor: "internacional", etiqueta: "Internacional" },
-            ]}
-          />
-          <Boton type="submit" disabled={agregar.isPending}>
-            Agregar
-          </Boton>
-        </form>
-      </Tarjeta>
-    </div>
   );
 }
 

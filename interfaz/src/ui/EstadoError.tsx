@@ -6,12 +6,21 @@ import { Icono } from "./Icono";
 
 export interface PropiedadesEstadoError {
   error: unknown;
+  /** Reemplaza el título del error (por ejemplo, «No pudimos cargar las fuentes.»). */
+  titulo?: string;
   alReintentar?: () => void;
   acciones?: ReactNode;
 }
 
-export function EstadoError({ error, alReintentar, acciones }: PropiedadesEstadoError) {
-  const titulo = error instanceof ErrorApi ? error.titulo : "No pudimos cargar esta información";
+export function EstadoError({
+  error,
+  titulo: tituloPropio,
+  alReintentar,
+  acciones,
+}: PropiedadesEstadoError) {
+  const titulo =
+    tituloPropio ??
+    (error instanceof ErrorApi ? error.titulo : "No pudimos cargar esta información");
   const detalle =
     error instanceof Error ? error.message : "Ocurrió un problema al consultar el servidor local.";
 

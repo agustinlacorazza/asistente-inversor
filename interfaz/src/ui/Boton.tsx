@@ -1,10 +1,11 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import { useId, type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type Ref } from "react";
 import { cn } from "./cn";
+import { Globo } from "./Globo";
 import { Icono, type NombreIcono } from "./Icono";
 
 const variantesBoton = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radio-md)] font-medium transition-[background-color,color,border-color,transform] duration-[var(--dur-rapida)] ease-out active:translate-y-[0.5px] cursor-pointer disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radio-md)] font-medium transition-[background-color,color,border-color,transform] duration-[var(--dur-rapida)] ease-out active:translate-y-[0.5px] cursor-pointer disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-borde-fuerte disabled:bg-transparent disabled:text-texto-3 disabled:hover:bg-transparent disabled:hover:text-texto-3 disabled:active:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:border aria-disabled:border-dashed aria-disabled:border-borde-fuerte aria-disabled:bg-transparent aria-disabled:text-texto-3 aria-disabled:hover:bg-transparent aria-disabled:hover:text-texto-3 aria-disabled:active:translate-y-0",
   {
     variants: {
       variante: {
@@ -33,6 +34,11 @@ export interface PropiedadesBoton
   ref?: Ref<HTMLButtonElement>;
   icono?: NombreIcono;
   cargando?: boolean;
+  /**
+   * Deshabilita el botón explicando por qué: queda enfocable (`aria-disabled`), el clic no hace
+   * nada y un globo (más el texto oculto en `aria-describedby`) muestra el motivo.
+   */
+  motivoDeshabilitado?: string;
   children: ReactNode;
 }
 
@@ -42,20 +48,38 @@ export function Boton({
   tamano,
   icono,
   cargando = false,
+  motivoDeshabilitado,
   disabled,
   className,
   children,
   type = "button",
+  onClick,
   ...resto
 }: PropiedadesBoton) {
+  const idMotivo = useId();
   const iconSize = tamano === "sm" ? 14 : 16;
-  return (
+  const conMotivo = Boolean(motivoDeshabilitado) && !cargando && !disabled;
+  const alHacerClic = (evento: MouseEvent<HTMLButtonElement>) => {
+    if (conMotivo) {
+      evento.preventDefault();
+      return;
+    }
+    onClick?.(evento);
+  };
+  const boton = (
     <button
       ref={ref}
       type={type}
       disabled={disabled || cargando}
+      aria-disabled={conMotivo ? true : undefined}
+      aria-describedby={conMotivo ? idMotivo : undefined}
       aria-busy={cargando ? true : undefined}
-      className={cn(variantesBoton({ variante, tamano }), className)}
+      className={cn(
+        variantesBoton({ variante, tamano }),
+        cargando && "disabled:text-texto-2",
+        className,
+      )}
+      onClick={alHacerClic}
       {...resto}
     >
       {cargando ? (
@@ -65,5 +89,14 @@ export function Boton({
       ) : null}
       <span>{children}</span>
     </button>
+  );
+  if (!conMotivo) return boton;
+  return (
+    <>
+      <Globo contenido={motivoDeshabilitado ?? ""}>{boton}</Globo>
+      <span id={idMotivo} className="sr-only">
+        {motivoDeshabilitado}
+      </span>
+    </>
   );
 }

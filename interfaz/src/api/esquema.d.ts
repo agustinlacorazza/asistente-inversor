@@ -1267,7 +1267,10 @@ export interface paths {
     /** Listar Fuentes */
     get: operations["listar_fuentes_api_v1_observatorio_fuentes_get"];
     put?: never;
-    /** Agregar Fuente Ruta */
+    /**
+     * Agregar Fuente Ruta
+     * @description Agrega una fuente propia: la dirección se lee antes y solo se guarda si es un feed RSS o Atom.
+     */
     post: operations["agregar_fuente_ruta_api_v1_observatorio_fuentes_post"];
     delete?: never;
     options?: never;
@@ -1290,6 +1293,26 @@ export interface paths {
     head?: never;
     /** Activar Fuente Ruta */
     patch: operations["activar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/observatorio/fuentes/{fuente_id}/probar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Probar Fuente Ruta
+     * @description «Probar ahora»: corre el sondeo de la fuente, registra el resultado en su salud y lo devuelve (siempre 200).
+     */
+    post: operations["probar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__probar_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/observatorio/historias": {
@@ -2222,6 +2245,13 @@ export interface components {
       eje: string;
       /** Por Que */
       por_que: string;
+    };
+    /** CandidatoFeedAPI */
+    CandidatoFeedAPI: {
+      /** Titulo */
+      titulo: string;
+      /** Url */
+      url: string;
     };
     /** Capacidades */
     Capacidades: {
@@ -4722,6 +4752,23 @@ export interface components {
       /** Proveedor */
       proveedor: string;
     };
+    /**
+     * PruebaFuenteAPI
+     * @description Resultado de «Probar ahora»: el estado ya quedó registrado en la salud de la fuente.
+     */
+    PruebaFuenteAPI: {
+      /** Candidatos */
+      candidatos: components["schemas"]["CandidatoFeedAPI"][];
+      /** Es Feed */
+      es_feed: boolean;
+      fuente: components["schemas"]["FuenteAPI"];
+      /** Items */
+      items: number;
+      /** Motivo */
+      motivo: string | null;
+      /** Titulo */
+      titulo: string | null;
+    };
     /** PuntoSerieAPI */
     PuntoSerieAPI: {
       /**
@@ -5154,6 +5201,8 @@ export interface components {
     };
     /** SaludFuenteAPI */
     SaludFuenteAPI: {
+      /** Detalle */
+      detalle?: string | null;
       /**
        * Feeds Vacios Consecutivos
        * @default 0
@@ -8007,6 +8056,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["FuenteAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  probar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__probar_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fuente_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PruebaFuenteAPI"];
         };
       };
       /** @description Validation Error */
