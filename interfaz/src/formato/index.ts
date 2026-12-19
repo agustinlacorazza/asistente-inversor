@@ -82,6 +82,60 @@ export function pesos(valor: number | null | undefined): string {
   return `${prefijo}$ ${formatearAbsEs(Math.abs(val), dec)}`;
 }
 
+/** Pesos enteros con signo explícito: «+$ 25.000», «−$ 12.000»; el cero (o lo que redondea a cero) es «$ 0». */
+export function pesosConSigno(valor: number | null | undefined): string {
+  const val = aNumeroFinito(valor);
+  if (val === null) return "s/d";
+  const entero = Math.round(Math.abs(val));
+  if (entero === 0) return "$ 0";
+  return `${val < 0 ? MENOS : "+"}$ ${formatearAbsEs(entero, 0)}`;
+}
+
+/**
+ * Pesos en formato compacto (G24 §1.3): «$ 1,12 M», «$ 845 mil», «−$ 1,12 M». Debajo de 1.000 queda completo.
+ * Con `signo` el positivo lleva «+». El cero y lo que redondea a cero es «$ 0».
+ */
+export function pesosCompacto(
+  valor: number | null | undefined,
+  opciones: { signo?: boolean } = {},
+): string {
+  const val = aNumeroFinito(valor);
+  if (val === null) return "s/d";
+  const n = Math.round(Math.abs(val));
+  if (n === 0) return "$ 0";
+  const prefijo = val < 0 ? MENOS : opciones.signo ? "+" : "";
+  if (n < 1_000) return `${prefijo}$ ${formatearAbsEs(n, 0)}`;
+  const millones = Math.round((n / 1_000_000) * 100) / 100;
+  if (n >= 999_500) {
+    // De 1.000 millones para arriba (o lo que redondea a eso) no se muestran decimales.
+    const cuerpo =
+      millones >= 1_000
+        ? formatearAbsEs(Math.round(n / 1_000_000), 0)
+        : formatearAbsEs(millones, 2);
+    return `${prefijo}$ ${cuerpo} M`;
+  }
+  const miles = n / 1_000;
+  const dec = Math.round(miles * 10) / 10 >= 100 ? 0 : 1;
+  const redondeado = dec === 0 ? Math.round(miles) : Math.round(miles * 10) / 10;
+  const cuerpo = Number.isInteger(redondeado)
+    ? formatearAbsEs(redondeado, 0)
+    : formatearAbsEs(redondeado, 1);
+  return `${prefijo}$ ${cuerpo} mil`;
+}
+
+/** El mismo monto dicho en palabras para lectores de pantalla: «menos 1.124.444 pesos» (sin «$» ni «−»). */
+export function pesosEnPalabras(
+  valor: number | null | undefined,
+  opciones: { signo?: boolean } = {},
+): string {
+  const val = aNumeroFinito(valor);
+  if (val === null) return "sin dato";
+  const n = Math.round(Math.abs(val));
+  if (n === 0) return "0 pesos";
+  const prefijo = val < 0 ? "menos " : opciones.signo ? "más " : "";
+  return `${prefijo}${formatearAbsEs(n, 0)} pesos`;
+}
+
 export function dolares(valor: number | null | undefined): string {
   const val = aNumeroFinito(valor);
   if (val === null) return "s/d";
@@ -147,6 +201,19 @@ export function fechaCorta(valor: string | Date | null | undefined): string {
   return `${p.dia} ${nombreMes} ${p.anio}`;
 }
 
+/** «18 dic»; con año solo si es de otro año que el de referencia (por defecto, el año actual): «18 dic 2025». */
+export function fechaDiaMes(
+  valor: string | Date | null | undefined,
+  anioReferencia: number = new Date().getFullYear(),
+): string {
+  if (valor === null || valor === undefined) return "s/d";
+  const p = parsearFechaIso(valor);
+  if (!p) return "s/d";
+  const nombreMes = MESES_CORTOS[p.mes - 1];
+  if (!nombreMes) return "s/d";
+  return p.anio === anioReferencia ? `${p.dia} ${nombreMes}` : `${p.dia} ${nombreMes} ${p.anio}`;
+}
+
 export function fechaNumerica(valor: string | Date | null | undefined): string {
   if (valor === null || valor === undefined) return "s/d";
   const p = parsearFechaIso(valor);
@@ -180,3 +247,5 @@ export function parsearMontoArs(texto: string): number | null {
   if (!Number.isFinite(num)) return null;
   return negativo ? -num : num;
 }
+
+export { nombreCortoBroker } from "./brokers";

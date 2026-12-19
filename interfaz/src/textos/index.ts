@@ -196,6 +196,77 @@ export const TEXTOS = {
     listaCopiada: "Lista copiada al portapapeles.",
     fundamentos: "Fundamentos de esta corrida",
     evidenciaTitulo: "Evidencia citada",
+    brokers: {
+      etiqueta: "Brokers",
+      todos: "Todos los brokers",
+      sinBrokers: "No hay brokers para elegir",
+      errorCarga: "No pudimos cargar los brokers.",
+      reintentar: "Reintentar",
+      ayudaTodos: "Comparamos todos y te mostramos el más barato.",
+      ayudaUno: "Calculamos el costo en este broker.",
+      ayudaVarios: "Comparamos estos y te mostramos el más barato.",
+      principal: "Principal",
+      principalNombre: (nombre: string) => `${nombre}, principal`,
+      buscar: "Buscar broker",
+      popoverNombre: "Elegir brokers",
+      grupoNombre: "Brokers",
+      tarifaDel: (fecha: string) => `Tarifa del ${fecha}`,
+      tarifaPropia: "Comisiones cargadas por vos",
+      tarifaSinDato: "Sin tarifa cargada",
+      disparadorNombre: (resumen: string) => `Brokers: ${resumen}`,
+      resumenTodos: "Todos los brokers",
+      resumenUno: (a: string) => a,
+      resumenDos: (a: string, b: string) => `${a} y ${b}`,
+      resumenTres: (a: string, b: string, c: string) => `${a}, ${b} y ${c}`,
+      resumenVarios: (a: string, b: string, resto: number) => `${a}, ${b} y ${resto} más`,
+      elegidosLista: (nombres: string) => `Elegidos: ${nombres}.`,
+      motivoDeshabilitado: "No hay brokers para elegir.",
+      conviene: (broker: string, monto: string, porcentaje: string) =>
+        `Conviene operar en ${broker}: ${monto} (${porcentaje} del aporte).`,
+      costoCon: (broker: string, monto: string, porcentaje: string) =>
+        `Costo con ${broker}: ${monto} (${porcentaje} del aporte).`,
+      comparados: (comparados: number, total: number) =>
+        `Pudimos comparar ${comparados} de ${total} brokers. El resto no tiene tarifa.`,
+      principalCuesta: (broker: string, diferencia: string) =>
+        `Tu broker principal, ${broker}, cuesta ${diferencia} más.`,
+      principalSinTarifa: (broker: string) =>
+        `No tenemos la tarifa de tu broker principal, ${broker}: no lo pudimos comparar.`,
+      sinTarifaUno: (broker: string) =>
+        `Todavía no hay tarifa de ${broker}: no podemos estimar el costo.`,
+      sinTarifasVarios: (nombres: string) =>
+        `Todavía no hay tarifas de ${nombres}: no podemos decir cuál conviene.`,
+      sinTarifasTodos: "Todavía no hay tarifas de ningún broker: no podemos decir cuál conviene.",
+      cargarComisiones: "Cargar comisiones",
+      tabla: {
+        titulo: "Comparar brokers",
+        subtitulo: "Costo del aporte completo (comisión, derechos e IVA) en cada broker elegido.",
+        colBroker: "Broker",
+        colCosto: "Costo total",
+        colPorcentaje: "% del aporte",
+        colTarifa: "Tarifa",
+        masBarato: "Más barato",
+        sinDato: "s/d",
+        tarifario: (broker: string) => `Tarifario de ${broker}`,
+        propia: "Cargada por vos",
+        motivoGenerico: "Sin tarifa cargada. Podés cargarla en Configuración → Perfil y brokers.",
+      },
+      configuracion: {
+        etiqueta: "Brokers que usás",
+      },
+    },
+  },
+  multiselector: {
+    listo: "Listo",
+    elegidos: (n: number, total: number) => `Elegidos: ${n} de ${total}`,
+    conteoFila: (n: number, total: number) => `${n} de ${total}`,
+    sinResultados: (texto: string) => `Ningún broker coincide con «${texto}».`,
+    limpiarBusqueda: "Limpiar búsqueda",
+    resultados: (n: number) =>
+      n === 0 ? "Ningún resultado." : n === 1 ? "1 resultado." : `${n} resultados.`,
+    anuncioCuenta: (n: number, total: number) => `Elegidos: ${n} de ${total}.`,
+    anuncioYaTodos:
+      "Ya están todos elegidos. Para elegir solo algunos, destildá los que no quieras.",
+    anuncioNingunoVacio: "No puede quedar ninguno sin elegir: se consideran todos los brokers.",
   },
   vacios: {
     resumenTitulo: "Todavía no hay un informe",

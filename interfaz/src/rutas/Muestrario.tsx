@@ -2,6 +2,8 @@ import { useState } from "react";
 import { KpiCard } from "../dominio";
 import { dolares, fechaCorta, pesos, porcentaje, variacion } from "../formato";
 import { GraficoLineas } from "../graficos";
+import { MuestrarioCifras } from "./MuestrarioCifras";
+import { MuestrarioMultiSelector } from "./MuestrarioMultiSelector";
 import { MuestrarioProgreso } from "./MuestrarioProgreso";
 import { MuestrarioFuentes } from "../pantallas/observatorio/fuentes/MuestrarioFuentes";
 import {
@@ -291,6 +293,10 @@ export default function Muestrario() {
       </Tarjeta>
 
       <MuestrarioFuentes />
+
+      <MuestrarioCifras />
+
+      <MuestrarioMultiSelector />
 
       <MuestrarioProgreso />
 

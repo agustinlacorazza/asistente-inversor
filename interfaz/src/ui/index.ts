@@ -37,10 +37,22 @@ export { EstadoError, type PropiedadesEstadoError } from "./EstadoError";
 export { EstadoVacio, type PropiedadesEstadoVacio } from "./EstadoVacio";
 export { Globo, type PropiedadesGlobo } from "./Globo";
 export { Icono, type NombreIcono, type PropiedadesIcono } from "./Icono";
+export { MultiSelector, type PropiedadesMultiSelector } from "./MultiSelector";
+export { PanelMultiSelector, type PropiedadesPanelMultiSelector } from "./MultiSelectorPanel";
+export {
+  AYUDA_BROKERS_DECIDIR,
+  TEXTOS_MULTISELECTOR_BROKERS,
+  type AyudaMultiSelector,
+  type OpcionMultiSelector,
+  type SalidaMultiSelector,
+  type TextosMultiSelector,
+  type ValorMultiSelector,
+} from "./multiSelectorLogica";
 export { PaletaComandos, type ComandoItem, type PropiedadesPaletaComandos } from "./PaletaComandos";
 export { PanelLateral, type PropiedadesPanelLateral } from "./PanelLateral";
 export { Pasos, type EstadoPaso, type PasoItem } from "./Pasos";
 export { Pestanas, type DefinicionPestana, type PropiedadesPestanas } from "./Pestanas";
+export { Popover, PopoverCerrar, type PropiedadesPopover } from "./Popover";
 export { Segmentado, type OpcionSegmentado, type PropiedadesSegmentado } from "./Segmentado";
 export { Selector, type OpcionSelector, type PropiedadesSelector } from "./Selector";
 export { Tabla, TablaFinanciera, type ColumnaTabla, type PropiedadesTabla } from "./Tabla";

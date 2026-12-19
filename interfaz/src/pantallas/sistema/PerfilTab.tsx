@@ -4,6 +4,7 @@ import { api, extraerDatos } from "../../api/cliente";
 import { ErrorApi } from "../../api/errores";
 import { BarraAsignacion, nombreClase, SelectorBrokers } from "../../dominio";
 import { useCatalogoBrokers } from "../../funciones/informe";
+import { BrokersUsados } from "./BrokersUsados";
 import {
   Alerta,
   avisar,
@@ -144,6 +145,9 @@ export function PerfilTab() {
     );
   }
 
+  // La lista guardada vacía significa «todos»: así la ve también el selector por broker.
+  const idsCatalogo = (brokersQuery.data?.brokers ?? []).map((b) => b.id);
+
   const segmentos = Object.entries(asignacion).map(([clase, peso]) => ({
     clase,
     peso: peso / 100,
@@ -210,9 +214,19 @@ export function PerfilTab() {
       </Tarjeta>
 
       <Tarjeta titulo="Tus brokers elegidos">
+        <div className="mb-4">
+          <BrokersUsados
+            catalogo={brokersQuery.data?.brokers ?? []}
+            elegidos={elegidos}
+            principal={principal}
+            estado={brokersQuery.isLoading ? "cargando" : brokersQuery.isError ? "error" : "listo"}
+            alReintentar={() => void brokersQuery.refetch()}
+            alCambiar={setElegidos}
+          />
+        </div>
         <SelectorBrokers
           catalogo={brokersQuery.data?.brokers ?? []}
-          elegidos={elegidos}
+          elegidos={elegidos.length === 0 ? idsCatalogo : elegidos}
           principal={principal}
           planes={planes}
           alCambiar={(s) => {
