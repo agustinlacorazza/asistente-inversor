@@ -48,7 +48,7 @@ function correr(
     horizonte: clave,
     modo: "aislado",
     ajustes: [],
-    broker: null,
+    brokers: [],
     planBroker: "estandar",
     tenencias: [],
     ...extra,
@@ -267,7 +267,7 @@ function entradaBase(clave: HorizontePlan): EntradaDecision {
     horizonte: clave,
     modo: "aislado",
     ajustes: [],
-    broker: null,
+    brokers: [],
     planBroker: "estandar",
     tenencias: [],
   };

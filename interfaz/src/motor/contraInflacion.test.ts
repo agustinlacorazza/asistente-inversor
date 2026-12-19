@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluarContraInflacion } from "./riesgo";
+import { evaluarContraInflacion } from "./contraInflacion";
 
 const escenarios = {
   R: [

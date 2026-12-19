@@ -211,7 +211,7 @@ describe("Rendimiento del recálculo completo en el navegador", () => {
       horizonte: "largo",
       modo: "rebalanceo_compra_venta",
       ajustes: [],
-      broker: "balanz",
+      brokers: ["balanz"],
       planBroker: "estandar",
       tenencias: ctx.tenencias_valuadas.items,
     };

@@ -243,7 +243,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
       horizonte: horizonteMotor,
       modo: modoMotor,
       ajustes: ajustesAplicados,
-      broker: brokerSel || null,
+      brokers: brokerSel ? [brokerSel] : [],
       planBroker: "estandar",
       tenencias: ctx?.tenencias_valuadas?.items ?? [],
     }),
@@ -325,7 +325,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
               modo: entradaMotor.modo,
               ajustes: entradaMotor.ajustes,
               propuestas_aplicadas: aplicadasIds,
-              broker: entradaMotor.broker,
+              brokers: entradaMotor.brokers,
               plan_broker: entradaMotor.planBroker,
             },
             resultado_cliente: {

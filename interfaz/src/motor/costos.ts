@@ -3,17 +3,33 @@
  */
 
 import { Dec } from "./decimal";
+import {
+  AVISO_TRAMOS_SIN_DESDE,
+  capas,
+  ORIGEN_CATALOGO,
+  resolverArancel,
+  type FilaTarifa,
+  fechaIso,
+  type OrigenCampo,
+  type OrigenTarifa,
+} from "./tarifas";
 
 export type LadoOperacion = "compra" | "venta";
 
-export interface ComisionPropia {
-  broker: string;
-  plan: string;
-  clase: string;
-  campo: string;
-  valor: string | number | boolean | null;
-  desde?: string | null;
-}
+/** Lo que cargó la persona (`valor` es una lista de tramos en `comision_tramos`). */
+export type ComisionPropia = FilaTarifa;
+
+/** De clase de la cartera a clase de costo; lo que no está acá cuesta como `cedear` (igual que Python). */
+export const MAPA_CLASE_COSTO: Readonly<Record<string, string>> = {
+  mercado_amplio: "cedear",
+  tecnologia_ia: "cedear",
+  energia: "cedear",
+  refugio: "cedear",
+  cripto: "cedear",
+  acciones_ar: "acciones_ar",
+  bonos_usd: "bonos",
+  pesos: "letras",
+};
 
 export interface ArancelInfo {
   comision_pct?: string | number | null;
@@ -52,6 +68,12 @@ export interface DesgloseCostoTS {
   minimoActuo: boolean;
   incierto: boolean;
   motivoSd: string;
+  /** De dónde salió la comisión: la persona, el tarifario bajado o `comisiones.json`. */
+  comisionOrigen: OrigenTarifa;
+  /** Fecha ISO de carga o de lectura de esa comisión (`null` en el catálogo). */
+  comisionFecha: string | null;
+  /** Avisos de los tramos (`tramos_no_decrecientes`). */
+  avisos: string[];
 }
 
 function aDec(val: unknown): Dec | null {
@@ -68,7 +90,7 @@ function q2(val: Dec): Dec {
   return val.roundHalfEven(2);
 }
 
-function desgloseSd(motivo: string): DesgloseCostoTS {
+function desgloseSd(motivo: string, origen?: OrigenCampo): DesgloseCostoTS {
   return {
     totalArs: null,
     comisionArs: null,
@@ -77,9 +99,23 @@ function desgloseSd(motivo: string): DesgloseCostoTS {
     minimoActuo: false,
     incierto: false,
     motivoSd: motivo,
+    comisionOrigen: origen?.origen ?? ORIGEN_CATALOGO,
+    comisionFecha: fechaDeOrigen(origen),
+    avisos: [],
   };
 }
 
+function fechaDeOrigen(origen: OrigenCampo | undefined): string | null {
+  return origen ? fechaIso(origen.fecha) : null;
+}
+
+const ORIGEN_BASE: OrigenCampo = { origen: ORIGEN_CATALOGO, fecha: null, tramo: false };
+
+/**
+ * Costo exacto de una operación en Decimal (comisión + derechos + IVA). El arancel sale por campo de
+ * propias > tarifario bajado > `comisiones.json` (B5); un `null` propio o del tarifario no pisa. `tarifario` es lo que
+ * entrega G25 (hoy llega vacío).
+ */
 export function costoOperacion(
   montoArs: Dec | string | number,
   broker: string,
@@ -90,6 +126,7 @@ export function costoOperacion(
   comisionesPropias: readonly ComisionPropia[] = [],
   montoUsd?: Dec | string | number | null,
   mep?: Dec | string | number | null,
+  tarifario: readonly FilaTarifa[] = [],
 ): DesgloseCostoTS {
   let monto: Dec;
   if (montoUsd !== undefined && montoUsd !== null) {
@@ -104,13 +141,15 @@ export function costoOperacion(
   }
 
   const bInfo = catalogo.brokers?.[broker] ?? {};
-  const planInfo = bInfo.planes?.[plan] ?? {};
-  const arancel: Record<string, unknown> = { ...(planInfo[clase] ?? {}) };
-  for (const item of comisionesPropias) {
-    if (item.broker === broker && item.plan === plan && item.clase === clase) {
-      arancel[item.campo] = item.valor;
-    }
-  }
+  const base: Record<string, unknown> = { ...(bInfo.planes?.[plan]?.[clase] ?? {}) };
+  const { arancel, origen } = resolverArancel(
+    base,
+    capas(comisionesPropias, tarifario),
+    broker,
+    plan,
+    clase,
+  );
+  const origenDe = (campo: string): OrigenCampo => origen[campo] ?? ORIGEN_BASE;
 
   if (monto.lte(Dec.CERO)) {
     return {
@@ -121,6 +160,9 @@ export function costoOperacion(
       minimoActuo: false,
       incierto: false,
       motivoSd: "",
+      comisionOrigen: origenDe("comision_pct").origen,
+      comisionFecha: fechaDeOrigen(origenDe("comision_pct")),
+      avisos: [],
     };
   }
 
@@ -131,7 +173,7 @@ export function costoOperacion(
     const campo = lado === "compra" ? "suscripcion_pct" : "rescate_pct";
     const tasa = aDec(arancel[campo]);
     if (tasa === null) {
-      return desgloseSd(`${broker}: falta ${campo} de FCI.`);
+      return desgloseSd(`${broker}: falta ${campo} de FCI.`, origenDe("comision_pct"));
     }
     const comV = q2(monto.mul(tasa).div(Dec.CIEN));
     return {
@@ -142,11 +184,15 @@ export function costoOperacion(
       minimoActuo: false,
       incierto: false,
       motivoSd: "",
+      comisionOrigen: origenDe(campo).origen,
+      comisionFecha: fechaDeOrigen(origenDe(campo)),
+      avisos: [],
     };
   }
 
   let comPct: Dec | null;
   let minArs: Dec | null;
+  let origenCom = origenDe("comision_pct");
   if (
     lado === "venta" &&
     arancel.comision_pct_venta !== undefined &&
@@ -157,13 +203,18 @@ export function costoOperacion(
       arancel.minimo_ars_venta !== undefined && arancel.minimo_ars_venta !== null
         ? aDec(arancel.minimo_ars_venta)
         : aDec(arancel.minimo_ars);
+    origenCom = origen.comision_pct_venta ?? origenCom;
   } else {
     comPct = aDec(arancel.comision_pct);
     minArs = aDec(arancel.minimo_ars);
   }
 
   if (comPct === null) {
-    return desgloseSd(`${broker}: falta comisión de ${clase} en el catálogo.`);
+    const motivo =
+      arancel.tramos_aviso === AVISO_TRAMOS_SIN_DESDE
+        ? `${broker}: los tramos de comisión de ${clase} no dicen desde qué volumen rige cada uno.`
+        : `${broker}: falta comisión de ${clase} en el catálogo.`;
+    return desgloseSd(motivo, origenCom);
   }
 
   const comBruta = monto.mul(comPct).div(Dec.CIEN);
@@ -182,7 +233,7 @@ export function costoOperacion(
     }
     const derPct = aDec(derInfo.pct);
     if (derPct === null) {
-      return desgloseSd(`Faltan derechos de mercado para ${claseDer}.`);
+      return desgloseSd(`Faltan derechos de mercado para ${claseDer}.`, origenCom);
     }
     derVal = q2(monto.mul(derPct).div(Dec.CIEN));
   }
@@ -194,7 +245,7 @@ export function costoOperacion(
       incierto = true;
     }
     if (ivaPct === null) {
-      return desgloseSd("Falta alícuota de IVA.");
+      return desgloseSd("Falta alícuota de IVA.", origenCom);
     }
     const sobreDerRaw = mercado.iva_sobre_derechos?.valor;
     let sobreDer: boolean;
@@ -217,5 +268,8 @@ export function costoOperacion(
     minimoActuo,
     incierto,
     motivoSd: "",
+    comisionOrigen: origenCom.origen,
+    comisionFecha: fechaDeOrigen(origenCom),
+    avisos: arancel.tramos_aviso ? [String(arancel.tramos_aviso)] : [],
   };
 }

@@ -10,7 +10,16 @@ import {
   type PerfilAsignacion,
   type RecorteDetalle,
 } from "./asignacion";
+import {
+  type ContraPrincipal,
+  type CostoPorBroker,
+  idsDelCatalogo,
+  type ModoBrokers,
+  normalizarSeleccion,
+} from "./brokers";
 import { type FilaAsignacion, LIQUIDEZ } from "./compras";
+import { comprasMultibroker } from "./comprasMultibroker";
+import { evaluarContraInflacion, type RealPlan, type ResultadoReal } from "./contraInflacion";
 import { type CatalogoCostos, type ComisionPropia } from "./costos";
 import { huellaJson } from "./decimal";
 import {
@@ -21,9 +30,9 @@ import {
   type PlanParaFilas,
   type ResultadoFilasDesdePlan,
 } from "./decisionPlazo";
+import { gananciaEsperada, type GananciaEsperada, pesosDeCompra } from "./ganancia";
 import { cumple, type InfraccionPlan, type LimitesPlan, type PuntoFrontera } from "./planes";
 import {
-  comprasConModo,
   type ModoRebalanceo,
   type ResultadoComprasModo,
   type TenenciaRebalanceo,
@@ -32,12 +41,10 @@ import {
   CLASES_RIESGO,
   esperadoYCvar,
   type EscenariosMatriz,
-  evaluarContraInflacion,
   evaluarRiesgo,
-  type RealPlan,
-  type ResultadoReal,
   type ResultadoRiesgo,
 } from "./riesgo";
+import type { FilaTarifa } from "./tarifas";
 
 export type OrigenPlan = "plan" | "refugio" | "estrategia" | "sin_datos";
 
@@ -90,6 +97,12 @@ export interface ContextoDecision {
   comisiones: {
     catalogo: CatalogoCostos;
     propias: ComisionPropia[];
+    /** El broker principal del perfil: desempata y es la vara de «cuánto más costaría». */
+    principal?: string | null;
+    /** El plan de cada broker (`estandar`, ...); lo que falte usa `planBroker`. */
+    planes?: Record<string, string>;
+    /** Tarifas bajadas y validadas (G25); hoy no viene y se trata como vacío. */
+    tarifario?: FilaTarifa[];
   };
   tenencias_valuadas: {
     items: TenenciaRebalanceo[];
@@ -103,7 +116,8 @@ export interface EntradaDecision {
   horizonte: HorizontePlan;
   modo: ModoRebalanceo;
   ajustes: AjusteAsignacion[];
-  broker: string | null;
+  /** Brokers a comparar; vacío = todos los del catálogo. */
+  brokers: string[];
   planBroker: string;
   tenencias: TenenciaRebalanceo[];
   umbralRebalanceoPp?: number;
@@ -119,7 +133,25 @@ export interface ResultadoDecision {
   riesgo: ResultadoRiesgo | null;
   /** El mismo reparto medido contra la inflación (pesos reales). */
   contraInflacion: ResultadoReal | null;
+  /** La compra del broker elegido (o la base, sin costos de broker, si ninguno tiene tarifa). */
   compras: ResultadoComprasModo;
+  /** El reparto por clase (pp, orden de `CLASES_RIESGO`) de lo que realmente se compra; `null` con motivo. */
+  pesosDeCompra: number[] | null;
+  motivoPesosDeCompra: string | null;
+  /** «Ganancia esperada» del aporte con los pesos de la compra (G24). */
+  ganancia: GananciaEsperada;
+  /** La selección normalizada: ids únicos en el orden del catálogo. */
+  brokers: string[];
+  brokersTodos: boolean;
+  brokersIgnorados: string[];
+  brokersSinReconocidos: boolean;
+  costosPorBroker: CostoPorBroker[];
+  brokerElegido: string | null;
+  brokerElegidoIncierto: boolean;
+  brokersEmpatados: string[];
+  brokersSinDato: string[];
+  brokersModo: ModoBrokers;
+  contraPrincipal: ContraPrincipal;
 }
 
 export interface ImpactoPropuesta {
@@ -177,27 +209,46 @@ export function recalcular(ctx: ContextoDecision, entrada: EntradaDecision): Res
       ...controlesDeRiesgo({ ...planCtx, clave: entrada.horizonte }, riesgo.esperado, riesgo.cvar),
     );
   }
+  const fuente = planCtx?.procedencia?.fuente_inflacion ?? null;
   const contraInflacion =
     planCtx?.escenarios && planCtx.real && riesgo
-      ? evaluarContraInflacion(planCtx.escenarios, weights, planCtx.real, riesgo.esperado)
+      ? evaluarContraInflacion(planCtx.escenarios, weights, planCtx.real, riesgo.esperado, fuente)
       : null;
 
-  const comprasRes = comprasConModo(entrada.modo, asig.filas, entrada.aporteArs, ctx.precios, {
-    lotes: ctx.lotes,
-    tenencias: entrada.tenencias,
-    broker: entrada.broker,
-    plan: entrada.planBroker,
+  const aporteRaw = String(entrada.aporteArs || "0");
+  const multi = comprasMultibroker(entrada.modo, asig.filas, aporteRaw, ctx.precios, {
+    brokers: entrada.brokers,
+    principal: ctx.comisiones.principal ?? null,
+    planes: ctx.comisiones.planes,
+    planDefecto: entrada.planBroker,
     catalogoCostos: ctx.comisiones.catalogo,
     comisionesPropias: ctx.comisiones.propias,
+    tarifario: ctx.comisiones.tarifario,
+    lotes: ctx.lotes,
+    tenencias: entrada.tenencias,
     umbralRebalanceoPp: entrada.umbralRebalanceoPp ?? ctx.perfil.limites.umbral_rebalanceo_pp ?? 5,
   });
 
+  // OG-1: la ganancia es la del aporte, con los pesos de lo que realmente se compra (no los del objetivo).
+  const compra = pesosDeCompra(multi.compras.compras, asig.filas, aporteRaw);
+  const contraCompra =
+    compra.pesos !== null && planCtx?.escenarios && planCtx.real
+      ? evaluarContraInflacion(planCtx.escenarios, compra.pesos, planCtx.real, null, fuente)
+      : null;
+  const ganancia = gananciaEsperada(aporteRaw, contraCompra, {
+    plazoMeses: planCtx?.meses ?? null,
+    justificado: planCtx?.justificado ?? true,
+    motivoSd: compra.motivo,
+    fechaPaquete: planCtx?.procedencia?.fecha_paquete ?? null,
+  });
+
+  const seleccion = normalizarSeleccion(entrada.brokers, idsDelCatalogo(ctx.comisiones.catalogo));
   const huellaEntrada = huellaJson({
     huella_ctx: ctx.huella,
     aporte: String(entrada.aporteArs),
     horizonte: entrada.horizonte,
     modo: entrada.modo,
-    broker: entrada.broker,
+    brokers: seleccion.ids,
     planBroker: entrada.planBroker,
     ajustes: entrada.ajustes,
   });
@@ -211,7 +262,21 @@ export function recalcular(ctx: ContextoDecision, entrada: EntradaDecision): Res
     infracciones,
     riesgo,
     contraInflacion,
-    compras: comprasRes,
+    compras: multi.compras,
+    pesosDeCompra: compra.pesos,
+    motivoPesosDeCompra: compra.motivo,
+    ganancia,
+    brokers: multi.brokers,
+    brokersTodos: multi.todos,
+    brokersIgnorados: multi.ignorados,
+    brokersSinReconocidos: multi.sinReconocidos,
+    costosPorBroker: multi.costosPorBroker,
+    brokerElegido: multi.brokerElegido,
+    brokerElegidoIncierto: multi.elegidoIncierto,
+    brokersEmpatados: multi.empatados,
+    brokersSinDato: multi.sinDato,
+    brokersModo: multi.modo,
+    contraPrincipal: multi.contraPrincipal,
   };
 }
 
@@ -248,11 +313,16 @@ export function impactoPorPropuesta(
 }
 
 export * from "./asignacion";
+export * from "./brokers";
 export * from "./compras";
+export * from "./comprasMultibroker";
+export * from "./contraInflacion";
 export * from "./costos";
 export * from "./decimal";
 export * from "./decisionPlazo";
+export * from "./ganancia";
 export * from "./planes";
+export * from "./tarifas";
 export {
   comprasConModo,
   type DesgloseCostoItemTS,

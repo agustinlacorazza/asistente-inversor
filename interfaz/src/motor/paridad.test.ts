@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import asignacionVecs from "./__vectores__/asignacion.json";
 import comprasVecs from "./__vectores__/compras.json";
+import comprasBrokersVecs from "./__vectores__/compras_brokers.json";
 import costosVecs from "./__vectores__/costos.json";
 import decisionPlazoVecs from "./__vectores__/decision_plazo.json";
+import gananciaVecs from "./__vectores__/ganancia.json";
 import planesVecs from "./__vectores__/planes.json";
 import rebalanceoVecs from "./__vectores__/rebalanceo.json";
 import riesgoVecs from "./__vectores__/riesgo.json";
@@ -12,16 +14,51 @@ import {
   construirDetallado,
   compras,
   comprasConModo,
+  comprasMultibroker,
   costoOperacion,
   cumple,
   elegir,
+  evaluarContraInflacion,
   evaluarRiesgo,
   filasDesdePlan,
+  gananciaEsperada,
+  pesosDeCompra,
+  type CatalogoCostos,
+  type EscenariosMatriz,
+  type FilaAsignacion,
   type ModoRebalanceo,
   type PlanParaFilas,
+  type RealPlan,
 } from "./index";
 
-describe("Paridad exacta Python <-> TypeScript (3.500 vectores)", () => {
+/**
+ * El exportador escribe los vectores con `sort_keys`: el catálogo llega en orden alfabético y no en el que Python
+ * lo usó para desempatar. Acá se le devuelve el orden del generador (`_generar_compras_brokers`).
+ */
+const ORDEN_CATALOGO_VECTORES = ["balanz", "sin_com", "barato", "incierto"];
+
+function conOrdenDeCatalogo(cat: CatalogoCostos): CatalogoCostos {
+  const brokers: NonNullable<CatalogoCostos["brokers"]> = {};
+  for (const id of ORDEN_CATALOGO_VECTORES) {
+    const b = cat.brokers?.[id];
+    if (b) brokers[id] = b;
+  }
+  return { ...cat, brokers };
+}
+
+function sinClaves(o: Record<string, unknown>, claves: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(o).filter(([k]) => !claves.includes(k)));
+}
+
+function cerca(act: unknown, exp: unknown, ref: string): void {
+  if (typeof exp === "number" && typeof act === "number") {
+    expect(Math.abs(act - exp), ref).toBeLessThanOrEqual(1e-9);
+  } else {
+    expect(act, ref).toEqual(exp);
+  }
+}
+
+describe("Paridad exacta Python <-> TypeScript (4.500 vectores)", () => {
   it("asignacion: 500/500 coinciden en filas, recortes y recortesDetalle", () => {
     expect(asignacionVecs).toHaveLength(500);
     for (const [i, vec] of asignacionVecs.entries()) {
@@ -216,6 +253,67 @@ describe("Paridad exacta Python <-> TypeScript (3.500 vectores)", () => {
           `decision_plazo[${i}].pesosPorClase[${k}]`,
         ).toBeLessThanOrEqual(0.011);
       }
+    }
+  });
+  it("ganancia esperada: 500/500 coinciden (contraInflacion y tarjeta, pesos enteros exactos)", () => {
+    expect(gananciaVecs).toHaveLength(500);
+    for (const [i, vec] of gananciaVecs.entries()) {
+      const { entrada, salida } = vec;
+      const contra = evaluarContraInflacion(
+        entrada.escenarios as unknown as EscenariosMatriz,
+        entrada.w,
+        entrada.real as unknown as RealPlan,
+        null,
+        entrada.fuente,
+      );
+      for (const [k, exp] of Object.entries(salida.contraInflacion)) {
+        cerca((contra as unknown as Record<string, unknown>)[k], exp, `ganancia[${i}].contra.${k}`);
+      }
+      const g = gananciaEsperada(entrada.aporte, contra, {
+        plazoMeses: entrada.plazoMeses,
+        justificado: entrada.justificado,
+      });
+      const act = g as unknown as Record<string, unknown>;
+      const exp = salida.ganancia as unknown as Record<string, unknown>;
+      // Las dos fracciones crudas se comparan a 1e-9 (coma flotante); el resto, exacto.
+      const CRUDAS = ["esperado", "inflacion"];
+      for (const k of CRUDAS) cerca(act[k], exp[k], `ganancia[${i}].${k}`);
+      expect(sinClaves(act, CRUDAS), `ganancia[${i}]`).toEqual(sinClaves(exp, CRUDAS));
+    }
+  });
+
+  it("varios brokers: 500/500 coinciden en lista única, costos por broker, elegido y pesos de compra", () => {
+    expect(comprasBrokersVecs).toHaveLength(500);
+    for (const [i, vec] of comprasBrokersVecs.entries()) {
+      const { entrada, salida } = vec;
+      const catalogo = conOrdenDeCatalogo(entrada.catalogoCostos as unknown as CatalogoCostos);
+      const res = comprasMultibroker(
+        entrada.modo as ModoRebalanceo,
+        entrada.filas as unknown as FilaAsignacion[],
+        entrada.aporte,
+        entrada.precios,
+        {
+          brokers: entrada.brokers,
+          principal: entrada.principal,
+          planes: entrada.planes,
+          planDefecto: entrada.planDefecto,
+          catalogoCostos: catalogo,
+          comisionesPropias: entrada.comisionesPropias,
+          tarifario: entrada.tarifario,
+          lotes: entrada.lotes,
+          tenencias: entrada.tenencias,
+          umbralRebalanceoPp: entrada.umbralRebalanceoPp,
+        },
+      );
+      const { pesosDeCompra: pesosExp, motivoPesosDeCompra: motivoExp, ...esperado } = salida;
+      expect(res, `compras_brokers[${i}]`).toEqual(esperado);
+      const pesos = pesosDeCompra(
+        res.compras.compras,
+        entrada.filas as unknown as FilaAsignacion[],
+        entrada.aporte,
+      );
+      expect(pesos.pesos, `compras_brokers[${i}].pesosDeCompra`).toEqual(pesosExp);
+      expect(pesos.motivo, `compras_brokers[${i}].motivoPesosDeCompra`).toEqual(motivoExp);
     }
   });
 });
