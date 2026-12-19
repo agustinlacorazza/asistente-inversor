@@ -24,5 +24,9 @@ export default defineConfig({
       name: "visual",
       testMatch: /visual\.spec\.ts/,
     },
+    {
+      name: "readme",
+      testMatch: /capturas_readme\.spec\.ts/,
+    },
   ],
 });

@@ -215,6 +215,10 @@ def _sembrar_datos(datos_dir: Path) -> None:
     if not destino_perfil.exists():
         destino_perfil.write_text(json.dumps(cargar_perfil(), ensure_ascii=False, indent=2), encoding="utf-8")
     repo.guardar_preferencia("aviso_legal_version", "1")
+    if "--con-estudio" in sys.argv:
+        from estudio_demo import ESTUDIO
+
+        repo.guardar_estudio(ESTUDIO)
     repo.cerrar()
 
 

@@ -1,76 +1,148 @@
-# Inversor — análisis y recomendación de inversiones, bajo demanda
+# Inversor
 
-Aplicación local de escritorio para analizar y ordenar inversiones desde Argentina: descarga datos públicos, calcula métricas y proyecciones vectorizadas, evalúa reglas históricas con control estadístico, compara costos entre brokers, valúa tu cartera real con rebalanceo por flujo y ofrece explicaciones opcionales con IA multiproveedor sin exponer tus datos personales. **No es una corrida mensual fija:** la ejecutás cuando quieras — una vez al mes, una vez por semana o el día que te interese — y cada corrida actualiza el sistema con los datos del momento.
+Programa de escritorio para Windows que ayuda a decidir en qué poner el aporte de cada mes desde Argentina. Tiene una sola vara para todo: si lo que propone le gana o no a la inflación.
 
-> No constituye asesoramiento financiero. Las proyecciones son escenarios posibles, no promesas. Inversor no envía órdenes a brokers.
+![Decidir hoy](docs/capturas/decidir-hoy.png)
 
-![Observatorio · Visión de la IA](instrucciones/planes/capturas_observatorio/3_observatorio_vision_ia.jpg)
+Corre en tu computadora. Baja datos públicos (BCRA, INDEC, BYMA, ArgentinaDatos y algunos más), hace las cuentas y arma un reparto por tipo de activo. Una IA, la que elijas, puede explicar y proponer ajustes, pero los números y los límites los pone el código. No manda órdenes a ningún broker: te dice qué comprar y vos lo cargás donde operás.
 
-**Observatorio económico — el pensamiento de la IA sobre la situación económica**, no un resumen de lo que pasó: panorama, lectura por eje con convicción, hechos citados de fuentes reales y autocrítica contra su lectura anterior. Corre aparte del informe determinista, que sigue siendo 100% calculado por código.
+**[Descargar el instalador (3.3.0)](https://github.com/agustinlacorazza/asistente-inversor/releases/latest)**. Es para Windows 10 u 11 de 64 bits, se instala sin permisos de administrador.
 
-## Qué hace
+Todas las capturas de este documento salen de una base de prueba con datos sintéticos, no de una cartera real.
 
-- **Determinista primero, IA después:** el código calcula y pone los límites (cartera sugerida, proyecciones, planes a 3 y 6 meses); con las mismas entradas da siempre el mismo resultado. La IA solo explica dentro de bandas que el código valida, nunca decide un número.
-- **Reglas validadas contra el historial:** una regla de inversión solo se usa si aprueba una prueba estadística contra datos históricos; los parámetros no se ajustan para forzar que apruebe.
-- **Observatorio económico:** lectores de noticias + un modelo que arma una tesis explícita (panorama, lectura por eje, hechos citados, autocrítica) y queda sujeto a un tablero de aciertos mes a mes.
-- **Multiproveedor de IA con respaldo:** Claude, OpenAI, Gemini, OpenRouter o un modelo local (Ollama/LM Studio) gratis y 100% privado — con límite de gasto, reintentos y cambio automático si uno falla.
-- **Privacidad por diseño:** todo corre en tu computadora; a la IA solo le llegan datos de mercado y porcentajes, nunca tus montos, tenencias ni identidad. Las claves se guardan cifradas en el Administrador de credenciales de Windows.
-- **Cartera real y costos de brokers:** valuación con tenencias reales, rebalanceo por flujo de aportes y comparación de comisiones entre brokers argentinos.
-- **Calidad verificable:** pruebas unitarias, de arquitectura, de propiedades (Hypothesis), golden master y accesibilidad (WCAG 2.2 AA) corren en una sola verificación integral antes de cada etapa.
+## La vara
 
-## Más capturas
+En pesos, quedarse quieto pierde. En dólares, cualquier ganancia puede evaporarse si el dólar sube menos que los precios. Por eso Inversor no mide en una moneda cualquiera: mide el rendimiento **real, en pesos**, descontada la inflación.
 
-Tomadas contra un servidor de prueba con datos 100% sintéticos (nunca contra datos reales de una persona).
-Detalle completo, pantalla por pantalla, en [el muestrario del Observatorio](instrucciones/planes/2026-12-10-observatorio-muestrario.md).
+Y no promete lo imposible. Ningún activo le gana a la inflación todos los meses; el mejor de los que se miran lo logra en poco más de la mitad. Así que en vez de un número único, cada plan muestra tres cosas:
 
-![Resumen actual](instrucciones/planes/capturas_observatorio/1_resumen_actual.jpg)
-**Resumen de una corrida** — cartera sugerida, reparto por clase y límites que actuaron, con el Observatorio integrado al menú lateral como una fuente más de contexto.
+- el rendimiento real que se espera,
+- la chance de terminar por debajo de la inflación,
+- y cuánto se perdería en el peor 5 % de los escenarios.
 
-![Observatorio · Escenarios y señales](instrucciones/planes/capturas_observatorio/4_observatorio_escenarios_senales.jpg)
-**Escenarios y señales** — la tesis se vuelve verificable: señales medibles con vencimiento, que el código mide sin IA al mes siguiente y alimentan un tablero de aciertos.
+Un plan no se recomienda si espera perderle a la inflación o rendir menos que dejar la plata en lo más seguro. Si ninguno pasa ese piso, la pantalla dice que hoy no hay una inversión que lo justifique, en lugar de forzar una recomendación.
 
-![Observatorio · Hoy](instrucciones/planes/capturas_observatorio/2_observatorio_hoy.jpg)
-**Observatorio · Hoy** — fuentes activas, historias recientes procesadas y progreso en vivo al actualizar noticias.
+Después de elegir, el seguimiento compara mes a mes lo que pasó con la inflación que publica el INDEC.
 
-![Observatorio · Fuentes](instrucciones/planes/capturas_observatorio/5_observatorio_fuentes.jpg)
-**Fuentes** — catálogo de RSS verificadas una por una (`GET` real a cada URL), sin feeds fantasma.
+## Recorrido
 
-![Gráfico Argentina](instrucciones/planes/capturas_observatorio/6_grafico_argentina.jpg)
-**Argentina** — CCL, MEP, oficial y riesgo país, con selector de plazo y tabla alternativa.
+### Decidir hoy
 
-![Gráfico Mundo](instrucciones/planes/capturas_observatorio/7_grafico_mundo.jpg)
-**Mundo** — S&P 500, Nasdaq 100 y otros activos internacionales, misma mecánica de plazos y series.
+Ponés el aporte, el objetivo (crecer a largo plazo, o rendir en 6 o en 3 meses) y el broker. Con eso aparece el reparto por clase de activo, el rendimiento esperado sobre la inflación, el escenario muy malo y cuánto queda en liquidez. Cada clase tiene un tope y la barra muestra cuándo el reparto está pegado a él.
 
-## Empezar (versión instalada 3.0.0)
+Cambiar el monto o el objetivo recalcula al instante en el navegador, sin volver a bajar datos. Al aprobar, la decisión queda guardada y empieza a seguirse.
 
-1. Ejecutá `publicaciones\Inversor-estable-Setup.exe` (instalación por usuario, sin permisos de administrador).
-2. Abrí **Inversor** desde el acceso directo del Escritorio o Menú Inicio.
-3. En la pantalla de bienvenida podés importar tus datos anteriores por copia segura o empezar de cero cargando tus brokers y aporte mensual.
-4. Usá **Generar informe** cuando quieras (no hace falta esperar a fin de mes) y consultá **Mi cartera** para asignar tu aporte según tus tenencias reales.
+### Planes
 
-## Desarrollo y verificación
+Cuatro alternativas lado a lado (moderado o con más riesgo, a 3 y a 6 meses), con rango, chance de perderle a la inflación y pérdida del peor 5 %. Elegís una y pasa a la lista de planes que estás siguiendo.
 
-Requisitos: Python `>= 3.13`, `uv`, Node.js / `npm` y SDK de `.NET` (para empaquetado Velopack).
+![Planes](docs/capturas/planes.png)
+
+### Mercados
+
+Dólar oficial, MEP y CCL, riesgo país, reservas, tasas, inflación mensual e interanual y la esperada por el mercado, con gráficos por plazo y una tabla equivalente de cada uno. También hay pestañas para el mundo, acciones y CEDEARs, bonos en dólares, pesos (letras, bonos CER y obligaciones negociables) y fondos.
+
+![Mercados](docs/capturas/mercados.png)
+
+### Observatorio y estudio económico
+
+El Observatorio lee noticias de fuentes oficiales y medios económicos y arma una lectura por eje (dólar, tasas, inflación...) con hechos citados. Cada lectura deja señales medibles con fecha de vencimiento, que el código verifica sin IA el mes siguiente.
+
+Desde la 3.3.0 hay además un estudio económico completo, que se hace cuando lo pedís. Funciona como un equipo chico de economistas: ocho módulos (actividad y empleo, precios, tasas, tipo de cambio y externo, deuda soberana, el mundo, sectores y mercado de instrumentos) trabajan sobre un cuaderno de datos del día, un economista jefe los junta en una tesis con escenarios, y un comité revisa el resultado. Al final se indica qué favorece o perjudica a cada tipo de activo a 3, 6 y 12 meses.
+
+![Estudio económico](docs/capturas/estudio-economico.png)
+
+Cada módulo explica la causa, el efecto y el dato que lo respalda, y también dice qué haría cambiar el cuadro y qué datos le faltaron.
+
+![Módulos del estudio](docs/capturas/estudio-economico-modulos.png)
+
+El texto del estudio de esta captura es de ejemplo. Lo que sí es real es la estructura y los controles: las cifras tienen que venir del cuaderno de datos, el estudio no puede inventar probabilidades numéricas y los escenarios tienen siempre un solo «más probable».
+
+### Qué IA usa
+
+En las acciones que usan IA (actualizar la lectura, rehacer escenarios, el estudio, «Preguntale a la IA») podés elegir el motor: automático, Gemini, Claude, OpenAI, OpenRouter o un modelo local con Ollama. Se recuerda la elección por pantalla.
+
+![Selector de motor](docs/capturas/selector-de-motor.png)
+
+El modelo local corre en tu computadora, no cuesta nada y no sale ningún dato. Con ese motor elegido no se gasta en la nube salvo que lo permitas. Las claves se guardan en el Administrador de credenciales de Windows y la pantalla de configuración tiene un tope de gasto mensual.
+
+![Configuración de IA](docs/capturas/configuracion-ia.png)
+
+A la IA nunca le llegan tus montos, tus tenencias ni nada que te identifique, solo datos de mercado y porcentajes. Hay una prueba automática que rompe el build si algún módulo de IA importa el contexto con tus datos.
+
+Tiene tema claro y oscuro.
+
+![Tema oscuro](docs/capturas/decidir-hoy-oscuro.png)
+
+## De dónde salen los datos
+
+| Qué | Fuente |
+|---|---|
+| Dólar oficial, MEP y CCL | DolarApi, ArgentinaDatos y el CCL implícito de data912 |
+| Tasas, reservas, banda cambiaria, inflación y expectativas (REM) | BCRA |
+| Letras, bonos CER, riesgo país, plazo fijo y fondos | ArgentinaDatos |
+| Precios en vivo e historia de bonos | data912 |
+| Tasa de caución | BYMA |
+| Mundo y acciones (índices, Tesoro de EE. UU., petróleo, VIX) | Yahoo Finance |
+| Actividad (EMAE), IPC nacional, desocupación | INDEC, vía datos.gob.ar |
+| IPC de EE. UU. | BLS |
+| Noticias | 15 fuentes RSS (bancos centrales, agencias, medios) |
+
+Si una fuente falla, la corrida sigue con el último dato guardado y avisa de qué fecha es. Cuando falta un dato aparece «s/d»; el sistema no lo rellena.
+
+## Instalación
+
+1. Bajá `Inversor-estable-Setup.exe` de la [última versión](https://github.com/agustinlacorazza/asistente-inversor/releases/latest).
+2. Ejecutalo. Windows va a mostrar una advertencia de SmartScreen porque el instalador no está firmado; es esperable.
+3. Abrí Inversor desde el escritorio o el menú Inicio, aceptá el aviso legal y cargá tu perfil y tus brokers.
+4. Usá **Generar informe** cuando quieras. No hace falta esperar a fin de mes: cada corrida actualiza todo con los datos del momento.
+
+Los datos quedan en `%APPDATA%\Inversor\` y actualizar o reinstalar nunca los toca. Para pasar a una versión nueva, bajá el instalador nuevo y ejecutalo encima.
+
+Para el modelo local necesitás [Ollama](https://ollama.com). Inversor puede instalar y descargar el modelo desde la pantalla de configuración.
+
+## Lo que falta o no está comprobado
+
+- Los lectores de BLS y de datos.gob.ar están escritos contra la documentación de cada API y probados con respuestas grabadas. La primera descarga real puede mostrar diferencias de formato; si pasa, el dato queda en «s/d».
+- El estudio económico se probó con IA simulada. Falta correrlo de punta a punta con un modelo local y con un proveedor real, y comparar su calidad.
+- La inflación de EE. UU. que usan los planes es la de los últimos doce meses publicada, no la esperada.
+- Los precios de Claude no están cargados en la configuración, así que el costo de un estudio con ese motor figura como «s/d».
+- Los topes de chance de perderle a la inflación (35/30/25 % para el perfil moderado a 3/6/12 meses) son una propuesta, no una calibración. Se cambian en `codigo/config/planes.json`.
+- El actualizador integrado (Velopack, con paquetes diferenciales) busca versiones en una carpeta local que se define en `empaquetado/actualizaciones.json`. Todavía no apunta a este repositorio, así que las versiones nuevas se instalan a mano desde la sección de releases.
+- Solo Windows.
+
+## Cómo está hecho
+
+El motor es Python (FastAPI y SQLite) y la interfaz es React con TypeScript, en una ventana WebView2. El dominio, donde viven las cuentas, no hace entrada ni salida: no lee archivos, no abre conexiones ni conoce la base. Un contrato lo verifica en cada corrida. Hay una explicación más detallada, con diagrama, en [docs/como-funciona.md](docs/como-funciona.md).
+
+Mismas entradas dan siempre el mismo resultado; el azar usa semilla fija. Las pruebas no usan red, ni IA real, ni datos de ninguna persona: son unas 990 en Python, más de cien en la interfaz y recorridos completos con Playwright, además de un chequeo de que el motor de cálculo en TypeScript da lo mismo que el de Python sobre 3.000 casos.
+
+### Para desarrollar
+
+Hace falta Python 3.13 o más, [uv](https://docs.astral.sh/uv/), Node.js y el SDK de .NET (solo para empaquetar).
 
 ```powershell
-# Verificación integral (backend, arquitectura, OpenAPI, interfaz, Playwright, auditorías y paleta)
+# Verificación completa: lint, tipos, arquitectura, pruebas, auditoría de dependencias, interfaz y Playwright (~8 min)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verificar.ps1
 
-# Abrir la aplicación en desarrollo
+# Abrir la aplicación en modo desarrollo
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\abrir_desarrollo.ps1
 
-# Probar empaquetado e instalación/actualización diferencial en entorno aislado
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\probar_actualizacion.ps1
+# Solo las pruebas de Python
+uv run pytest
 ```
-
-## Estructura principal
 
 | Carpeta | Contenido |
 |---|---|
-| `codigo/inversor/` | Motor, dominio puro, adaptadores SQLite/HTTP/IA/Velopack, API FastAPI y ventana WebView2 |
-| `codigo/config/` | Configuración tipada, esquemas JSON, universo, bonos, comisiones y proveedores IA |
-| `codigo/tests/` | Pruebas unitarias, integración, arquitectura, seguridad, propiedades Hypothesis y golden |
-| `interfaz/` | Frontend React 19 + TypeScript + Vite + D3 + Playwright (`a11y`, `e2e`, `visual`) |
-| `software/web/` | Salida compilada de la interfaz web servida por el backend |
-| `empaquetado/` | Especificación PyInstaller (`inversor.spec`), punto de entrada e imagen del instalador |
-| `instrucciones/` | Manual de uso (`07`), arquitectura final (`14`) y protocolo/planes (`13_estado_del_arte/`) |
+| `codigo/inversor/` | Motor, dominio, adaptadores (base, fuentes, IA), API y ventana de escritorio |
+| `codigo/config/` | Perfil, universo, comisiones, planes y proveedores de IA, en JSON con esquema |
+| `codigo/tests/` | Pruebas de unidad, integración, arquitectura, seguridad, propiedades y golden |
+| `interfaz/` | Interfaz React, el motor de cálculo del navegador y las pruebas de Playwright |
+| `empaquetado/` y `scripts/` | Ejecutable, instalador y scripts de verificación y publicación |
+| `instrucciones/` | Manual, decisiones de diseño y planes de cada etapa |
+
+Los historiales de cada versión están en [NOVEDADES.md](NOVEDADES.md) y el estado del trabajo en [ESTADO.md](ESTADO.md).
+
+## Aviso
+
+Es una herramienta de uso personal para tener información, no asesoramiento financiero. Las proyecciones son escenarios, no promesas, y cada persona decide sobre su plata. Leé el [aviso legal](AVISO_LEGAL.md) completo antes de usarla.
