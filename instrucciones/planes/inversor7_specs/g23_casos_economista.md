@@ -225,8 +225,8 @@ recalcula riesgo con ese reparto (el motor ya lo hace al evaluar `weights`).
 
 Particularidades de `largo` que hoy rompen el invariante económico (O3): en `calcular` no hay `piso` ni `tope`
 para `plan == "largo"` (`topes.largo["12"]` = todo `None`, `infracciones = []`). Si la asignación estratégica espera menos
-que `max(0, mu_LIQ)` a 12 meses, nada lo avisa. Caso de prueba: mismo `largo` pero BON = −0,02, PES = −0,01 y MA = 0 de
-rendimiento ⇒ esperado ≈ −0,0045 < piso ⇒ `justificado = false` con motivo «Tu asignación de largo plazo espera
+que `max(0, mu_LIQ)` a 12 meses, nada lo avisa. Caso de prueba: mismo `largo` pero con renta variable en 0, BON −0,02,
+PES −0,01 y LIQ +0,012 ⇒ esperado = 0,30·(−0,02) + 0,05·(−0,01) + 0,10·0,012 = −0,0053 < piso 0,012 ⇒ `justificado = false` con motivo «Tu asignación de largo plazo espera
 ganarle menos a la inflación que quedarte en liquidez». **No** se reemplaza el reparto (es la política de la persona, no
 una táctica del sistema): se muestra, se rotula «no justificado hoy» y se deja que la persona decida. Esto se registra en
 `decisiones_autonomas.md`.
