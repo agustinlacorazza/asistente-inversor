@@ -14,6 +14,10 @@ Este documento responde a cinco pedidos de la persona, hechos sobre capturas de 
 4. En «Decidir hoy», lo que hay que comprar no cambia al elegir 3 meses, 6 meses o largo plazo. ¿Es a propósito o es una
    falla?
 5. El aspecto visual no convence. Hay que repasar el design system contra lo que se hace hoy y mejorarlo.
+6. (Agregado el 19/12) El broker tiene que elegirse con un multiselector: todos los brokers o solo los que la persona
+   quiera.
+7. (Agregado el 19/12) La ventana de progreso de búsquedas y análisis de IA, abajo a la derecha, no se puede cerrar cuando
+   termina. Necesita un botón de cierre.
 
 Cada hallazgo de abajo dice cómo se comprobó. Lo que no se pudo comprobar está marcado como hipótesis.
 
@@ -96,10 +100,20 @@ Qué publica cada broker (WebFetch, 19/12/2026):
 Leer PDF exige una dependencia que no está en la lista cerrada (`03_backend.md` §2). Sin ADR aprobado, IEB y el PDF de Bull
 quedan en «s/d».
 
-### H6. El broker se elige tarde y no toma el del perfil (comprobado)
+### H6. El broker se elige tarde, de a uno, y no toma el del perfil (comprobado)
 
-En «Decidir hoy» el selector arranca vacío («Elegí una opción»), aunque `perfil.brokers.principal` exista
-(`DecidirHoy.tsx`, `brokerSel` inicia en `""`). Tampoco se ve cuánto costaría el mismo aporte en cada broker.
+En «Decidir hoy» el selector es simple y arranca vacío («Elegí una opción»), aunque el perfil ya guarde una lista
+(`perfil.brokers.seleccionados`) y un principal (`perfil.brokers.principal`) (`DecidirHoy.tsx`, `brokerSel` inicia en `""`).
+No se ve cuánto costaría el mismo aporte en cada broker, y no hay forma de decir «considerá todos» o «solo estos dos».
+El servidor ya sabe elegir el más barato entre varios (`aplicacion/corrida_mensual.py::_armar_costos_ia`, `mejor_b`), pero
+la pantalla no lo usa.
+
+### H10. La ventana de progreso no se puede cerrar (comprobado)
+
+`dominio/TarjetaProgreso.tsx` es la tarjeta flotante de abajo a la derecha que muestra búsquedas, actualización de noticias,
+informes y análisis de IA. Solo tiene «Minimizar» y, mientras corre, «Cancelar». Cuando el trabajo termina, el estado queda
+en `enCurso: false` dentro de `funciones/trabajos.tsx` y nadie lo limpia: la tarjeta (o su versión minimizada) se queda en
+pantalla hasta que empiece otro trabajo, tapando contenido.
 
 ### H7. «Qué comprar ahora» no depende del plazo: es una falla de diseño, no algo buscado (comprobado)
 
@@ -215,12 +229,27 @@ el de menor volumen, que es lo conservador para una persona.
 
 Cada costo dice de dónde salió («tarifario de IOL al 19/12/2026», «cargado por vos»).
 
-**B6. El broker primero.** En «Decidir hoy», el paso 1 queda en este orden: broker, aporte y objetivo.
+**B6. Los brokers primero, con multiselector.** En «Decidir hoy», el paso 1 queda en este orden: brokers, aporte y
+objetivo.
 
-- El selector arranca en `perfil.brokers.principal`.
-- Cada opción muestra el costo estimado de este aporte con ese broker, o «s/d».
-- Debajo, «Comparar brokers»: una tabla chica con costo total, porcentaje del aporte y procedencia, ordenada de menor a mayor.
-  El broker elegido se recuerda (preferencia `decidir_broker`).
+- **Control:** un multiselector (`ui/MultiSelector.tsx`, nuevo, sobre el `Popover` y `Checkbox` de Radix que ya están en la
+  lista cerrada) con la lista de los seis brokers del catálogo, una opción «Todos» arriba y un buscador. Se muestra cerrado
+  como chips («IOL», «PPI», «+2») o «Todos los brokers».
+- **Valor inicial:** `perfil.brokers.seleccionados`; si está vacío, «Todos». La selección se recuerda en la preferencia
+  `decidir_brokers` (lista de ids o `"todos"`). No modifica el perfil: en Configuración → Perfil y brokers se agrega el mismo
+  multiselector para cambiar la lista guardada.
+- **Qué hace con varios:** calcula el costo del aporte completo en cada broker elegido (mismo motor de costos, Python y
+  TypeScript) y usa el más barato para «Costo estimado» y para la lista de compras, con el texto «Conviene operar en
+  <broker>: $ X (Y % del aporte)». Si el principal del perfil está entre los elegidos y no es el más barato, se dice cuánto
+  más cuesta. Un broker con costo «s/d» no puede ganar: se lista al final con su motivo.
+- **Comparación:** debajo, «Comparar brokers», una tabla chica con los elegidos: costo total, porcentaje del aporte,
+  procedencia de la tarifa y fecha, ordenada de menor a mayor. Con un solo broker elegido, la tabla no aparece.
+- **Repartir la compra entre brokers** (cada instrumento donde sea más barato) queda fuera: implica varias cuentas y mínimos
+  por orden. Anotarlo como posible etapa futura.
+- **Contrato:** `EntradaDecision.broker: string | null` pasa a `brokers: string[]` (vacío = todos) y el resultado suma
+  `costosPorBroker` y `brokerElegido`. Regenerar vectores de paridad. La aprobación guarda el broker elegido.
+- **Pruebas:** con dos brokers con tarifa y uno «s/d», gana el más barato con tarifa; «Todos» equivale a la lista completa;
+  la preferencia se restaura al volver a la pantalla.
 
 Los valores leídos el 19/12/2026 (tabla de H5) pueden sembrar las pruebas como respuestas grabadas mínimas: solo el
 fragmento necesario, no la página entera.
@@ -268,6 +297,30 @@ Verde o rojo no se usan para un esperado (DS15): el color queda neutro y el sign
 
 Fila de resultados, en orden: Ganancia esperada · Rendimiento real esperado · Chance de perderle a la inflación ·
 Escenario muy malo · Costo con <broker> · Queda en liquidez.
+
+### F. Ventana de progreso que se puede cerrar (H10)
+
+**F1. Cerrar.** `TarjetaProgreso` suma un botón de cierre (`BotonIcono` con ícono `X`, etiqueta «Cerrar») en la cabecera,
+en la versión expandida y en la minimizada.
+
+- Con el trabajo **terminado** (bien, con error o cancelado), cerrar quita la tarjeta: llama a `descartar()`, una función
+  nueva del contexto de `funciones/trabajos.tsx` que pone el estado en `null`.
+- Con el trabajo **en curso**, cerrar oculta la tarjeta sin cancelar nada. El trabajo sigue y aparece un indicador chico en
+  la barra superior («1 tarea en curso»), que la vuelve a abrir. Cancelar sigue siendo un botón aparte, para que cerrar nunca
+  detenga un análisis por accidente.
+- `Escape` con el foco dentro de la tarjeta hace lo mismo que el botón.
+
+**F2. Cierre solo.** Cuando un trabajo termina bien, la tarjeta pasa a «Listo» y se cierra sola a los 8 segundos, salvo que
+el mouse o el foco estén encima. Si terminó con error, no se cierra sola: queda hasta que la persona la cierre o abra el
+detalle.
+
+**F3. Estado final claro.** Terminado bien: ícono ✓ y «Listo», con el enlace «Ver detalle». Con error: ícono ✕, «No se
+pudo completar» y el motivo corto. Cancelado: ícono — y «Cancelado».
+
+**F4. Pruebas** (`dominio/TarjetaProgreso.test.tsx` y `funciones/trabajos.test.tsx`): el botón de cierre existe en los dos
+tamaños; cerrar un trabajo terminado deja la tarjeta fuera del DOM; cerrar uno en curso no llama a cancelar y muestra el
+indicador; el cierre a los 8 s usa temporizadores falsos y no ocurre con error. En Playwright, un recorrido que espera el fin
+de un análisis simulado y cierra la tarjeta.
 
 ### E. Design system v6
 
@@ -370,6 +423,8 @@ tocar una pantalla. Las capturas visuales de Playwright y axe en claro y oscuro 
 | B4–B5 validación y precedencia | dominio + aplicación | `dominio/costos/tarifas.py` (nuevo, puro), `aplicacion/contexto_decision.py` |
 | B6 selector y comparación | interfaz + api | `pantallas/DecidirHoy.tsx` → partir en `pantallas/decidir/*` |
 | C contrato por plazo | aplicación + motor TS + motor Python | `aplicacion/contexto_decision.py`, `aplicacion/aprobacion_decision.py`, `interfaz/src/motor/index.ts`, `asignacion.ts`, `scripts/exportar_vectores_motor.py` |
+| B6 multiselector | interfaz + motor TS + motor Python | `ui/MultiSelector.tsx` (nuevo), `pantallas/decidir/PasoBrokers.tsx` (nuevo), `motor/index.ts`, `motor/costos.ts`, `dominio/costos`, `aplicacion/aprobacion_decision.py`, Configuración → Perfil y brokers |
+| F ventana de progreso | interfaz | `dominio/TarjetaProgreso.tsx`, `funciones/trabajos.tsx`, `rutas/__raiz.tsx` (indicador en la barra superior) |
 | D ganancia esperada | interfaz | `pantallas/decidir/FilaMetricas.tsx` (nuevo), `textos/metricas.ts` |
 | E design system | interfaz + scripts | `estilos/tokens.css`, `estilos/base.css`, `componentes/*` (Chip, Boton, Cifra, Tarjeta), `scripts/validar_paleta.py`, `scripts/generar_escalas.py` (nuevo), regla ESLint |
 
@@ -388,18 +443,19 @@ decisiones en `decisiones_autonomas.md`. Se une a `main` con `--ff-only`.
 |---|---|---|
 | **G22 · Fuentes** | A1 a A5 | El escenario de H1 queda activo. Agregar `contenidos/rss.html` devuelve candidatos. El catálogo no tiene fuentes sin dirección. BEA/EIA reproducidos con respuesta grabada y resueltos o explicados |
 | **G23 · Decidir por plazo** | C | Las cuatro pruebas de C4 en verde, con vectores de paridad regenerados |
-| **G24 · Ganancia esperada y broker primero** | D, B6 (con los costos que haya) | Tarjeta visible y correcta en las cinco claves. El selector arranca en el broker principal. Comparación de brokers con procedencia |
+| **G24 · Ganancia esperada, brokers y progreso** | D, B6 (con los costos que haya), F | Tarjeta visible y correcta en las cinco claves. Multiselector con «Todos», valor inicial del perfil y preferencia recordada. Gana el broker más barato con tarifa. La tarjeta de progreso se cierra a mano y sola al terminar bien |
 | **G25 · Tarifarios automáticos** | B1 a B5 | IOL, PPI y Bull extraídos de respuestas grabadas. Migración 25 append-only. Corrida con tarifario caído usa el último y lo avisa. «Costo estimado» deja de decir «Sin dato» para esos tres |
 | **G26 · Tokens y componentes** | E1 a E6, E8 | `validar_paleta.py` con las reglas nuevas en verde. Muestrario actualizado. Capturas visuales regeneradas a propósito |
 | **G27 · Pantallas** | E7, E9, E10, A5 si quedó | «Decidir hoy» en tres zonas. DS6 a DS13 cerrados con reglas automáticas. axe sin violaciones en claro y oscuro |
-| **G28 · Cierre** | Versión 3.4.0, `NOVEDADES.md`, README y capturas del README regeneradas (`CAPTURAS_README=1 npx playwright test --project=readme`) | Verificación completa en verde. **No se publica**: publicar es de la persona |
+| **G28 · Cierre y publicación** | Versión 3.4.0, `NOVEDADES.md`, README y capturas del README regeneradas (`CAPTURAS_README=1 npx playwright test --project=readme`). Publicar con `scripts\publicar.ps1`, dejar `publicaciones\` solo con la 3.4.0, copiar el instalador a `instalador\`, subir `main` y el tag a GitHub y crear el release con el instalador | Verificación completa en verde. Publicación, push y release según `autorizacion_inversor7.md`, que es la autorización escrita de la persona |
 
 ---
 
 ## 5. Lo que decide la persona
 
-- Publicar la 3.4.0 (y si antes quiere una 3.3.1 solo con el arreglo de «Estudio»).
-- Subir el instalador al borrador del release 3.3.0 en GitHub y publicarlo.
+- Publicar la 3.4.0, subirla a GitHub y crear su release: **autorizado** el 19/12/2026 para esta tanda (ver
+  `autorizacion_inversor7.md`). Fuera de eso, publicar sigue siendo de la persona.
+- Qué hacer con el borrador del release 3.3.0 en GitHub (la sesión de desarrollo no lo toca).
 - Aprobar o no un ADR para leer PDF (IEB y la tabla completa de Bull). Sin eso, quedan en «s/d».
 - Agregar el archivo `LICENSE`, que `AVISO_LEGAL.md` menciona y no existe.
 - Bajar las fuentes `.woff2` si la sesión de desarrollo no puede (DS11).
