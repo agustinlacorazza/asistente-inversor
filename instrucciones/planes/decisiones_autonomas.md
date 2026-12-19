@@ -305,3 +305,22 @@ las decisiones de esta etapa en adelante las tomó el asistente y quedan acá.
 | V5-76 | Las rutas por defecto de `ia.json` no cambian: el modelo local va al frente solo cuando la persona lo elige en el selector, y el respaldo externo desde local queda apagado por pedido. | Opción conservadora: no gastar ni mandar datos afuera sin elección explícita (`16` §3). |
 | V5-77 | El estudio económico corre solo bajo demanda (botón), nunca automático en cada corrida; el pensador actual queda como «lectura rápida». | Reversible y sin gasto sorpresa. |
 | V5-78 | Probabilidad e impacto de riesgos y escenarios siguen categóricos; las metas de calidad del estudio (densidad de evidencia ≥ 3 cada 100 palabras, etc.) son de diseño y se revisan con datos reales. | Regla de cifras: un porcentaje del modelo parecería un dato. |
+
+### Inversor 6 · modelo local en toda la IA y economista profesional (G16 a G21)
+
+Orden de la persona: «que la inflación y todo eso se baje solo, no quiero meter nada a mano, solo los datos de mi inversión
+proyectada; arrancá a codificar todo sin preguntarme nada». Decisiones tomadas por el asistente:
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-79 | La inflación de EE. UU. de los planes se calcula del **IPC de EE. UU. interanual publicado** (BLS, serie `CUUR0000SA0`, API pública sin clave, v1). Un valor cargado a mano en `planes.json` sigue ganando; sin él se usa el bajado, con fuente y fecha. Es la inflación **observada** de los últimos 12 meses, no la esperada: es una aproximación declarada. | Pedido de la persona (nada a mano). La esperada no tiene fuente pública sin clave verificada; usar la observada es conservador y se ve en la fuente que cita el plan. |
+| V5-80 | Fuente elegida: BLS en lugar del CSV de FRED que proponía el diseño. Una prueba previa de FRED respondió un error del proveedor (bloqueo del CDN) y no se reintentó; no se hicieron más pruebas de red. | El BLS publica el dato original, sin intermediario. **No se verificó la forma real de ninguna fuente nueva contra la red** (la herramienta rechazó los pedidos de prueba): los adaptadores se escribieron contra el formato documentado y se prueban con respuestas grabadas; si una falla, la corrida sigue con el último dato guardado o «s/d». |
+| V5-81 | Series de datos.gob.ar (EMAE `143.3_NO_PR_2004_A_21`, IPC nacional `148.3_INIVELNAL_DICI_M_26`, desocupación `45.2_ECTDT_0_T_33`) tomadas de memoria del catálogo público. **Pendiente de la primera descarga real**: si un identificador no existiera, el dato figura como «s/d» y la fuente en rojo en la salud de fuentes; nunca se inventa. | Sin forma de comprobarlos en esta sesión. |
+| V5-82 | `ejes_economicos.json` **no** se completó con series nuevas: el estudio usa sus propias marcas `est.*` ligadas a cada módulo en código. | Tocar los ejes cambia el dossier, los datos de prueba y las capturas del Observatorio actual. |
+| V5-83 | Los ocho módulos corren **de a uno**, también con modelos en la nube (el diseño preveía paralelo). | La pasarela y el limitador no están probados para pedidos simultáneos del mismo rol; es lo conservador. |
+| V5-84 | El estudio guarda todo en una sola tabla `estudios_economicos` (migración 24, append-only) con el contenido en JSON, en vez de una tabla por módulo. | Menos migración, misma garantía de no pisar nada; los módulos se leen siempre juntos. |
+| V5-85 | Panorama y Escenarios y señales **siguen** saliendo de la lectura rápida (pensador). La pestaña «Estudio económico» es aparte; no se deriva una tesis del estudio. | La tesis alimenta las señales que se miden contra series; mezclarlas sin esa prueba rompería el seguimiento. |
+| V5-86 | El módulo «Mercado de instrumentos» usa los derivados del cuaderno (tasa real, breakeven letras/CER, carry, brecha, liquidez), no las marcas `{{plan.*}}` de los planes. | Evitar que el estudio dependa del cálculo de planes y de montos de la persona. |
+| V5-87 | `POST /observatorio/lectura` no devuelve estimación (solo `trabajo_id`) y `PanelGenerarInforme` conserva su selector propio. | Desvíos del diseño: menos superficie de cambio; el selector nuevo cubre las pantallas de las capturas. |
+| V5-88 | Versión **3.3.0**. No se publica. | `AGENTS.md`: solo la persona publica. |
+

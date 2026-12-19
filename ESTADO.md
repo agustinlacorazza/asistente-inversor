@@ -343,3 +343,10 @@ liquidez; los bonos CER entran solos; aprobar una decisión crea el plan que se 
 INDEC. `main` incluye todo, sin push; `scripts\verificar.ps1` 13/13; **sin publicar**. Qué falta y qué decide la persona:
 `instrucciones/planes/avance_v5.md` (sección «Cierre») y `decisiones_autonomas.md` (V5-1 a V5-74).
 
+## 18/12/2026 · versión 3.3.0 (sin publicar)
+
+Hecho: estudio económico profesional en el Observatorio (ocho módulos, economista jefe, comité y controles), selector de motor con el
+modelo local en las pantallas de IA, datos macro que se bajan solos (IPC de EE. UU., EMAE, IPC nacional, desocupación) y la inflación
+de EE. UU. de los planes sin carga manual. Detalle en `instrucciones/planes/avance_v5.md`.
+
+Sin comprobar: las fuentes nuevas contra la red real, un estudio con IA real o con el modelo local, y la publicación.

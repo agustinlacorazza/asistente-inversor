@@ -169,3 +169,20 @@ Lo que la persona tiene que decidir o hacer:
 
 Diferido (V5-74): programa lineal y clases `cer`/`tasa_fija`/`tamar` propias, saltos de precio sospechosos (H13), chip «Sin dato» y crosshair.
 
+## G16 a G21 · modelo local en toda la IA y economista profesional (18/12/2026, versión 3.3.0)
+
+Diseño: `instrucciones/planes/inversor6_economista_y_modelo_local.md`. Decisiones V5-79 a V5-88 en `decisiones_autonomas.md`.
+Ramas encadenadas `v5/g16` … `v5/g20` y `v5/g18-cuaderno-de-datos` (la última contiene todo; se une a `main` con `--ff-only`).
+
+| Etapa | Qué cambió | Dónde |
+|---|---|---|
+| G16 | «Favorable» y «Base» no pueden ser los dos «Más probable»; orden fijo base→favorable→adverso; «posible» traducido; la estimación de la consulta dice el motor y costo reales (o «Costo s/d»). | `dominio/observatorio/tesis.py`, `aplicacion/consulta_ia.py`, `pantallas/observatorio/etiquetas.ts` |
+| G17 | Selector de motor (con el local) en «Actualizar lectura IA», «Rehacer escenarios» y «Preguntale a la IA»; se recuerda por pantalla (`ia_motor_por_superficie`); `POST /observatorio/lectura` rehace solo la lectura; el respaldo externo desde el local queda apagado salvo que se active. Migración 23. | `aplicacion/lectura_observatorio.py`, `api/rutas/observatorio.py`, `dominio/SelectorMotorIA.tsx`, `pantallas/observatorio/DialogoLecturaIA.tsx` |
+| G18 | Datos que se bajan solos: IPC de EE. UU. (BLS), EMAE, IPC nacional y desocupación (datos.gob.ar). La inflación de EE. UU. de los planes sale del IPC bajado. Cuaderno de datos con marcas `est.*` (variaciones, percentil, desvío, tendencia, quiebre) y derivados (tasa real, brecha, carry, breakeven, tipo de cambio real). | `adaptadores/fuentes/{bls,seriestiempo}.py`, `config/estudio_economico.json`, `dominio/estudio/{estadisticas,derivados,cuaderno}.py`, `dominio/planes/inflacion_eeuu.py` |
+| G19 | Ocho módulos, síntesis del economista jefe, comité crítico (una corrección) y controles deterministas (evidencia, coherencia con series, frases vacías, probabilidades numéricas). Tareas `economista_modulo`, `economista_jefe`, `comite_estudio`. | `aplicacion/estudio_economico.py`, `dominio/estudio/{modelos,modulos,controles}.py`, `config/ia.json` |
+| G20 | Estudios guardados sin pisar (migración 24, tabla `estudios_economicos`), trabajo `estudio_economico`, endpoints `GET/POST /observatorio/estudio`, historial y por id, pestaña «Estudio económico». | `adaptadores/base/estudio_repo.py`, `api/rutas/observatorio.py`, `pantallas/observatorio/EstudioEconomico.tsx` |
+| G21 | Versión 3.3.0, novedades, decisiones, documentación del estudio. | `instrucciones/15_observatorio_economico/08_estudio_economico.md` |
+
+Pendiente de la persona o de la primera corrida real: confirmar que las fuentes nuevas devuelven datos (la forma de BLS y de
+datos.gob.ar no se pudo comprobar contra la red en esta sesión; ver V5-80 y V5-81), probar un estudio con el modelo local y con una
+API real (ninguna llamada real a IA se hizo), cargar los precios de Claude en `ia.json` (siguen en «s/d»), y publicar (solo la persona).

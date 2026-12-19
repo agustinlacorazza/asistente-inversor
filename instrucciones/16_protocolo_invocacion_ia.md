@@ -30,6 +30,7 @@ Todo agente invocado por Inversor opera como miembro de un **comité profesional
    - `analista_acciones`: negocio vs valuación/momentum en ETFs, CEDEARs y acciones locales.
    - `analista_renta_fija`: TIR/duration/ley de bonos USD y TEM vs inflación + CCL de equilibrio en pesos.
    - `pensador` + `critico_tesis`: tesis macro integrada con escenarios (base, favorable, adverso) y señales medibles.
+   - `economista_modulo` (×8) + `economista_jefe` + `comite_estudio`: estudio económico bajo demanda (`15_observatorio_economico/08_estudio_economico.md`); mismas reglas: solo datos de mercado, marcas `{{est.*}}`, sin búsqueda web, una reparación de forma por llamada.
 4. **Estratega (CIO) + Revisor de riesgo (CRO):** proponen hasta 3 ajustes en puntos porcentuales indicando vehículo, horizonte, perfil de riesgo favorecido y cita obligatoria; el CRO audita escenarios adversos.
 5. **Redactores especializados + Verificador cuantitativo:** redactan Resumen Ejecutivo, Argentina, Mundo, Qué Vigilar y Costos, validando consistencia contra marcas.
 

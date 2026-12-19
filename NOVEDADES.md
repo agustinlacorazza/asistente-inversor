@@ -1,5 +1,22 @@
 # Novedades de Inversor
 
+## 3.3.0 · 18/12/2026
+
+- **Estudio económico profesional (pestaña nueva en el Observatorio):** un economista estudia ocho temas —actividad y empleo,
+  precios, tasas, tipo de cambio y frente externo, deuda soberana, el mundo, sectores e instrumentos— con los datos del día, y un
+  economista jefe los integra en una tesis, escenarios (siempre un solo «más probable»), cómo se afectan los temas entre sí y qué
+  favorece o perjudica a cada tipo de activo a 3, 6 y 12 meses. Un comité crítico lo revisa y controles automáticos cuentan las
+  cifras citadas, avisan si algo contradice las series y no dejan pasar probabilidades inventadas. Se hace bajo demanda y cada
+  estudio queda guardado sin pisar al anterior.
+- **Podés elegir el motor, incluido el modelo local:** «Actualizar lectura IA», «Rehacer escenarios», «Preguntale a la IA» y el
+  estudio tienen un selector de motor (automático, Gemini, Claude, OpenAI, OpenRouter o el modelo local). Se recuerda la elección por
+  pantalla y, con el modelo local, nunca se gasta en la nube salvo que lo permitas.
+- **Datos macro que se bajan solos:** el IPC de EE. UU. (BLS), la actividad (EMAE), el IPC y la desocupación (INDEC, por
+  datos.gob.ar). La inflación de EE. UU. que usan los planes sale de ahí: ya no hace falta cargarla a mano.
+- **Arreglos de lo que se veía mal:** «Favorable» y «Base» ya no aparecen los dos como «Más probable», los escenarios salen siempre
+  en el mismo orden (base, favorable, adverso), «posible» se traduce y la estimación de la consulta dice qué motor responderá de
+  verdad y cuánto cuesta (o «costo s/d» si no hay precio).
+
 ## 3.2.0 · 18/12/2026
 
 - **Los planes se eligen y se miden contra la inflación, en pesos:** "Decidir hoy" y "Planes" muestran cuánto rinde cada reparto
