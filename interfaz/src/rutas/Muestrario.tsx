@@ -3,6 +3,7 @@ import { KpiCard } from "../dominio";
 import { dolares, fechaCorta, pesos, porcentaje, variacion } from "../formato";
 import { GraficoLineas } from "../graficos";
 import { MuestrarioCifras } from "./MuestrarioCifras";
+import { MuestrarioDecidir } from "./MuestrarioDecidir";
 import { MuestrarioMultiSelector } from "./MuestrarioMultiSelector";
 import { MuestrarioProgreso } from "./MuestrarioProgreso";
 import { MuestrarioFuentes } from "../pantallas/observatorio/fuentes/MuestrarioFuentes";
@@ -299,6 +300,8 @@ export default function Muestrario() {
       <MuestrarioMultiSelector />
 
       <MuestrarioProgreso />
+
+      <MuestrarioDecidir />
 
       <Dialogo abierto={dialogo} alCerrar={() => setDialogo(false)} titulo="Diálogo de prueba">
         <p className="m-0">Contenido accesible con foco atrapado y cierre con Escape.</p>

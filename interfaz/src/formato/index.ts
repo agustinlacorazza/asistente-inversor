@@ -164,6 +164,24 @@ export function variacion(valor: number | null | undefined, dec = 1): string {
   return `${prefijo}${formatearAbsEs(Math.abs(efectivo), dec)}%`;
 }
 
+/**
+ * El porcentaje dicho en palabras para lectores de pantalla (G24 A4): «más 2,5 por ciento», «menos 0,8 por ciento»;
+ * sin «%» ni «−». Con `signo`, el positivo lleva «más».
+ */
+export function porcentajeEnPalabras(
+  valor: number | null | undefined,
+  opciones: { dec?: number; signo?: boolean } = {},
+): string {
+  const val = aNumeroFinito(valor);
+  if (val === null) return "sin dato";
+  const dec = opciones.dec ?? 1;
+  const porc = 100 * val;
+  const redondeado = Number(porc.toFixed(dec));
+  const efectivo = redondeado === 0 ? 0 : porc;
+  const prefijo = efectivo < 0 ? "menos " : opciones.signo && efectivo > 0 ? "más " : "";
+  return `${prefijo}${formatearAbsEs(Math.abs(efectivo), dec)} por ciento`;
+}
+
 export function pp(valor: number | null | undefined): string {
   const val = aNumeroFinito(valor);
   if (val === null) return "s/d";

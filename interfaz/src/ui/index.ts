@@ -42,6 +42,7 @@ export { PanelMultiSelector, type PropiedadesPanelMultiSelector } from "./MultiS
 export {
   AYUDA_BROKERS_DECIDIR,
   TEXTOS_MULTISELECTOR_BROKERS,
+  unirNombres,
   type AyudaMultiSelector,
   type OpcionMultiSelector,
   type SalidaMultiSelector,

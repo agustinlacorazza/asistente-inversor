@@ -16,18 +16,20 @@ describe("MultiSelector cerrado", () => {
   it("muestra uno, dos, tres y cuatro o más como chips, sin «+1» y en el orden del catálogo", () => {
     const casos: Array<[string[], string, string[]]> = [
       [["ppi"], "Brokers: PPI", ["PPI"]],
-      [["ppi", "iol"], "Brokers: IOL y PPI", ["IOL", "PPI"]],
-      [["bull", "ppi", "iol"], "Brokers: IOL, PPI y Bull", ["IOL", "PPI", "Bull"]],
-      [["ieb", "bull", "ppi", "iol"], "Brokers: IOL, PPI y 2 más", ["IOL", "PPI", "+2"]],
-      [["ieb", "bull", "ppi", "iol", "cocos"], "Brokers: IOL, PPI y 3 más", ["IOL", "PPI", "+3"]],
+      [["ppi", "iol"], "Brokers: IOL, PPI", ["IOL", "PPI"]],
+      [["bull", "ppi", "iol"], "Brokers: IOL, PPI, Bull", ["IOL", "PPI", "Bull"]],
+      [["ieb", "bull", "ppi", "iol"], "Brokers: IOL, PPI, 2 más", ["IOL", "PPI", "+2"]],
+      [["ieb", "bull", "ppi", "iol", "cocos"], "Brokers: IOL, PPI, 3 más", ["IOL", "PPI", "+3"]],
     ];
     for (const [ids, nombre, chips] of casos) {
       const { unmount, container } = render(<Montaje inicial={ids} />);
       const boton = disparador(nombre);
-      const visibles = Array.from(boton.querySelectorAll("span[aria-hidden] [data-texto]")).map(
-        (n) => n.getAttribute("data-texto"),
+      // El texto de cada chip es texto real del DOM (no CSS) y está en el mismo orden que el nombre accesible.
+      const visibles = Array.from(boton.querySelectorAll("span.truncate")).map(
+        (n) => n.textContent,
       );
       expect(visibles).toEqual(chips);
+      expect(boton.querySelector("[aria-hidden='true']:not(svg)")).toBeNull();
       expect(boton.textContent).not.toContain("+1");
       expect(container.textContent).not.toContain("+1");
       unmount();
@@ -36,7 +38,7 @@ describe("MultiSelector cerrado", () => {
 
   it("describe la lista completa de elegidos para el lector de pantalla", () => {
     render(<Montaje inicial={["ieb", "bull", "ppi", "iol"]} />);
-    const boton = disparador("Brokers: IOL, PPI y 2 más");
+    const boton = disparador("Brokers: IOL, PPI, 2 más");
     const descripcion = boton.getAttribute("aria-describedby");
     expect(document.getElementById(descripcion ?? "")?.textContent).toBe(
       "Elegidos: IOL, PPI, Bull y IEB.",
@@ -119,8 +121,7 @@ describe("MultiSelector abierto: selección", () => {
     );
     expect(screen.getByText("Elegidos: 5 de 6")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Elegidos: 5 de 6.");
-    expect(disparador(/^Brokers:/).textContent).toBe("");
-    expect(disparador(/^Brokers:/).querySelectorAll("[data-texto]")).toHaveLength(3);
+    expect(disparador(/^Brokers:/).textContent).toBe("IOL PPI +3");
   });
 
   it("al tildar el sexto vuelve a «todos»; «Todos» mixta elige todos", async () => {

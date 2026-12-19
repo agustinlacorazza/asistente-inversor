@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Boton } from "./Boton";
 import { Chip } from "./Chip";
 import { cn } from "./cn";
@@ -192,11 +192,21 @@ export function MultiSelector({
       {sel.todos ? (
         <span className="min-w-0 truncate">{t.todos}</span>
       ) : (
-        <span aria-hidden="true" className="flex min-w-0 items-center gap-1 overflow-hidden">
-          {resumen.chips.map((nombre) => (
-            <Chip key={nombre} textoEnCss={nombre} />
+        <span className="flex min-w-0 items-center gap-1 overflow-hidden">
+          {/* Un espacio entre chips: en un contenedor flex no se dibuja, pero el texto visible queda separado
+              («IOL PPI +2») y axe lo encuentra completo dentro del nombre accesible. */}
+          {resumen.chips.map((nombre, i) => (
+            <Fragment key={nombre}>
+              {i > 0 ? " " : null}
+              <Chip>{nombre}</Chip>
+            </Fragment>
           ))}
-          {resumen.resto > 0 ? <Chip textoEnCss={`+${resumen.resto}`} /> : null}
+          {resumen.resto > 0 ? (
+            <>
+              {" "}
+              <Chip>{`+${resumen.resto}`}</Chip>
+            </>
+          ) : null}
         </span>
       )}
       <Icono

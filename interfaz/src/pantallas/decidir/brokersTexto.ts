@@ -1,0 +1,104 @@
+/**
+ * Lo que dice «Qué comprar ahora» sobre el broker (G24 §2.8 y §2.10), resuelto desde el resultado del motor.
+ * «Conviene operar en» se reserva para cuando hay al menos dos brokers con tarifa que se pudieron comparar; con uno
+ * solo con dato se dice «el más barato entre los que tienen tarifa» y con ninguno, «s/d» (nunca $ 0).
+ */
+
+import { nombreCortoBroker, pesos } from "../../formato";
+import type { CostoPorBroker, ResultadoDecision } from "../../motor";
+import { TEXTOS } from "../../textos";
+import { unirNombres } from "../../ui";
+import { textoPorcentajeCosto, textoTotalCosto } from "./costosFormato";
+
+const B = TEXTOS.decidir.brokers;
+
+export interface ResumenBrokers {
+  /** `decision`: hay un broker con costo. `aviso`: no hay con qué decidir (sin tarifas o sin operaciones). */
+  tipo: "decision" | "aviso";
+  /** Con broker: «Conviene operar en » + **IOL** + «: $ 4.200 (0,42% del aporte).». */
+  partes: { inicio: string; broker: string; fin: string } | null;
+  /** El texto entero cuando no hay broker destacado. */
+  texto: string | null;
+  /** Renglones de 12 px debajo. */
+  secundarias: string[];
+  /** Ofrecer el enlace «Cargar comisiones». */
+  ofrecerCargar: boolean;
+}
+
+function fila(r: ResultadoDecision, id: string | null): CostoPorBroker | undefined {
+  return id ? r.costosPorBroker.find((c) => c.broker === id) : undefined;
+}
+
+export function resumirBrokers(
+  r: ResultadoDecision,
+  nombres: Readonly<Record<string, string>>,
+): ResumenBrokers {
+  const nombre = (id: string) => nombres[id] ?? nombreCortoBroker(id);
+  const aviso = (texto: string, ofrecerCargar = false): ResumenBrokers => ({
+    tipo: "aviso",
+    partes: null,
+    texto,
+    secundarias: [],
+    ofrecerCargar,
+  });
+
+  if (r.brokersModo === "sin_operaciones") return aviso(B.sinOperaciones);
+  if (r.brokersModo === "ninguno" || !r.brokerElegido) {
+    const lista = r.brokers.map(nombre);
+    const texto =
+      r.brokers.length === 1
+        ? B.sinTarifaUno(lista[0] ?? "")
+        : r.brokersTodos
+          ? B.sinTarifasTodos
+          : B.sinTarifasVarios(unirNombres(lista));
+    return aviso(texto, true);
+  }
+
+  const elegido = fila(r, r.brokerElegido);
+  if (!elegido) return aviso(B.sinTarifasTodos, true);
+  const nombreElegido = nombre(r.brokerElegido);
+  const montoYPct = B.montoYPorcentaje(textoTotalCosto(elegido), textoPorcentajeCosto(elegido));
+  const sinDato = r.brokersSinDato.map(nombre);
+
+  const secundarias: string[] = [];
+  let inicio: string;
+  let fin = montoYPct;
+  if (r.brokersModo === "unico") {
+    inicio = B.costoConInicio;
+  } else if (r.brokersModo === "entre_los_que_tienen_tarifa") {
+    inicio = B.masBaratoInicio;
+    fin = `${montoYPct}${B.masBaratoSinDato(unirNombres(sinDato))}`;
+  } else {
+    inicio = B.convieneInicio;
+    if (sinDato.length > 0) {
+      secundarias.push(B.comparados(r.brokers.length - sinDato.length, r.brokers.length));
+    }
+    if (r.brokersEmpatados.length > 1) {
+      secundarias.push(B.empate(unirNombres(r.brokersEmpatados.map(nombre))));
+    }
+  }
+
+  const contra = r.contraPrincipal;
+  if (contra.principal && r.brokersModo !== "unico") {
+    if (contra.estado === "mas_caro" && contra.diferenciaArs !== null) {
+      secundarias.push(
+        B.principalCuesta(
+          nombre(contra.principal),
+          pesos(Math.round(Number(contra.diferenciaArs))),
+        ),
+      );
+    } else if (contra.estado === "sin_dato") {
+      secundarias.push(B.principalSinTarifa(nombre(contra.principal)));
+    }
+  }
+  if (r.brokerElegidoIncierto) secundarias.push(B.costoIncierto(nombreElegido));
+  secundarias.push(TEXTOS.decidir.metricas.costo.noIncluyeCaucion);
+
+  return {
+    tipo: "decision",
+    partes: { inicio, broker: nombreElegido, fin },
+    texto: null,
+    secundarias,
+    ofrecerCargar: false,
+  };
+}

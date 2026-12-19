@@ -73,7 +73,7 @@ describe("Configuración → Perfil y brokers: brokers que usás", () => {
   it("con una lista guardada la muestra como chips y marca el principal en el popover", async () => {
     const user = userEvent.setup();
     montar({ seleccionados: ["iol", "ppi"] });
-    const boton = await screen.findByRole("button", { name: "Brokers: IOL y PPI" });
+    const boton = await screen.findByRole("button", { name: "Brokers: IOL, PPI" });
     await user.click(boton);
     const dialogo = await screen.findByRole("dialog", { name: "Elegir brokers" });
     expect(
@@ -87,14 +87,14 @@ describe("Configuración → Perfil y brokers: brokers que usás", () => {
   it("al elegir otros brokers y guardar, manda la lista a perfil.brokers.seleccionados", async () => {
     const user = userEvent.setup();
     const { guardados } = montar({ seleccionados: ["iol", "ppi"] });
-    await user.click(await screen.findByRole("button", { name: "Brokers: IOL y PPI" }));
+    await user.click(await screen.findByRole("button", { name: "Brokers: IOL, PPI" }));
     const dialogo = await screen.findByRole("dialog", { name: "Elegir brokers" });
     await user.click(
       within(dialogo).getByRole("checkbox", { name: "Portfolio Personal Inversiones" }),
     );
     await user.click(within(dialogo).getByRole("checkbox", { name: "Balanz" }));
     await user.click(within(dialogo).getByRole("button", { name: "Listo" }));
-    expect(await screen.findByRole("button", { name: "Brokers: IOL y Balanz" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Brokers: IOL, Balanz" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Guardar perfil" }));
     await waitFor(() => expect(guardados).toHaveBeenCalledTimes(1));
     expect(guardados.mock.calls[0]?.[0]).toMatchObject({

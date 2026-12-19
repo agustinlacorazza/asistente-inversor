@@ -1,3 +1,6 @@
+import { TEXTOS_AVISOS_DECIDIR } from "./decidirAvisos";
+import { TEXTOS_METRICAS } from "./decidirMetricas";
+
 export const TEXTOS = {
   app: {
     nombre: "Inversor",
@@ -139,7 +142,7 @@ export const TEXTOS = {
     subtitulo: "Ajustá tu aporte, revisá las propuestas de la IA y aprobá la compra en vivo.",
     verInforme: "Ver informe",
     generarInforme: "Generar informe",
-    paso1Titulo: "1. Tu aporte y objetivo",
+    paso1Titulo: "1. Brokers, aporte y objetivo",
     paso2Titulo: "2. Propuestas de la IA",
     paso3Titulo: "3. Resultado en vivo",
     montoLabel: "Aporte a invertir (ARS)",
@@ -154,13 +157,6 @@ export const TEXTOS = {
     objetivo3m: "Rendir en 3 meses",
     riesgoPrudente: "Prudente",
     riesgoAlto: "Más riesgo",
-    sinBroker: "Sin broker",
-    brokerLabel: "Broker",
-    kpiRinde: "Rinde esperado en dólares",
-    kpiRindeReal: "Rinde esperado sobre la inflación",
-    kpiPeorCaso: "En un escenario muy malo",
-    kpiCosto: "Costo estimado",
-    kpiLiquidez: "Queda en liquidez",
     repartoLimitesTitulo: "Reparto por clase y límites",
     verComoTabla: "Ver como tabla",
     verComoBarras: "Ver como barras",
@@ -178,7 +174,7 @@ export const TEXTOS = {
       "El cálculo oficial del servidor difiere del cliente. Revisá la tabla actualizada y volvé a aprobar.",
     aprobadaExito: "Decisión aprobada y guardada en el historial.",
     planSeguido:
-      "Además la seguimos en «Mi plan»: te mostramos mes a mes cuánto le gana a la inflación.",
+      "Además la seguimos en «Mi plan»: te mostramos mes a mes cómo viene contra la inflación.",
     planNoSeguido: "No la sumamos a «Mi plan»:",
     planNoJustificadoTitulo: "Este plan no está justificado hoy",
     planNoJustificadoRefugio:
@@ -196,6 +192,8 @@ export const TEXTOS = {
     listaCopiada: "Lista copiada al portapapeles.",
     fundamentos: "Fundamentos de esta corrida",
     evidenciaTitulo: "Evidencia citada",
+    metricas: TEXTOS_METRICAS,
+    avisos: TEXTOS_AVISOS_DECIDIR,
     brokers: {
       etiqueta: "Brokers",
       todos: "Todos los brokers",
@@ -212,19 +210,28 @@ export const TEXTOS = {
       grupoNombre: "Brokers",
       tarifaDel: (fecha: string) => `Tarifa del ${fecha}`,
       tarifaPropia: "Comisiones cargadas por vos",
+      tarifaCatalogo: "Tarifa del catálogo de comisiones",
       tarifaSinDato: "Sin tarifa cargada",
       disparadorNombre: (resumen: string) => `Brokers: ${resumen}`,
       resumenTodos: "Todos los brokers",
       resumenUno: (a: string) => a,
-      resumenDos: (a: string, b: string) => `${a} y ${b}`,
-      resumenTres: (a: string, b: string, c: string) => `${a}, ${b} y ${c}`,
-      resumenVarios: (a: string, b: string, resto: number) => `${a}, ${b} y ${resto} más`,
+      // El nombre accesible del botón lleva los mismos textos que se ven, en el mismo orden y sin «y»
+      // (WCAG 2.5.3): «Brokers: IOL, PPI, Bull» y, con más de tres, «Brokers: IOL, PPI, 2 más» (se ve «+2»).
+      resumenDos: (a: string, b: string) => `${a}, ${b}`,
+      resumenTres: (a: string, b: string, c: string) => `${a}, ${b}, ${c}`,
+      resumenVarios: (a: string, b: string, resto: number) => `${a}, ${b}, ${resto} más`,
       elegidosLista: (nombres: string) => `Elegidos: ${nombres}.`,
       motivoDeshabilitado: "No hay brokers para elegir.",
-      conviene: (broker: string, monto: string, porcentaje: string) =>
-        `Conviene operar en ${broker}: ${monto} (${porcentaje} del aporte).`,
-      costoCon: (broker: string, monto: string, porcentaje: string) =>
-        `Costo con ${broker}: ${monto} (${porcentaje} del aporte).`,
+      convieneInicio: "Conviene operar en ",
+      costoConInicio: "Costo con ",
+      masBaratoInicio: "El más barato entre los que tienen tarifa: ",
+      montoYPorcentaje: (monto: string, porcentaje: string) =>
+        `: ${monto} (${porcentaje} del aporte).`,
+      masBaratoSinDato: (nombres: string) => ` Sin dato: ${nombres}.`,
+      empate: (nombres: string) => `${nombres} cuestan lo mismo.`,
+      costoIncierto: (broker: string) =>
+        `El costo de ${broker} es estimado: falta confirmar si incluye IVA o derechos.`,
+      sinOperaciones: "No hay operaciones para costear con este reparto.",
       comparados: (comparados: number, total: number) =>
         `Pudimos comparar ${comparados} de ${total} brokers. El resto no tiene tarifa.`,
       principalCuesta: (broker: string, diferencia: string) =>
@@ -248,6 +255,9 @@ export const TEXTOS = {
         sinDato: "s/d",
         tarifario: (broker: string) => `Tarifario de ${broker}`,
         propia: "Cargada por vos",
+        catalogo: "Catálogo de comisiones",
+        mixta: "Varias fuentes",
+        estimado: "Estimado: falta confirmar IVA o derechos",
         motivoGenerico: "Sin tarifa cargada. Podés cargarla en Configuración → Perfil y brokers.",
       },
       configuracion: {

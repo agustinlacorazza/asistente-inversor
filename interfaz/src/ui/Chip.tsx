@@ -46,13 +46,6 @@ export interface PropiedadesChip extends VariantProps<typeof variantesChip> {
   conPunto?: boolean;
   puntoPulsante?: boolean;
   className?: string;
-  /**
-   * Dibuja el texto con CSS (`::after`) en lugar de ponerlo en el DOM. Es para chips que resumen algo que el
-   * nombre accesible del control ya dice con otras palabras (por ejemplo, los brokers del `MultiSelector`): así
-   * el texto visible no se compara letra por letra con el nombre (WCAG 2.5.3). No usar con texto que sea el único
-   * lugar donde se lee algo.
-   */
-  textoEnCss?: string;
 }
 
 export function Chip({
@@ -62,7 +55,6 @@ export function Chip({
   puntoPulsante = false,
   children,
   className,
-  textoEnCss,
 }: PropiedadesChip) {
   const clave = tono ?? "neutral";
   const nombreIcono = ICONO_POR_TONO[clave];
@@ -79,11 +71,7 @@ export function Chip({
         />
       ) : null}
       {conIcono ? <Icono nombre={nombreIcono} size={12} /> : null}
-      {textoEnCss !== undefined ? (
-        <span data-texto={textoEnCss} className="truncate after:content-[attr(data-texto)]" />
-      ) : (
-        <span className="truncate">{children}</span>
-      )}
+      <span className="truncate">{children}</span>
     </span>
   );
 }
