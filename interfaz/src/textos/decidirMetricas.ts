@@ -1,5 +1,5 @@
 /**
- * Textos de la fila de resultados de «Decidir hoy» (G24 §4): las seis tarjetas, su detalle y sus motivos de «s/d».
+ * Textos de la fila de resultados de «Decidir hoy» (G24 §4): las seis tarjetas, su detalle y sus motivos de «sin dato».
  * Los montos y porcentajes llegan ya formateados con `formato/`: acá no se arma ningún número a mano.
  */
 
@@ -15,9 +15,8 @@ export const TEXTOS_METRICAS = {
   queEs: "Qué es",
   avisoEstimacion: "Es una estimación, no una promesa.",
   aporteVacio: "Cargá un aporte para ver este dato.",
-  sinDato: "s/d",
-  sinDatoAccesible: "Sin dato",
-  procedenciaSinDato: "Procedencia: s/d",
+  sinDato: "Sin dato",
+  procedenciaSinDato: "Procedencia: sin dato",
   procedenciaCalculo: (fecha: string) => `Cálculo propio · ${fecha}`,
   procedenciaCalculoPerfil: "Cálculo propio · perfil",
   procedenciaTarifario: (broker: string, fecha: string) => `Tarifario de ${broker} · ${fecha}`,
@@ -51,7 +50,7 @@ export const TEXTOS_METRICAS = {
       "Lo que este reparto espera rendir por encima o por debajo de la inflación al final del plazo, promediando todos los escenarios. No está garantizado.",
     rango: (desde: string, hasta: string) =>
       `En 8 de cada 10 escenarios, el resultado queda entre ${desde} y ${hasta}.`,
-    rangoSinDato: "Rango del 80%: s/d. Todavía no lo calculamos para este plan.",
+    rangoSinDato: "Rango del 80%: sin dato. Todavía no lo calculamos para este plan.",
     rangoEstimado:
       "Estimado, sin inflación histórica: el rango se desplaza con el promedio en pesos.",
     promedioFueraArriba:
@@ -60,12 +59,12 @@ export const TEXTOS_METRICAS = {
       "El promedio queda fuera del rango porque pocos escenarios muy malos lo bajan.",
     nominal: (monto: string, inflacion: string, plazo: string) =>
       `Equivale a unos ${monto} en pesos de ese día, con una inflación esperada de ${inflacion} en ${plazo}.`,
-    nominalSinDato: "En pesos de ese día: s/d. Sin inflación esperada para este plazo.",
+    nominalSinDato: "En pesos de ese día: sin dato. Sin inflación esperada para este plazo.",
     nominalMasRealMenos:
       "Tu plata crece en pesos, pero los precios suben más: por eso el resultado real es menor.",
     soloInflacion: (monto: string) => `De esos, ${monto} son solo por la inflación.`,
     fuenteInflacion: (fuente: string) => `Fuente de la inflación: ${fuente}.`,
-    fuenteInflacionSinDato: "Fuente de la inflación: s/d.",
+    fuenteInflacionSinDato: "Fuente de la inflación: sin dato.",
     liquidezSola: (monto: string) => `Solo quedándote en liquidez: ${monto}.`,
     repartoSuma: (monto: string) => `Este reparto suma ${monto} más.`,
     repartoResta: (monto: string) => `Este reparto rinde ${monto} menos que quedarte en liquidez.`,

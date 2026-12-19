@@ -65,7 +65,7 @@ export function agruparPropuestas(
 
 /**
  * Lo que dice el diálogo de aprobación: lo que se va a aprobar, con el broker, su costo y la ganancia esperada
- * (o «s/d» si falta el dato: nunca $ 0).
+ * (o «sin dato» si falta el dato: nunca $ 0).
  */
 export function textoResumenAprobacion(p: {
   etiquetaObjetivo: string;
@@ -84,8 +84,8 @@ export function textoResumenAprobacion(p: {
     pesos(p.aporte),
     `${p.instrumentos} instrumentos`,
     `${p.propuestas} propuestas`,
-    `Broker ${broker ?? "s/d"}`,
-    `Costo ${costo?.totalArs != null ? pesos(Math.round(Number(costo.totalArs))) : "s/d"}`,
-    `${g?.titulo === "resultado" ? "Resultado esperado" : "Ganancia esperada"} ${g ? pesosConSigno(g.gananciaArs) : "s/d"}`,
+    `Broker ${broker ?? "sin dato"}`,
+    `Costo ${costo?.totalArs != null ? pesos(Math.round(Number(costo.totalArs))) : "sin dato"}`,
+    `${g?.titulo === "resultado" ? "Resultado esperado" : "Ganancia esperada"} ${g ? pesosConSigno(g.gananciaArs) : "sin dato"}`,
   ].join(" · ");
 }

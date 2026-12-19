@@ -382,6 +382,45 @@ describe("TarjetaProgreso · cierre solo a los 8 s", () => {
     expect(alDescartar).toHaveBeenCalledTimes(1);
   });
 
+  it("si la tarjeta se cierra con el mouse encima, la pausa no queda pegada para el trabajo siguiente", async () => {
+    const alDescartar = vi.fn();
+    const raiz = createRootRoute({
+      component: function Sonda() {
+        const [estado, setEstado] = useState<EstadoProgresoTrabajo | null>(LISTO);
+        return (
+          <>
+            <button type="button" onClick={() => setEstado({ ...LISTO, trabajoId: "t-2" })}>
+              otro
+            </button>
+            <TarjetaProgreso
+              estado={estado}
+              alDescartar={() => {
+                alDescartar();
+                setEstado(null);
+              }}
+            />
+          </>
+        );
+      },
+    });
+    const router = createRouter({
+      routeTree: raiz,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    render(<RouterProvider router={router} />);
+    await esperarTarjeta();
+    // El mouse entra y la tarjeta se va (cierre con el mouse encima): no llega ningún pointerleave.
+    fireEvent.pointerEnter(screen.getByRole("complementary"));
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    alDescartar.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "otro" }));
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
+    expect(alDescartar).toHaveBeenCalledTimes(1);
+  });
+
   it("también corre con la tarjeta minimizada", async () => {
     const alDescartar = vi.fn();
     montarSimple(LISTO, alDescartar);

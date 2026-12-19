@@ -252,7 +252,7 @@ export const TEXTOS = {
         colPorcentaje: "% del aporte",
         colTarifa: "Tarifa",
         masBarato: "Más barato",
-        sinDato: "s/d",
+        sinDato: "Sin dato",
         tarifario: (broker: string) => `Tarifario de ${broker}`,
         propia: "Cargada por vos",
         catalogo: "Catálogo de comisiones",

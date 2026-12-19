@@ -94,6 +94,13 @@ export function TarjetaProgreso({
   }
 
   const visible = estado !== null && !oculta;
+
+  // Si la tarjeta sale del DOM con el mouse o el foco adentro, el navegador no manda `pointerleave` ni
+  // `blur`: sin este reinicio, la pausa quedaría pegada y el próximo trabajo nunca se cerraría solo.
+  if (!visible && (mouseDentro || focoDentro)) {
+    setMouseDentro(false);
+    setFocoDentro(false);
+  }
   const enCurso = estado?.enCurso ?? false;
   const resultado: ResultadoTrabajo | null = !estado || enCurso ? null : (estado.resultado ?? "ok");
 

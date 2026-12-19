@@ -190,11 +190,11 @@ describe("Decidir hoy: brokers (G24)", () => {
     expect(screen.getByTestId("conviene-broker").textContent).toContain(
       "Tu broker principal, Beta, cuesta $ 8.488 más.",
     );
-    // Un broker sin tarifa no puede ganar: su fila dice «s/d» y su motivo, nunca $ 0.
+    // Un broker sin tarifa no puede ganar: su fila dice «Sin dato» y su motivo, nunca $ 0.
     const filaSigma = screen
       .getByRole("table", { name: "Comparar brokers" })
       .querySelector("[data-broker='BRK_S']") as HTMLElement;
-    expect(within(filaSigma).getAllByText("s/d").length).toBeGreaterThan(0);
+    expect(within(filaSigma).getAllByText("Sin dato").length).toBeGreaterThan(0);
     expect(filaSigma.textContent).not.toContain("$ 0");
   });
 
@@ -236,7 +236,7 @@ describe("Decidir hoy: brokers (G24)", () => {
     expect(await screen.findByRole("button", { name: "Brokers: Alfa, Beta, Gama" })).toBeTruthy();
   });
 
-  it("un broker sin tarifa elegido solo no conviene: no hay «Conviene…» y la tarjeta de costo dice «s/d»", async () => {
+  it("un broker sin tarifa elegido solo no conviene: no hay «Conviene…» y la tarjeta de costo dice «Sin dato»", async () => {
     servir({ seleccionados: ["BRK_S"] });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     pintar();
@@ -249,7 +249,7 @@ describe("Decidir hoy: brokers (G24)", () => {
     );
     expect(screen.queryByText(/Conviene operar en/)).toBeNull();
     const costo = tarjeta("Costo");
-    expect(within(costo).getByText("s/d")).toBeTruthy();
+    expect(within(costo).getByText("Sin dato")).toBeTruthy();
     expect(costo.textContent).not.toContain("$ 0");
   });
 
@@ -266,7 +266,7 @@ describe("Decidir hoy: brokers (G24)", () => {
     expect(texto).not.toContain("Conviene operar en Sigma");
   });
 
-  it("con el reparto de más riesgo no hay tarifa de acciones ni de cripto: «s/d» y sin «Conviene…»", async () => {
+  it("con el reparto de más riesgo no hay tarifa de acciones ni de cripto: «Sin dato» y sin «Conviene…»", async () => {
     servir();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     pintar();
@@ -278,7 +278,7 @@ describe("Decidir hoy: brokers (G24)", () => {
       ),
     );
     expect(screen.queryByText(/Conviene operar en/)).toBeNull();
-    expect(within(tarjeta("Costo")).getByText("s/d")).toBeTruthy();
+    expect(within(tarjeta("Costo")).getByText("Sin dato")).toBeTruthy();
   });
 });
 
@@ -326,7 +326,7 @@ describe("Decidir hoy: fila de métricas (G24)", () => {
         .getAllByRole("term")
         .map((t) => t.parentElement as HTMLElement);
       for (const t of tarjetas) {
-        // Con más riesgo no hay tarifa de acciones ni de cripto: el costo es «s/d» a propósito.
+        // Con más riesgo no hay tarifa de acciones ni de cripto: el costo es «Sin dato» a propósito.
         const costoSd = clave.startsWith("alto") && t.textContent?.startsWith("Costo");
         expect(t.getAttribute("data-estado")).toBe(costoSd ? "sd" : "normal");
         expect(t.querySelector("[data-procedencia]")?.textContent?.trim().length).toBeGreaterThan(
@@ -362,7 +362,7 @@ describe("Decidir hoy: fila de métricas (G24)", () => {
     expect(detalle.textContent).toContain("espera ganarle");
   });
 
-  it("sin plan para el plazo la ganancia es «s/d» con el motivo a la vista", async () => {
+  it("sin plan para el plazo la ganancia es «Sin dato» con el motivo a la vista", async () => {
     servir({ planes: {} });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     pintar();

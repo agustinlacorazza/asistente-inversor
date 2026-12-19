@@ -87,10 +87,7 @@ export function TarjetaMetrica({
           </p>
         ) : modelo.estado === "sd" ? (
           <>
-            <span className={cn(tamano, "text-texto-2")}>
-              <span aria-hidden="true">{T.sinDato}</span>
-              <span className="sr-only">{T.sinDatoAccesible}</span>
-            </span>
+            <span className={cn(tamano, "text-texto-2")}>{T.sinDato}</span>
             <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
               {modelo.motivo}
             </p>

@@ -97,7 +97,7 @@ describe("armarMetricas (G24 §1)", () => {
     expect(malo?.detalle.queEs).toMatch(/no es el peor caso/i);
   });
 
-  it("sin aporte todas las tarjetas son «vacío»; sin resultado, «s/d»: nunca un cero inventado", () => {
+  it("sin aporte todas las tarjetas son «vacío»; sin resultado, «sin dato»: nunca un cero inventado", () => {
     const vacias = armarMetricas({
       resultado: resolver("largo"),
       aporte: 0,
