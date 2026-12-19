@@ -150,7 +150,7 @@ def estimar_consulta(
             prov_efectivo = ruta.destinos[0].proveedor
 
     es_local = prov_efectivo == "local"
-    costo_est: Decimal | None = Decimal("0") if es_local else Decimal("0.0040")
+    costo_est: Decimal | None = Decimal("0") if es_local else None
     entra_tope = gastado_mes_usd < tope
 
     if pasarela is not None and hasattr(pasarela, "estimar"):
@@ -169,9 +169,10 @@ def estimar_consulta(
             if provs:
                 prov_efectivo = str(provs[0])
                 es_local = prov_efectivo == "local"
-            cmax = getattr(est, "costo_max_usd", None)
-            if cmax is not None:
-                costo_est = Decimal(str(cmax))
+            cmax = getattr(est, "costo_usd_max", None)
+            costo_est = None if cmax is None else Decimal(str(cmax))
+            if es_local:
+                costo_est = Decimal("0")
             if getattr(est, "entra_en_tope", None) is False:
                 entra_tope = False
         except Exception:
@@ -180,11 +181,15 @@ def estimar_consulta(
     if getattr(pasarela, "tope_agotado", False):
         entra_tope = False
 
+    nombre_p = (prov_efectivo or "s/d").capitalize()
     if es_local:
         etiqueta = "Gratis · local"
+    elif costo_est is None:
+        etiqueta = f"Costo s/d · {nombre_p}"
+    elif costo_est == 0:
+        etiqueta = f"Gratis · {nombre_p}"
     else:
-        nombre_p = (prov_efectivo or "gemini").capitalize()
-        c_num = f"{float(costo_est or 0):.3f}".replace(".", ",")
+        c_num = f"{float(costo_est):.3f}".replace(".", ",")
         etiqueta = f"≈ US$ {c_num} · {nombre_p}"
 
     return {

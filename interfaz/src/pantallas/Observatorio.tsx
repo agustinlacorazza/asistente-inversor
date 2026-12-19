@@ -6,6 +6,7 @@ import { fechaCorta } from "../formato";
 import { useAnalisisInforme, useUltimoInforme } from "../funciones/informe";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { PanelGenerarInforme } from "./PanelGenerarInforme";
+import { etiquetaVerosimilitud, ordenarEscenarios } from "./observatorio/etiquetas";
 import {
   Alerta,
   avisar,
@@ -37,16 +38,6 @@ type Hecho = {
     texto: string;
   }[];
 };
-
-function etiquetaVerosimilitud(v: string): string {
-  const mapa: Record<string, string> = {
-    mas_probable: "Más probable",
-    probable: "Probable",
-    poco_probable: "Poco probable",
-    alternativo: "Alternativo",
-  };
-  return mapa[v] ?? v;
-}
 
 function TonoResultado({ resultado }: { resultado: string }) {
   const tono =
@@ -428,7 +419,7 @@ function TabEscenarios() {
           />
         ) : (
           <div className="flex flex-col gap-3">
-            {(tesisQuery.data?.escenarios ?? []).map((esc) => (
+            {ordenarEscenarios(tesisQuery.data?.escenarios ?? []).map((esc) => (
               <div key={esc.nombre} className="border-b border-borde pb-3 last:border-0">
                 <div className="flex items-center gap-2">
                   <span className="font-medium capitalize text-texto">{esc.nombre}</span>

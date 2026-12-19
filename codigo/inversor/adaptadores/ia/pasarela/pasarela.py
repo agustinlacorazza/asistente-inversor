@@ -742,6 +742,8 @@ class PasarelaUnificada:
         falta_precio = False
         segs_min = 0
         avisos: list[str] = []
+        elegidos: list[str] = []
+        modelos_elegidos: list[str] = []
 
         for pedido in pedidos:
             cands, sin_busq = self._candidatos(pedido)
@@ -751,6 +753,9 @@ class PasarelaUnificada:
             if sin_busq:
                 avisos.append(f"{pedido.tarea.value} correrá sin búsqueda web.")
             cand = cands[0]
+            if cand.proveedor not in elegidos:
+                elegidos.append(str(cand.proveedor))
+                modelos_elegidos.append(cand.modelo)
             if cand.nivel in (Nivel.GRATUITO, Nivel.LOCAL):
                 esp = max(0.0, cand.limites.espaciado_min_s)
                 segs_min += int(round(esp)) + 2
@@ -776,6 +781,8 @@ class PasarelaUnificada:
             segundos_max=segs_min * 2 + 5,
             entra_en_tope=entra_en_tope,
             avisos=list(dict.fromkeys(avisos)),
+            proveedores=elegidos,
+            modelos=modelos_elegidos,
         )
 
     def probar(self, proveedor: str, generar: bool = False) -> ResultadoPrueba:

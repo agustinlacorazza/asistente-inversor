@@ -6,6 +6,7 @@ from typing import Any
 
 CLASES_VALIDAS = {"mercado_amplio", "tecnologia_ia", "energia", "refugio", "bonos_usd", "pesos"}
 NOMBRES_ESCENARIO = {"base", "favorable", "adverso"}
+ORDEN_ESCENARIOS = ["base", "favorable", "adverso"]
 
 
 def validar_estructura_tesis(
@@ -33,8 +34,11 @@ def validar_estructura_tesis(
         return None, ["escenarios_invalidos"]
 
     escenarios_ok: list[dict[str, Any]] = []
-    for esc in escenarios:
+    for esc in sorted(escenarios, key=lambda e: ORDEN_ESCENARIOS.index(e.get("nombre"))):
         esc = dict(esc)
+        if esc.get("nombre") != "base" and esc.get("verosimilitud") == "mas_probable":
+            esc["verosimilitud"] = "posible"
+            descartes.append(f"verosimilitud_corregida:{esc.get('nombre')}")
         vistas: set[str] = set()
         implicancias_ok: list[dict[str, Any]] = []
         for imp in esc.get("implicancias") or ():

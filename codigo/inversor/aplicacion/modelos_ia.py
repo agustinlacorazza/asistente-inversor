@@ -182,6 +182,8 @@ class Estimacion(_ModeloContrato):
     segundos_max: int | None = None
     entra_en_tope: bool | None = None
     avisos: list[str] = Field(default_factory=list)
+    proveedores: list[str] = Field(default_factory=list)
+    modelos: list[str] = Field(default_factory=list)
 
 
 class IntentoFallido(_ModeloContrato):
