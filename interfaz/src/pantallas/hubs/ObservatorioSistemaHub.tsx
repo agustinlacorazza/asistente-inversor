@@ -6,7 +6,7 @@ import Registros from "../Registros";
 import Sistema from "../sistema/Sistema";
 
 export type PestanaObservatorioHub =
-  "hoy" | "vision" | "senales" | "agenda" | "fuentes" | "salud" | "configuracion";
+  "hoy" | "vision" | "senales" | "estudio" | "agenda" | "fuentes" | "salud" | "configuracion";
 
 export default function ObservatorioSistemaHub() {
   const navegar = useNavigate();
@@ -45,6 +45,11 @@ export default function ObservatorioSistemaHub() {
           valor: "senales",
           etiqueta: "Señales",
           contenido: <Observatorio pestana="escenarios" ocultarBarraPestanas />,
+        },
+        {
+          valor: "estudio",
+          etiqueta: "Estudio",
+          contenido: <Observatorio pestana="estudio" ocultarBarraPestanas />,
         },
         {
           valor: "agenda",

@@ -46,7 +46,7 @@ const esquemaBuscarEstrategia = z.object({
 
 const esquemaBuscarObservatorio = z.object({
   pestana: z
-    .enum(["hoy", "vision", "senales", "agenda", "fuentes", "salud", "configuracion"])
+    .enum(["hoy", "vision", "senales", "estudio", "agenda", "fuentes", "salud", "configuracion"])
     .optional()
     .catch("hoy"),
   seccion: z.string().optional().catch(undefined),

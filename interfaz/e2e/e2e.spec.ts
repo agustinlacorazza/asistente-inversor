@@ -426,6 +426,11 @@ test("recorrido 18: Observatorio — historias, nota de hecho y fuente propia in
     await popup.close();
     await page.keyboard.press("Escape");
 
+    // El estudio económico tiene que ser alcanzable desde el menú del Observatorio.
+    await page.getByRole("tab", { name: "Estudio" }).click();
+    await expect(page.getByText("Todavía no hay un estudio económico")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hacer el estudio" })).toBeVisible();
+
     await page.getByRole("tab", { name: "Fuentes" }).click();
     await page.getByLabel("Nombre").fill("Fuente de prueba");
     await page.getByLabel("Dirección (https, RSS)").fill("http://no-es-https.test/rss");

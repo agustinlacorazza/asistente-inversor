@@ -745,7 +745,7 @@ function TabFuentes() {
 }
 
 export type PestanaObservatorio =
-  "hoy" | "vision" | "escenarios" | "agenda" | "historial" | "fuentes";
+  "hoy" | "vision" | "escenarios" | "estudio" | "agenda" | "historial" | "fuentes";
 
 export interface PropiedadesObservatorio {
   pestana?: PestanaObservatorio;
