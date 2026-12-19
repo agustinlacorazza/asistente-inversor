@@ -206,6 +206,30 @@ def seguimiento_de(paquete, horizonte, posiciones, met):
     return {"perder": perder, "calendario": calendario, "disparadores": disparadores}
 
 
+def elegir_reparto(paquete, plan, h, tope):
+    """El reparto de un plan de plazo: `(w, "")` o `(None, motivo)` si ninguno cumple.
+
+    Es la única regla de elección: la usan «Planes» (`calcular`) y «Decidir hoy» (`decision.reparto_de_decision`),
+    con el mismo riesgo aceptado, la misma chance máxima de perder (`prob_max`) y el mismo piso."""
+    topes = paquete["topes"][plan][h]
+    puntos = paquete["frontera"][plan][h]
+    curva = [(p["w"], p["esperado"], p["cvar"]) for p in puntos]
+    probs = {tuple(p["w"]): p["prob"] for p in puntos if "prob" in p}
+    robustez = paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])
+    elegido = pl.elegir(curva, tope, robustez, topes.get("prob_max"), probs, topes.get("piso")) if curva else None
+    if elegido is not None:
+        return elegido[0], ""
+    motivo = ((paquete.get("plan") or {}).get(plan) or {}).get(h, {}).get("motivo") or (
+        "Ningún reparto cumple el riesgo pedido."
+    )
+    if curva and pl.elegir(curva, tope, robustez) is not None:
+        motivo = (
+            "Ningún reparto dentro del riesgo aceptado espera ganarle a la inflación ni rendir más que "
+            "lo más seguro: hoy no hay una inversión que lo justifique."
+        )
+    return None, motivo
+
+
 def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
     """Un plan concreto a partir del paquete: reparto, riesgo, compras e incumplimientos.
 
@@ -241,19 +265,8 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
     elif plan == "largo":
         w = paquete["largo"]
     else:
-        puntos = paquete["frontera"][plan][h]
-        curva = [(p["w"], p["esperado"], p["cvar"]) for p in puntos]
-        probs = {tuple(p["w"]): p["prob"] for p in puntos if "prob" in p}
-        robustez = paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])
-        piso = topes.get("piso")
-        elegido = pl.elegir(curva, tope, robustez, topes.get("prob_max"), probs, piso) if curva else None
-        if elegido is None:
-            motivo = paquete["plan"][plan][h]["motivo"] or "Ningún reparto cumple el riesgo pedido."
-            if curva and pl.elegir(curva, tope, robustez) is not None:
-                motivo = (
-                    "Ningún reparto dentro del riesgo aceptado espera ganarle a la inflación ni rendir más que "
-                    "lo más seguro: hoy no hay una inversión que lo justifique."
-                )
+        w, motivo = elegir_reparto(paquete, plan, h, tope)
+        if w is None:
             return {
                 **salida,
                 "estado": "sin_plan",
@@ -264,7 +277,6 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
                 "sin_asignar": monto,
                 "metricas": None,
             }
-        w = elegido[0]
     escenarios = paquete["escenarios"][h]
     met = evaluar(escenarios, w, paquete["nivel"])  # en dólares: con esto se sigue el plan después
     reales = (paquete.get("escenarios_real") or {}).get(h)

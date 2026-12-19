@@ -6,6 +6,7 @@ from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.validacion import validar_perfil
 from inversor.dominio.planes.armado import generar
 from inversor.dominio.planes.calculo import AVISO, MESES_LARGO, calcular, seguimiento_de
+from inversor.dominio.planes.decision import plan_y_horizonte
 from inversor.dominio.planes.historia import Historia
 from inversor.dominio.planes.inflacion_eeuu import con_inflacion_eeuu
 from inversor.dominio.planes.mercado import Dia
@@ -28,7 +29,6 @@ from inversor.nucleo.formato import num, pct
 
 DIAS_DE_VIGENCIA = 90
 PLANES = ("largo", "moderado", "alto")
-MESES_PLAN_DE_RIESGO = 6  # el plazo con el que «Decidir hoy» evalúa los planes moderado y alto
 
 
 class PlanInvalido(ValueError):
@@ -252,10 +252,15 @@ def seguir_aprobada(repo, corrida, entrada, resultado):
     Se guarda lo que se aprobó (el monto, el plazo y el reparto de esa pantalla) con la misma validación que
     «Seguir este plan»; el nuevo cierra al anterior del mismo plazo. Si no se puede (no hay planes para esa corrida,
     el reparto rompe un límite), no falla: devuelve `(None, motivo)` y la aprobación sigue valiendo. Un horizonte que
-    no es un plan no es un error: `(None, "")`."""
-    plan = str(entrada.get("horizonte") or (entrada.get("objetivo") or {}).get("plan") or "largo")
-    if plan not in PLANES:
+    no es una de las cinco claves (largo, moderado_3, moderado_6, alto_3, alto_6) no es un error: `(None, "")`.
+    El plan que se sigue es el de la clave aprobada, con su plazo de 3, 6 o 12 meses."""
+    clave = str(entrada.get("horizonte") or (entrada.get("objetivo") or {}).get("plan") or "largo")
+    plan_y_plazo = plan_y_horizonte(clave)
+    if plan_y_plazo is None:
         return None, ""
+    plan, horizonte = plan_y_plazo
+    if plan != "largo" and resultado.get("justificado") is False:
+        return None, "El plan de este plazo no está justificado hoy (reparto de refugio): no se sigue como plan."
     try:
         monto = float(entrada.get("aporte_ars") or entrada.get("aporteArs") or entrada.get("aporte") or 0)
     except (TypeError, ValueError):
@@ -266,7 +271,6 @@ def seguir_aprobada(repo, corrida, entrada, resultado):
     if not isinstance(pesos, list) or len(pesos) != len(CLASES):
         return None, "No pudimos armar el reparto aprobado para seguirlo."
     manual = {c: float(w) for c, w in zip(CLASES, pesos, strict=True) if w}
-    horizonte = MESES_LARGO if plan == "largo" else MESES_PLAN_DE_RIESGO
     try:
         guardado = guardar_ajuste(
             repo, {"corrida": corrida, "plan": plan, "horizonte": horizonte, "monto": monto, "manual": manual}

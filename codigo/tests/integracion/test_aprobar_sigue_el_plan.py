@@ -53,7 +53,7 @@ class AprobarSigueElPlan(unittest.TestCase):
     def tearDown(self):
         self.repo.cerrar()
 
-    def aprobar(self, horizonte="moderado", aporte="500000", pesos=None, corrida=None):
+    def aprobar(self, horizonte="moderado_6", aporte="500000", pesos=None, corrida=None):
         entrada = {"horizonte": horizonte, "aporte_ars": aporte}
         resultado = {"pesos_por_clase": pesos if pesos is not None else _pesos(self.moderado)}
         return gestion_planes.seguir_aprobada(
@@ -86,6 +86,25 @@ class AprobarSigueElPlan(unittest.TestCase):
         self.assertEqual(ids, [segundo["id"]])
         existe = self.repo.conexion.execute("SELECT COUNT(*) FROM planes WHERE id=?", (primero["id"],)).fetchone()[0]
         self.assertEqual(existe, 1)
+
+    def test_el_plazo_de_3_meses_se_sigue_a_3_meses_y_no_a_6(self):
+        moderado_3 = next(
+            p for p in self.informe["planes"]["planes"] if p["perfil"] == "moderado" and p["horizonte"] == 3
+        )
+        if moderado_3["estado"] == "sin_plan":
+            self.skipTest("Con los datos de prueba el moderado a 3 meses no tiene plan.")
+        plan, motivo = self.aprobar(horizonte="moderado_3", pesos=_pesos(moderado_3))
+        self.assertEqual(motivo, "")
+        self.assertEqual((plan["plan"], plan["horizonte"]), ("moderado", 3))
+
+    def test_un_reparto_de_refugio_no_se_sigue_como_plan(self):
+        antes = len(self.seguidos())
+        entrada = {"horizonte": "moderado_3", "aporte_ars": "500000"}
+        resultado = {"pesos_por_clase": [0] * 7 + [20, 0, 80], "justificado": False}
+        plan, motivo = gestion_planes.seguir_aprobada(self.repo, self.corrida, entrada, resultado)
+        self.assertIsNone(plan)
+        self.assertIn("no está justificado", motivo)
+        self.assertEqual(len(self.seguidos()), antes)
 
     def test_el_largo_plazo_se_sigue_a_12_meses(self):
         plan, motivo = self.aprobar(horizonte="largo", pesos=self._largo())

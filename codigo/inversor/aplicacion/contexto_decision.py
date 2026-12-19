@@ -10,18 +10,16 @@ from typing import Any
 
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
-from inversor.dominio.cartera.asignacion import elegir_bonos, elegir_letra
+from inversor.dominio.cartera.asignacion import construir, elegir_bonos, elegir_letra
 from inversor.dominio.cartera.rebalanceo import mapa_ticker_a_clase, objetivos_por_clase_desde_perfil, valuar_tenencias
+from inversor.dominio.planes.calculo import pesos_por_clase
+from inversor.dominio.planes.decision import CLAVES_DECISION, piso_del_plan, reparto_de_decision
 from inversor.dominio.planes.real import real_por_clase
 from inversor.dominio.reglas.backtest import aprobadas
 
-ETIQUETAS_VERSION = 1
+ETIQUETAS_VERSION = 2  # 2: `planes` por clave real (largo, moderado_3, moderado_6, alto_3, alto_6), G23
 
-_PLAN_A_CLAVE = (
-    ("largo", "12"),
-    ("moderado", "6"),
-    ("alto", "6"),
-)
+_TOLERANCIA_ALINEACION_PP = 0.01
 
 
 def _huella_determinista(datos: Any) -> str:
@@ -65,22 +63,44 @@ def _serializar_curva(curva_raw: Any) -> list[dict[str, Any]]:
     return salida
 
 
-def _armar_planes_contexto(paquete: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+def _alineacion_largo(paquete: dict[str, Any], perfil: dict[str, Any], bonos: Any, letras: Any, tend: Any) -> dict:
+    """¿La asignación estratégica de «Decidir hoy» es la que midió «Planes» a 12 meses? (diferencia máxima, pp)."""
+    del_paquete = paquete.get("largo")
+    try:
+        filas, _ = construir(perfil, bonos, letras, tendencias=tend)
+        propia = pesos_por_clase(filas)
+        diferencia = max(abs(float(a) - float(b)) for a, b in zip(propia, del_paquete, strict=True))
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return {"alineado_con_planes": None, "diferencia_pp": None}
+    return {"alineado_con_planes": diferencia <= _TOLERANCIA_ALINEACION_PP, "diferencia_pp": round(diferencia, 6)}
+
+
+def _armar_planes_contexto(
+    paquete: dict[str, Any] | None,
+    perfil: dict[str, Any] | None = None,
+    bonos: Any = (),
+    letras: Any = (),
+    tendencias: Any = None,
+) -> dict[str, dict[str, Any]]:
+    """Una entrada por clave real: `largo` (12 meses), `moderado_3`, `moderado_6`, `alto_3` y `alto_6`.
+
+    Cada una usa la matriz de escenarios, los límites y los instrumentos de su plazo ("3", "6" o "12"). Una clave que el
+    paquete no tiene no aparece: «Decidir hoy» propone liquidez y lo dice (nunca cae a la asignación estratégica)."""
     if not paquete or paquete.get("estado") != "ok":
         return {}
     escenarios_map = paquete.get("escenarios") or {}
     limites_map = paquete.get("limites") or {}
     frontera_map = paquete.get("frontera") or {}
     topes_map = paquete.get("topes") or {}
+    dentro_map = paquete.get("dentro_de_clase") or {}
     robustez = float(paquete.get("robustez") or 0.005)
 
     salida: dict[str, dict[str, Any]] = {}
-    for nombre, clave_defecto in _PLAN_A_CLAVE:
-        lim_h = limites_map.get(nombre) or {}
-        if not lim_h:
+    for clave_plan, (nombre, meses) in CLAVES_DECISION.items():
+        clave = str(meses)
+        limites = (limites_map.get(nombre) or {}).get(clave)
+        if not limites:
             continue
-        clave = clave_defecto if clave_defecto in lim_h else next(iter(lim_h))
-        limites = lim_h[clave]
         # Si hay inflación histórica el plan se eligió y se mide en pesos reales: la interfaz usa esos escenarios.
         reales = (paquete.get("escenarios_real") or {}).get(clave)
         esc_raw = reales or escenarios_map.get(clave)
@@ -106,16 +126,54 @@ def _armar_planes_contexto(paquete: dict[str, Any] | None) -> dict[str, dict[str
                     "supuesto": macro.get("supuesto"),
                 },
             )
-        salida[nombre] = {
+        dentro_de_plan = (dentro_map.get(nombre) or {}).get(clave) or {}
+        calendario_h = (paquete.get("calendario") or {}).get(clave) or {}
+        tickers_plan = sorted({t for partes in dentro_de_plan.values() for t in partes})
+        reparto = reparto_de_decision(paquete, clave_plan)
+        piso = piso_del_plan(paquete, nombre, clave)
+        entrada = {
+            "clave": clave_plan,
+            "plan": nombre,
+            "meses": meses,
             "real": {"por_clase": real[0], **real[1], "en_pesos_reales": bool(reales)} if real else None,
-            "horizonte": nombre,
+            "horizonte": clave_plan,
+            "mundo": (paquete.get("mundo") or {}).get(clave) or ("pesos_reales" if reales else "dolares"),
             "tope": float(tope_info["defecto"]) if tope_info.get("defecto") is not None else None,
+            "piso": piso,
+            "prob_max": tope_info.get("prob_max"),
             "robustez": (paquete.get("robustez_por_plazo") or {}).get(clave, robustez),
             "curvas": _serializar_curva(curva_raw),
             "limites": limites,
             "escenarios": escenarios,
+            "pesos_clase": reparto["pesos_clase"],
+            "dentro_de_clase": dentro_de_plan,
+            "calendario": {t: eventos for t in tickers_plan if (eventos := calendario_h.get(t))},
+            "justificado": reparto["justificado"],
+            "motivo": reparto["motivo"],
+            "origen": reparto["origen"],
+            "procedencia": {
+                "fecha_paquete": paquete.get("fecha"),
+                "huella_paquete": paquete.get("huella"),
+                "plazo_meses": meses,
+                "fuente_inflacion": macro.get("fuente"),
+                "supuesto": macro.get("supuesto"),
+            },
         }
+        if nombre == "largo" and perfil is not None:
+            entrada.update(_alineacion_largo(paquete, perfil, bonos, letras, tendencias))
+        salida[clave_plan] = entrada
     return salida
+
+
+def _precios_del_paquete(paquete: dict[str, Any] | None, precios: dict[str, float]) -> None:
+    """Suma los precios de los instrumentos de los planes (IBIT, acciones argentinas, bonos y letras del plazo) que la
+    corrida no trae. Los de la corrida mandan."""
+    if not paquete or paquete.get("estado") != "ok":
+        return
+    for ticker, info in sorted((paquete.get("instrumentos") or {}).items()):
+        px = (info or {}).get("precio")
+        if ticker and isinstance(px, (int, float)) and px > 0:
+            precios.setdefault(str(ticker).upper(), float(px))
 
 
 def _valuar_tenencias_contexto(
@@ -223,10 +281,11 @@ def construir_contexto_decision(
         }
 
     precios = _extraer_precios_locales(corrida)
-    lotes = {tk: 1 for tk in precios}
     paquete_reg = repo.leer_paquete(cid)
     paquete = (paquete_reg or {}).get("paquete") if isinstance(paquete_reg, dict) else None
-    planes = _armar_planes_contexto(paquete)
+    _precios_del_paquete(paquete, precios)
+    lotes = {tk: 1 for tk in precios}
+    planes = _armar_planes_contexto(paquete, perfil_out, bonos_disp, letras_disp, tendencias)
 
     cat_com = catalogo_comisiones if catalogo_comisiones is not None else config("comisiones")
     brokers_cfg = perfil_out["brokers"]

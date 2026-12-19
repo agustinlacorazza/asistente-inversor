@@ -8,12 +8,26 @@ from typing import Any
 
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, construir_detallado
 from inversor.dominio.cartera.compras_con_costos import compras_con_modo
+from inversor.dominio.cartera.decision_plazo import filas_desde_plan
 from inversor.dominio.planes.calculo import evaluar
+from inversor.dominio.planes.decision import clave_valida, controles_de_riesgo, entrada_sin_plan
 from inversor.dominio.planes.planificador import cumple
 from inversor.dominio.riesgo.escenarios import CLASES as CLASES_RIESGO
 
 _TOLERANCIA_MONTO = Decimal("0.01")
 _TOLERANCIA_PESO = 0.01
+
+
+class HorizonteInvalido(ValueError):
+    """El plazo pedido no es una de las cinco claves reales (largo, moderado_3, moderado_6, alto_3, alto_6)."""
+
+
+def horizonte_de(entrada: dict[str, Any]) -> str:
+    """La clave del plan con la que se decide; la aprobación recalcula con exactamente esa (nunca con otra)."""
+    horizonte = str(entrada.get("horizonte") or (entrada.get("objetivo") or {}).get("plan") or "largo")
+    if not clave_valida(horizonte):
+        raise HorizonteInvalido(f"El plazo '{horizonte}' no existe: largo, moderado_3, moderado_6, alto_3 o alto_6.")
+    return horizonte
 
 
 def _pesos_por_clase(filas: Sequence[dict[str, Any]]) -> list[float]:
@@ -91,19 +105,27 @@ def evaluar_y_comparar_aprobacion(
         ids_ap = list(entrada.get("propuestas_aplicadas") or entrada.get("propuestasAplicadas") or ())
         ajustes = _ajustes_desde_propuestas(propuestas_filas, ids_ap)
 
-    filas, recortes, recortes_detalle = construir_detallado(
-        perfil,
-        ctx["bonos_disponibles"],
-        ctx["letras_disponibles"],
-        tendencias=ctx.get("tendencias"),
-        ajustes=ajustes,
-    )
+    horizonte = horizonte_de(entrada)
+    plan_ctx = (ctx.get("planes") or {}).get(horizonte)
+    if horizonte == "largo":
+        filas, recortes, recortes_detalle = construir_detallado(
+            perfil,
+            ctx["bonos_disponibles"],
+            ctx["letras_disponibles"],
+            tendencias=ctx.get("tendencias"),
+            ajustes=ajustes,
+        )
+    else:
+        # Las claves de plazo compran el reparto del plan de su plazo; sin plan: liquidez, nunca la estrategia (H7).
+        plan_ctx = plan_ctx or entrada_sin_plan(horizonte)
+        filas, recortes, recortes_detalle = filas_desde_plan({**plan_ctx, "clave": horizonte}, perfil, ajustes)
+    plan_ctx = plan_ctx or {}
     weights = _pesos_por_clase(filas)
 
-    horizonte = str(entrada.get("horizonte") or (entrada.get("objetivo") or {}).get("plan") or "largo")
-    plan_ctx = (ctx.get("planes") or {}).get(horizonte) or {}
     infracciones = cumple(weights, plan_ctx["limites"]) if plan_ctx.get("limites") else []
     riesgo = evaluar(plan_ctx["escenarios"], weights, 0.95) if plan_ctx.get("escenarios") else None
+    if riesgo is not None:  # la IA no puede dejar el reparto bajo el piso ni sobre el riesgo aceptado sin que se vea
+        infracciones = [*infracciones, *controles_de_riesgo(plan_ctx, riesgo["esperado"], riesgo["cvar"])]
 
     aporte_raw = str(entrada.get("aporte_ars") or entrada.get("aporteArs") or entrada.get("aporte") or "0")
     modo = str(entrada.get("modo") or "aislado")
@@ -134,6 +156,9 @@ def evaluar_y_comparar_aprobacion(
     )
 
     resultado_oficial: dict[str, Any] = {
+        "horizonte": horizonte,
+        "justificado": bool(plan_ctx.get("justificado", True)),
+        "motivo_plan": str(plan_ctx.get("motivo") or ""),
         "filas": filas,
         "pesos_por_clase": weights,
         "recortes": recortes,

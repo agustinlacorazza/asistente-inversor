@@ -147,6 +147,14 @@ def test_contexto_decision_devuelve_huella_y_datos_para_motor(entorno_contexto) 
     assert d1["precios"]["SPY"] == 20340.0
     assert d1["precios"]["GD29"] == pytest.approx(876.0)
     assert d1["precios"]["S30E7"] == pytest.approx(1420.0)
-    assert set(d1["planes"].keys()) == {"largo", "moderado", "alto"}
+    # una entrada por clave real que el paquete tiene (este paquete mínimo solo trae los 12 y los 6 meses)
+    assert set(d1["planes"].keys()) == {"largo", "moderado_6", "alto_6"}
+    assert {k: v["meses"] for k, v in d1["planes"].items()} == {"largo": 12, "moderado_6": 6, "alto_6": 6}
+    for entrada in d1["planes"].values():
+        # el paquete mínimo no trae lo necesario para elegir el reparto: no se inventa uno ni se cae a la estrategia
+        assert entrada["justificado"] is False
+        assert entrada["motivo"]
+        assert entrada["pesos_clase"] is None
+        assert entrada["procedencia"]["plazo_meses"] == entrada["meses"]
     assert len(d1["tenencias_valuadas"]["items"]) == 1
-    assert d1["etiquetas_version"] == 1
+    assert d1["etiquetas_version"] == 2

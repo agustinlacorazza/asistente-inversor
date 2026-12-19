@@ -181,6 +181,10 @@ def aprobar_decision(pedido: PedidoAprobacionDecisionAPI):
         )
         if estado == "sin_corrida":
             raise ErrorAPI("no_encontrado", 404, "Sin corrida", "Todavía no hay corridas guardadas.")
+        if estado == "horizonte_invalido":
+            raise ErrorAPI(
+                "validacion", 422, "Plazo inválido", datos["detalle"], campos={"horizonte": datos["detalle"]}
+            )
         if estado == "contexto_viejo":
             raise ErrorAPI(
                 "contexto_viejo",

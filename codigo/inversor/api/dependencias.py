@@ -962,12 +962,15 @@ def aprobar_decision_oficial(
     an = repo.leer_analisis(corrida_id)
     ver = int(an["version"]) if an is not None else None
     propuestas = repo.listar_propuestas_ia(corrida_id, ver)
-    coincide, oficial = aprobacion_decision.evaluar_y_comparar_aprobacion(
-        ctx,
-        propuestas,
-        entrada,
-        resultado_cliente,
-    )
+    try:
+        coincide, oficial = aprobacion_decision.evaluar_y_comparar_aprobacion(
+            ctx,
+            propuestas,
+            entrada,
+            resultado_cliente,
+        )
+    except aprobacion_decision.HorizonteInvalido as error:
+        return ("horizonte_invalido", {"detalle": str(error)})
     if not coincide:
         return ("resultado_distinto", {"resultado": oficial})
 

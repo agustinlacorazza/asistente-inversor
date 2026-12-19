@@ -1,4 +1,4 @@
-"""Genera y verifica los 3.000 vectores de paridad Python <-> TypeScript (500 x 6 módulos, v4 §5.3.3)."""
+"""Genera y verifica los vectores de paridad Python <-> TypeScript (500 por módulo: 6 de v4 §5.3.3 + decision_plazo)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ if str(RAIZ / "codigo") not in sys.path:
 
 from inversor.dominio.cartera.asignacion import compras, construir_detallado  # noqa: E402
 from inversor.dominio.cartera.compras_con_costos import compras_con_modo  # noqa: E402
+from inversor.dominio.cartera.decision_plazo import filas_desde_plan  # noqa: E402
 from inversor.dominio.costos.calculo import costo_operacion  # noqa: E402
 from inversor.dominio.planes.calculo import evaluar  # noqa: E402
 from inversor.dominio.planes.planificador import cumple, elegir  # noqa: E402
@@ -470,7 +471,137 @@ def _generar_planes(rng: random.Random) -> list[dict[str, Any]]:
     return vectores
 
 
-def generar_todos() -> dict[str, list[dict[str, Any]]]:
+_TICKERS_DECISION = {
+    "mercado_amplio": ("SPY", "VEA", "IVV"),
+    "tecnologia_ia": ("QQQ", "XLK"),
+    "energia": ("XLE",),
+    "refugio": ("GLD", "TLT"),
+    "cripto": ("IBIT",),
+    "acciones_ar": ("ACC_AR_1", "ACC_AR_2", "ACC_AR_3", "ACC_AR_4"),
+    "bonos_usd": ("XB01", "XB02", "XB03"),
+    "pesos": ("LT03", "LT06"),
+    "dolares": ("DOLARES",),
+}
+
+
+def _dentro_de_clase_azar(azar: random.Random) -> dict[str, dict[str, float]]:
+    """Instrumentos por clase del plan con su parte `q`; a veces sin normalizar y a veces sin vehículo."""
+    dentro: dict[str, dict[str, float]] = {}
+    for clase, tickers in _TICKERS_DECISION.items():
+        if azar.random() < 0.12:
+            continue
+        elegidos = azar.sample(tickers, azar.randint(1, len(tickers)))
+        if len(elegidos) == 1:
+            partes = [1.0]
+        else:
+            crudo = [azar.randint(1, 5) for _ in elegidos]
+            total = sum(crudo)
+            partes = [x / total for x in crudo] if azar.random() < 0.8 else [float(x) for x in crudo]
+        dentro[clase] = dict(zip(elegidos, partes, strict=True))
+    dentro["liquidez"] = {"LIQUIDEZ": 1.0}
+    return dentro
+
+
+def _pesos_clase_azar(azar: random.Random) -> list[float] | None:
+    """Reparto en múltiplos de 5 con al menos 5 de liquidez; a veces refugio, a veces `None` (sin plan)."""
+    if azar.random() < 0.05:
+        return None
+    w = [0.0] * len(CLASES_RIESGO)
+    resto = 95
+    for k in azar.sample(range(len(CLASES_RIESGO) - 1), azar.randint(1, 6)):
+        v = azar.randrange(0, min(resto, 40) + 1, 5)
+        w[k] = float(v)
+        resto -= v
+    w[-1] = float(100 - sum(w[:-1]))
+    return w
+
+
+def _generar_decision_plazo() -> list[dict[str, Any]]:
+    """Lo que compra «Decidir hoy» en las claves de plazo a partir de `pesos_clase` + `dentro_de_clase` (G23, O5)."""
+    azar = random.Random(SEMILLA + 23)  # aparte: no mueve los demás vectores
+    claves = ("moderado_3", "moderado_6", "alto_3", "alto_6")
+    objetivos_extra = ("INEXISTENTE", "liquidez")
+    vectores = []
+    for _ in range(CANTIDAD_POR_MODULO):
+        dentro = _dentro_de_clase_azar(azar)
+        plan = {
+            "clave": azar.choice(claves),
+            "pesos_clase": _pesos_clase_azar(azar),
+            "dentro_de_clase": dentro,
+            "justificado": azar.random() < 0.8,
+        }
+        limites = {
+            "max_deuda_tesoro_ar": azar.choice((30, 35, 40)),
+            "max_por_instrumento": azar.choice((18, 20, 25)),
+            "max_por_tema": azar.choice((12, 15, 20)),
+            "min_liquidez": azar.choice((5, 10)),
+            "banda_clase_pp": azar.choice((5, 10)),
+            "banda_instrumento_pp": azar.choice((3, 5)),
+        }
+        posibles = [t for c, partes in dentro.items() if c != "liquidez" for t in partes]
+        posibles += [c for c in dentro if c != "liquidez"] + list(objetivos_extra)
+        ajustes = [
+            {
+                "objetivo": azar.choice(posibles),
+                "delta_pp": round(azar.uniform(-14.0, 14.0), 1),
+                "motivo": f"Ajuste {i}",
+                "grupo": "g1" if i < 2 else "",
+            }
+            for i in range(azar.randint(0, 4))
+        ]
+        filas, recortes, detalle = filas_desde_plan(plan, {"limites": limites}, ajustes)
+        por_clase: dict[str, float] = {}
+        for f in filas:
+            clase = "liquidez" if f["ticker"] == "LIQUIDEZ" else f["clase"]
+            por_clase[clase] = por_clase.get(clase, 0.0) + f["peso"]
+        vectores.append(
+            {
+                "entrada": {"plan": plan, "limites": limites, "ajustes": ajustes},
+                "salida": {
+                    "filas": filas,
+                    "recortes": recortes,
+                    "recortesDetalle": detalle,
+                    "pesosPorClase": [round(por_clase.get(c, 0.0), 2) for c in CLASES_RIESGO],
+                },
+            }
+        )
+    return vectores
+
+
+def _generar_caso_economista() -> dict[str, Any]:
+    """`ctx.planes` del paquete inventado de G23 (casos del Economista, `g23_casos_economista.md` §1 y §2) y lo que
+    tiene que comprar «Decidir hoy» en cada clave: sirve de ejemplo trabajado para el motor TypeScript."""
+    from inversor.aplicacion.contexto_decision import _armar_planes_contexto  # noqa: PLC0415
+    from tests.datos_sinteticos import paquete_g23 as g  # noqa: PLC0415
+
+    def planes_de(paquete: dict[str, Any]) -> dict[str, Any]:
+        return _armar_planes_contexto(paquete, g.PERFIL, g.BONOS, g.LETRAS, None)
+
+    def filas_de(planes: dict[str, Any]) -> dict[str, Any]:
+        return {
+            clave: filas_desde_plan({**e, "clave": clave}, g.PERFIL)[0]
+            for clave, e in planes.items()
+            if clave != "largo"
+        }
+
+    base = planes_de(g.construir_paquete())
+    refugio = planes_de(g.construir_paquete(g.mu_negativo_3m()))
+    sin_caucion = planes_de(g.construir_paquete(sin_liquidez=True))
+    return {
+        "perfil": g.PERFIL,
+        "bonos": g.BONOS,
+        "letras": g.LETRAS,
+        "precios": g.PRECIOS,
+        "aporte": g.MONTO,
+        "casos": {
+            "caso1_cinco_claves": {"planes": base, "filas": filas_de(base)},
+            "caso2_piso_sin_cumplir": {"planes": refugio, "filas": filas_de(refugio)},
+            "caso2e_sin_caucion": {"planes": sin_caucion, "filas": filas_de(sin_caucion)},
+        },
+    }
+
+
+def generar_todos() -> dict[str, Any]:
     rng = random.Random(SEMILLA)
     return {
         "asignacion": _generar_asignacion(rng),
@@ -479,10 +610,12 @@ def generar_todos() -> dict[str, list[dict[str, Any]]]:
         "costos": _generar_costos(rng),
         "riesgo": _generar_riesgo(rng),
         "planes": _generar_planes(rng),
+        "decision_plazo": _generar_decision_plazo(),
+        "decision_plazo_caso1": _generar_caso_economista(),
     }
 
 
-def escribir_vectores(carpeta: Path, conjuntos: dict[str, list[dict[str, Any]]]) -> None:
+def escribir_vectores(carpeta: Path, conjuntos: dict[str, Any]) -> None:
     carpeta.mkdir(parents=True, exist_ok=True)
     for nombre, data in conjuntos.items():
         (carpeta / f"{nombre}.json").write_text(
@@ -516,12 +649,14 @@ def main() -> int:
     if args.verificar:
         ok = verificar_vectores(DIR_VECTORES)
         if ok:
-            print("Vectores de paridad del motor verificados (3.000 casos).")
+            print(
+                "Vectores de paridad del motor verificados (3.500 casos: 7 módulos de 500, más el caso del Economista)."
+            )
             return 0
         return 1
     conjuntos = generar_todos()
     escribir_vectores(DIR_VECTORES, conjuntos)
-    print(f"Exportados {len(conjuntos)} x {CANTIDAD_POR_MODULO} vectores en {DIR_VECTORES}")
+    print(f"Exportados {len(conjuntos)} conjuntos de vectores en {DIR_VECTORES}")
     return 0
 
 
