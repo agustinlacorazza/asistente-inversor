@@ -706,6 +706,23 @@ MIGRACIONES = [
             "CREATE INDEX trabajos_por_carril ON trabajos (carril, creado)",
         ],
     ),
+    (
+        24,
+        [
+            """CREATE TABLE estudios_economicos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            corrida_id INTEGER,
+            fecha TEXT NOT NULL,
+            estado TEXT NOT NULL CHECK (estado IN ('ok','parcial','fallido','cancelado','no_disponible')),
+            version_estudio TEXT NOT NULL,
+            contenido_json TEXT NOT NULL,
+            proveedores_json TEXT NOT NULL,
+            costo_usd TEXT NOT NULL,
+            creado TEXT NOT NULL) STRICT""",
+            "CREATE INDEX idx_estudios_fecha ON estudios_economicos (fecha, id)",
+            *_triggers_inmutable("estudios_economicos", "estudios económicos"),
+        ],
+    ),
 ]
 
 

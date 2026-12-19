@@ -169,6 +169,10 @@ def _ejecutor_consulta_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, 
     return deps.ejecutar_consulta_ia_trabajo(repo, ctx)
 
 
+def _ejecutor_estudio_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
+    return deps.ejecutar_estudio_trabajo(repo, ctx)
+
+
 def _ejecutor_lectura_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
     return deps.ejecutar_lectura_observatorio_trabajo(repo, ctx)
 
@@ -196,6 +200,7 @@ class Servidor:
             ejecutor_ia=_ejecutor_ia_defecto,
             ejecutor_consulta_ia=_ejecutor_consulta_ia_defecto,
             ejecutor_lectura=_ejecutor_lectura_defecto,
+            ejecutor_estudio=_ejecutor_estudio_defecto,
         )
         self.app = crear_app(
             puerto=puerto,

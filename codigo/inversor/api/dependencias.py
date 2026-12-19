@@ -57,7 +57,9 @@ from inversor.aplicacion import (
     aprobacion_decision,
     consulta_ia,
     corrida_mensual,
+    cuaderno_estudio,
     estimacion_ia,
+    estudio_economico,
     lectura_observatorio,
 )
 from inversor.aplicacion import cartera as app_cartera
@@ -287,6 +289,39 @@ def ejecutar_lectura_observatorio_trabajo(repo, ctx) -> dict:
     if res["estado"] in ("fallida", "no_disponible"):
         raise ValueError(res.get("motivo") or "No se pudo rehacer la lectura del Observatorio.")
     return {"analisis_version": res.get("analisis_version")}
+
+
+def ejecutar_estudio_trabajo(repo, ctx) -> dict:
+    """Trabajo `estudio_economico`: cuaderno de datos, ocho módulos, jefe y comité con el motor elegido."""
+    opts = dict(getattr(ctx, "opts", {}) or {})
+    prov = opts.get("proveedor")
+    pas = crear_pasarela_ia(
+        proveedor=prov,
+        cancelado_fn=ctx.cancelado,
+        trabajo_id=ctx.trabajo_id,
+        permitir_respaldo_externo=bool(opts.get("permitir_respaldo_externo")),
+    )
+    hoy_ = hoy_actual()
+    cuaderno = cuaderno_estudio.construir_cuaderno(repo, hoy_)
+    anterior = repo.leer_estudio_vigente()
+
+    def _emitir(**kw) -> None:
+        ctx.detalle("estudio", str(kw.get("detalle") or ""))
+
+    estudio = estudio_economico.hacer_estudio(
+        cuaderno,
+        pas,
+        hoy=hoy_,
+        estudio_anterior=anterior["contenido"] if anterior else None,
+        emitir=_emitir,
+        cancelado=ctx.cancelado,
+    )
+    if estudio["estado"] in ("no_disponible", "cancelado"):
+        raise ValueError(estudio.get("motivo") or "El estudio no se completó.")
+    estudio_id = repo.guardar_estudio(estudio)
+    if estudio["estado"] == "fallido":
+        raise ValueError(estudio.get("motivo") or "No se pudo completar el estudio.")
+    return {"estudio_id": estudio_id}
 
 
 def calidad_ia_metricas(repo, *, meses: int = 3) -> dict:

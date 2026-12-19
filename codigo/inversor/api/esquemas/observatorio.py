@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -262,3 +262,41 @@ class PedidoLecturaAPI(Modelo):
 
 class LecturaLanzadaAPI(Modelo):
     trabajo_id: str
+
+
+class PedidoEstudioAPI(Modelo):
+    """Hacer el estudio económico completo con el motor elegido (`planes/inversor6` §3)."""
+
+    proveedor: ProveedorId | None = None
+    permitir_respaldo_externo: bool = False
+
+
+class ProveedorEstudioAPI(Modelo):
+    proveedor: str
+    modelo: str | None = None
+
+
+class EstudioResumenAPI(Modelo):
+    id: int
+    fecha: str
+    estado: str
+    version: str
+    costo_usd: str
+    creado: str
+    proveedores: list[ProveedorEstudioAPI]
+
+
+class EstudioGuardadoAPI(Modelo):
+    id: int
+    fecha: str
+    estado: str
+    version: str
+    costo_usd: str
+    creado: str
+    contenido: dict[str, Any]
+
+
+class EstudioVigenteAPI(Modelo):
+    """El último estudio que sirve, o `estudio: null` si todavía no se hizo ninguno."""
+
+    estudio: EstudioGuardadoAPI | None = None

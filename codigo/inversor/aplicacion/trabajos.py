@@ -30,6 +30,7 @@ PASOS_TOTAL_POR_TIPO = {
     "analisis_ia": 8,
     "consulta_ia": 3,
     "lectura_observatorio": 4,
+    "estudio_economico": 11,
 }
 
 
@@ -226,6 +227,7 @@ class GestorTrabajos:
         ejecutor_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_consulta_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_lectura: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
+        ejecutor_estudio: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         reloj: Any = None,
         intervalo_latido_s: float = 0.5,
         intervalo_vigilante_s: float = 1.0,
@@ -241,6 +243,7 @@ class GestorTrabajos:
         self._ejecutor_ia = ejecutor_ia
         self._ejecutor_consulta_ia = ejecutor_consulta_ia
         self._ejecutor_lectura = ejecutor_lectura
+        self._ejecutor_estudio = ejecutor_estudio
         self._reloj = reloj or _RelojSistema()
         self._intervalo_latido_s = intervalo_latido_s
         self._intervalo_vigilante_s = intervalo_vigilante_s
@@ -440,6 +443,32 @@ class GestorTrabajos:
         )
         return {"trabajo_id": aid}
 
+    def lanzar_estudio(
+        self,
+        *,
+        proveedor: str | None = None,
+        permitir_respaldo_externo: bool = False,
+    ) -> dict[str, str]:
+        """Hace el estudio económico completo en el carril `ia` (`planes/inversor6` §3)."""
+        with self._cerrojo:
+            ocupado_ia = self._activos_por_carril["ia"]
+            if ocupado_ia:
+                raise CarrilOcupado("Ya hay un análisis con IA en curso.", trabajo_id=ocupado_ia)
+            repo = self._abrir_repo()
+            try:
+                db_ia = repo.trabajo_activo_en_carril("ia")
+                if db_ia:
+                    raise CarrilOcupado("Ya hay un análisis con IA en curso.", trabajo_id=db_ia["id"])
+                aid = uuid.uuid4().hex
+                opts = {"proveedor": proveedor, "permitir_respaldo_externo": bool(permitir_respaldo_externo)}
+                repo.crear_trabajo(aid, "estudio_economico", "ia", opts, corrida_id=None)
+                self._registrar_vivo(aid, "estudio_economico", "ia")
+                self._activos_por_carril["ia"] = aid
+            finally:
+                repo.cerrar()
+        self._pool_ia.submit(self._correr_ia_simple, aid, None, opts, self._ejecutor_estudio, "Estudio económico")
+        return {"trabajo_id": aid}
+
     def _registrar_vivo(self, tid: str, tipo: str, carril: str) -> None:
         ahora = self._reloj.ahora()
         self._cancelaciones[tid] = threading.Event()
@@ -631,7 +660,7 @@ class GestorTrabajos:
     def _correr_ia_simple(
         self,
         aid: str,
-        corrida_id: int,
+        corrida_id: int | None,
         opts: dict[str, Any],
         ejecutor: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None,
         rotulo: str,

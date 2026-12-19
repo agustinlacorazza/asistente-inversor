@@ -3928,6 +3928,116 @@
         "title": "EstrategiaAmpliadaItemAPI",
         "type": "object"
       },
+      "EstudioGuardadoAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "contenido": {
+            "additionalProperties": true,
+            "title": "Contenido",
+            "type": "object"
+          },
+          "costo_usd": {
+            "title": "Costo Usd",
+            "type": "string"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fecha",
+          "estado",
+          "version",
+          "costo_usd",
+          "creado",
+          "contenido"
+        ],
+        "title": "EstudioGuardadoAPI",
+        "type": "object"
+      },
+      "EstudioResumenAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "costo_usd": {
+            "title": "Costo Usd",
+            "type": "string"
+          },
+          "creado": {
+            "title": "Creado",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "proveedores": {
+            "items": {
+              "$ref": "#/components/schemas/ProveedorEstudioAPI"
+            },
+            "title": "Proveedores",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fecha",
+          "estado",
+          "version",
+          "costo_usd",
+          "creado",
+          "proveedores"
+        ],
+        "title": "EstudioResumenAPI",
+        "type": "object"
+      },
+      "EstudioVigenteAPI": {
+        "additionalProperties": false,
+        "description": "El último estudio que sirve, o `estudio: null` si todavía no se hizo ninguno.",
+        "properties": {
+          "estudio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstudioGuardadoAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "EstudioVigenteAPI",
+        "type": "object"
+      },
       "EtapaLineaTiempoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -6917,6 +7027,37 @@
         "title": "PedidoEjecucionManualAPI",
         "type": "object"
       },
+      "PedidoEstudioAPI": {
+        "additionalProperties": false,
+        "description": "Hacer el estudio económico completo con el motor elegido (`planes/inversor6` §3).",
+        "properties": {
+          "permitir_respaldo_externo": {
+            "default": false,
+            "title": "Permitir Respaldo Externo",
+            "type": "boolean"
+          },
+          "proveedor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gemini",
+                  "claude",
+                  "openai",
+                  "openrouter",
+                  "local"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor"
+          }
+        },
+        "title": "PedidoEstudioAPI",
+        "type": "object"
+      },
       "PedidoGuardarPlan": {
         "additionalProperties": false,
         "properties": {
@@ -7863,6 +8004,31 @@
           "nivel"
         ],
         "title": "ProveedorEntrada",
+        "type": "object"
+      },
+      "ProveedorEstudioAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "proveedor": {
+            "title": "Proveedor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proveedor"
+        ],
+        "title": "ProveedorEstudioAPI",
         "type": "object"
       },
       "PuntoSerieAPI": {
@@ -10004,7 +10170,10 @@
           "prueba",
           "lector_noticias",
           "pensador",
-          "critico_tesis"
+          "critico_tesis",
+          "economista_modulo",
+          "economista_jefe",
+          "comite_estudio"
         ],
         "title": "TipoTarea",
         "type": "string"
@@ -13813,6 +13982,134 @@
           }
         },
         "summary": "Obtener Estado Observatorio",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/estudio": {
+      "get": {
+        "operationId": "estudio_vigente_api_v1_observatorio_estudio_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstudioVigenteAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Estudio Vigente",
+        "tags": [
+          "observatorio"
+        ]
+      },
+      "post": {
+        "description": "Hace el estudio económico completo (ocho módulos, jefe y comité) con el motor elegido.",
+        "operationId": "hacer_estudio_api_v1_observatorio_estudio_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoEstudioAPI"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LecturaLanzadaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hacer Estudio",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/estudio/historial": {
+      "get": {
+        "operationId": "historial_de_estudios_api_v1_observatorio_estudio_historial_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EstudioResumenAPI"
+                  },
+                  "title": "Response Historial De Estudios Api V1 Observatorio Estudio Historial Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Historial De Estudios",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/estudio/{estudio_id}": {
+      "get": {
+        "operationId": "estudio_por_id_api_v1_observatorio_estudio__estudio_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "estudio_id",
+            "required": true,
+            "schema": {
+              "title": "Estudio Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstudioGuardadoAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estudio Por Id",
         "tags": [
           "observatorio"
         ]

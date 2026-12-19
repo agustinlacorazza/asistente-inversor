@@ -10,6 +10,7 @@ from inversor.adaptadores.base import (
     comisiones_repo,
     conexion,
     consultas_repo,
+    estudio_repo,
     migraciones,
     observatorio_repo,
     ordenes_repo,
@@ -375,6 +376,18 @@ class RepositorioSQLite:
 
     def listar_consultas_ia(self, corrida_id: int, limite: int = 20):
         return consultas_repo.listar_consultas(self.conexion, corrida_id, limite=limite)
+
+    def guardar_estudio(self, estudio, corrida_id=None):
+        return estudio_repo.guardar_estudio(self.conexion, estudio, corrida_id)
+
+    def leer_estudio(self, estudio_id: int):
+        return estudio_repo.leer_estudio(self.conexion, estudio_id)
+
+    def leer_estudio_vigente(self):
+        return estudio_repo.leer_estudio_vigente(self.conexion)
+
+    def listar_estudios(self, limite: int = 50):
+        return estudio_repo.listar_estudios(self.conexion, limite)
 
     def leer_ultima_tesis_obs(self, corrida_id: int):
         return observatorio_repo.leer_ultima_tesis(self.conexion, corrida_id)

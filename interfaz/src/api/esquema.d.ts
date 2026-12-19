@@ -1202,6 +1202,61 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/observatorio/estudio": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Estudio Vigente */
+    get: operations["estudio_vigente_api_v1_observatorio_estudio_get"];
+    put?: never;
+    /**
+     * Hacer Estudio
+     * @description Hace el estudio económico completo (ocho módulos, jefe y comité) con el motor elegido.
+     */
+    post: operations["hacer_estudio_api_v1_observatorio_estudio_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/estudio/historial": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Historial De Estudios */
+    get: operations["historial_de_estudios_api_v1_observatorio_estudio_historial_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/observatorio/estudio/{estudio_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Estudio Por Id */
+    get: operations["estudio_por_id_api_v1_observatorio_estudio__estudio_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/observatorio/fuentes": {
     parameters: {
       query?: never;
@@ -3210,6 +3265,49 @@ export interface components {
       /** Vol */
       vol?: number | null;
     };
+    /** EstudioGuardadoAPI */
+    EstudioGuardadoAPI: {
+      /** Contenido */
+      contenido: {
+        [key: string]: unknown;
+      };
+      /** Costo Usd */
+      costo_usd: string;
+      /** Creado */
+      creado: string;
+      /** Estado */
+      estado: string;
+      /** Fecha */
+      fecha: string;
+      /** Id */
+      id: number;
+      /** Version */
+      version: string;
+    };
+    /** EstudioResumenAPI */
+    EstudioResumenAPI: {
+      /** Costo Usd */
+      costo_usd: string;
+      /** Creado */
+      creado: string;
+      /** Estado */
+      estado: string;
+      /** Fecha */
+      fecha: string;
+      /** Id */
+      id: number;
+      /** Proveedores */
+      proveedores: components["schemas"]["ProveedorEstudioAPI"][];
+      /** Version */
+      version: string;
+    };
+    /**
+     * EstudioVigenteAPI
+     * @description El último estudio que sirve, o `estudio: null` si todavía no se hizo ninguno.
+     */
+    EstudioVigenteAPI: {
+      estudio?: components["schemas"]["EstudioGuardadoAPI"] | null;
+    };
     /** EtapaLineaTiempoAPI */
     EtapaLineaTiempoAPI: {
       /** Duracion Estimada S */
@@ -4267,6 +4365,19 @@ export interface components {
       /** Precio */
       precio: string;
     };
+    /**
+     * PedidoEstudioAPI
+     * @description Hacer el estudio económico completo con el motor elegido (`planes/inversor6` §3).
+     */
+    PedidoEstudioAPI: {
+      /**
+       * Permitir Respaldo Externo
+       * @default false
+       */
+      permitir_respaldo_externo: boolean;
+      /** Proveedor */
+      proveedor?: ("gemini" | "claude" | "openai" | "openrouter" | "local") | null;
+    };
     /** PedidoGuardarPlan */
     PedidoGuardarPlan: {
       /**
@@ -4603,6 +4714,13 @@ export interface components {
       url_base?: string | null;
       /** Usar Gpu */
       usar_gpu?: boolean | null;
+    };
+    /** ProveedorEstudioAPI */
+    ProveedorEstudioAPI: {
+      /** Modelo */
+      modelo?: string | null;
+      /** Proveedor */
+      proveedor: string;
     };
     /** PuntoSerieAPI */
     PuntoSerieAPI: {
@@ -5348,7 +5466,10 @@ export interface components {
       | "prueba"
       | "lector_noticias"
       | "pensador"
-      | "critico_tesis";
+      | "critico_tesis"
+      | "economista_modulo"
+      | "economista_jefe"
+      | "comite_estudio";
     /**
      * TipoTrabajo
      * @enum {string}
@@ -7703,6 +7824,110 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EstadoObservatorioAPI"];
+        };
+      };
+    };
+  };
+  estudio_vigente_api_v1_observatorio_estudio_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstudioVigenteAPI"];
+        };
+      };
+    };
+  };
+  hacer_estudio_api_v1_observatorio_estudio_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoEstudioAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LecturaLanzadaAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  historial_de_estudios_api_v1_observatorio_estudio_historial_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstudioResumenAPI"][];
+        };
+      };
+    };
+  };
+  estudio_por_id_api_v1_observatorio_estudio__estudio_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        estudio_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EstudioGuardadoAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

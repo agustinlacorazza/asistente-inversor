@@ -19,6 +19,9 @@ from inversor.api.esquemas.observatorio import (
     EscenarioAciertosAPI,
     EscenarioAPI,
     EstadoObservatorioAPI,
+    EstudioGuardadoAPI,
+    EstudioResumenAPI,
+    EstudioVigenteAPI,
     EventoAgendaAPI,
     FuenteAPI,
     FuentePatchPedido,
@@ -30,6 +33,7 @@ from inversor.api.esquemas.observatorio import (
     LecturaLanzadaAPI,
     ListaDocumentosAPI,
     PanoramaAPI,
+    PedidoEstudioAPI,
     PedidoLecturaAPI,
     ResumenEjeAPI,
     ResumenTesisAPI,
@@ -527,3 +531,62 @@ def rehacer_lectura(pedido: PedidoLecturaAPI, request: Request) -> LecturaLanzad
             "carril_ocupado", 409, "Ya hay una tarea de IA en curso", str(exc), trabajo_id=exc.trabajo_id
         ) from exc
     return LecturaLanzadaAPI(trabajo_id=str(lanzado["trabajo_id"]))
+
+
+@router.post("/api/v1/observatorio/estudio", status_code=202, response_model=LecturaLanzadaAPI)
+def hacer_estudio(pedido: PedidoEstudioAPI, request: Request) -> LecturaLanzadaAPI:
+    """Hace el estudio económico completo (ocho módulos, jefe y comité) con el motor elegido."""
+    est = obtener_estado(request)
+    try:
+        lanzado = est.gestor.lanzar_estudio(
+            proveedor=pedido.proveedor, permitir_respaldo_externo=pedido.permitir_respaldo_externo
+        )
+    except CarrilOcupado as exc:
+        raise ErrorAPI(
+            "carril_ocupado", 409, "Ya hay una tarea de IA en curso", str(exc), trabajo_id=exc.trabajo_id
+        ) from exc
+    return LecturaLanzadaAPI(trabajo_id=str(lanzado["trabajo_id"]))
+
+
+def _guardado(e: dict[str, Any]) -> EstudioGuardadoAPI:
+    return EstudioGuardadoAPI(
+        id=int(e["id"]),
+        fecha=str(e["fecha"]),
+        estado=str(e["estado"]),
+        version=str(e["version"]),
+        costo_usd=str(e["costo_usd"]),
+        creado=str(e["creado"]),
+        contenido=e["contenido"],
+    )
+
+
+@router.get("/api/v1/observatorio/estudio", response_model=EstudioVigenteAPI)
+def estudio_vigente() -> EstudioVigenteAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        e = repo.leer_estudio_vigente()
+    finally:
+        repo.cerrar()
+    return EstudioVigenteAPI(estudio=_guardado(e) if e else None)
+
+
+@router.get("/api/v1/observatorio/estudio/historial", response_model=list[EstudioResumenAPI])
+def historial_de_estudios() -> list[EstudioResumenAPI]:
+    repo = deps.abrir_repositorio()
+    try:
+        filas = repo.listar_estudios()
+    finally:
+        repo.cerrar()
+    return [EstudioResumenAPI(**f) for f in filas]
+
+
+@router.get("/api/v1/observatorio/estudio/{estudio_id}", response_model=EstudioGuardadoAPI)
+def estudio_por_id(estudio_id: int) -> EstudioGuardadoAPI:
+    repo = deps.abrir_repositorio()
+    try:
+        e = repo.leer_estudio(estudio_id)
+    finally:
+        repo.cerrar()
+    if not e:
+        raise ErrorAPI("no_encontrado", 404, "Sin estudio", f"No existe el estudio #{estudio_id}.")
+    return _guardado(e)

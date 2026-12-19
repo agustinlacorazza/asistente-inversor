@@ -34,7 +34,7 @@ def test_migra_v16_a_v21_conservando_filas_y_triggers(tmp_path: Path) -> None:
 
     repo = RepositorioSQLite.abrir(db_path)
     try:
-        assert repo.version_esquema() == 23
+        assert repo.version_esquema() == 24
         assert repo.conexion.execute("SELECT COUNT(*) FROM corridas").fetchone()[0] == 1
         assert repo.conexion.execute("SELECT COUNT(*) FROM auditoria").fetchone()[0] == 1
 
