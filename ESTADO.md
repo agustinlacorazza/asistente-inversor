@@ -350,3 +350,10 @@ modelo local en las pantallas de IA, datos macro que se bajan solos (IPC de EE. 
 de EE. UU. de los planes sin carga manual. Detalle en `instrucciones/planes/avance_v5.md`.
 
 Sin comprobar: las fuentes nuevas contra la red real, un estudio con IA real o con el modelo local, y la publicación.
+
+### Inversor 7 · diseño (19/12/2026)
+
+3.3.0 publicada localmente y subida a GitHub (`main`, tag `v3.3.0`, release en borrador sin el instalador adjunto).
+Diseño de la próxima tanda en `instrucciones/planes/inversor7_fuentes_brokers_decidir_y_diseno.md` (fuentes propias que no
+se activan, feeds verificados, tarifas de brokers automáticas, «Decidir hoy» que compra según el plazo, tarjeta de ganancia
+esperada y design system v6). Instrucciones para desarrollarlo en `instrucciones/planes/handoff_sonnet_inversor7.md`.
