@@ -76,7 +76,7 @@ def obtener_preferencias() -> PreferenciasAPI:
         repo.cerrar()
 
 
-SUPERFICIES_IA = ("vision", "escenarios", "consulta", "informe")
+SUPERFICIES_IA = ("vision", "escenarios", "estudio", "consulta", "informe")
 MOTORES_IA = ("gemini", "claude", "openai", "openrouter", "local")
 
 
@@ -86,7 +86,7 @@ def _validar_motor_por_superficie(valor: object) -> dict[str, str]:
         "validacion",
         422,
         "Motor de IA no válido",
-        "Indicá un motor conocido para cada pantalla (vision, escenarios, consulta, informe).",
+        "Indicá un motor conocido para cada pantalla (vision, escenarios, estudio, consulta, informe).",
         campos={"ia_motor_por_superficie": "valor no válido"},
     )
     if not isinstance(valor, dict):

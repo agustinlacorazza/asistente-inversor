@@ -7,6 +7,7 @@ import { useAnalisisInforme, useUltimoInforme } from "../funciones/informe";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { PanelGenerarInforme } from "./PanelGenerarInforme";
 import { DialogoLecturaIA } from "./observatorio/DialogoLecturaIA";
+import { EstudioEconomico } from "./observatorio/EstudioEconomico";
 import { etiquetaVerosimilitud, ordenarEscenarios } from "./observatorio/etiquetas";
 import {
   Alerta,
@@ -756,7 +757,9 @@ export default function Observatorio({
   ocultarBarraPestanas = false,
 }: PropiedadesObservatorio = {}) {
   const [panelAbierto, setPanelAbierto] = useState(false);
-  const [dialogoLectura, setDialogoLectura] = useState<"vision" | "escenarios" | null>(null);
+  const [dialogoLectura, setDialogoLectura] = useState<"vision" | "escenarios" | "estudio" | null>(
+    null,
+  );
   const { seguirTrabajo } = useTrabajoEnCurso();
   const infQuery = useUltimoInforme();
   const corridaActualId = infQuery.data?.corrida ?? null;
@@ -787,6 +790,11 @@ export default function Observatorio({
         <TabEscenarios alRehacer={corridaActualId ? () => abrirLectura("escenarios") : null} />
       ),
     },
+    {
+      valor: "estudio",
+      etiqueta: "Estudio económico",
+      contenido: <EstudioEconomico alHacerEstudio={() => setDialogoLectura("estudio")} />,
+    },
     { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },
     { valor: "historial", etiqueta: "Historial", contenido: <TabHistorial /> },
     { valor: "fuentes", etiqueta: "Fuentes", contenido: <TabFuentes /> },
@@ -804,13 +812,17 @@ export default function Observatorio({
       ) : (
         <Pestanas valorPorDefecto={pestana ?? "hoy"} pestanas={listaPestanas} />
       )}
-      {dialogoLectura && corridaActualId ? (
+      {dialogoLectura && (dialogoLectura === "estudio" || corridaActualId) ? (
         <DialogoLecturaIA
           abierto
           alCerrar={() => setDialogoLectura(null)}
           superficie={dialogoLectura}
-          corridaId={corridaActualId}
-          alLanzado={(id) => seguirTrabajo(id, { titulo: "Lectura del Observatorio", total: 4 })}
+          corridaId={corridaActualId ?? undefined}
+          alLanzado={(id) =>
+            dialogoLectura === "estudio"
+              ? seguirTrabajo(id, { titulo: "Estudio económico", total: 11 })
+              : seguirTrabajo(id, { titulo: "Lectura del Observatorio", total: 4 })
+          }
         />
       ) : null}
       {panelAbierto ? (

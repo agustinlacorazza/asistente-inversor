@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 
-export type SuperficieIA = "vision" | "escenarios" | "consulta" | "informe";
+export type SuperficieIA = "vision" | "escenarios" | "estudio" | "consulta" | "informe";
 export type MotorIA = "gemini" | "claude" | "openai" | "openrouter" | "local";
 
 const MOTORES: readonly string[] = ["gemini", "claude", "openai", "openrouter", "local"];
