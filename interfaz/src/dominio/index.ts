@@ -38,5 +38,12 @@ export { PanelEvidencia } from "./PanelEvidencia";
 export { PreguntaleIA } from "./PreguntaleIA";
 export { SelectorMotorIA } from "./SelectorMotorIA";
 export { PresupuestoIA } from "./PresupuestoIA";
-export { TarjetaProgreso, type EstadoProgresoTrabajo } from "./TarjetaProgreso";
+export {
+  ID_INDICADOR_TAREA,
+  MS_CIERRE_SOLO,
+  TarjetaProgreso,
+  type EstadoProgresoTrabajo,
+  type ResultadoTrabajo,
+} from "./TarjetaProgreso";
+export { IndicadorTareaOculta } from "./IndicadorTareaOculta";
 export { Variacion } from "./Variacion";

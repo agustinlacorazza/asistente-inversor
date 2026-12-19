@@ -358,7 +358,8 @@ describe("componentes de dominio y gráficos D3", () => {
 
     expect(await screen.findByText("Generando informe")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Minimizar progreso" }));
-    expect(screen.getByText("Generando informe · 3 de 8")).toBeTruthy();
+    expect(screen.getByText("Generando informe")).toBeTruthy();
+    expect(screen.getByText("· 3 de 8")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Expandir progreso" }));
     expect(screen.getByText("Bajando BCRA")).toBeTruthy();
   });

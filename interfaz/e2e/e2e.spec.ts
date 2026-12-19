@@ -384,10 +384,53 @@ test("recorrido 13b: generar informe muestra TarjetaProgreso sin desmontar el á
     await page.getByText("Recalcular sin descargar").click();
     await page.getByRole("button", { name: "Generar informe" }).last().click();
 
-    const tarjeta = page.locator('aside[aria-label="Progreso de tarea en curso"]');
+    const tarjeta = page.getByRole("complementary", { name: "Progreso de tareas" });
     await expect(tarjeta).toBeVisible();
     await expect(tarjeta.getByRole("link", { name: "Ver detalle" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
+    expect(erroresJs).toEqual([]);
+  } finally {
+    srv.cerrar();
+  }
+});
+
+test("recorrido G24: la tarjeta de progreso se cierra sola o a mano al terminar", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const srv = await iniciarServidor("sembrado");
+  try {
+    const erroresJs: string[] = [];
+    page.on("pageerror", (err) => erroresJs.push(err.message));
+
+    const lanzar = async () => {
+      await page.getByRole("button", { name: "Generar informe" }).first().click();
+      await page.getByText("Recalcular sin descargar").click();
+      await page.getByRole("button", { name: "Generar informe" }).last().click();
+    };
+    const tarjeta = page.getByRole("complementary", { name: "Progreso de tareas" });
+
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+
+    // 1. Esperar el fin del trabajo simulado y cerrar la tarjeta a mano.
+    await lanzar();
+    await expect(tarjeta).toBeVisible();
+    await expect(tarjeta.getByText("Listo", { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(tarjeta.getByText("Finalizado")).toHaveCount(0);
+    const axeTarjeta = await new AxeBuilder({ page })
+      .include('aside[aria-label="Progreso de tareas"]')
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(axeTarjeta.violations).toEqual([]);
+    await tarjeta.getByRole("button", { name: "Cerrar" }).click();
+    await expect(tarjeta).toHaveCount(0);
+
+    // 2. Otro trabajo: sin tocar nada, la tarjeta se cierra sola a los 8 s de «Listo».
+    await page.mouse.move(2, 2);
+    await lanzar();
+    await expect(tarjeta.getByText("Listo", { exact: true })).toBeVisible({ timeout: 60_000 });
+    await page.mouse.move(2, 2);
+    await expect(tarjeta).toHaveCount(0, { timeout: 15_000 });
     expect(erroresJs).toEqual([]);
   } finally {
     srv.cerrar();

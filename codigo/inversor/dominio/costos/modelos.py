@@ -37,3 +37,4 @@ class DesgloseCosto:
     minimo_actuo: bool
     incierto: bool
     motivo_sd: str | None = None
+    avisos: tuple[str, ...] = ()

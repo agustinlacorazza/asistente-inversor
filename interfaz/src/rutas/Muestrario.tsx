@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KpiCard } from "../dominio";
 import { dolares, fechaCorta, pesos, porcentaje, variacion } from "../formato";
 import { GraficoLineas } from "../graficos";
+import { MuestrarioProgreso } from "./MuestrarioProgreso";
 import { MuestrarioFuentes } from "../pantallas/observatorio/fuentes/MuestrarioFuentes";
 import {
   Alerta,
@@ -290,6 +291,8 @@ export default function Muestrario() {
       </Tarjeta>
 
       <MuestrarioFuentes />
+
+      <MuestrarioProgreso />
 
       <Dialogo abierto={dialogo} alCerrar={() => setDialogo(false)} titulo="Diálogo de prueba">
         <p className="m-0">Contenido accesible con foco atrapado y cierre con Escape.</p>

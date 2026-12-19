@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any
 
 from fastapi import APIRouter, Query, Request, Response
@@ -97,6 +98,27 @@ def _validar_motor_por_superficie(valor: object) -> dict[str, str]:
     return dict(valor)
 
 
+_ID_BROKER = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
+
+
+def _validar_decidir_brokers(valor: object) -> object:
+    """`"todos"` o una lista de ids de broker (la palabra se guarda tal cual: crece con el catálogo)."""
+    error = ErrorAPI(
+        "validacion",
+        422,
+        "Brokers no válidos",
+        'Indicá "todos" o una lista de brokers del catálogo.',
+        campos={"decidir_brokers": "valor no válido"},
+    )
+    if valor == "todos":
+        return valor
+    if not isinstance(valor, list) or len(valor) > 50:
+        raise error
+    if any(not isinstance(b, str) or not _ID_BROKER.match(b) for b in valor):
+        raise error
+    return list(dict.fromkeys(valor))
+
+
 @router.put("/api/v1/preferencias/{preferencia}", response_model=PreferenciaResp)
 def guardar_preferencia(preferencia: str, pedido: PreferenciaPedido) -> PreferenciaResp:
     valor_guardar = pedido.valor
@@ -113,6 +135,8 @@ def guardar_preferencia(preferencia: str, pedido: PreferenciaPedido) -> Preferen
             ) from exc
     if preferencia == "ia_motor_por_superficie":
         valor_guardar = _validar_motor_por_superficie(pedido.valor)
+    if preferencia == "decidir_brokers":
+        valor_guardar = _validar_decidir_brokers(pedido.valor)
     repo = deps.abrir_repositorio()
     try:
         try:

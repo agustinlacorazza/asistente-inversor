@@ -20,9 +20,18 @@ function emitir(evento: EventoTrabajo) {
 }
 
 function Sonda() {
-  const { estado, seguirTrabajo } = useTrabajoEnCurso();
+  const { estado, seguirTrabajo, tarjetaOculta, ocultarTarjeta, mostrarTarjeta, descartar } =
+    useTrabajoEnCurso();
   return (
     <div>
+      <button onClick={ocultarTarjeta}>ocultar</button>
+      <button onClick={mostrarTarjeta}>mostrar</button>
+      <button onClick={descartar}>descartar</button>
+      <p data-testid="oculta">{String(tarjetaOculta)}</p>
+      <p data-testid="resultado">{estado?.resultado ?? ""}</p>
+      <p data-testid="motivo">{estado?.motivo ?? ""}</p>
+      <p data-testid="hay-estado">{String(estado !== null)}</p>
+      <p data-testid="en-curso">{String(estado?.enCurso ?? false)}</p>
       <button onClick={() => seguirTrabajo("t1", { titulo: "Actualizando noticias" })}>
         seguir
       </button>
@@ -157,5 +166,119 @@ describe("useTrabajoEnCurso · seguirTrabajo", () => {
 
     expect(screen.getByTestId("ponderado").textContent).toBe("0.45");
     expect(screen.getByTestId("eta").textContent).toBe("~4–6 min restantes");
+  });
+});
+
+function fin(datos: Record<string, unknown>): EventoTrabajo {
+  return {
+    trabajo_id: "t1",
+    orden: 9,
+    momento: "2026-12-19T10:00:00Z",
+    tipo: "fin",
+    paso: "fin",
+    datos,
+  } as EventoTrabajo;
+}
+
+async function arrancar() {
+  const user = (await import("@testing-library/user-event")).default.setup();
+  renderSonda();
+  await user.click(screen.getByRole("button", { name: "seguir" }));
+  return user;
+}
+
+describe("useTrabajoEnCurso · resultado y motivo (G24 F3)", () => {
+  it("un trabajo fallido queda con resultado «error» y el motivo corto", async () => {
+    await arrancar();
+    expect(screen.getByTestId("resultado").textContent).toBe("");
+    act(() => emitir(fin({ estado: "fallido", error: "El proveedor no respondió" })));
+    expect(screen.getByTestId("resultado").textContent).toBe("error");
+    expect(screen.getByTestId("motivo").textContent).toBe("El proveedor no respondió");
+    expect(screen.getByTestId("en-curso").textContent).toBe("false");
+  });
+
+  it("el motivo sale del resumen si no hay error, y se corta a 120 caracteres", async () => {
+    await arrancar();
+    act(() => emitir(fin({ estado: "fallido", resumen: "x".repeat(300) })));
+    const motivo = screen.getByTestId("motivo").textContent ?? "";
+    expect(motivo.length).toBe(120);
+    expect(motivo.endsWith("…")).toBe(true);
+  });
+
+  it("sin error ni resumen no hay motivo", async () => {
+    await arrancar();
+    act(() => emitir(fin({ estado: "fallido" })));
+    expect(screen.getByTestId("motivo").textContent).toBe("");
+  });
+
+  it("terminado bien queda «ok» y cancelado queda «cancelado», sin motivo", async () => {
+    await arrancar();
+    act(() => emitir(fin({ estado: "terminado", resumen: "Completado." })));
+    expect(screen.getByTestId("resultado").textContent).toBe("ok");
+    expect(screen.getByTestId("motivo").textContent).toBe("");
+  });
+
+  it("cancelado queda «cancelado»", async () => {
+    await arrancar();
+    act(() => emitir(fin({ estado: "cancelado", resumen: "Cancelado por la persona" })));
+    expect(screen.getByTestId("resultado").textContent).toBe("cancelado");
+    expect(screen.getByTestId("motivo").textContent).toBe("");
+  });
+});
+
+describe("useTrabajoEnCurso · tarjeta oculta y descartar (G24 F1)", () => {
+  it("descartar pone el estado en null y borra la marca de oculta", async () => {
+    const user = await arrancar();
+    act(() => emitir(fin({ estado: "terminado" })));
+    await user.click(screen.getByRole("button", { name: "descartar" }));
+    expect(screen.getByTestId("hay-estado").textContent).toBe("false");
+    expect(screen.getByTestId("oculta").textContent).toBe("false");
+  });
+
+  it("ocultar con el trabajo en curso lo deja vivo; mostrar lo vuelve a abrir", async () => {
+    const user = await arrancar();
+    await user.click(screen.getByRole("button", { name: "ocultar" }));
+    expect(screen.getByTestId("oculta").textContent).toBe("true");
+    expect(screen.getByTestId("en-curso").textContent).toBe("true");
+    await user.click(screen.getByRole("button", { name: "mostrar" }));
+    expect(screen.getByTestId("oculta").textContent).toBe("false");
+  });
+
+  it("con la tarjeta oculta, un trabajo que termina bien se descarta solo", async () => {
+    const user = await arrancar();
+    await user.click(screen.getByRole("button", { name: "ocultar" }));
+    act(() => emitir(fin({ estado: "terminado" })));
+    expect(screen.getByTestId("hay-estado").textContent).toBe("false");
+    expect(screen.getByTestId("oculta").textContent).toBe("false");
+  });
+
+  it("con la tarjeta oculta, uno cancelado también se descarta solo", async () => {
+    const user = await arrancar();
+    await user.click(screen.getByRole("button", { name: "ocultar" }));
+    act(() => emitir(fin({ estado: "cancelado" })));
+    expect(screen.getByTestId("hay-estado").textContent).toBe("false");
+  });
+
+  it("con la tarjeta oculta, uno con error queda para el indicador «Una tarea no se completó»", async () => {
+    const user = await arrancar();
+    await user.click(screen.getByRole("button", { name: "ocultar" }));
+    act(() => emitir(fin({ estado: "fallido", error: "Sin respuesta" })));
+    expect(screen.getByTestId("hay-estado").textContent).toBe("true");
+    expect(screen.getByTestId("oculta").textContent).toBe("true");
+    expect(screen.getByTestId("resultado").textContent).toBe("error");
+  });
+
+  it("un trabajo nuevo con la tarjeta oculta la vuelve a mostrar", async () => {
+    const user = await arrancar();
+    await user.click(screen.getByRole("button", { name: "ocultar" }));
+    expect(screen.getByTestId("oculta").textContent).toBe("true");
+    await user.click(screen.getByRole("button", { name: "seguir" }));
+    expect(screen.getByTestId("oculta").textContent).toBe("false");
+  });
+
+  it("con la tarjeta visible, un trabajo que termina bien no se descarta desde el contexto", async () => {
+    await arrancar();
+    act(() => emitir(fin({ estado: "terminado" })));
+    expect(screen.getByTestId("hay-estado").textContent).toBe("true");
   });
 });

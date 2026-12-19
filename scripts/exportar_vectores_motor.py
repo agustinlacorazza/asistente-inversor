@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import random
+import re
 import sys
 import tempfile
 from decimal import Decimal
@@ -17,9 +19,15 @@ if str(RAIZ / "codigo") not in sys.path:
 
 from inversor.dominio.cartera.asignacion import compras, construir_detallado  # noqa: E402
 from inversor.dominio.cartera.compras_con_costos import compras_con_modo  # noqa: E402
+from inversor.dominio.cartera.compras_multibroker import compras_multibroker  # noqa: E402
 from inversor.dominio.cartera.decision_plazo import filas_desde_plan  # noqa: E402
 from inversor.dominio.costos.calculo import costo_operacion  # noqa: E402
 from inversor.dominio.planes.calculo import evaluar  # noqa: E402
+from inversor.dominio.planes.ganancia import (  # noqa: E402
+    evaluar_contra_inflacion,
+    ganancia_esperada,
+    pesos_de_compra,
+)
 from inversor.dominio.planes.planificador import cumple, elegir  # noqa: E402
 from inversor.dominio.riesgo.escenarios import CLASES as CLASES_RIESGO  # noqa: E402
 
@@ -601,6 +609,270 @@ def _generar_caso_economista() -> dict[str, Any]:
     }
 
 
+def _camel(dato: Any) -> Any:
+    """Las claves de los contratos de G24 viajan en camelCase (como los demás vectores); los valores no."""
+    if isinstance(dato, dict):
+        return {re.sub(r"_([a-z0-9])", lambda m: m.group(1).upper(), str(k)): _camel(v) for k, v in dato.items()}
+    if isinstance(dato, list):
+        return [_camel(v) for v in dato]
+    return dato
+
+
+def _generar_ganancia() -> list[dict[str, Any]]:
+    """Ganancia esperada del aporte (G24, D y OG-2): `evaluar_contra_inflacion` con rango y `ganancia_esperada`."""
+    azar = random.Random(SEMILLA + 24)  # aparte: no mueve los demás vectores
+    n_clases = len(CLASES_RIESGO)
+    vectores = []
+    for _ in range(CANTIDAD_POR_MODULO):
+        n_esc = azar.randint(2, 7)
+        R = [[round(azar.uniform(-0.12, 0.16), 5) for _ in range(n_clases)] for _ in range(n_esc)]
+        crudo = [azar.uniform(0.1, 2.0) for _ in range(n_esc)]
+        p = [round(x / sum(crudo), 6) for x in crudo]
+        p[-1] = round(1.0 - sum(p[:-1]), 6)
+        w = _pesos_clase_azar(azar) or [0.0] * (n_clases - 1) + [100.0]
+        reales = azar.random() < 0.55
+        sin_inflacion = azar.random() < 0.1
+        real = {
+            "por_clase": [round(azar.uniform(-0.01, 0.06), 5) for _ in range(n_clases)],
+            "inflacion": None if sin_inflacion else round(azar.uniform(0.01, 0.4), 6),
+            "dolar": 0.05,
+            "supuesto": "ejemplo inventado",
+            "en_pesos_reales": reales,
+        }
+        aporte = (
+            azar.choice(("", "0"))
+            if azar.random() < 0.08
+            else azar.choice((f"{azar.randrange(1, 2_000_000_000) / 100:.2f}", f"{azar.randrange(1, 5000) * 1000}"))
+        )
+        plazo = azar.choice((3, 6, 12))
+        justificado = azar.random() < 0.8
+        escenarios = {"R": R, "p": p}
+        contra = evaluar_contra_inflacion(escenarios, w, real, fuente="REM del BCRA (ejemplo inventado)")
+        vectores.append(
+            {
+                "entrada": {
+                    "escenarios": escenarios,
+                    "w": w,
+                    "real": real,
+                    "fuente": "REM del BCRA (ejemplo inventado)",
+                    "aporte": aporte,
+                    "plazoMeses": plazo,
+                    "justificado": justificado,
+                },
+                "salida": {
+                    "contraInflacion": _camel(contra),
+                    "ganancia": _camel(ganancia_esperada(aporte, contra, plazo_meses=plazo, justificado=justificado)),
+                },
+            }
+        )
+    return vectores
+
+
+def _catalogo_brokers() -> dict[str, Any]:
+    """El catálogo sintético más dos brokers: uno con mínimo y derechos incluidos y otro con banderas sin confirmar."""
+    cat = copy.deepcopy(_CATALOGO_SINTETICO)
+    plan = cat["brokers"]["balanz"]["planes"]["estandar"]
+    cat["brokers"]["barato"] = {
+        "nombre": "Barato",
+        "fuente": "balanz_tarifario",
+        "planes": {
+            "estandar": {
+                "cedear": {
+                    "comision_pct": "0.40",
+                    "minimo_ars": "1500",
+                    "incluye_derechos": True,
+                    "incluye_iva": False,
+                },
+                "bonos": {"comision_pct": "0.40", "minimo_ars": "1500", "incluye_derechos": True, "incluye_iva": False},
+                "letras": {"comision_pct": "0.15", "minimo_ars": None, "incluye_derechos": True, "incluye_iva": False},
+            }
+        },
+    }
+    cat["brokers"]["incierto"] = {
+        "nombre": "Incierto",
+        "fuente": "balanz_tarifario",
+        "planes": {
+            "estandar": {
+                clase: {
+                    "comision_pct": plan[clase]["comision_pct"],
+                    "minimo_ars": None,
+                    "incluye_derechos": None,
+                    "incluye_iva": None,
+                }
+                for clase in ("cedear", "bonos", "letras")
+            }
+        },
+    }
+    return cat
+
+
+def _generar_compras_brokers() -> list[dict[str, Any]]:
+    """Una sola lista de compras, el costo en cada broker elegido y el que conviene (G24, B6, OG-3 y OG-4)."""
+    azar = random.Random(SEMILLA + 25)  # aparte: no mueve los demás vectores
+    catalogo = _catalogo_brokers()
+    ids = ["balanz", "sin_com", "barato", "incierto"]
+    modos = ("aislado", "rebalanceo_compra", "rebalanceo_compra_venta")
+    vectores = []
+    for _ in range(CANTIDAD_POR_MODULO):
+        perfil = _perfil_base(azar)
+        filas, _, _ = construir_detallado(perfil, _bonos_ejemplo(azar), _letras_ejemplo(azar))
+        aporte = f"{round(azar.uniform(5_000.0, 30_000_000.0), 2):.2f}"
+        precios = {
+            f["ticker"]: f"{round(azar.uniform(50.0, 40000.0), 2):.2f}" for f in filas if f["ticker"] != "LIQUIDEZ"
+        }
+        lotes = {tk: azar.choice((1, 10, 100)) for tk in precios}
+        tenencias = []
+        if azar.random() < 0.6:
+            for tk, px in precios.items():
+                if azar.random() < 0.6:
+                    q = azar.randint(1, 200)
+                    tenencias.append({"ticker": tk, "cantidad": q, "valor_ars": f"{Decimal(q) * Decimal(px):.2f}"})
+        modo = azar.choice(modos)
+        pedido = azar.choice(([], ["todos"], azar.sample(ids + ["XYZ"], azar.randint(1, 5))))
+        principal = azar.choice((None, *ids))
+        propias = []
+        if azar.random() < 0.3:
+            propias.append(
+                {
+                    "broker": azar.choice(ids),
+                    "plan": "estandar",
+                    "clase": azar.choice(("cedear", "bonos", "letras")),
+                    "campo": "comision_pct",
+                    "valor": round(azar.uniform(0.05, 1.2), 2),
+                    "desde": "2026-03-01",
+                }
+            )
+        tarifario = []
+        if azar.random() < 0.3:
+            clase = azar.choice(("cedear", "bonos", "letras"))
+            broker = azar.choice(ids)
+            if azar.random() < 0.5:
+                tarifario.append(
+                    {
+                        "broker": broker,
+                        "plan": "estandar",
+                        "clase": clase,
+                        "campo": "comision_pct",
+                        "valor": round(azar.uniform(0.1, 1.0), 2),
+                        "fecha": "2026-12-19",
+                    }
+                )
+            else:
+                tarifario.append(
+                    {
+                        "broker": broker,
+                        "plan": "estandar",
+                        "clase": clase,
+                        "campo": "comision_tramos",
+                        "valor": azar.sample(
+                            [
+                                {"desde": 0, "comision_pct": "0.60"},
+                                {"desde": 5_000_000, "comision_pct": "0.40"},
+                                {"desde": 10_000_000, "comision_pct": "0.25"},
+                            ],
+                            3,
+                        ),
+                        "fecha": "2026-12-19",
+                    }
+                )
+        umbral = float(perfil["limites"]["umbral_rebalanceo_pp"])
+        out = compras_multibroker(
+            modo,
+            filas,
+            aporte,
+            precios,
+            brokers=pedido,
+            principal=principal,
+            planes={},
+            catalogo_costos=catalogo,
+            comisiones_propias=propias,
+            tarifario=tarifario,
+            lotes=lotes,
+            tenencias=tenencias,
+            umbral_rebalanceo_pp=umbral,
+        )
+        pesos, motivo = pesos_de_compra(out["compras"]["compras"], filas, aporte)
+        vectores.append(
+            {
+                "entrada": {
+                    "modo": modo,
+                    "filas": filas,
+                    "aporte": aporte,
+                    "precios": precios,
+                    "lotes": lotes,
+                    "tenencias": tenencias,
+                    "brokers": pedido,
+                    "principal": principal,
+                    "planes": {},
+                    "planDefecto": "estandar",
+                    "catalogoCostos": catalogo,
+                    "comisionesPropias": propias,
+                    "tarifario": tarifario,
+                    "umbralRebalanceoPp": umbral,
+                },
+                "salida": {**_camel(out), "pesosDeCompra": pesos, "motivoPesosDeCompra": motivo},
+            }
+        )
+    return vectores
+
+
+def _generar_caso_economista_g24() -> dict[str, Any]:
+    """Los brokers del fixture del Economista (`g24_casos_economista.md` §2.1) sobre las cinco claves de plazo de G23:
+    lo que tiene que dar la aprobación en Python (ganancia con los pesos de la compra, costos por broker y elegido).
+    Los planes y el perfil son los de `decision_plazo_caso1.json` (`casos.caso1_cinco_claves.planes`)."""
+    from inversor.aplicacion.aprobacion_decision import evaluar_y_comparar_aprobacion  # noqa: PLC0415
+    from inversor.aplicacion.contexto_decision import _armar_planes_contexto  # noqa: PLC0415
+    from tests.datos_sinteticos import paquete_g23 as g  # noqa: PLC0415
+    from tests.datos_sinteticos.catalogo_g24 import catalogo  # noqa: PLC0415
+
+    planes = _armar_planes_contexto(g.construir_paquete(), g.PERFIL, g.BONOS, g.LETRAS, None)
+    cat = catalogo()
+    ctx = {
+        "perfil": g.PERFIL,
+        "bonos_disponibles": g.BONOS,
+        "letras_disponibles": g.LETRAS,
+        "tendencias": None,
+        "planes": planes,
+        "precios": dict(g.PRECIOS),
+        "lotes": {},
+        "comisiones": {"catalogo": cat, "propias": [], "principal": "BRK_B", "planes": {}},
+        "tenencias_valuadas": {"items": []},
+    }
+    pedidos = {"tres_brokers": ["BRK_A", "BRK_B", "BRK_S"], "todos": []}
+    casos: dict[str, Any] = {}
+    for nombre, brokers in pedidos.items():
+        por_clave = {}
+        for clave in planes:
+            entrada = {
+                "aporte_ars": str(g.MONTO),
+                "horizonte": clave,
+                "modo": "aislado",
+                "ajustes": [],
+                "brokers": brokers,
+            }
+            _, oficial = evaluar_y_comparar_aprobacion(ctx, (), entrada, {})
+            por_clave[clave] = _camel(
+                {
+                    k: oficial[k]
+                    for k in (
+                        "pesos_de_compra",
+                        "ganancia",
+                        "brokers",
+                        "costos_por_broker",
+                        "broker_elegido",
+                        "broker_elegido_incierto",
+                        "brokers_empatados",
+                        "brokers_sin_dato",
+                        "brokers_modo",
+                        "contra_principal",
+                    )
+                }
+                | {"compras": oficial["compras"]}
+            )
+        casos[nombre] = {"brokers": brokers, "porClave": por_clave}
+    return {"aporte": str(g.MONTO), "catalogoCostos": cat, "principal": "BRK_B", "casos": casos}
+
+
 def generar_todos() -> dict[str, Any]:
     rng = random.Random(SEMILLA)
     return {
@@ -612,6 +884,9 @@ def generar_todos() -> dict[str, Any]:
         "planes": _generar_planes(rng),
         "decision_plazo": _generar_decision_plazo(),
         "decision_plazo_caso1": _generar_caso_economista(),
+        "ganancia": _generar_ganancia(),
+        "compras_brokers": _generar_compras_brokers(),
+        "g24_caso_economista": _generar_caso_economista_g24(),
     }
 
 
@@ -649,9 +924,7 @@ def main() -> int:
     if args.verificar:
         ok = verificar_vectores(DIR_VECTORES)
         if ok:
-            print(
-                "Vectores de paridad del motor verificados (3.500 casos: 7 módulos de 500, más el caso del Economista)."
-            )
+            print("Vectores de paridad verificados (4.500 casos: 9 módulos de 500, más los casos del Economista).")
             return 0
         return 1
     conjuntos = generar_todos()

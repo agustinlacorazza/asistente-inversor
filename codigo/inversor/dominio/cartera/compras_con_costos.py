@@ -32,9 +32,10 @@ def _evaluar_costos_lista(
     plan: str,
     catalogo_costos: dict[str, Any] | None,
     comisiones_propias: Sequence[dict[str, Any]],
+    tarifario: Sequence[dict[str, Any]] = (),
 ) -> tuple[Decimal | None, list[dict[str, Any]], list[str]]:
     if not broker or not catalogo_costos:
-        return _CERO, [], []
+        return None, [], []  # sin broker o sin catálogo el costo es «s/d», nunca 0 (OG-4)
 
     total = _CERO
     desglose_lista: list[dict[str, Any]] = []
@@ -57,6 +58,7 @@ def _evaluar_costos_lista(
             lado,
             catalogo_costos,
             comisiones_propias=comisiones_propias,
+            tarifario=tarifario,
         )
         if desg.total_ars is None:
             falta_comision = True
@@ -282,6 +284,7 @@ def compras_con_modo(
     plan: str = "estandar",
     catalogo_costos: dict[str, Any] | None = None,
     comisiones_propias: Sequence[dict[str, Any]] = (),
+    tarifario: Sequence[dict[str, Any]] = (),
     umbral_rebalanceo_pp: float = 5.0,
 ) -> dict[str, Any]:
     """Calcula compras/ventas en el modo elegido descontando costos reales sin dejar liquidez negativa."""
@@ -307,6 +310,7 @@ def compras_con_modo(
         plan=plan,
         catalogo_costos=catalogo_costos,
         comisiones_propias=comisiones_propias,
+        tarifario=tarifario,
     )
 
     if costo_tot is not None and costo_tot > _CERO:
@@ -342,6 +346,7 @@ def compras_con_modo(
                 plan=plan,
                 catalogo_costos=catalogo_costos,
                 comisiones_propias=comisiones_propias,
+                tarifario=tarifario,
             )
             if costo_tot is None:
                 break

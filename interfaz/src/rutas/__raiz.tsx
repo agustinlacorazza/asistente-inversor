@@ -6,6 +6,7 @@ import {
   AvisoActualizacion,
   AvisoLegalGate,
   IndicadorDatos,
+  IndicadorTareaOculta,
   SelectorMoneda,
   TarjetaProgreso,
 } from "../dominio";
@@ -82,7 +83,14 @@ export function MarcoAplicacion() {
   });
   const actQuery = useActualizacionEstado();
   const ultimoQuery = useUltimoInforme();
-  const { estado: estadoTrabajo, cancelarTrabajo } = useTrabajoEnCurso();
+  const {
+    estado: estadoTrabajo,
+    tarjetaOculta,
+    ocultarTarjeta,
+    mostrarTarjeta,
+    descartar,
+    cancelarTrabajo,
+  } = useTrabajoEnCurso();
 
   const esDepuracion = Boolean(saludQuery.data?.depurar);
   const esBienvenida = pathname.startsWith("/bienvenida");
@@ -426,7 +434,7 @@ export function MarcoAplicacion() {
                 avisosFallbackCount={avisosLista.length}
               />
             ) : null}
-            {estadoTrabajo?.enCurso ? (
+            {estadoTrabajo?.enCurso && !tarjetaOculta ? (
               <Link
                 to="/observatorio"
                 search={{
@@ -442,6 +450,9 @@ export function MarcoAplicacion() {
                 />
                 <span>{`${estadoTrabajo.titulo} · ${estadoTrabajo.hechos} de ${estadoTrabajo.total}`}</span>
               </Link>
+            ) : null}
+            {tarjetaOculta ? (
+              <IndicadorTareaOculta estado={estadoTrabajo} alMostrar={mostrarTarjeta} />
             ) : null}
 
             <button
@@ -486,7 +497,7 @@ export function MarcoAplicacion() {
           tabIndex={-1}
           className={cn(
             "mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 md:px-6 xl:px-8 outline-none",
-            estadoTrabajo ? "pb-[136px]" : "pb-12",
+            estadoTrabajo && !tarjetaOculta ? "pb-[136px]" : "pb-12",
           )}
         >
           {mostrarEncabezadoFallback ? (
@@ -506,7 +517,13 @@ export function MarcoAplicacion() {
         comandos={comandos}
       />
 
-      <TarjetaProgreso estado={estadoTrabajo} alCancelar={(id) => void cancelarTrabajo(id)} />
+      <TarjetaProgreso
+        estado={estadoTrabajo}
+        oculta={tarjetaOculta}
+        alCancelar={(id) => void cancelarTrabajo(id)}
+        alOcultar={ocultarTarjeta}
+        alDescartar={descartar}
+      />
       {generarAbierto ? (
         <Suspense fallback={null}>
           <PanelGenerarInformeLazy

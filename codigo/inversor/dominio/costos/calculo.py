@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 from inversor.dominio.costos.modelos import DesgloseCosto, ParteCosto
+from inversor.dominio.costos.tarifas import (
+    AVISO_TRAMOS_SIN_DESDE,
+    ORIGEN_PROPIA,
+    ORIGEN_TARIFARIO,
+    OrigenCampo,
+    capas,
+    etiqueta_fecha,
+    resolver_arancel,
+)
 from inversor.nucleo.procedencia import Procedencia
 
 _CIEN = Decimal("100")
@@ -60,32 +70,55 @@ def _desglose_sd(
     )
 
 
+def _fecha_iso(texto: str | None) -> date | None:
+    try:
+        return date.fromisoformat(str(texto)[:10]) if texto else None
+    except ValueError:
+        return None
+
+
+def _procedencia_de_campo(
+    origen: OrigenCampo, catalogo: dict[str, Any], broker: str, defecto: Procedencia
+) -> Procedencia:
+    """La procedencia de un campo según de dónde salió: la persona, el tarifario bajado o `comisiones.json`."""
+    if origen.origen == ORIGEN_PROPIA:
+        desde = origen.fecha or ""
+        return Procedencia(
+            fuente="Cargada por vos",
+            referencia=f"Cargada por vos el {desde}" if desde else "Cargada por vos",
+            fecha_dato=_fecha_iso(origen.fecha),
+            metodo="comision_propia",
+        )
+    if origen.origen == ORIGEN_TARIFARIO:
+        nombre = str(((catalogo.get("brokers") or {}).get(broker) or {}).get("nombre") or broker)
+        al = etiqueta_fecha(origen.fecha)
+        return Procedencia(
+            fuente=f"Tarifario de {nombre}",
+            referencia=f"Tarifario de {nombre} al {al}" if al else f"Tarifario de {nombre}",
+            fecha_dato=_fecha_iso(origen.fecha),
+            metodo="tarifario_tramo" if origen.tramo else "tarifario",
+        )
+    return defecto
+
+
 def _arancel_efectivo(
     catalogo: dict[str, Any],
     broker: str,
     plan: str,
     clase: str,
     comisiones_propias: Sequence[dict[str, Any]],
+    tarifario: Sequence[dict[str, Any]] = (),
 ) -> tuple[dict[str, Any], dict[str, Procedencia], str]:
+    """Arancel por campo: propias > tarifario bajado > `comisiones.json` (B5), cada campo con su procedencia."""
     b_info = (catalogo.get("brokers") or {}).get(broker) or {}
     fuente_broker = str(b_info.get("fuente") or broker)
     plan_info = (b_info.get("planes") or {}).get(plan) or {}
     base = dict(plan_info.get(clase) or {})
     fuente_arancel = str(base.get("fuente") or fuente_broker)
     proc_defecto = _fuente_proc(catalogo, fuente_arancel, f"{broker}.{plan}.{clase}")
-    procs: dict[str, Procedencia] = {k: proc_defecto for k in base}
-
-    for item in comisiones_propias:
-        if item.get("broker") == broker and item.get("plan") == plan and item.get("clase") == clase:
-            campo = str(item["campo"])
-            base[campo] = item.get("valor")
-            desde = item.get("desde") or ""
-            procs[campo] = Procedencia(
-                fuente="Cargada por vos",
-                referencia=f"Cargada por vos el {desde}" if desde else "Cargada por vos",
-                metodo="comision_propia",
-            )
-    return base, procs, fuente_arancel
+    arancel, origenes = resolver_arancel(base, capas(comisiones_propias, tarifario), broker, plan, clase)
+    procs = {k: _procedencia_de_campo(o, catalogo, broker, proc_defecto) for k, o in origenes.items()}
+    return arancel, procs, fuente_arancel
 
 
 def costo_operacion(
@@ -97,6 +130,7 @@ def costo_operacion(
     catalogo: dict[str, Any],
     *,
     comisiones_propias: Sequence[dict[str, Any]] = (),
+    tarifario: Sequence[dict[str, Any]] = (),
     monto_usd: Decimal | float | int | None = None,
     mep: Decimal | float | int | None = None,
 ) -> DesgloseCosto:
@@ -119,7 +153,7 @@ def costo_operacion(
     else:
         monto = _a_dec(monto_ars) or Decimal("0")
 
-    arancel, procs, _ = _arancel_efectivo(catalogo, broker, plan, clase, comisiones_propias)
+    arancel, procs, _ = _arancel_efectivo(catalogo, broker, plan, clase, comisiones_propias, tarifario)
     proc_com = procs.get("comision_pct") or Procedencia(fuente=broker, referencia=f"{broker}.{plan}.{clase}")
 
     if monto <= 0:
@@ -180,15 +214,12 @@ def costo_operacion(
         min_ars = _a_dec(arancel.get("minimo_ars"))
 
     if com_pct is None:
-        return _desglose_sd(
-            broker,
-            plan,
-            clase,
-            lado,
-            monto,
-            f"{broker}: falta comisión de {clase} en el catálogo.",
-            proc_com,
+        motivo = (
+            f"{broker}: los tramos de comisión de {clase} no dicen desde qué volumen rige cada uno."
+            if arancel.get("tramos_aviso") == AVISO_TRAMOS_SIN_DESDE
+            else f"{broker}: falta comisión de {clase} en el catálogo."
         )
+        return _desglose_sd(broker, plan, clase, lado, monto, motivo, proc_com)
 
     com_bruta = monto * com_pct / _CIEN
     minimo_actuo = bool(min_ars is not None and min_ars > com_bruta)
@@ -249,6 +280,7 @@ def costo_operacion(
         total_fraccion=total / monto,
         minimo_actuo=minimo_actuo,
         incierto=incierto,
+        avisos=(str(arancel["tramos_aviso"]),) if arancel.get("tramos_aviso") else (),
     )
 
 
@@ -294,18 +326,31 @@ def broker_mas_barato(
     catalogo: dict[str, Any],
     *,
     comisiones_propias: Sequence[dict[str, Any]] = (),
+    tarifario: Sequence[dict[str, Any]] = (),
+    principal: str | None = None,
 ) -> tuple[str | None, DesgloseCosto | None]:
-    """Devuelve `(broker_id, desglose)` con menor `total_ars` entre los elegidos con dato disponible."""
+    """Devuelve `(broker_id, desglose)` con menor `total_ars` entre los elegidos con dato disponible.
+
+    El empate se resuelve igual para cualquier orden de `brokers_elegidos`: gana el principal si está entre los
+    empatados y, si no, el primero del catálogo (OG-3)."""
+    orden_catalogo = {b: i for i, b in enumerate(catalogo.get("brokers") or {})}
+
+    def rango(b: str) -> tuple[int, int, str]:
+        return (0 if b == principal else 1, orden_catalogo.get(b, len(orden_catalogo)), b)
+
+    mejor: tuple[Decimal, tuple[int, int, str]] | None = None
     mejor_id: str | None = None
     mejor_desglose: DesgloseCosto | None = None
-    for b in brokers_elegidos:
+    for b in dict.fromkeys(brokers_elegidos):
         plan = planes_broker.get(b, "estandar")
-        d = costo_operacion(monto_ars, b, plan, clase, lado, catalogo, comisiones_propias=comisiones_propias)
+        d = costo_operacion(
+            monto_ars, b, plan, clase, lado, catalogo, comisiones_propias=comisiones_propias, tarifario=tarifario
+        )
         if d.total_ars is None:
             continue
-        if mejor_desglose is None or mejor_desglose.total_ars is None or d.total_ars < mejor_desglose.total_ars:
-            mejor_id = b
-            mejor_desglose = d
+        clave = (d.total_ars, rango(b))
+        if mejor is None or clave < mejor:
+            mejor, mejor_id, mejor_desglose = clave, b, d
     return mejor_id, mejor_desglose
 
 

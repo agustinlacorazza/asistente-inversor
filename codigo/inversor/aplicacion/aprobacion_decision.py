@@ -7,15 +7,28 @@ from decimal import Decimal
 from typing import Any
 
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, construir_detallado
-from inversor.dominio.cartera.compras_con_costos import compras_con_modo
+from inversor.dominio.cartera.compras_multibroker import compras_multibroker
 from inversor.dominio.cartera.decision_plazo import filas_desde_plan
 from inversor.dominio.planes.calculo import evaluar
 from inversor.dominio.planes.decision import clave_valida, controles_de_riesgo, entrada_sin_plan
+from inversor.dominio.planes.ganancia import evaluar_contra_inflacion, ganancia_esperada, pesos_de_compra
 from inversor.dominio.planes.planificador import cumple
 from inversor.dominio.riesgo.escenarios import CLASES as CLASES_RIESGO
 
 _TOLERANCIA_MONTO = Decimal("0.01")
 _TOLERANCIA_PESO = 0.01
+_TOLERANCIA_PESOS_GANANCIA = 1  # entre Python y TypeScript la ganancia puede diferir en 1 peso (punto flotante)
+_AUSENTE = object()
+
+
+def brokers_de(entrada: dict[str, Any]) -> list[str]:
+    """Los brokers a comparar: `brokers` (lista vacía o ausente = todos). El `broker` suelto de antes sigue valiendo."""
+    crudo = entrada.get("brokers")
+    if crudo is None and entrada.get("broker"):
+        crudo = [entrada["broker"]]
+    if isinstance(crudo, str):
+        crudo = [crudo]
+    return [str(b) for b in (crudo or ())]
 
 
 class HorizonteInvalido(ValueError):
@@ -129,7 +142,8 @@ def evaluar_y_comparar_aprobacion(
 
     aporte_raw = str(entrada.get("aporte_ars") or entrada.get("aporteArs") or entrada.get("aporte") or "0")
     modo = str(entrada.get("modo") or "aislado")
-    broker = entrada.get("broker")
+    comisiones = ctx.get("comisiones") or {}
+    planes_broker = dict(comisiones.get("planes") or {})
     plan_broker = str(entrada.get("plan_broker") or entrada.get("planBroker") or "estandar")
     tenencias = entrada.get("tenencias")
     if tenencias is None:
@@ -141,18 +155,44 @@ def evaluar_y_comparar_aprobacion(
         or 5.0
     )
 
-    compras_res = compras_con_modo(
+    multibroker = compras_multibroker(
         modo,
         filas,
         aporte_raw,
         ctx["precios"],
+        brokers=brokers_de(entrada),
+        principal=comisiones.get("principal"),
+        planes=planes_broker,
+        plan_defecto=plan_broker,
+        catalogo_costos=comisiones.get("catalogo"),
+        comisiones_propias=comisiones.get("propias") or (),
+        tarifario=comisiones.get("tarifario") or (),
         lotes=ctx.get("lotes"),
         tenencias=tenencias,
-        broker=broker,
-        plan=plan_broker,
-        catalogo_costos=(ctx.get("comisiones") or {}).get("catalogo"),
-        comisiones_propias=(ctx.get("comisiones") or {}).get("propias") or (),
         umbral_rebalanceo_pp=umbral_pp,
+    )
+    compras_res = multibroker["compras"]
+
+    # OG-1: la ganancia es la del aporte, con los pesos de lo que realmente se compra (no los del objetivo).
+    pesos_compra, motivo_sd = pesos_de_compra(compras_res["compras"], filas, aporte_raw)
+    escenarios, real = plan_ctx.get("escenarios"), plan_ctx.get("real")
+    contra = (
+        evaluar_contra_inflacion(
+            escenarios,
+            pesos_compra,
+            real,
+            fuente=(plan_ctx.get("procedencia") or {}).get("fuente_inflacion"),
+        )
+        if pesos_compra is not None and escenarios and real
+        else None
+    )
+    ganancia = ganancia_esperada(
+        aporte_raw,
+        contra,
+        plazo_meses=plan_ctx.get("meses"),
+        justificado=bool(plan_ctx.get("justificado", True)),
+        motivo_sd=motivo_sd,
+        fecha_paquete=(plan_ctx.get("procedencia") or {}).get("fecha_paquete"),
     )
 
     resultado_oficial: dict[str, Any] = {
@@ -161,11 +201,22 @@ def evaluar_y_comparar_aprobacion(
         "motivo_plan": str(plan_ctx.get("motivo") or ""),
         "filas": filas,
         "pesos_por_clase": weights,
+        "pesos_de_compra": pesos_compra,
         "recortes": recortes,
         "recortes_detalle": recortes_detalle,
         "infracciones": infracciones,
         "riesgo": riesgo,
+        "ganancia": ganancia,
         "compras": compras_res,
+        "brokers": multibroker["brokers"],
+        "brokers_todos": multibroker["todos"],
+        "costos_por_broker": multibroker["costos_por_broker"],
+        "broker_elegido": multibroker["broker_elegido"],
+        "broker_elegido_incierto": multibroker["elegido_incierto"],
+        "brokers_empatados": multibroker["empatados"],
+        "brokers_sin_dato": multibroker["sin_dato"],
+        "brokers_modo": multibroker["modo"],
+        "contra_principal": multibroker["contra_principal"],
     }
 
     coincide = _comparar_cliente_con_oficial(resultado_cliente, resultado_oficial)
@@ -204,6 +255,19 @@ def _comparar_cliente_con_oficial(cliente: dict[str, Any], oficial: dict[str, An
             ):
                 return False
         except Exception:
+            return False
+
+    # Lo nuevo de G24: si el cliente lo manda, tiene que coincidir (si no lo manda, no se exige).
+    elegido_cli = cliente.get("broker_elegido", cliente.get("brokerElegido", _AUSENTE))
+    if elegido_cli is not _AUSENTE and elegido_cli != oficial.get("broker_elegido"):
+        return False
+    ganancia_cli = cliente.get("ganancia_ars", cliente.get("gananciaArs", _AUSENTE))
+    if ganancia_cli is not _AUSENTE:
+        ganancia_py = (oficial.get("ganancia") or {}).get("ganancia_ars")
+        if ganancia_py is None or ganancia_cli is None:
+            if ganancia_cli != ganancia_py:
+                return False
+        elif abs(int(ganancia_cli) - int(ganancia_py)) > _TOLERANCIA_PESOS_GANANCIA:
             return False
 
     if isinstance(cliente.get("pesos_por_clase"), list):

@@ -25,6 +25,7 @@ CLAVES_PREFERENCIAS = frozenset(
         "aporte_inteligente",
         "modo_rebalanceo",
         "broker_vista",
+        "decidir_brokers",
     }
 )
 

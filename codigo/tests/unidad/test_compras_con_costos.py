@@ -63,7 +63,7 @@ def test_aislado_coincide_con_compras_sin_broker() -> None:
     res = compras_con_modo("aislado", filas, Decimal("500000"), precios)
     ref_lista, ref_sin = compras(filas, 500000, precios)
 
-    assert res["costo_total"] == "0.00"
+    assert res["costo_total"] is None  # G24 (OG-4 d): sin broker el costo es «s/d», no 0
     assert res["avisos"] == []
     por_t_res = {x["ticker"]: x for x in res["compras"]}
     por_t_ref = {x["ticker"]: x for x in ref_lista}

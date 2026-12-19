@@ -10,11 +10,17 @@ import {
 } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
-import type { EstadoProgresoTrabajo, EtapaLineaTiempoApi } from "../dominio";
+import type { EstadoProgresoTrabajo, EtapaLineaTiempoApi, ResultadoTrabajo } from "../dominio";
 import { avisar } from "../ui";
 
 interface ValorContextoTrabajo {
   estado: EstadoProgresoTrabajo | null;
+  /** La persona cerró la tarjeta con el trabajo en curso: el trabajo sigue y la barra superior la reabre. */
+  tarjetaOculta: boolean;
+  ocultarTarjeta: () => void;
+  mostrarTarjeta: () => void;
+  /** Saca la tarjeta (estado en null y marca de oculta borrada). Solo para trabajos terminados. */
+  descartar: () => void;
   lanzarTrabajo: (
     tipo: "informe_mensual" | "planes" | "actualizar_datos",
     opciones?: {
@@ -33,12 +39,22 @@ interface ValorContextoTrabajo {
   cancelarTrabajo: (trabajoId: string) => Promise<void>;
 }
 
+const LARGO_MAX_MOTIVO = 120;
+
+function motivoCorto(valor: unknown): string | undefined {
+  if (typeof valor !== "string") return undefined;
+  const texto = valor.replace(/\s+/g, " ").trim();
+  if (!texto) return undefined;
+  return texto.length > LARGO_MAX_MOTIVO ? `${texto.slice(0, LARGO_MAX_MOTIVO - 1)}…` : texto;
+}
+
 const ContextoTrabajo = createContext<ValorContextoTrabajo | null>(null);
 
 export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [estado, setEstado] = useState<EstadoProgresoTrabajo | null>(null);
   const [trabajoId, setTrabajoId] = useState<string | null>(null);
+  const [tarjetaOculta, setTarjetaOculta] = useState(false);
   const analisisPendienteRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -70,6 +86,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
             enCurso: true,
           });
           setTrabajoId(activo.id);
+          setTarjetaOculta(false);
         }
       } catch {
         // Si todavía no hay sesión o no responde, no interrumpimos la carga
@@ -102,6 +119,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
             enCurso: true,
           });
           setTrabajoId(pendienteIa);
+          setTarjetaOculta(false);
           void qc.invalidateQueries({ queryKey: ["informe"] });
           void qc.invalidateQueries({ queryKey: ["actividad"] });
           return;
@@ -194,12 +212,17 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
           return { ...base, ultimoLatidoMs: Date.now() };
         }
         if (ev.tipo === "fin") {
+          const estadoFin = String(d.estado ?? "");
+          const resultado: ResultadoTrabajo =
+            estadoFin === "fallido" ? "error" : estadoFin === "cancelado" ? "cancelado" : "ok";
           return {
             ...base,
             enCurso: false,
+            resultado,
+            motivo: resultado === "error" ? motivoCorto(d.error ?? d.resumen) : undefined,
             hechos: base.total,
             progresoPonderado: base.progresoPonderado !== undefined ? 1 : undefined,
-            etiquetaEta: base.etiquetaEta ? "Finalizado" : undefined,
+            etiquetaEta: undefined,
             ultimaLinea: String(d.resumen ?? d.error ?? "Listo"),
             ultimoLatidoMs: Date.now(),
           };
@@ -270,6 +293,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         enCurso: true,
       });
       setTrabajoId(resp.trabajo_id);
+      setTarjetaOculta(false);
       void qc.invalidateQueries({ queryKey: ["actividad"] });
     },
     [qc],
@@ -300,6 +324,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         enCurso: true,
       });
       setTrabajoId(resp.trabajo_id);
+      setTarjetaOculta(false);
       void qc.invalidateQueries({ queryKey: ["actividad"] });
     },
     [qc],
@@ -318,6 +343,7 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
         enCurso: true,
       });
       setTrabajoId(id);
+      setTarjetaOculta(false);
       void qc.invalidateQueries({ queryKey: ["actividad"] });
     },
     [qc],
@@ -330,9 +356,34 @@ export function TrabajoEnCursoProvider({ children }: { children: ReactNode }) {
     avisar.info("Pedimos cancelar el trabajo en curso.");
   }, []);
 
+  const descartar = useCallback(() => {
+    setEstado(null);
+    setTrabajoId(null);
+    setTarjetaOculta(false);
+  }, []);
+  const ocultarTarjeta = useCallback(() => setTarjetaOculta(true), []);
+  const mostrarTarjeta = useCallback(() => setTarjetaOculta(false), []);
+
+  // Con la tarjeta oculta, un trabajo que termina bien o cancelado se descarta solo (el aviso flotante ya
+  // informó). Uno con error queda, y la barra superior avisa que no se completó.
+  useEffect(() => {
+    if (!tarjetaOculta || !estado || estado.enCurso || estado.resultado === "error") return;
+    descartar();
+  }, [tarjetaOculta, estado, descartar]);
+
   return (
     <ContextoTrabajo.Provider
-      value={{ estado, lanzarTrabajo, lanzarAnalisisIA, seguirTrabajo, cancelarTrabajo }}
+      value={{
+        estado,
+        tarjetaOculta,
+        ocultarTarjeta,
+        mostrarTarjeta,
+        descartar,
+        lanzarTrabajo,
+        lanzarAnalisisIA,
+        seguirTrabajo,
+        cancelarTrabajo,
+      }}
     >
       {children}
     </ContextoTrabajo.Provider>

@@ -53,3 +53,20 @@ def test_rechaza_valores_invalidos(entorno, valor):
     cli, cab = entorno
     r = cli.put("/api/v1/preferencias/ia_motor_por_superficie", json={"valor": valor}, headers=cab)
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize("valor", ["todos", [], ["iol", "ppi"], ["BRK_A"]])
+def test_g24_decidir_brokers_guarda_todos_o_una_lista_de_ids(entorno, valor):
+    cli, cab = entorno
+    r = cli.put("/api/v1/preferencias/decidir_brokers", json={"valor": valor}, headers=cab)
+    assert r.status_code == 200, r.text
+    assert cli.get("/api/v1/preferencias", headers=cab).json()["preferencias"]["decidir_brokers"] == valor
+
+
+@pytest.mark.parametrize(
+    "valor", ["iol", ["iol", 3], [{"id": "iol"}], ["con espacio"], ["x" * 41], 5, None, ["a"] * 51]
+)
+def test_g24_decidir_brokers_rechaza_valores_invalidos(entorno, valor):
+    cli, cab = entorno
+    r = cli.put("/api/v1/preferencias/decidir_brokers", json={"valor": valor}, headers=cab)
+    assert r.status_code == 422
