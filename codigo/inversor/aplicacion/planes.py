@@ -7,6 +7,7 @@ from inversor.config.validacion import validar_perfil
 from inversor.dominio.planes.armado import generar
 from inversor.dominio.planes.calculo import AVISO, MESES_LARGO, calcular, seguimiento_de
 from inversor.dominio.planes.historia import Historia
+from inversor.dominio.planes.inflacion_eeuu import con_inflacion_eeuu
 from inversor.dominio.planes.mercado import Dia
 from inversor.dominio.planes.seguimiento import (
     MercadoSeguimiento,
@@ -45,6 +46,14 @@ def _perfil(perfil=None):
     return perfil
 
 
+def planes_config_efectiva(repo, hoy=None):
+    """`planes.json` con la inflación de EE. UU. completada desde el IPC bajado (si no hay valor cargado).
+
+    Devuelve `(cfg, aviso)`; el aviso es de dato viejo y puede ser `None`."""
+    hoy = hoy or hoy_actual()
+    return con_inflacion_eeuu(planes_config(), repo.leer_serie("macro:cpi_eeuu"), hoy=hoy)
+
+
 def _dia(repo, perfil, cfg, hoy=None):
     hoy = hoy or hoy_actual()
     universo = config("universo")
@@ -74,7 +83,7 @@ def _mercado_seguimiento(repo, cfg=None):
         repo.leer_serie,
         config("universo"),
         config("bonos"),
-        cfg or planes_config(),
+        cfg or planes_config_efectiva(repo)[0],
     )
 
 
@@ -114,7 +123,7 @@ def validacion_vigente(repo, perfil, cfg, hoy=None):
 def validar_ahora(repo, perfil=None, cfg=None, log=print, hoy=None):
     hoy = hoy or hoy_actual()
     perfil = _perfil(perfil)
-    cfg = cfg or planes_config()
+    cfg = cfg or planes_config_efectiva(repo, hoy)[0]
     universo = config("universo")
     datos_bonos = config("bonos")
     liq = liquidacion(hoy, datos_bonos["feriados_fijos"])
@@ -132,7 +141,7 @@ def preparar(repo, perfil=None, largo_filas=None, monto=None, validar=False, log
     """{"paquete", "planes", "validacion"} con los datos guardados. No escribe los planes."""
     hoy = hoy or hoy_actual()
     perfil = _perfil(perfil)
-    cfg = planes_config()
+    cfg, aviso_eeuu = planes_config_efectiva(repo, hoy)
     vigente, repetir = validacion_vigente(repo, perfil, cfg, hoy=hoy)
     aviso = None
     if validar and repetir:
@@ -146,9 +155,10 @@ def preparar(repo, perfil=None, largo_filas=None, monto=None, validar=False, log
     dia = _dia(repo, perfil, cfg, hoy=hoy)
     resultado = generar(dia, perfil, cfg, largo_filas, monto, vigente)
     resultado["validacion"] = vigente
-    if aviso:
-        for p in resultado["planes"]:
-            p["avisos"].append(aviso)
+    for texto in (aviso, aviso_eeuu):
+        if texto:
+            for p in resultado["planes"]:
+                p["avisos"].append(texto)
     return resultado
 
 

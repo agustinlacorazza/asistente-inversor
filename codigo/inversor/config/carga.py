@@ -23,6 +23,7 @@ from .modelos import (
     Universo,
     formatear_errores_pydantic,
 )
+from .modelos_estudio import CatalogoEstudio
 from .modelos_observatorio import CatalogoAgenda, CatalogoEjes, CatalogoFuentes, ConfigObservatorio, FuenteNoticias
 
 CLASES_PERFIL: dict[str, str] = {
@@ -251,6 +252,14 @@ def cargar_planes_estricto() -> ConfigPlanes:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo=archivo))) from exc
 
 
+def cargar_estudio() -> CatalogoEstudio:
+    """Carga y valida estrictamente `estudio_economico.json` (series macro que se bajan solas)."""
+    try:
+        return CatalogoEstudio.model_validate(config("estudio_economico"))
+    except ValidationError as exc:
+        raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="estudio_economico.json"))) from exc
+
+
 def cargar_ejes() -> CatalogoEjes:
     """Carga y valida estrictamente `ejes_economicos.json` (los ejes fijos del Observatorio)."""
     try:
@@ -413,11 +422,14 @@ def exportar_esquemas_observatorio(carpeta: Path | None = None) -> list[Path]:
     """Exporta los JSON Schema de los archivos de configuración del Observatorio."""
     destino = carpeta or (rutas.CONFIG / "esquemas")
     destino.mkdir(parents=True, exist_ok=True)
-    modelos: list[tuple[str, type[CatalogoFuentes | CatalogoEjes | ConfigObservatorio | CatalogoAgenda]]] = [
+    modelos: list[
+        tuple[str, type[CatalogoFuentes | CatalogoEjes | ConfigObservatorio | CatalogoAgenda | CatalogoEstudio]]
+    ] = [
         ("fuentes_noticias.schema.json", CatalogoFuentes),
         ("ejes_economicos.schema.json", CatalogoEjes),
         ("observatorio.schema.json", ConfigObservatorio),
         ("agenda.schema.json", CatalogoAgenda),
+        ("estudio_economico.schema.json", CatalogoEstudio),
     ]
     escritos: list[Path] = []
     for nombre_archivo, modelo in modelos:
@@ -460,6 +472,7 @@ __all__ = [
     "cargar_fuentes_noticias",
     "cargar_observatorio",
     "cargar_perfil_estricto",
+    "cargar_estudio",
     "cargar_planes_estricto",
     "cargar_universo",
     "config",

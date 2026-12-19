@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "SerieMacro": {
+      "additionalProperties": false,
+      "properties": {
+        "clave": {
+          "pattern": "^macro:[a-z0-9_]+$",
+          "title": "Clave",
+          "type": "string"
+        },
+        "fuente": {
+          "enum": [
+            "BLS",
+            "datos.gob.ar"
+          ],
+          "title": "Fuente",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 3,
+          "title": "Id",
+          "type": "string"
+        },
+        "nombre": {
+          "minLength": 3,
+          "title": "Nombre",
+          "type": "string"
+        },
+        "unidad": {
+          "title": "Unidad",
+          "type": "string"
+        },
+        "frecuencia": {
+          "enum": [
+            "mensual",
+            "trimestral",
+            "anual"
+          ],
+          "title": "Frecuencia",
+          "type": "string"
+        },
+        "anios_historia": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Anios Historia",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "clave",
+        "fuente",
+        "id",
+        "nombre",
+        "unidad",
+        "frecuencia",
+        "anios_historia"
+      ],
+      "title": "SerieMacro",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "_nota": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Nota"
+    },
+    "series_macro": {
+      "items": {
+        "$ref": "#/$defs/SerieMacro"
+      },
+      "minItems": 1,
+      "title": "Series Macro",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "series_macro"
+  ],
+  "title": "CatalogoEstudio",
+  "type": "object"
+}

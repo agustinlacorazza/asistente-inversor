@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "_nota": "Series macro que el sistema baja solo (sin carga manual) para el estudio económico y los planes. Cada serie viaja con su fuente. Si una fuente falla se usa el último dato guardado con su fecha; si nunca hubo, el dato figura como s/d.",
+  "series_macro": [
+    {
+      "clave": "macro:cpi_eeuu",
+      "fuente": "BLS",
+      "id": "CUUR0000SA0",
+      "nombre": "IPC de EE. UU. (CPI-U, todos los rubros)",
+      "unidad": "índice",
+      "frecuencia": "mensual",
+      "anios_historia": 6
+    },
+    {
+      "clave": "macro:emae",
+      "fuente": "datos.gob.ar",
+      "id": "143.3_NO_PR_2004_A_21",
+      "nombre": "Actividad económica (EMAE, nivel general, INDEC)",
+      "unidad": "índice",
+      "frecuencia": "mensual",
+      "anios_historia": 6
+    },
+    {
+      "clave": "macro:ipc_nacional",
+      "fuente": "datos.gob.ar",
+      "id": "148.3_INIVELNAL_DICI_M_26",
+      "nombre": "IPC nacional, nivel general (INDEC)",
+      "unidad": "índice",
+      "frecuencia": "mensual",
+      "anios_historia": 6
+    },
+    {
+      "clave": "macro:desempleo",
+      "fuente": "datos.gob.ar",
+      "id": "45.2_ECTDT_0_T_33",
+      "nombre": "Tasa de desocupación (EPH, INDEC)",
+      "unidad": "%",
+      "frecuencia": "trimestral",
+      "anios_historia": 8
+    }
+  ]
+}

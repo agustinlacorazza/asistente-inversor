@@ -20,12 +20,23 @@ from inversor.adaptadores.fuentes.argentinadatos import (
     riesgo_pais,
 )
 from inversor.adaptadores.fuentes.bcra import bcra
+from inversor.adaptadores.fuentes.bls import ipc_eeuu
 from inversor.adaptadores.fuentes.byma import caucion
 from inversor.adaptadores.fuentes.data912 import ccl_implicito, en_vivo, historia_bono, sin_picos
 from inversor.adaptadores.fuentes.dolarapi import dolares_hoy
 from inversor.adaptadores.fuentes.http import ClienteHttp
+from inversor.adaptadores.fuentes.seriestiempo import serie as serie_tiempo
 from inversor.adaptadores.fuentes.yahoo import ajustar_splits, yahoo
+from inversor.config.carga import cargar_estudio
 from inversor.nucleo.fechas import ZONA, a_fecha, ahora_utc
+
+
+def _series_macro() -> list[Any]:
+    """Las series macro del estudio (IPC de EE. UU., EMAE, IPC y desempleo); sin catálogo no se baja ninguna."""
+    try:
+        return list(cargar_estudio().series_macro)
+    except Exception:
+        return []
 
 
 def desde_incremental(ultima: date | None, hoy: date, desde_largo: date) -> date:
@@ -140,8 +151,10 @@ def actualizar(
     pedidos_yahoo.update({f"ar:{s}": f"{s}.BA" for s in universo["acciones_ar"] if s not in universo["adr_usd"]})
     pedidos_yahoo.update({f"adr:{s}": adr for s, adr in universo["adr_usd"].items()})
 
+    macro = _series_macro()
     total_pasos = (
-        len(pedidos_yahoo)
+        len(macro)
+        + len(pedidos_yahoo)
         + len(universo["bcra"])
         + 6  # riesgo_pais, 3 dolares, dolarapi, feriados
         + len(bonos_datos["bonos"])
@@ -318,6 +331,20 @@ def actualizar(
             datos = _registrar_resultado(repo, estado, etiqueta, funcion, cliente=cli, hoy=hoy)
             if datos:
                 repo.guardar_foto(nombre, datos)
+
+        log("Descargando datos macro (IPC de EE. UU., actividad, empleo)…")
+        for s in macro:
+            if _chequear_cancelado():
+                return estado
+            emitir(s.nombre)
+            desde_macro = hoy - timedelta(days=365 * s.anios_historia)
+            if s.fuente == "BLS":
+                pedir_macro = lambda d=desde_macro: ipc_eeuu(d, viejos=viejos, cliente=cli)  # noqa: E731
+            else:
+                pedir_macro = lambda i=s.id, d=desde_macro: serie_tiempo(i, d, viejos=viejos, cliente=cli)  # noqa: E731
+            puntos = _registrar_resultado(repo, estado, s.nombre, pedir_macro, cliente=cli, hoy=hoy)
+            if puntos:
+                repo.guardar_serie(s.clave, puntos, s.fuente)
 
         if relectura or ultima_comp is None:
             repo.registrar_salud_fuente(

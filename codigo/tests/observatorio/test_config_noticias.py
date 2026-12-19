@@ -278,6 +278,7 @@ def test_esquemas_del_observatorio_exportados_estan_al_dia(tmp_path: Path):
         "ejes_economicos.schema.json",
         "observatorio.schema.json",
         "agenda.schema.json",
+        "estudio_economico.schema.json",
     }
     for p in generados:
         destino = rutas.CONFIG / "esquemas" / p.name
