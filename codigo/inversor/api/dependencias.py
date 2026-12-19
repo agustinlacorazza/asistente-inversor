@@ -27,6 +27,7 @@ from inversor.adaptadores.base import (
 from inversor.adaptadores.fuentes import actualizar, chequeos
 from inversor.adaptadores.fuentes.calidad import evaluar_calidad_noticias
 from inversor.adaptadores.fuentes.http import ClienteHttp
+from inversor.adaptadores.fuentes.noticias import sondeo as sondeo_noticias
 from inversor.adaptadores.fuentes.noticias.adaptador import DescargadorNoticias
 from inversor.adaptadores.fuentes.noticias.urls import host_de_url, validar_url_publica_https
 from inversor.adaptadores.ia import (
@@ -1098,6 +1099,18 @@ def listar_mapeos_importacion(repo) -> list[dict]:
     return cartera_repo.listar_mapeos(repo.conexion)
 
 
+def sondear_feed(url: str) -> sondeo_noticias.ResultadoSondeo:
+    """Sondea una dirección de feed (¿RSS/Atom?, ¿cuántos ítems?, ¿qué feeds ofrece?). Sin caché ni base."""
+    with ClienteHttp() as cli:
+        return sondeo_noticias.sondear_feed(url, cliente=cli)
+
+
+def sondear_fuente_noticias(fuente) -> sondeo_noticias.ResultadoSondeo:
+    """Prueba una fuente ya cargada (botón «Probar ahora»). Sin caché ni base."""
+    with ClienteHttp() as cli:
+        return sondeo_noticias.sondear_fuente(fuente, cliente=cli)
+
+
 def ingestar_noticias_ahora(
     repo,
     *,
@@ -1332,6 +1345,8 @@ __all__ = [
     "proveedor_valido",
     "sdk_instalado",
     "host_de_url",
+    "sondear_feed",
+    "sondear_fuente_noticias",
     "validar_url_https_remota",
     "validar_url_local",
     "validar_url_publica_https",

@@ -36,34 +36,34 @@
       "oficial": false,
       "texto_completo": false,
       "ejes_sugeridos": [],
-      "activa": false,
-      "nota_terminos": "Feed RSS válido (HTTP 200 el 09/12/2026). Medio privado: inactiva por defecto (DO-07).",
+      "activa": true,
+      "nota_terminos": "Feed RSS válido (HTTP 200 el 09/12/2026; redirige a /rss/pages/economia.xml, mismo host). Medio privado: activa por defecto por pedido de la persona (inversor7).",
       "max_items": 200
     },
     {
-      "id": "cronista",
-      "nombre": "El Cronista · Economía",
+      "id": "ambito_finanzas",
+      "nombre": "Ámbito · Finanzas",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.ambito.com/rss/pages/finanzas.xml",
+      "url_verificada": "2026-12-19",
       "host_permitidos": [
-        "www.cronista.com"
+        "www.ambito.com"
       ],
       "ambito": "nacional",
       "idioma": "es",
       "oficial": false,
       "texto_completo": false,
       "ejes_sugeridos": [],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
       "max_items": 200
     },
     {
       "id": "infobae_economia",
       "nombre": "Infobae · Economía",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/economia/",
+      "url_verificada": "2026-12-19",
       "host_permitidos": [
         "www.infobae.com"
       ],
@@ -72,16 +72,16 @@
       "oficial": false,
       "texto_completo": false,
       "ejes_sugeridos": [],
-      "activa": false,
-      "nota_terminos": "Feed rechazado por DOCTYPE/ENTITY en XML el 09/12/2026; s/d",
-      "max_items": 200
+      "activa": true,
+      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
+      "max_items": 100
     },
     {
       "id": "lanacion_economia",
       "nombre": "La Nación · Economía",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/economia/",
+      "url_verificada": "2026-12-19",
       "host_permitidos": [
         "www.lanacion.com.ar"
       ],
@@ -90,8 +90,44 @@
       "oficial": false,
       "texto_completo": false,
       "ejes_sugeridos": [],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
+      "max_items": 100
+    },
+    {
+      "id": "eleconomista_economia",
+      "nombre": "El Economista · Economía",
+      "tipo": "rss",
+      "url": "https://eleconomista.com.ar/economia/feed/",
+      "url_verificada": "2026-12-19",
+      "host_permitidos": [
+        "eleconomista.com.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": true,
+      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
+      "max_items": 200
+    },
+    {
+      "id": "pagina12_economia",
+      "nombre": "Página/12 · Economía",
+      "tipo": "rss",
+      "url": "https://www.pagina12.com.ar/arc/outboundfeeds/rss/secciones/economia/notas",
+      "url_verificada": "2026-12-19",
+      "host_permitidos": [
+        "www.pagina12.com.ar"
+      ],
+      "ambito": "nacional",
+      "idioma": "es",
+      "oficial": false,
+      "texto_completo": false,
+      "ejes_sugeridos": [],
+      "activa": true,
+      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
       "max_items": 200
     },
     {
@@ -110,24 +146,6 @@
       "ejes_sugeridos": [],
       "activa": false,
       "nota_terminos": "Feed RSS válido (HTTP 200 el 09/12/2026). Medio privado: inactiva por defecto (DO-07).",
-      "max_items": 200
-    },
-    {
-      "id": "bloomberg_linea",
-      "nombre": "Bloomberg Línea",
-      "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
-      "host_permitidos": [
-        "www.bloomberglinea.com"
-      ],
-      "ambito": "nacional",
-      "idioma": "es",
-      "oficial": false,
-      "texto_completo": false,
-      "ejes_sugeridos": [],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 404 el 09/12/2026; s/d",
       "max_items": 200
     },
     {
@@ -255,21 +273,21 @@
       "max_items": 200
     },
     {
-      "id": "ap_economia",
-      "nombre": "AP · Economía",
+      "id": "mercopress",
+      "nombre": "MercoPress · Región (inglés)",
       "tipo": "rss",
-      "url": null,
-      "url_verificada": null,
+      "url": "https://en.mercopress.com/rss/",
+      "url_verificada": "2026-12-19",
       "host_permitidos": [
-        "apnews.com"
+        "en.mercopress.com"
       ],
       "ambito": "internacional",
       "idioma": "en",
       "oficial": false,
       "texto_completo": false,
       "ejes_sugeridos": [],
-      "activa": false,
-      "nota_terminos": "RSS candidato devolvió HTTP 403 el 09/12/2026; s/d",
+      "activa": true,
+      "nota_terminos": "Feed RSS público verificado el 19/12/2026 (HTTP 200, robots.txt permite la ruta). Medio privado: activa por defecto por pedido de la persona (inversor7).",
       "max_items": 200
     },
     {

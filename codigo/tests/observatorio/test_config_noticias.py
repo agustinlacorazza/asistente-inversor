@@ -18,7 +18,8 @@ from inversor.config.modelos_observatorio import (
 )
 from inversor.dominio.mercado.tablero import INDICADORES
 from inversor.nucleo import rutas
-from inversor.nucleo.errores import ErrorConfiguracion
+from inversor.nucleo.errores import ErrorConfiguracion, FuenteNoEsFeed, FuenteNoLegible
+from inversor.nucleo.fechas import hoy
 from pydantic import ValidationError
 
 IDS_EJES = {
@@ -207,11 +208,77 @@ def test_activar_fuente_usuario_persiste_y_sobrevive_a_recarga(monkeypatch, tmp_
     assert por_id[activa_originalmente.id].activa is True  # las demás no se tocan
 
 
-def test_activar_fuente_usuario_sin_url_falla(monkeypatch, tmp_path: Path):
+def _propia_cruda(**cambios) -> dict:
+    base = _fuente(id="propia_medio_test", host_permitidos=["www.ejemplo-inventado.test"], activa=False)
+    base.update(
+        {"propia": True, "nota_terminos": "s/d", "oficial": False, "texto_completo": False, "ejes_sugeridos": []}
+    )
+    base.update(cambios)
+    base["url_verificada"] = cambios.get("url_verificada")
+    return base
+
+
+def _escribir_usuario(tmp_path: Path, *, activas: dict | None = None, propias: list | None = None) -> None:
+    (tmp_path / "fuentes_noticias_usuario.json").write_text(
+        json.dumps({"activas": activas or {}, "propias": propias or []}), encoding="utf-8"
+    )
+
+
+def test_activar_fuente_usuario_sin_url_verificada_falla(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(rutas, "DATOS", tmp_path)
-    sin_url = next(f for f in carga.cargar_fuentes_noticias().fuentes if f.url is None)
+    _escribir_usuario(tmp_path, propias=[_propia_cruda()])
     with pytest.raises(ErrorConfiguracion):
-        carga.activar_fuente_usuario(sin_url.id, True)
+        carga.activar_fuente_usuario("propia_medio_test", True)
+    activas = json.loads((tmp_path / "fuentes_noticias_usuario.json").read_text(encoding="utf-8"))["activas"]
+    assert activas == {}
+
+
+def test_el_catalogo_de_fabrica_no_tiene_fuentes_sin_direccion():
+    for f in carga.cargar_fuentes_noticias().fuentes:
+        assert f.url is not None and f.url_verificada is not None, f.id
+
+
+def test_catalogo_incluye_las_fuentes_nuevas_y_ya_no_las_que_no_tienen_feed():
+    por_id = {f.id: f for f in carga.cargar_fuentes_noticias().fuentes}
+    for fid in (
+        "infobae_economia",
+        "lanacion_economia",
+        "ambito_finanzas",
+        "eleconomista_economia",
+        "pagina12_economia",
+    ):
+        assert por_id[fid].ambito == "nacional" and por_id[fid].activa is True, fid
+        assert por_id[fid].url_verificada is not None and por_id[fid].url.startswith("https://"), fid
+    assert por_id["mercopress"].ambito == "internacional" and por_id["mercopress"].activa is True
+    for fid in ("cronista", "bloomberg_linea", "ap_economia"):
+        assert fid not in por_id
+
+
+def test_ids_desconocidos_en_el_archivo_de_usuario_se_ignoran(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    _escribir_usuario(
+        tmp_path, activas={"cronista": True, "bloomberg_linea": True, "ap_economia": False, "ya_no_existe": True}
+    )
+    catalogo = carga.cargar_fuentes_noticias()
+    assert {"cronista", "bloomberg_linea", "ap_economia", "ya_no_existe"}.isdisjoint({f.id for f in catalogo.fuentes})
+
+
+def test_preferencia_de_usuario_se_aplica_a_las_fuentes_propias(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    propia = _propia_cruda(url_verificada="2026-12-19")
+    _escribir_usuario(tmp_path, propias=[propia])
+    assert next(f for f in carga.cargar_fuentes_noticias().fuentes if f.id == "propia_medio_test").activa is False
+    carga.activar_fuente_usuario("propia_medio_test", True)
+    assert next(f for f in carga.cargar_fuentes_noticias().fuentes if f.id == "propia_medio_test").activa is True
+    carga.activar_fuente_usuario("propia_medio_test", False)
+    assert next(f for f in carga.cargar_fuentes_noticias().fuentes if f.id == "propia_medio_test").activa is False
+
+
+def test_propia_sin_verificar_con_preferencia_activa_se_carga_inactiva_sin_romper(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    _escribir_usuario(tmp_path, activas={"propia_medio_test": True}, propias=[_propia_cruda()])
+    propia = next(f for f in carga.cargar_fuentes_noticias().fuentes if f.id == "propia_medio_test")
+    assert propia.activa is False
 
 
 def test_activar_fuente_usuario_id_desconocido_falla(monkeypatch, tmp_path: Path):
@@ -220,30 +287,81 @@ def test_activar_fuente_usuario_id_desconocido_falla(monkeypatch, tmp_path: Path
         carga.activar_fuente_usuario("no_existe_esta_fuente", True)
 
 
-def test_agregar_fuente_usuario_queda_inactiva_y_propia(monkeypatch, tmp_path: Path):
+class _Sondeo:
+    """Resultado de sondeo simulado (la capa `config` no conoce el tipo real, solo estos atributos)."""
+
+    def __init__(self, es_feed=True, es_pagina=False, items=7, titulo=None, candidatos=(), motivo=None):
+        self.es_feed, self.es_pagina, self.items = es_feed, es_pagina, items
+        self.titulo, self.candidatos, self.motivo = titulo, tuple(candidatos), motivo
+
+
+def _agregar(url="https://medio-propio.test/rss", id_fuente="medio_propio_prueba", sondeo=None, **extra):
+    return carga.agregar_fuente_usuario(
+        id_fuente=id_fuente,
+        nombre="Medio de prueba",
+        url=url,
+        ambito="nacional",
+        idioma="es",
+        validar_url=validar_url_publica_https,
+        host_de_url=host_de_url,
+        sondear_feed=(lambda _u: sondeo or _Sondeo()),
+        **extra,
+    )
+
+
+def test_agregar_fuente_usuario_con_feed_valido_queda_inactiva_propia_y_verificada_hoy(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(rutas, "DATOS", tmp_path)
     with mock.patch(
         "socket.getaddrinfo",
         return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
     ):
-        nueva = carga.agregar_fuente_usuario(
-            id_fuente="medio_propio_prueba",
-            nombre="Medio de prueba",
-            url="https://medio-propio.test/rss",
-            ambito="nacional",
-            idioma="es",
-            validar_url=validar_url_publica_https,
-            host_de_url=host_de_url,
-        )
+        nueva = _agregar()
     assert nueva.activa is False
     assert nueva.propia is True
+    assert nueva.url_verificada == hoy()
 
     recargado = carga.cargar_fuentes_noticias()
     assert any(f.id == "medio_propio_prueba" for f in recargado.fuentes)
+    # y ahora se puede activar y queda activa
+    carga.activar_fuente_usuario("medio_propio_prueba", True)
+    assert next(f for f in carga.cargar_fuentes_noticias().fuentes if f.id == "medio_propio_prueba").activa is True
 
 
-def test_agregar_fuente_usuario_rechaza_host_no_publico(monkeypatch, tmp_path: Path):
+def test_agregar_fuente_usuario_que_es_una_pagina_no_se_guarda_y_trae_candidatos(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    sondeo = _Sondeo(es_feed=False, es_pagina=True, items=0, candidatos=("c1", "c2"), motivo="Es una página.")
+    with mock.patch(
+        "socket.getaddrinfo",
+        return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+    ):
+        with pytest.raises(FuenteNoEsFeed) as exc:
+            _agregar(sondeo=sondeo)
+    assert exc.value.candidatos == ("c1", "c2")
+    assert exc.value.motivo == "Es una página."
+    assert not (tmp_path / "fuentes_noticias_usuario.json").exists()
+
+
+def test_agregar_fuente_usuario_que_no_se_pudo_leer_no_se_guarda_y_trae_el_motivo(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    sondeo = _Sondeo(es_feed=False, items=0, motivo="No se pudo leer la dirección: HTTP 404")
+    with mock.patch(
+        "socket.getaddrinfo",
+        return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+    ):
+        with pytest.raises(FuenteNoLegible) as exc:
+            _agregar(sondeo=sondeo)
+    assert "404" in exc.value.motivo
+    assert not (tmp_path / "fuentes_noticias_usuario.json").exists()
+
+
+def test_agregar_fuente_usuario_rechaza_host_no_publico_sin_sondear(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    llamadas: list[str] = []
+
+    def _sondeo(u):
+        llamadas.append(u)
+        return _Sondeo()
+
     with pytest.raises(ErrorConfiguracion):
         carga.agregar_fuente_usuario(
             id_fuente="medio_malicioso",
@@ -253,22 +371,29 @@ def test_agregar_fuente_usuario_rechaza_host_no_publico(monkeypatch, tmp_path: P
             idioma="es",
             validar_url=validar_url_publica_https,
             host_de_url=host_de_url,
+            sondear_feed=_sondeo,
         )
+    assert llamadas == []
 
 
 def test_agregar_fuente_usuario_id_duplicado_falla(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(rutas, "DATOS", tmp_path)
     existente = carga.cargar_fuentes_noticias().fuentes[0]
     with pytest.raises(ErrorConfiguracion):
-        carga.agregar_fuente_usuario(
-            id_fuente=existente.id,
-            nombre="x",
-            url="https://otra-cosa.test/rss",
-            ambito="nacional",
-            idioma="es",
-            validar_url=validar_url_publica_https,
-            host_de_url=host_de_url,
-        )
+        _agregar(url="https://otra-cosa.test/rss", id_fuente=existente.id)
+
+
+def test_marcar_fuente_verificada_actualiza_la_propia_sin_verificar(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(rutas, "DATOS", tmp_path)
+    _escribir_usuario(tmp_path, propias=[_propia_cruda()])
+    actualizada = carga.marcar_fuente_verificada("propia_medio_test")
+    assert actualizada.url_verificada == hoy()
+    assert (
+        next(f for f in carga.cargar_fuentes_noticias().fuentes if f.id == "propia_medio_test").url_verificada == hoy()
+    )
+    with pytest.raises(ErrorConfiguracion):
+        carga.marcar_fuente_verificada("bcra_comunicaciones_a")  # las de fábrica no se tocan
+    carga.activar_fuente_usuario("propia_medio_test", True)
 
 
 def test_esquemas_del_observatorio_exportados_estan_al_dia(tmp_path: Path):

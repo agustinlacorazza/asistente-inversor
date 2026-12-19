@@ -49,6 +49,23 @@ class ErrorConfiguracion(ErrorInversor, ValueError):
     """Error de configuración en perfil, universo, bonos o planes."""
 
 
+class FuenteNoEsFeed(ErrorConfiguracion):
+    """La dirección de una fuente propia responde, pero es una página HTML y no un feed RSS o Atom."""
+
+    def __init__(self, motivo: str, candidatos: tuple[object, ...] = ()) -> None:
+        super().__init__(motivo)
+        self.motivo = motivo
+        self.candidatos = tuple(candidatos)
+
+
+class FuenteNoLegible(ErrorConfiguracion):
+    """La dirección de una fuente propia no se pudo leer (red, robots.txt, XML rechazado, etc.)."""
+
+    def __init__(self, motivo: str) -> None:
+        super().__init__(motivo)
+        self.motivo = motivo
+
+
 class ErrorIA(ErrorInversor):
     """Falla o límite excedido al consultar un proveedor de IA."""
 

@@ -174,3 +174,80 @@ def test_los_mensajes_de_error_no_llevan_contenido_del_documento():
     with pytest.raises(XmlRechazado) as exc:
         xml_seguro.parsear(f"<rss><channel><title>{secreto}</rss>".encode())
     assert secreto not in str(exc.value)
+
+
+# --- inversor7 A3/A4: instrucciones de procesamiento inofensivas y texto con aspecto de DOCTYPE dentro de datos ---
+
+EIA_GRABADO = (
+    '<?xml version="1.0" encoding="ISO-8859-1"?>\n'
+    '<?xml-stylesheet type="text/xsl" href="https://www.eia.gov/rss/rss.xsl"?>\n'
+    '<rss version="2.0"><channel><title>Today in Energy</title>'
+    "<item><title>Producción de petróleo</title><link>https://www.eia.gov/todayinenergy/detail.php?id=1</link></item>"
+    "</channel></rss>"
+).encode("iso-8859-1")
+
+
+def test_xml_stylesheet_y_codificacion_iso_8859_1_no_se_rechazan():
+    """Respuesta grabada tipo EIA: el problema de BEA/EIA no estaba acá (ver informe de G22)."""
+    arbol = xml_seguro.parsear(EIA_GRABADO)
+    assert arbol.raiz.tag == "rss"
+    assert arbol.raiz[0][1][0].text == "Producción de petróleo"
+
+
+def test_xml_stylesheet_sin_prologo_y_con_comentarios_se_acepta():
+    doc = b'<!-- hola --><?xml-stylesheet href="a.xsl"?><rss version="2.0"><channel><title>x</title></channel></rss>'
+    assert xml_seguro.parsear(doc).raiz.tag == "rss"
+
+
+@pytest.mark.parametrize(
+    "documento",
+    [
+        pytest.param(
+            b'<?xml version="1.0"?><?xml-stylesheet href="a.xsl"?><!DOCTYPE rss [<!ENTITY x "y">]><rss/>',
+            id="doctype_despues_de_stylesheet",
+        ),
+        pytest.param(
+            b'<?xml version="1.0"?><!-- c --><!DOCTYPE rss [<!ENTITY x "y">]><rss><channel/></rss>',
+            id="doctype_despues_de_comentario",
+        ),
+        pytest.param(
+            b'<?xml version="1.0"?><rss><channel><title><![CDATA[ x ]]></title></channel></rss><!ENTITY x "y">',
+            id="entity_despues_de_cdata_cerrado",
+        ),
+        pytest.param(
+            b'<?xml version="1.0"?><!-- <![CDATA[ --><!DOCTYPE rss [<!ENTITY x "y">]><rss><channel/></rss>',
+            id="cdata_dentro_de_comentario_no_esconde_el_doctype",
+        ),
+        pytest.param(
+            b'<?xml version="1.0"?><?pi <![CDATA[ ?><!DOCTYPE rss><rss><channel/></rss>',
+            id="cdata_dentro_de_instruccion_no_esconde_el_doctype",
+        ),
+        pytest.param(
+            b'<?xml version="1.0"?><rss><channel><title><![CDATA[ --> ]]></title></channel></rss><!DOCTYPE rss>',
+            id="cierre_de_comentario_dentro_de_cdata_no_confunde",
+        ),
+    ],
+)
+def test_doctype_y_entidades_siguen_prohibidos_aun_con_instrucciones_comentarios_y_cdata_antes(documento):
+    with pytest.raises(XmlRechazado, match="DOCTYPE|ENTITY"):
+        xml_seguro.parsear(documento)
+
+
+def test_texto_con_aspecto_de_doctype_dentro_de_cdata_o_comentario_es_dato_y_se_acepta():
+    """Caso real de Infobae: `content:encoded` trae HTML incrustado con `<!DOCTYPE html>` dentro de un CDATA."""
+    doc = (
+        '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" '
+        'xmlns:content="http://purl.org/rss/1.0/modules/content/">'
+        "<channel><title>Medio</title><item><title>Nota</title>"
+        "<content:encoded><![CDATA[<p>texto</p><!DOCTYPE html><html><body>x</body></html><!ENTITY y 'z'>]]>"
+        "</content:encoded>"
+        "<!-- <!DOCTYPE comentado> --></item></channel></rss>"
+    ).encode("utf-8")
+    arbol = xml_seguro.parsear(doc)
+    contenido = next(e for e in arbol.raiz.iter() if xml_seguro.nombre_local(e.tag) == "encoded")
+    assert "<!DOCTYPE html>" in (contenido.text or "")
+
+
+def test_cdata_sin_cerrar_se_rechaza_por_mal_formado():
+    with pytest.raises(XmlRechazado):
+        xml_seguro.parsear(b"<rss><channel><title><![CDATA[ <!DOCTYPE x> </title></channel></rss>")

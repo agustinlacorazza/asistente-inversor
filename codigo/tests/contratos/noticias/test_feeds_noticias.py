@@ -122,10 +122,10 @@ def test_rss_10_rdf_y_atom_con_fechas_bordes():
     docs_atom, avisos_atom = feeds.parsear_feed(
         atom, fuente_id="of_atom", oficial=True, idioma="en", ambito="internacional", ahora=AHORA
     )
-    assert len(docs_atom) == 2
+    # inversor7 A3: el ítem con fecha posterior a ahora + 1 h se descarta (antes se guardaba sin fecha).
+    assert len(docs_atom) == 1
     assert docs_atom[0].publicado is None and "sin_fecha" in docs_atom[0].marcas
     assert docs_atom[0].url_segura is False and "inseguro" in docs_atom[0].marcas
-    assert docs_atom[1].publicado is None and "fecha_futura" in docs_atom[1].marcas
     assert any("fecha futura" in a.lower() for a in avisos_atom)
 
 
@@ -155,3 +155,41 @@ def test_feed_con_muchos_items_corta_en_max_items_y_rechaza_xml_desconocido():
             ambito="nacional",
             ahora=AHORA,
         )
+
+
+def _rss_con_fechas(*fechas: str) -> bytes:
+    items = "".join(
+        f"<item><title>Nota {i}</title><link>https://medio.test/n{i}</link><pubDate>{f}</pubDate></item>"
+        for i, f in enumerate(fechas)
+    )
+    return f'<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>{items}</channel></rss>'.encode()
+
+
+def test_items_con_fecha_posterior_a_ahora_mas_una_hora_se_descartan_y_se_avisa():
+    # AHORA = 09/12/2026 15:00 UTC. +30 min se tolera (relojes desfasados); +2 h y +1 día se descartan.
+    rss = _rss_con_fechas(
+        "Wed, 09 Dec 2026 15:30:00 +0000",
+        "Wed, 09 Dec 2026 17:00:00 +0000",
+        "Thu, 10 Dec 2026 15:00:00 +0000",
+        "Wed, 09 Dec 2026 10:00:00 +0000",
+    )
+    docs, avisos = feeds.parsear_feed(rss, fuente_id="p12", oficial=False, idioma="es", ambito="nacional", ahora=AHORA)
+    assert [d.titulo for d in docs] == ["Nota 0", "Nota 3"]
+    assert sum("fecha futura" in a.lower() for a in avisos) == 2
+
+
+def test_un_feed_grande_respeta_max_items_y_no_se_trunca_por_seguridad():
+    relleno = "<p>" + ("texto de relleno " * 150) + "</p>"
+    items = "".join(
+        f"<item><title>Nota {i}</title><link>https://medio.test/n{i}</link>"
+        f"<description><![CDATA[{relleno}]]></description></item>"
+        for i in range(400)
+    )
+    rss = f'<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>{items}</channel></rss>'.encode()
+    assert len(rss) > 800_000
+    docs, avisos = feeds.parsear_feed(
+        rss, fuente_id="grande", oficial=False, idioma="es", ambito="nacional", ahora=AHORA, max_items=50
+    )
+    assert len(docs) == 50 and docs[0].titulo == "Nota 0"
+    assert any("400 ítems" in a and "50" in a for a in avisos)
+    assert not any("truncado" in a for a in avisos)

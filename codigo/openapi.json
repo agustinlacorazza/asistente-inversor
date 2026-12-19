@@ -870,6 +870,25 @@
         "title": "CambioTesisAPI",
         "type": "object"
       },
+      "CandidatoFeedAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "titulo"
+        ],
+        "title": "CandidatoFeedAPI",
+        "type": "object"
+      },
       "Capacidades": {
         "additionalProperties": false,
         "properties": {
@@ -8031,6 +8050,62 @@
         "title": "ProveedorEstudioAPI",
         "type": "object"
       },
+      "PruebaFuenteAPI": {
+        "additionalProperties": false,
+        "description": "Resultado de «Probar ahora»: el estado ya quedó registrado en la salud de la fuente.",
+        "properties": {
+          "candidatos": {
+            "items": {
+              "$ref": "#/components/schemas/CandidatoFeedAPI"
+            },
+            "title": "Candidatos",
+            "type": "array"
+          },
+          "es_feed": {
+            "title": "Es Feed",
+            "type": "boolean"
+          },
+          "fuente": {
+            "$ref": "#/components/schemas/FuenteAPI"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          }
+        },
+        "required": [
+          "fuente",
+          "es_feed",
+          "items",
+          "titulo",
+          "motivo",
+          "candidatos"
+        ],
+        "title": "PruebaFuenteAPI",
+        "type": "object"
+      },
       "PuntoSerieAPI": {
         "additionalProperties": false,
         "properties": {
@@ -9330,6 +9405,17 @@
       "SaludFuenteAPI": {
         "additionalProperties": false,
         "properties": {
+          "detalle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalle"
+          },
           "feeds_vacios_consecutivos": {
             "default": 0,
             "title": "Feeds Vacios Consecutivos",
@@ -14140,6 +14226,7 @@
         ]
       },
       "post": {
+        "description": "Agrega una fuente propia: la dirección se lee antes y solo se guarda si es un feed RSS o Atom.",
         "operationId": "agregar_fuente_ruta_api_v1_observatorio_fuentes_post",
         "requestBody": {
           "content": {
@@ -14226,6 +14313,49 @@
           }
         },
         "summary": "Activar Fuente Ruta",
+        "tags": [
+          "observatorio"
+        ]
+      }
+    },
+    "/api/v1/observatorio/fuentes/{fuente_id}/probar": {
+      "post": {
+        "description": "«Probar ahora»: corre el sondeo de la fuente, registra el resultado en su salud y lo devuelve (siempre 200).",
+        "operationId": "probar_fuente_ruta_api_v1_observatorio_fuentes__fuente_id__probar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fuente_id",
+            "required": true,
+            "schema": {
+              "title": "Fuente Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruebaFuenteAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probar Fuente Ruta",
         "tags": [
           "observatorio"
         ]

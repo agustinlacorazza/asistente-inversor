@@ -23,6 +23,8 @@ from inversor.dominio.observatorio.texto import (
 from inversor.nucleo.errores import XmlRechazado
 from inversor.nucleo.fechas import ZONA
 
+TOLERANCIA_FECHA_FUTURA = timedelta(hours=1)
+
 
 def parsear_fecha_feed(raw: str | None) -> datetime | None:
     """Convierte RFC 822 o ISO 8601 a `datetime` en zona de Buenos Aires, o `None` si falla."""
@@ -151,7 +153,7 @@ def parsear_feed(
         crudos = crudos[:tope]
 
     ahora_ba = (ahora if ahora.tzinfo else ahora.replace(tzinfo=timezone.utc)).astimezone(ZONA)
-    limite_futuro = ahora_ba + timedelta(days=1)
+    limite_futuro = ahora_ba + TOLERANCIA_FECHA_FUTURA
 
     docs: list[DocumentoNormalizado] = []
     for elem in crudos:
@@ -180,9 +182,9 @@ def parsear_feed(
         if pub is None:
             marcas.append("sin_fecha")
         elif pub > limite_futuro:
-            pub = None
-            marcas.append("fecha_futura")
-            avisos.append(f"{fuente_id}: fecha futura descartada en '{titulo_lim[:60]}'.")
+            # Una nota fechada en el futuro no se puede fechar con confianza: se descarta entera (`inversor7` A3).
+            avisos.append(f"{fuente_id}: ítem con fecha futura descartado: '{titulo_lim[:60]}'.")
+            continue
 
         h_url = urls.huella_url(url_canon)
         h_cont = construir_huella_contenido(titulo_lim, resumen_lim, texto_lim)

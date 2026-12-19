@@ -51,6 +51,8 @@ CodigoError = Literal[
     "observatorio_ingesta_reciente",
     "observatorio_fuente_invalida",
     "observatorio_fuente_sin_url",
+    "observatorio_fuente_no_es_feed",
+    "observatorio_fuente_no_legible",
     "observatorio_documento_no_encontrado",
     "observatorio_sin_dossier",
     "observatorio_sin_tesis",
@@ -60,6 +62,15 @@ CodigoError = Literal[
     "tope_mensual",
     "interno",
 ]
+
+
+class CandidatoProblema(BaseModel):
+    """Una alternativa que ofrece el servidor junto con un error (p. ej. feeds hallados en una página)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    url: str
+    titulo: str
 
 
 class Problema(BaseModel):
@@ -73,6 +84,7 @@ class Problema(BaseModel):
     campos: dict[str, str] | None = None
     reintentar_en_s: int | None = None
     trabajo_id: str | None = None
+    candidatos: list[CandidatoProblema] | None = None
 
 
 class ErrorAPI(Exception):
@@ -88,6 +100,7 @@ class ErrorAPI(Exception):
         campos: dict[str, str] | None = None,
         reintentar_en_s: int | None = None,
         trabajo_id: str | None = None,
+        candidatos: list[CandidatoProblema] | None = None,
         headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(detail or title)
@@ -98,6 +111,7 @@ class ErrorAPI(Exception):
         self.campos = campos
         self.reintentar_en_s = reintentar_en_s
         self.trabajo_id = trabajo_id
+        self.candidatos = candidatos
         self.headers = dict(headers or {})
 
 
@@ -111,6 +125,7 @@ def respuesta_problema(err: ErrorAPI) -> JSONResponse:
         campos=err.campos,
         reintentar_en_s=err.reintentar_en_s,
         trabajo_id=err.trabajo_id,
+        candidatos=err.candidatos,
     )
     cabeceras = dict(err.headers)
     if err.reintentar_en_s is not None and "Retry-After" not in cabeceras:

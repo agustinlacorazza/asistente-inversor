@@ -128,8 +128,9 @@ class DescargadorNoticias:
         ahora_ref = _ahora_utc_ref(ahora_dt, self._cliente)
 
         urls.validar_url_en_hosts(url, host_permitidos)
-        if not robots.puede_descargar(self._cliente, url, host_permitidos=host_permitidos, ahora=ahora_ref):
-            raise RobotsProhibe(f"{fuente_id}: robots.txt no autoriza descargar {url}.")
+        permitido, motivo_robots = robots.evaluar(self._cliente, url, host_permitidos=host_permitidos, ahora=ahora_ref)
+        if not permitido:
+            raise RobotsProhibe(f"{fuente_id}: {motivo_robots}")
 
         avisos: list[str] = []
         if tipo == "rss":

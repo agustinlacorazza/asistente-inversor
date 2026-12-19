@@ -10,7 +10,8 @@ from typing import Any
 from pydantic import ValidationError
 
 from inversor.nucleo import rutas
-from inversor.nucleo.errores import ErrorConfiguracion
+from inversor.nucleo.errores import ErrorConfiguracion, FuenteNoEsFeed, FuenteNoLegible
+from inversor.nucleo.fechas import hoy
 from inversor.nucleo.formato import num
 
 from .migraciones import migrar_config
@@ -285,6 +286,16 @@ def _leer_fuentes_usuario() -> dict[str, Any]:
     return {"activas": dict(datos.get("activas") or {}), "propias": list(datos.get("propias") or [])}
 
 
+def _aplicar_preferencia_propia(cruda: Any, activas: dict[str, bool]) -> Any:
+    """La preferencia `activas` también manda en las fuentes propias (H1); sin dirección verificada nunca se activa."""
+    if not isinstance(cruda, dict):
+        return cruda
+    activa = bool(activas.get(str(cruda.get("id")), cruda.get("activa", False)))
+    if activa and (cruda.get("url") is None or cruda.get("url_verificada") is None):
+        activa = False
+    return {**cruda, "activa": activa}
+
+
 def cargar_fuentes_noticias() -> CatalogoFuentes:
     """Carga el catálogo base + `fuentes_noticias_usuario.json` (activación y fuentes propias, DO-08)."""
     try:
@@ -293,10 +304,16 @@ def cargar_fuentes_noticias() -> CatalogoFuentes:
         raise ErrorConfiguracion("; ".join(formatear_errores_pydantic(exc, archivo="fuentes_noticias.json"))) from exc
     usuario = _leer_fuentes_usuario()
     activas: dict[str, bool] = usuario["activas"]
-    fuentes = [f.model_copy(update={"activa": bool(activas[f.id])}) if f.id in activas else f for f in base.fuentes]
+    # Ids desconocidos en `activas` (p. ej. fuentes que ya no están en el catálogo) se ignoran sin fallar.
+    fuentes = [
+        f.model_copy(update={"activa": bool(activas[f.id]) and f.url is not None and f.url_verificada is not None})
+        if f.id in activas
+        else f
+        for f in base.fuentes
+    ]
     for cruda in usuario["propias"]:
         try:
-            fuentes.append(FuenteNoticias.model_validate(cruda))
+            fuentes.append(FuenteNoticias.model_validate(_aplicar_preferencia_propia(cruda, activas)))
         except ValidationError as exc:
             errores = formatear_errores_pydantic(exc, archivo="fuentes_noticias_usuario.json")
             raise ErrorConfiguracion("; ".join(errores)) from exc
@@ -321,7 +338,7 @@ def activar_fuente_usuario(fuente_id: str, activa: bool) -> FuenteNoticias:
     objetivo = next((f for f in catalogo.fuentes if f.id == fuente_id), None)
     if objetivo is None:
         raise ErrorConfiguracion(f"Fuente desconocida: {fuente_id}")
-    if objetivo.url is None and activa:
+    if (objetivo.url is None or objetivo.url_verificada is None) and activa:
         raise ErrorConfiguracion(f"La fuente {fuente_id} no tiene una dirección verificada todavía.")
     usuario = _leer_fuentes_usuario()
     usuario["activas"][fuente_id] = bool(activa)
@@ -339,11 +356,16 @@ def agregar_fuente_usuario(
     max_items: int = 50,
     validar_url: Callable[[str], str],
     host_de_url: Callable[[str], str],
+    sondear_feed: Callable[[str], Any],
 ) -> FuenteNoticias:
     """Agrega una fuente propia (DO-08): queda inactiva hasta que la persona la active a mano.
 
-    `validar_url`/`host_de_url` se inyectan desde quien llama (p. ej. la ruta de la API) porque `config` no
-    puede importar `adaptadores` (capas, `16` §1): ahí vive la validación de SSRF con resolución DNS real.
+    `validar_url`/`host_de_url`/`sondear_feed` se inyectan desde quien llama (p. ej. la ruta de la API) porque
+    `config` no puede importar `adaptadores` (capas, `16` §1): ahí viven la validación de SSRF con resolución DNS
+    real y el sondeo de la dirección. `sondear_feed(url)` devuelve un objeto con `es_feed`, `es_pagina`, `motivo`
+    y `candidatos`. Una dirección que no se pudo leer o que no es un feed **nunca se guarda**: levanta
+    `FuenteNoEsFeed` (página HTML; trae los candidatos) o `FuenteNoLegible` (trae el motivo). Si es un feed,
+    `url_verificada` es hoy (hora de Buenos Aires).
     """
     existentes = {f.id for f in cargar_fuentes_noticias().fuentes}
     if id_fuente in existentes:
@@ -355,12 +377,18 @@ def agregar_fuente_usuario(
             f"Esa dirección no es un RSS público válido (tiene que ser https y de un sitio público): {exc}"
         ) from exc
     host = host_de_url(url_validada)
+    sondeo = sondear_feed(url_validada)
+    if not bool(getattr(sondeo, "es_feed", False)):
+        motivo = str(getattr(sondeo, "motivo", None) or "No se pudo comprobar que la dirección sea un feed.")
+        if bool(getattr(sondeo, "es_pagina", False)):
+            raise FuenteNoEsFeed(motivo, tuple(getattr(sondeo, "candidatos", ()) or ()))
+        raise FuenteNoLegible(motivo)
     nueva = {
         "id": id_fuente,
         "nombre": nombre,
         "tipo": "rss",
         "url": url_validada,
-        "url_verificada": None,
+        "url_verificada": hoy().isoformat(),
         "host_permitidos": [host],
         "ambito": ambito,
         "idioma": idioma,
@@ -381,6 +409,17 @@ def agregar_fuente_usuario(
     usuario["propias"].append(nueva)
     _guardar_fuentes_usuario(usuario)
     return validada
+
+
+def marcar_fuente_verificada(fuente_id: str) -> FuenteNoticias:
+    """Registra que hoy se comprobó que la dirección de una fuente **propia** es un feed (botón «Probar ahora»)."""
+    usuario = _leer_fuentes_usuario()
+    for cruda in usuario["propias"]:
+        if isinstance(cruda, dict) and cruda.get("id") == fuente_id:
+            cruda["url_verificada"] = hoy().isoformat()
+            _guardar_fuentes_usuario(usuario)
+            return next(f for f in cargar_fuentes_noticias().fuentes if f.id == fuente_id)
+    raise ErrorConfiguracion(f"La fuente {fuente_id} no es una fuente propia: su verificación no se modifica.")
 
 
 def _guardar_fuentes_usuario(datos: dict[str, Any]) -> None:
@@ -478,6 +517,7 @@ __all__ = [
     "config",
     "exportar_esquemas",
     "exportar_esquemas_observatorio",
+    "marcar_fuente_verificada",
     "num",
     "perfil",
     "planes_config",

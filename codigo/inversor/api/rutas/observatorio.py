@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
+import time
 from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Query, Request
 
 from inversor.api import dependencias as deps
-from inversor.api.errores import ErrorAPI
+from inversor.api.errores import CandidatoProblema, ErrorAPI
 from inversor.api.esquemas.comunes import Cifra, ProcedenciaAPI, a_momento
 from inversor.api.esquemas.observatorio import (
+    CandidatoFeedAPI,
     CitaAPI,
     DocumentoAPI,
     DocumentoDetalleAPI,
@@ -35,6 +38,7 @@ from inversor.api.esquemas.observatorio import (
     PanoramaAPI,
     PedidoEstudioAPI,
     PedidoLecturaAPI,
+    PruebaFuenteAPI,
     ResumenEjeAPI,
     ResumenTesisAPI,
     SaludFuenteAPI,
@@ -51,11 +55,12 @@ from inversor.config.carga import (
     cargar_ejes,
     cargar_fuentes_noticias,
     cargar_observatorio,
+    marcar_fuente_verificada,
 )
 from inversor.dominio.observatorio.agenda import construir_agenda
 from inversor.dominio.observatorio.historias import agrupar_historias
 from inversor.dominio.observatorio.seguimiento import tablero_aciertos
-from inversor.nucleo.errores import ErrorConfiguracion
+from inversor.nucleo.errores import ErrorConfiguracion, FuenteNoEsFeed, FuenteNoLegible
 from inversor.nucleo.fechas import ahora_utc, hoy
 
 router = APIRouter(tags=["observatorio"])
@@ -438,6 +443,7 @@ def _fuente_a_api(f: Any, salud: dict[str, dict]) -> FuenteAPI:
         salud=SaludFuenteAPI(
             ultimo_ok=s["momento"] if s and s.get("ok") else None,
             ultimo_error=s["momento"] if s and not s.get("ok") else None,
+            detalle=(str(s["detalle"])[:240] if s and s.get("detalle") else None),
         )
         if s
         else None,
@@ -461,7 +467,7 @@ def activar_fuente_ruta(fuente_id: str, pedido: FuentePatchPedido) -> FuenteAPI:
     objetivo = next((f for f in catalogo.fuentes if f.id == fuente_id), None)
     if objetivo is None:
         raise ErrorAPI("no_encontrado", 404, "Fuente desconocida", f"No existe la fuente '{fuente_id}'.")
-    if objetivo.url is None and pedido.activa:
+    if (objetivo.url is None or objetivo.url_verificada is None) and pedido.activa:
         raise ErrorAPI(
             "observatorio_fuente_sin_url",
             409,
@@ -477,9 +483,25 @@ def activar_fuente_ruta(fuente_id: str, pedido: FuentePatchPedido) -> FuenteAPI:
     return _fuente_a_api(actualizada, salud)
 
 
+def _id_fuente_propia(url: str) -> str:
+    """`propia_<host>_<huella de la dirección completa>`: distintas direcciones del mismo sitio no chocan."""
+    host = deps.host_de_url(url).replace(".", "_").replace("-", "_")
+    huella = hashlib.sha256(url.strip().encode("utf-8")).hexdigest()[:8]
+    return f"propia_{host[:23]}_{huella}"
+
+
+def _candidatos_api(candidatos: Any) -> list[CandidatoProblema]:
+    return [CandidatoProblema(url=str(c.url), titulo=str(c.titulo)) for c in candidatos or ()]
+
+
 @router.post("/api/v1/observatorio/fuentes", status_code=201, response_model=FuenteAPI)
 def agregar_fuente_ruta(pedido: FuentePostPedido) -> FuenteAPI:
-    id_fuente = "propia_" + deps.host_de_url(pedido.url).replace(".", "_").replace("-", "_")[:40]
+    """Agrega una fuente propia: la dirección se lee antes y solo se guarda si es un feed RSS o Atom."""
+    id_fuente = _id_fuente_propia(pedido.url)
+    if any(f.id == id_fuente for f in cargar_fuentes_noticias().fuentes):
+        raise ErrorAPI(
+            "observatorio_fuente_invalida", 422, "Fuente repetida", "Esa dirección ya está en la lista de fuentes."
+        )
     try:
         nueva = agregar_fuente_usuario(
             id_fuente=id_fuente,
@@ -489,7 +511,18 @@ def agregar_fuente_ruta(pedido: FuentePostPedido) -> FuenteAPI:
             idioma=pedido.idioma,
             validar_url=deps.validar_url_publica_https,
             host_de_url=deps.host_de_url,
+            sondear_feed=deps.sondear_feed,
         )
+    except FuenteNoEsFeed as exc:
+        raise ErrorAPI(
+            "observatorio_fuente_no_es_feed",
+            422,
+            "Esa dirección no es un feed",
+            exc.motivo,
+            candidatos=_candidatos_api(exc.candidatos),
+        ) from exc
+    except FuenteNoLegible as exc:
+        raise ErrorAPI("observatorio_fuente_no_legible", 422, "No se pudo leer la dirección", exc.motivo) from exc
     except ErrorConfiguracion as exc:
         raise ErrorAPI(
             "observatorio_fuente_invalida",
@@ -498,6 +531,43 @@ def agregar_fuente_ruta(pedido: FuentePostPedido) -> FuenteAPI:
             "Esa dirección no es un RSS público válido (tiene que ser https y de un sitio público).",
         ) from exc
     return _fuente_a_api(nueva, {})
+
+
+@router.post("/api/v1/observatorio/fuentes/{fuente_id}/probar", response_model=PruebaFuenteAPI)
+def probar_fuente_ruta(fuente_id: str) -> PruebaFuenteAPI:
+    """«Probar ahora»: corre el sondeo de la fuente, registra el resultado en su salud y lo devuelve (siempre 200)."""
+    objetivo = next((f for f in cargar_fuentes_noticias().fuentes if f.id == fuente_id), None)
+    if objetivo is None:
+        raise ErrorAPI("no_encontrado", 404, "Fuente desconocida", f"No existe la fuente '{fuente_id}'.")
+    if objetivo.url is None:
+        raise ErrorAPI(
+            "observatorio_fuente_sin_url",
+            409,
+            "Sin dirección verificada",
+            "Esta fuente no tiene una dirección verificada todavía.",
+        )
+    t0 = time.monotonic()
+    res = deps.sondear_fuente_noticias(objetivo)
+    duracion_ms = int((time.monotonic() - t0) * 1000)
+    if res.es_feed and objetivo.propia and objetivo.url_verificada is None:
+        objetivo = marcar_fuente_verificada(fuente_id)
+    detalle = f"Prueba manual: {res.items} ítems." if res.es_feed else str(res.motivo or "No se pudo leer.")[:240]
+    repo = deps.abrir_repositorio()
+    try:
+        deps.observatorio_repo.registrar_salud_noticia(
+            repo.conexion, fuente_id=fuente_id, ok=bool(res.es_feed), duracion_ms=duracion_ms, detalle=detalle
+        )
+        salud = deps.observatorio_repo.salud_reciente_noticias(repo.conexion)
+    finally:
+        repo.cerrar()
+    return PruebaFuenteAPI(
+        fuente=_fuente_a_api(objetivo, salud),
+        es_feed=bool(res.es_feed),
+        items=int(res.items),
+        titulo=res.titulo,
+        motivo=None if res.es_feed else res.motivo,
+        candidatos=[CandidatoFeedAPI(url=c.url, titulo=c.titulo) for c in res.candidatos],
+    )
 
 
 @router.get("/api/v1/observatorio/ejes", response_model=list[EjeAPI])

@@ -30,7 +30,7 @@ RSS_OFICIAL = b"""<?xml version="1.0" encoding="utf-8"?>
       <title>Comunicado sobre licitacion del Tesoro y bonos AL30</title>
       <link>https://oficial.test/comunicados/c2</link>
       <description>Detalle de vencimientos de deuda en pesos y dolar.</description>
-      <pubDate>Tue, 08 Dec 2026 15:00:00 -0300</pubDate>
+      <pubDate>Tue, 08 Dec 2026 12:30:00 -0300</pubDate>
     </item>
   </channel>
 </rss>

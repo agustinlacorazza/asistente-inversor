@@ -39,6 +39,10 @@ _CODIFICACIONES_PERMITIDAS: dict[str, str] = {
     "cp1252": "cp1252",
 }
 
+# Construcciones que pueden contener texto con aspecto de DOCTYPE/ENTITY sin serlo (datos, no marcado).
+_CONSTRUCCION_RE = re.compile(r"<!--|<!\[CDATA\[|<\?|<!doctype|<!entity", re.IGNORECASE)
+_CIERRE_CONSTRUCCION = {"<!--": "-->", "<![CDATA[": "]]>", "<?": "?>"}
+
 _PROLOGO_RE = re.compile(r"^\s*<\?xml\b([^?]*)\?>", re.IGNORECASE)
 _ENCODING_ATTR_RE = re.compile(r"""encoding\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
@@ -98,6 +102,29 @@ def _detectar_codificacion(raw: bytes) -> str:
     return cod_bom
 
 
+def _contiene_doctype_o_entity(texto: str) -> bool:
+    """`True` si hay un DOCTYPE o ENTITY **como marcado**.
+
+    Un `<!DOCTYPE html>` dentro de un CDATA (típico de `content:encoded` con HTML incrustado), de un comentario o de una
+    instrucción de procesamiento es texto inofensivo y no se rechaza; fuera de eso sigue prohibido (DO-06, S-34). El
+    recorrido es secuencial: lo que abre primero (comentario, CDATA, instrucción) manda hasta su cierre, igual que en
+    expat. Una construcción sin cierre se deja al analizador, que la rechaza por mal formada.
+    """
+    pos = 0
+    while True:
+        m = _CONSTRUCCION_RE.search(texto, pos)
+        if m is None:
+            return False
+        token = m.group(0)
+        cierre = _CIERRE_CONSTRUCCION.get(token)
+        if cierre is None:
+            return True
+        fin = texto.find(cierre, m.end())
+        if fin < 0:
+            return False
+        pos = fin + len(cierre)
+
+
 def parsear(raw: bytes) -> ArbolXml:
     """Analiza bytes XML con defensas obligatorias de S-34 y DO-06."""
     if _version_expat() < VERSION_EXPAT_MINIMA:
@@ -115,8 +142,7 @@ def parsear(raw: bytes) -> ArbolXml:
         raise XmlRechazado("No se pudo decodificar el XML con la codificación declarada.") from exc
 
     texto = texto.lstrip("\ufeff")
-    low = texto.lower()
-    if "<!doctype" in low or "<!entity" in low:
+    if _contiene_doctype_o_entity(texto):
         raise XmlRechazado("El documento XML contiene DOCTYPE o ENTITY no permitidos.")
 
     # Reescribir prólogo sin encoding previo al pasarlo como UTF-8 limpio a iterparse

@@ -202,6 +202,7 @@ class SaludFuenteAPI(Modelo):
     ultimo_ok: str | None = None
     ultimo_error: str | None = None
     feeds_vacios_consecutivos: int = 0
+    detalle: str | None = None
 
 
 class FuenteAPI(Modelo):
@@ -215,6 +216,22 @@ class FuenteAPI(Modelo):
     activa: bool
     propia: bool
     salud: SaludFuenteAPI | None = None
+
+
+class CandidatoFeedAPI(Modelo):
+    url: str
+    titulo: str
+
+
+class PruebaFuenteAPI(Modelo):
+    """Resultado de «Probar ahora»: el estado ya quedó registrado en la salud de la fuente."""
+
+    fuente: FuenteAPI
+    es_feed: bool
+    items: int
+    titulo: str | None
+    motivo: str | None
+    candidatos: list[CandidatoFeedAPI]
 
 
 class EjeAPI(Modelo):
