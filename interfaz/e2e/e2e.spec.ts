@@ -520,3 +520,59 @@ test("recorrido 19 (v4 Fase 4): decidir sin red y cero claves internas en los 5 
     srv.cerrar();
   }
 });
+
+test("recorrido 19b (G24): con un aporte de 999.999.999 a 1024 de ancho ninguna cifra de la fila se parte ni se corta", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1024, height: 680 });
+  const srv = await iniciarServidor("sembrado");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
+
+    const inputAporte = page.getByLabel("Aporte a invertir (ARS)");
+    await inputAporte.click();
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("999999999");
+    await inputAporte.blur();
+    await expect(inputAporte).toHaveValue("$ 999.999.999");
+    await expect(page.getByText("Resultado recalculado")).toBeAttached();
+
+    const fila = page.getByRole("region", { name: "Resultados esperados" });
+    await expect(fila.getByRole("term")).toHaveCount(6);
+    await expect(fila).toHaveAttribute("aria-busy", "false");
+    // Dejamos que cada cifra mida su caja y elija entre completa y compacta.
+    await page.waitForTimeout(400);
+
+    const medidas = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-metrica]")).map((tarjeta) => {
+        const cifra = tarjeta.querySelector<HTMLElement>('dd [aria-hidden="true"].min-w-0');
+        const caja = tarjeta.querySelector<HTMLElement>("dd");
+        const rect = cifra?.getBoundingClientRect();
+        return {
+          id: tarjeta.getAttribute("data-metrica") ?? "",
+          estado: tarjeta.getAttribute("data-estado") ?? "",
+          texto: cifra?.textContent?.trim() ?? "",
+          alto: rect ? Math.round(rect.height) : 0,
+          cortada: caja ? caja.scrollWidth > caja.clientWidth + 1 : false,
+        };
+      }),
+    );
+    expect(medidas).toHaveLength(6);
+    for (const m of medidas.filter((x) => x.estado === "normal" && x.texto.length > 0)) {
+      // Una sola línea: 36 px la cifra grande de la ganancia, 32 px las demás.
+      expect(m.alto, `${m.id}: «${m.texto}» no puede partirse en dos líneas`).toBeLessThanOrEqual(
+        36,
+      );
+      expect(m.cortada, `${m.id}: «${m.texto}» no puede quedar cortada`).toBe(false);
+    }
+    const ancho = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      cliente: document.documentElement.clientWidth,
+    }));
+    expect(ancho.scroll).toBeLessThanOrEqual(ancho.cliente);
+  } finally {
+    srv.cerrar();
+  }
+});

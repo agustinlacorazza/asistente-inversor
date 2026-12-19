@@ -352,7 +352,12 @@ describe("Decidir hoy: fila de métricas (G24)", () => {
 
     await user.click(within(g).getByRole("button", { name: "Ver detalle de Ganancia esperada" }));
     const detalle = await screen.findByRole("dialog");
-    expect(detalle.textContent).toContain("En 8 de cada 10 escenarios");
+    expect(detalle.textContent).toContain("En 8 de cada 10 escenarios del modelo");
+    // N3: el nominal es el crecimiento del aporte entero y se dice cuánto de eso es solo inflación.
+    expect(detalle.textContent).toContain(
+      "En pesos de ese día, tu aporte pasaría a valer unos +$ 67.276 más (inflación esperada de 6,12% en 3 meses). De eso, $ 61.208 solo acompañan a la inflación.",
+    );
+    expect(detalle.textContent).not.toContain("Equivale a");
     expect(detalle.textContent).toContain("−$ 13.153");
     expect(detalle.textContent).toContain("+$ 15.153");
     expect(detalle.textContent).toContain("REM del BCRA");

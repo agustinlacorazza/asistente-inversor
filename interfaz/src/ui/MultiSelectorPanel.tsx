@@ -221,7 +221,11 @@ export function PanelMultiSelector({
             <span className="text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto">
               {etiquetaVisible}
             </span>
-            {opciones2.insignia ? <Chip tono="info">{opciones2.insignia}</Chip> : null}
+            {opciones2.insignia ? (
+              <Chip tono="info" conIcono>
+                {opciones2.insignia}
+              </Chip>
+            ) : null}
           </span>
           {opciones2.descripcion ? (
             <span

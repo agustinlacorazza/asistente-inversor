@@ -198,3 +198,9 @@ Pendiente: objeciones no bloqueantes del economista (V5-102); mirar la pantalla 
 Hecho: «Decidir hoy» compra el reparto del plan del plazo y riesgo elegidos (cinco claves), igual al de «Planes»; con el piso sin cumplir propone liquidez y pesos y lo dice; `largo` sigue la estrategia y se rotula si no está justificada; la aprobación recalcula con la misma clave y sigue el plan del plazo. Motor Python y TypeScript con 500 vectores de paridad y los casos del economista. Decisiones V5-104 a V5-110. Revisión del economista: aprobada (`inversor7_specs/g23_revision_economista.md`).
 
 Pendiente: textos de interfaz O7, O8, O11 y siguientes (V5-110), en G24.
+
+## G24 · Ganancia esperada, brokers y progreso (19/12/2026, rama `v5/g24-ganancia-brokers-progreso`)
+
+Hecho: tarjeta «Ganancia esperada» en pesos con rango p10–p90 y nominal; fila de seis métricas; multiselector de brokers («Todos» o los elegidos; valor inicial del perfil; preferencia recordada) con costo por broker, «Conviene operar en…» y tabla «Comparar brokers»; la ventana de progreso se cierra a mano y sola al terminar bien; «Decidir hoy» partido en `pantallas/decidir/`. Motor Python y TypeScript con paridad (vectores nuevos). Decisiones V5-111 a V5-127. Revisiones: UX aprobada sin bloqueantes; economista aprobada tras corregir B1 (`g24_revision_*.md`).
+
+Pendiente: costos reales (los derechos de mercado siguen en null: casi todo broker queda «Sin dato» hasta G25); objeciones menores en V5-127.

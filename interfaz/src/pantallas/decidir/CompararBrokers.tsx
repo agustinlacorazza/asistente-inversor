@@ -107,7 +107,16 @@ export function CompararBrokers({
                 <th scope="row" className="py-2 pr-3 text-left align-top font-normal">
                   <span className="flex flex-wrap items-center gap-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto">
                     <span>{nombre}</span>
-                    {principal === fila.broker ? <Chip tono="info">{B.principal}</Chip> : null}
+                    {principal === fila.broker ? (
+                      <Chip tono="info" conIcono>
+                        {B.principal}
+                      </Chip>
+                    ) : null}
+                    {sinDato ? (
+                      <Chip tono="neutral" conIcono>
+                        {TB.sinTarifa}
+                      </Chip>
+                    ) : null}
                     {masBarato ? (
                       <Chip tono="positivo" conIcono>
                         {TB.masBarato}

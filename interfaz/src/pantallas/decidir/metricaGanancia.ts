@@ -51,8 +51,18 @@ export function lineasDetalleGanancia(g: GananciaOk, plazo: string): string[] {
   }
 
   if (g.nominal && g.inflacion !== null) {
-    lineas.push(G.nominal(pesosConSigno(g.nominal.gananciaArs), porcentaje(g.inflacion, 1), plazo));
-    if (g.soloInflacionArs !== null) lineas.push(G.soloInflacion(pesos(g.soloInflacionArs)));
+    // Una sola frase: cuánto crece el aporte entero en pesos de ese día y cuánto de eso es solo inflación. La
+    // inflación va con dos decimales, como la publica la fuente, para que cierre con el monto.
+    const nominal = G.nominal(
+      pesosConSigno(g.nominal.gananciaArs),
+      porcentaje(g.inflacion, 2),
+      plazo,
+    );
+    lineas.push(
+      g.soloInflacionArs !== null
+        ? `${nominal} ${G.soloInflacion(pesos(g.soloInflacionArs))}`
+        : nominal,
+    );
     if (g.gananciaArs <= 0 && g.nominal.gananciaArs > 0) lineas.push(G.nominalMasRealMenos);
   } else {
     lineas.push(G.nominalSinDato);

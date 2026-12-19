@@ -13,7 +13,9 @@ import {
 import { AvisosResultado } from "./AvisosResultado";
 import { calcularAvisos, DIAS_PAQUETE_VIEJO } from "./avisos";
 import { diasEntre, hoyBuenosAires } from "./fechas";
+import { resumirBrokers } from "./brokersTexto";
 import { armarMetricas } from "./metricas";
+import { evaluarRiesgo } from "../../motor";
 import { PasoUno } from "./PasoUno";
 
 const CTX = {
@@ -92,7 +94,12 @@ describe("armarMetricas (G24 §1)", () => {
     const malo = t.find((x) => x.id === "escenarioMalo");
     const cvar = r.riesgo?.cvar ?? 0;
     expect(cvar).toBeGreaterThan(0);
-    expect(malo?.cifra?.valor).toBeCloseTo(-cvar * Number(caso.aporte), 6);
+    // B1: la cola se mide con los pesos de la compra (lo que de verdad se invierte), no con el reparto objetivo.
+    const escenarios = CTX.planes["moderado_3"]?.escenarios;
+    const cvarCompra =
+      escenarios && r.pesosDeCompra ? evaluarRiesgo(escenarios, r.pesosDeCompra).cvar : 0;
+    expect(cvarCompra).toBeGreaterThan(0);
+    expect(malo?.cifra?.valor).toBe(Math.round(-cvarCompra * Number(caso.aporte)));
     expect(malo?.detalle.queEs).toMatch(/promedio de lo que pasaría en el 5%/);
     expect(malo?.detalle.queEs).toMatch(/no es el peor caso/i);
   });
@@ -246,5 +253,157 @@ describe("PasoUno: orden y confirmación del costo de vender (G23 O10)", () => {
     await user.click(screen.getByRole("radio", { name: "Comprar y vender" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(modo).toBe("comprar_vender");
+  });
+});
+
+describe("«Queda en liquidez» y «Escenario muy malo» miden con la compra, no con el objetivo (G24 B1)", () => {
+  function tarjetasDe(r: ResultadoDecision, clave: HorizontePlan = "moderado_3") {
+    return armarMetricas({
+      resultado: r,
+      aporte: Number(caso.aporte),
+      plazoMeses: CTX.planes[clave]?.meses ?? 3,
+      fechaDato: "2026-12-18",
+      plan: CTX.planes[clave],
+      nombresBrokers: NOMBRES,
+    });
+  }
+
+  it("el porcentaje de la liquidez sale de lo que se compra y coincide con el monto de la misma tarjeta", () => {
+    const r = resolver("moderado_3");
+    const liquidez = tarjetasDe(r).find((x) => x.id === "liquidez");
+    const monto = Math.round(Number(r.compras.liquidez));
+    expect(liquidez?.cifra?.valor).toBe(monto);
+    // El objetivo dice 45 %; la compra real deja 44,7 %: el texto tiene que ser el segundo.
+    expect(r.pesosPorClase[9]).toBe(45);
+    expect(liquidez?.contexto).toContain("44,7%");
+    expect(liquidez?.contexto).not.toContain("45%");
+    expect(liquidez?.contexto).not.toContain("reserva del perfil");
+  });
+
+  it("el escenario muy malo usa el CVaR de los pesos de la compra, no el del reparto objetivo", () => {
+    const r = resolver("moderado_3");
+    const compra = r.pesosDeCompra;
+    if (!compra) throw new Error("el caso base debería tener pesos de compra");
+    const escenarios = CTX.planes["moderado_3"]?.escenarios;
+    if (!escenarios) throw new Error("el caso base debería tener escenarios");
+    const cvarCompra = evaluarRiesgo(escenarios, compra).cvar;
+    const malo = tarjetasDe(r).find((x) => x.id === "escenarioMalo");
+    expect(malo?.cifra?.valor).toBe(Math.round(-cvarCompra * Number(caso.aporte)));
+    expect(cvarCompra).not.toBe(r.riesgo?.cvar);
+  });
+
+  it("si no hay precios todo el aporte queda en liquidez y las seis tarjetas lo dicen coherente", () => {
+    const sinPrecios = recalcular({ ...CTX, precios: {} } as ContextoDecision, {
+      aporteArs: caso.aporte,
+      horizonte: "moderado_3",
+      modo: "aislado",
+      ajustes: [],
+      brokers: [],
+      planBroker: "estandar",
+      tenencias: [],
+    });
+    const t = tarjetasDe(sinPrecios);
+    const liquidez = t.find((x) => x.id === "liquidez");
+    expect(liquidez?.cifra?.valor).toBe(Number(caso.aporte));
+    expect(liquidez?.contexto).toContain("100%");
+    const malo = t.find((x) => x.id === "escenarioMalo");
+    const escenarios = CTX.planes["moderado_3"]?.escenarios;
+    const cvarLiquidez = escenarios
+      ? evaluarRiesgo(escenarios, sinPrecios.pesosDeCompra ?? []).cvar
+      : 0;
+    // Todo en caución: la «pérdida» de la cola es la de la liquidez, no la de un reparto que no se compró.
+    expect(malo?.cifra?.valor).toBe(Math.round(-cvarLiquidez * Number(caso.aporte)));
+    expect(Math.abs(Number(malo?.cifra?.valor ?? 0))).toBeLessThan(
+      Math.abs(
+        Number(
+          tarjetasDe(resolver("moderado_3")).find((x) => x.id === "escenarioMalo")?.cifra?.valor ??
+            0,
+        ),
+      ),
+    );
+  });
+
+  it("con ventas (o sin pesos de compra) las dos tarjetas dicen «Sin dato» con el motivo, sin cifra", () => {
+    const r = resolver("moderado_3");
+    const conVentas = {
+      ...r,
+      pesosDeCompra: null,
+      motivoPesosDeCompra: "rebalanceo_con_ventas",
+    } as ResultadoDecision;
+    const t = tarjetasDe(conVentas);
+    for (const id of ["escenarioMalo", "liquidez"] as const) {
+      const tarjeta = t.find((x) => x.id === id);
+      expect(tarjeta?.estado).toBe("sd");
+      expect(tarjeta?.cifra).toBeUndefined();
+      expect(tarjeta?.motivo).toMatch(/ventas/i);
+    }
+  });
+});
+
+describe("«Sin costo» por falta de derechos de mercado (G24 N2)", () => {
+  function sinCosto(motivos: Array<string | null>): ResultadoDecision {
+    const r = resolver("moderado_3");
+    const costos = motivos.map((m, i) => ({
+      ...(r.costosPorBroker[0] as ResultadoDecision["costosPorBroker"][number]),
+      broker: `B${i}`,
+      nombre: `B${i}`,
+      totalArs: null,
+      pctAporte: null,
+      motivoSd: m,
+    }));
+    return {
+      ...r,
+      brokers: costos.map((c) => c.broker),
+      brokersTodos: false,
+      costosPorBroker: costos,
+      brokerElegido: null,
+      brokersEmpatados: [],
+      brokersSinDato: costos.map((c) => c.broker),
+      brokersModo: "ninguno",
+      contraPrincipal: {
+        principal: null,
+        estado: "no_aplica",
+        diferenciaArs: null,
+        diferenciaPp: null,
+      },
+    } as unknown as ResultadoDecision;
+  }
+
+  it("si falta el dato de derechos de mercado lo dice y no manda a «Cargar comisiones»", () => {
+    const r = sinCosto([
+      "Faltan derechos de mercado para cedear.",
+      "Faltan derechos de mercado para cedear.",
+    ]);
+    const resumen = resumirBrokers(r, {});
+    expect(resumen.texto).toContain("Falta el dato de derechos de mercado");
+    expect(resumen.texto).not.toContain("ningún broker");
+    expect(resumen.ofrecerCargar).toBe(false);
+    const costo = armarMetricas({
+      resultado: r,
+      aporte: 1000000,
+      plazoMeses: 3,
+      fechaDato: "2026-12-18",
+      plan: CTX.planes["moderado_3"],
+      nombresBrokers: {},
+    }).find((x) => x.id === "costo");
+    expect(costo?.estado).toBe("sd");
+    expect(costo?.motivo).toContain("derechos de mercado");
+    expect(costo?.motivo).not.toContain("Ninguno de los brokers elegidos tiene tarifa");
+  });
+
+  it("si lo que falta es la tarifa mantiene el aviso y el enlace; si hay de las dos causas no miente", () => {
+    const tarifa = resumirBrokers(
+      sinCosto(["Falta la comisión de cedear en el catálogo.", null]),
+      {},
+    );
+    expect(tarifa.texto).toContain("Todavía no hay tarifas");
+    expect(tarifa.ofrecerCargar).toBe(true);
+    const mixta = resumirBrokers(
+      sinCosto(["Faltan derechos de mercado para cedear.", "Falta la comisión de cedear."]),
+      {},
+    );
+    expect(mixta.texto).toContain("derechos de mercado");
+    expect(mixta.texto).toContain("tarifa");
+    expect(mixta.ofrecerCargar).toBe(true);
   });
 });

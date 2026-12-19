@@ -29,6 +29,18 @@ function fila(r: ResultadoDecision, id: string | null): CostoPorBroker | undefin
   return id ? r.costosPorBroker.find((c) => c.broker === id) : undefined;
 }
 
+/**
+ * Por qué no hay costo (G24 N2): `derechos` si a todos los que no tienen costo les falta el dato de derechos de
+ * mercado (aunque la persona haya cargado sus comisiones), `tarifa` si les falta la comisión y `mixta` si hay de
+ * las dos causas o no se puede distinguir.
+ */
+export function causaSinCosto(r: ResultadoDecision): "derechos" | "tarifa" | "mixta" {
+  const sinCosto = r.costosPorBroker.filter((c) => c.totalArs === null);
+  const porDerechos = sinCosto.filter((c) => /derechos de mercado/i.test(c.motivoSd ?? ""));
+  if (sinCosto.length > 0 && porDerechos.length === sinCosto.length) return "derechos";
+  return porDerechos.length === 0 ? "tarifa" : "mixta";
+}
+
 export function resumirBrokers(
   r: ResultadoDecision,
   nombres: Readonly<Record<string, string>>,
@@ -44,6 +56,9 @@ export function resumirBrokers(
 
   if (r.brokersModo === "sin_operaciones") return aviso(B.sinOperaciones);
   if (r.brokersModo === "ninguno" || !r.brokerElegido) {
+    const causa = causaSinCosto(r);
+    if (causa === "derechos") return aviso(B.sinDerechos);
+    if (causa === "mixta") return aviso(B.sinCostoMixto, true);
     const lista = r.brokers.map(nombre);
     const texto =
       r.brokers.length === 1

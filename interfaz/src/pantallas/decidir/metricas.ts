@@ -17,9 +17,10 @@ import {
   porcentajeEnPalabras,
   variacion,
 } from "../../formato";
-import { CLASES_RIESGO } from "../../motor";
+import { evaluarRiesgo } from "../../motor";
 import { TEXTOS } from "../../textos";
 import type { NombreIcono } from "../../ui";
+import { causaSinCosto } from "./brokersTexto";
 import { procedenciaCorta, textoPorcentajeCosto, totalRedondeado } from "./costosFormato";
 import { tarjetaGanancia } from "./metricaGanancia";
 import type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos";
@@ -27,7 +28,6 @@ import type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos"
 export type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos";
 
 const T = TEXTOS.decidir.metricas;
-const INDICE_LIQUIDEZ = CLASES_RIESGO.indexOf("liquidez");
 
 export const ORDEN_METRICAS: readonly IdMetrica[] = [
   "ganancia",
@@ -180,7 +180,22 @@ function tarjetaEscenarioMalo(e: EntradaMetricas, fecha: string): TarjetaModelo 
   const riesgo = e.resultado?.riesgo ?? null;
   const referencia = "escenarios.cvar95";
   if (!riesgo) return sinDato("escenarioMalo", M.etiqueta, M.sinDatoMotivo, M.queEs, referencia);
-  const monto = sinCeroNegativo(Math.round(-riesgo.cvar * e.aporte));
+  // B1: el aporte no se reparte como el objetivo (sobrante, plata sin precio, rebalanceo): la cola se mide con lo
+  // que se compra. Se calcula solo para esta tarjeta; el resultado del motor y su huella no cambian.
+  const compra = e.resultado?.pesosDeCompra ?? null;
+  const escenarios = e.plan?.escenarios;
+  if (!compra || !escenarios) {
+    const codigo = e.resultado?.motivoPesosDeCompra ?? "sin_pesos_de_compra";
+    return sinDato(
+      "escenarioMalo",
+      M.etiqueta,
+      M.motivosSinCompra[codigo] ?? M.sinDatoMotivo,
+      M.queEs,
+      referencia,
+    );
+  }
+  const cvarCompra = evaluarRiesgo(escenarios, compra).cvar;
+  const monto = sinCeroNegativo(Math.round(-cvarCompra * e.aporte));
   const enReales = e.resultado?.contraInflacion?.enPesosReales === true;
   const contexto = monto > 0 ? M.contextoGanancia : enReales ? M.contextoReal : M.contextoDolares;
   const absoluto = numero(Math.abs(monto), 0);
@@ -220,7 +235,15 @@ function tarjetaCosto(e: EntradaMetricas): TarjetaModelo {
   }
   const fila = elegido ? r.costosPorBroker.find((c) => c.broker === elegido) : undefined;
   if (!elegido || !fila || fila.totalArs === null) {
-    const motivo = unico ? K.sinDatoUno(nombreDe(unico, e.nombresBrokers)) : K.sinDatoVarios;
+    const causa = causaSinCosto(r);
+    const motivo =
+      causa === "derechos"
+        ? K.sinDatoDerechos
+        : causa === "mixta"
+          ? K.sinDatoMixto
+          : unico
+            ? K.sinDatoUno(nombreDe(unico, e.nombresBrokers))
+            : K.sinDatoVarios;
     return sinDato("costo", etiqueta, motivo, K.queEs, referencia);
   }
 
@@ -254,8 +277,21 @@ function tarjetaLiquidez(e: EntradaMetricas): TarjetaModelo {
   const r = e.resultado;
   const referencia = "cartera.liquidez";
   if (!r) return sinDato("liquidez", L.etiqueta, L.sinDatoMotivo, L.queEs, referencia);
+  // B1: el monto y el porcentaje salen de la misma compra (los pesos que usa la ganancia), no del objetivo.
+  if (!r.pesosDeCompra) {
+    const codigo = r.motivoPesosDeCompra ?? "sin_pesos_de_compra";
+    return sinDato(
+      "liquidez",
+      L.etiqueta,
+      L.motivosSinCompra[codigo] ?? L.sinDatoMotivo,
+      L.queEs,
+      referencia,
+    );
+  }
+  // El porcentaje es monto / aporte: lo que queda ya descuenta el costo del broker elegido, y así los dos números de
+  // la tarjeta se corresponden (el peso de compra sin costos daría unas décimas más).
   const monto = Math.round(Number(r.compras.liquidez || 0));
-  const pct = r.pesosPorClase[INDICE_LIQUIDEZ] ?? 0;
+  const pct = e.aporte > 0 ? (Number(r.compras.liquidez || 0) / e.aporte) * 100 : 0;
   const textoPct = porcentajeLimpio(pct);
   return {
     id: "liquidez",
@@ -263,7 +299,7 @@ function tarjetaLiquidez(e: EntradaMetricas): TarjetaModelo {
     estado: "normal",
     cifra: { formato: "pesos", valor: monto, signo: false },
     contexto: L.contexto(textoPct),
-    procedencia: T.procedenciaCalculoPerfil,
+    procedencia: T.procedenciaCalculo(fechaDiaMes(e.fechaDato)),
     lector: L.lector(numero(monto, 0), porcentajeEnPalabras(pct / 100, { dec: 1 })),
     detalle: {
       titulo: L.etiqueta,

@@ -49,7 +49,7 @@ export const TEXTOS_METRICAS = {
     queEsResultado:
       "Lo que este reparto espera rendir por encima o por debajo de la inflación al final del plazo, promediando todos los escenarios. No está garantizado.",
     rango: (desde: string, hasta: string) =>
-      `En 8 de cada 10 escenarios, el resultado queda entre ${desde} y ${hasta}.`,
+      `En 8 de cada 10 escenarios del modelo, el resultado queda entre ${desde} y ${hasta}.`,
     rangoSinDato: "Rango del 80%: sin dato. Todavía no lo calculamos para este plan.",
     rangoEstimado:
       "Estimado, sin inflación histórica: el rango se desplaza con el promedio en pesos.",
@@ -58,11 +58,11 @@ export const TEXTOS_METRICAS = {
     promedioFueraAbajo:
       "El promedio queda fuera del rango porque pocos escenarios muy malos lo bajan.",
     nominal: (monto: string, inflacion: string, plazo: string) =>
-      `Equivale a unos ${monto} en pesos de ese día, con una inflación esperada de ${inflacion} en ${plazo}.`,
+      `En pesos de ese día, tu aporte pasaría a valer unos ${monto} más (inflación esperada de ${inflacion} en ${plazo}).`,
     nominalSinDato: "En pesos de ese día: sin dato. Sin inflación esperada para este plazo.",
     nominalMasRealMenos:
       "Tu plata crece en pesos, pero los precios suben más: por eso el resultado real es menor.",
-    soloInflacion: (monto: string) => `De esos, ${monto} son solo por la inflación.`,
+    soloInflacion: (monto: string) => `De eso, ${monto} solo acompañan a la inflación.`,
     fuenteInflacion: (fuente: string) => `Fuente de la inflación: ${fuente}.`,
     fuenteInflacionSinDato: "Fuente de la inflación: sin dato.",
     liquidezSola: (monto: string) => `Solo quedándote en liquidez: ${monto}.`,
@@ -129,6 +129,11 @@ export const TEXTOS_METRICAS = {
     queEs:
       "El promedio de lo que pasaría en el 5% de los escenarios más malos (1 de cada 20). No es el peor caso posible.",
     sinDatoMotivo: "No hay escenarios para este plazo.",
+    motivosSinCompra: {
+      rebalanceo_con_ventas:
+        "Con ventas, el escenario muy malo del aporte no se puede separar de lo que se vende.",
+      sin_pesos_de_compra: "No se pudo calcular qué se compra con este aporte.",
+    } as Readonly<Record<string, string>>,
   },
 
   costo: {
@@ -147,15 +152,23 @@ export const TEXTOS_METRICAS = {
     noIncluyeCaucion: "No incluye el costo de la caución de la plata que queda en liquidez.",
     sinDatoUno: (broker: string) => `No tenemos la tarifa de ${broker}.`,
     sinDatoVarios: "Ninguno de los brokers elegidos tiene tarifa.",
+    sinDatoDerechos:
+      "Falta el dato de derechos de mercado: solo hay costo si tu broker informa que los incluye.",
+    sinDatoMixto: "A algunos brokers les falta la tarifa y a otros el dato de derechos de mercado.",
     sinOperaciones: "No hay operaciones para costear con este reparto.",
   },
 
   liquidez: {
     etiqueta: "Queda en liquidez",
-    contexto: (porcentaje: string) => `${porcentaje} del aporte · reserva del perfil`,
+    contexto: (porcentaje: string) => `${porcentaje} del aporte · lo que no se invierte`,
     lector: (monto: string, porcentaje: string) =>
       `Queda en liquidez: ${monto} pesos, ${porcentaje} del aporte.`,
     queEs: "La parte del aporte que no se invierte y queda como reserva.",
     sinDatoMotivo: "Todavía no hay una compra calculada.",
+    motivosSinCompra: {
+      rebalanceo_con_ventas:
+        "Con ventas, lo que queda en liquidez no se puede separar de lo que se vende.",
+      sin_pesos_de_compra: "No se pudo calcular qué se compra con este aporte.",
+    } as Readonly<Record<string, string>>,
   },
 };

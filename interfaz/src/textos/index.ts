@@ -243,6 +243,10 @@ export const TEXTOS = {
       sinTarifasVarios: (nombres: string) =>
         `Todavía no hay tarifas de ${nombres}: no podemos decir cuál conviene.`,
       sinTarifasTodos: "Todavía no hay tarifas de ningún broker: no podemos decir cuál conviene.",
+      sinDerechos:
+        "Falta el dato de derechos de mercado: hasta que lo tengamos, solo hay costo si tu broker informa que los incluye.",
+      sinCostoMixto:
+        "No pudimos calcular el costo: a algunos brokers les falta la tarifa y a otros el dato de derechos de mercado.",
       cargarComisiones: "Cargar comisiones",
       tabla: {
         titulo: "Comparar brokers",
@@ -252,6 +256,7 @@ export const TEXTOS = {
         colPorcentaje: "% del aporte",
         colTarifa: "Tarifa",
         masBarato: "Más barato",
+        sinTarifa: "Sin tarifa",
         sinDato: "Sin dato",
         tarifario: (broker: string) => `Tarifario de ${broker}`,
         propia: "Cargada por vos",
