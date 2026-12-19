@@ -1271,6 +1271,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/observatorio/lectura": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rehacer Lectura
+     * @description Rehace solo la lectura (lectores, pensador y crítico), sin tocar el resto del informe.
+     */
+    post: operations["rehacer_lectura_api_v1_observatorio_lectura_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/observatorio/senales": {
     parameters: {
       query?: never;
@@ -3783,6 +3803,11 @@ export interface components {
       /** Volumen */
       volumen?: number | null;
     };
+    /** LecturaLanzadaAPI */
+    LecturaLanzadaAPI: {
+      /** Trabajo Id */
+      trabajo_id: string;
+    };
     /** LimitePropuestaAPI */
     LimitePropuestaAPI: {
       /**
@@ -4184,10 +4209,15 @@ export interface components {
       chip?: string | null;
       /** Corrida Id */
       corrida_id?: number | null;
+      /**
+       * Permitir Respaldo Externo
+       * @default false
+       */
+      permitir_respaldo_externo: boolean;
       /** Pregunta */
       pregunta: string;
       /** Proveedor */
-      proveedor?: string | null;
+      proveedor?: ("gemini" | "claude" | "openai" | "openrouter" | "local") | null;
     };
     /** PedidoCosto */
     PedidoCosto: {
@@ -4265,6 +4295,21 @@ export interface components {
       plan: "largo" | "moderado" | "alto";
       /** Tope */
       tope?: number | null;
+    };
+    /**
+     * PedidoLecturaAPI
+     * @description Rehacer solo la lectura del Observatorio con el motor elegido (`planes/inversor6` §2.3).
+     */
+    PedidoLecturaAPI: {
+      /** Corrida Id */
+      corrida_id?: number | null;
+      /**
+       * Permitir Respaldo Externo
+       * @default false
+       */
+      permitir_respaldo_externo: boolean;
+      /** Proveedor */
+      proveedor?: ("gemini" | "claude" | "openai" | "openrouter" | "local") | null;
     };
     /** PedidoMostrarApp */
     PedidoMostrarApp: {
@@ -5314,7 +5359,8 @@ export interface components {
       | "actualizar_datos"
       | "ingesta_noticias"
       | "analisis_ia"
-      | "consulta_ia";
+      | "consulta_ia"
+      | "lectura_observatorio";
     /** TrabajoAPI */
     TrabajoAPI: {
       /** Analisis */
@@ -7802,6 +7848,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["IngestaRespuesta"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rehacer_lectura_api_v1_observatorio_lectura_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PedidoLecturaAPI"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LecturaLanzadaAPI"];
         };
       };
       /** @description Validation Error */

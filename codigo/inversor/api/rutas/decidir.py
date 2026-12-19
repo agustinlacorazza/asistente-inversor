@@ -267,6 +267,7 @@ def crear_consulta_decidir(pedido: PedidoConsultaAPI, request: Request) -> Respu
             chip=pedido.chip,
             pregunta_saneada=pregunta_saneada,
             proveedor=pedido.proveedor,
+            permitir_respaldo_externo=pedido.permitir_respaldo_externo,
         )
     except CarrilOcupado as exc:
         repo_err = deps.abrir_repositorio()

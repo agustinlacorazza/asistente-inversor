@@ -35,6 +35,7 @@ export { BarraLimites, type LimiteClaseBarra } from "./BarraLimites";
 export { FilaKpiDecision } from "./FilaKpiDecision";
 export { PanelEvidencia } from "./PanelEvidencia";
 export { PreguntaleIA } from "./PreguntaleIA";
+export { SelectorMotorIA } from "./SelectorMotorIA";
 export { PresupuestoIA } from "./PresupuestoIA";
 export { TarjetaProgreso, type EstadoProgresoTrabajo } from "./TarjetaProgreso";
 export { Variacion } from "./Variacion";

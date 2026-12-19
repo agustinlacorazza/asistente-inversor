@@ -8,7 +8,7 @@ from pydantic import Field
 
 from inversor.dominio.observatorio.modelos import Clase, Direccion, EstadoEje, Nivel3, TipoHecho
 
-from .comunes import Cifra, Modelo
+from .comunes import Cifra, Modelo, ProveedorId
 
 CondicionSenal = Literal["sube", "baja"]
 MagnitudSenal = Literal["leve", "moderada", "fuerte"]
@@ -250,3 +250,15 @@ class FuentePostPedido(Modelo):
     url: str
     ambito: Ambito
     idioma: Literal["es", "en", "pt"]
+
+
+class PedidoLecturaAPI(Modelo):
+    """Rehacer solo la lectura del Observatorio con el motor elegido (`planes/inversor6` §2.3)."""
+
+    corrida_id: int | None = Field(default=None, ge=1)
+    proveedor: ProveedorId | None = None
+    permitir_respaldo_externo: bool = False
+
+
+class LecturaLanzadaAPI(Modelo):
+    trabajo_id: str

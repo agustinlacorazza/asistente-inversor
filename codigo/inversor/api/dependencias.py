@@ -58,6 +58,7 @@ from inversor.aplicacion import (
     consulta_ia,
     corrida_mensual,
     estimacion_ia,
+    lectura_observatorio,
 )
 from inversor.aplicacion import cartera as app_cartera
 from inversor.aplicacion import contexto_decision as app_contexto_decision
@@ -214,7 +215,7 @@ def consultas_decidir(repo, *, corrida_id: int | None = None, proveedor: str | N
 
     gastado = gasto_mes_actual_usd(abrir_repositorio, ahora_utc())
     try:
-        pas = crear_pasarela_ia(proveedor)
+        pas = crear_pasarela_ia(proveedor, preparar_local=False)
     except Exception:
         pas = None
     est = consulta_ia.estimar_consulta(pas, cfg, gastado, proveedor=proveedor)
@@ -230,7 +231,7 @@ def consultas_decidir(repo, *, corrida_id: int | None = None, proveedor: str | N
 def ejecutar_consulta_ia_trabajo(repo, ctx) -> dict:
     opts = dict(getattr(ctx, "opts", {}) or {})
     prov = opts.get("proveedor")
-    pas = crear_pasarela_ia(prov)
+    pas = crear_pasarela_ia(prov, permitir_respaldo_externo=bool(opts.get("permitir_respaldo_externo")))
 
     def _paso_cb(paso: str, estado: str, texto: str | None = None) -> None:
         ctx.paso(paso, estado, espera=texto or paso)
@@ -249,6 +250,43 @@ def ejecutar_consulta_ia_trabajo(repo, ctx) -> dict:
         paso_cb=_paso_cb,
         cancelado_cb=ctx.cancelado,
     )
+
+
+def ejecutar_lectura_observatorio_trabajo(repo, ctx) -> dict:
+    """Trabajo `lectura_observatorio`: solo lectores, pensador y crítico con el motor elegido."""
+    opts = dict(getattr(ctx, "opts", {}) or {})
+    corrida_id = int(opts["corrida_id"])
+    corrida = repo.leer_corrida(corrida_id)
+    if not corrida:
+        raise ValueError(f"No existe la corrida #{corrida_id}.")
+    prov = opts.get("proveedor")
+    pas = crear_pasarela_ia(
+        proveedor=prov,
+        cancelado_fn=ctx.cancelado,
+        trabajo_id=ctx.trabajo_id,
+        permitir_respaldo_externo=bool(opts.get("permitir_respaldo_externo")),
+    )
+
+    def _emitir(paso: str, texto: str) -> None:
+        ctx.detalle(paso, texto)
+
+    res = lectura_observatorio.rehacer_lectura(
+        repo,
+        corrida_id,
+        dict(corrida),
+        cargar_perfil(),
+        pas,
+        repo_obs=observatorio_repo,
+        preparar_dossier_fn=_preparar_dossiers_de_corrida,
+        proveedor=prov,
+        trabajo_id=ctx.trabajo_id,
+        forzar=bool(opts.get("forzar", True)),
+        emitir=_emitir,
+        cancelado=ctx.cancelado,
+    )
+    if res["estado"] in ("fallida", "no_disponible"):
+        raise ValueError(res.get("motivo") or "No se pudo rehacer la lectura del Observatorio.")
+    return {"analisis_version": res.get("analisis_version")}
 
 
 def calidad_ia_metricas(repo, *, meses: int = 3) -> dict:
@@ -434,6 +472,7 @@ def crear_pasarela_ia(
     cancelado_fn=None,
     trabajo_id=None,
     permitir_respaldo_externo: bool = False,
+    preparar_local: bool = True,
 ):
     if cliente is not None:
         return PasarelaLegada(cargar_perfil()["ia"], proveedor=proveedor, cliente=cliente)
@@ -456,7 +495,7 @@ def crear_pasarela_ia(
             cfg_copia.max_espera_turno_s = max(float(cfg_copia.max_espera_turno_s), 600.0)
         else:
             cfg_copia.respaldo_general = [proveedor, *[p for p in cfg_copia.respaldo_general if p != proveedor]]
-        if proveedor == "local":
+        if proveedor == "local" and preparar_local:
             GESTOR_LOCAL.asegurar_modelo_para_corrida(
                 cfg_copia.proveedores["local"],
                 guardar_cb=_guardar_preferencias_local_usuario,

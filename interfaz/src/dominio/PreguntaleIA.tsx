@@ -2,9 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
+import { useMotorIA } from "../funciones/motorIA";
 import { TEXTOS } from "../textos";
 import { Alerta, Boton, Chip, Globo, Icono, Tarjeta } from "../ui";
+import { nombreProveedor } from "./EstadoProveedorIA";
 import { LineaTiempoIA, type EtapaLineaTiempoApi } from "./LineaTiempoIA";
+import { SelectorMotorIA } from "./SelectorMotorIA";
 
 const ORDEN_ETAPAS: ReadonlyArray<{
   id: "leyendo_corrida" | "pensando" | "verificando_cifras";
@@ -45,12 +48,15 @@ export function PreguntaleIA({
   } | null>(null);
   const cerrarSseRef = useRef<(() => void) | null>(null);
 
+  const { motor, elegirMotor, respaldoExterno, setRespaldoExterno } = useMotorIA("consulta");
+  const [eligiendoMotor, setEligiendoMotor] = useState(false);
+
   const consultasQuery = useQuery({
-    queryKey: ["decidir", "consultas", corridaId],
+    queryKey: ["decidir", "consultas", corridaId, motor ?? "auto"],
     queryFn: async () =>
       extraerDatos(
         await api.GET("/api/v1/decidir/consultas", {
-          params: { query: { corrida_id: corridaId } },
+          params: { query: { corrida_id: corridaId, proveedor: motor ?? undefined } },
         }),
       ),
     retry: false,
@@ -119,6 +125,8 @@ export function PreguntaleIA({
             analisis_version: analisisVersion ?? undefined,
             chip: entrada.chip,
             pregunta: entrada.pregunta,
+            proveedor: motor ?? undefined,
+            permitir_respaldo_externo: motor === "local" ? respaldoExterno : false,
           },
         }),
       ),
@@ -189,6 +197,25 @@ export function PreguntaleIA({
       }
     >
       <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            aria-expanded={eligiendoMotor}
+            onClick={() => setEligiendoMotor((v) => !v)}
+            className="inline-flex w-fit cursor-pointer items-center gap-1 text-[length:var(--texto-cuerpo-sm)] text-texto-2 hover:text-texto"
+          >
+            <Icono nombre="ChevronDown" size={14} />
+            {`Motor: ${motor ? nombreProveedor(motor) : "Automático"}`}
+          </button>
+          {eligiendoMotor ? (
+            <SelectorMotorIA
+              valor={motor}
+              alCambiar={elegirMotor}
+              respaldoExterno={respaldoExterno}
+              alCambiarRespaldo={setRespaldoExterno}
+            />
+          ) : null}
+        </div>
         {chips.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (

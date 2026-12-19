@@ -169,6 +169,10 @@ def _ejecutor_consulta_ia_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, 
     return deps.ejecutar_consulta_ia_trabajo(repo, ctx)
 
 
+def _ejecutor_lectura_defecto(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
+    return deps.ejecutar_lectura_observatorio_trabajo(repo, ctx)
+
+
 def _despachar_calculo(repo: Any, ctx: ContextoTrabajo) -> dict[str, Any]:
     trabajo = repo.leer_trabajo(ctx.trabajo_id) or {}
     opciones = trabajo.get("opciones") or {}
@@ -191,6 +195,7 @@ class Servidor:
             ejecutor_noticias=_ejecutor_noticias_defecto,
             ejecutor_ia=_ejecutor_ia_defecto,
             ejecutor_consulta_ia=_ejecutor_consulta_ia_defecto,
+            ejecutor_lectura=_ejecutor_lectura_defecto,
         )
         self.app = crear_app(
             puerto=puerto,

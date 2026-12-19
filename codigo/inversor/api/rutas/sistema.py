@@ -76,6 +76,27 @@ def obtener_preferencias() -> PreferenciasAPI:
         repo.cerrar()
 
 
+SUPERFICIES_IA = ("vision", "escenarios", "consulta", "informe")
+MOTORES_IA = ("gemini", "claude", "openai", "openrouter", "local")
+
+
+def _validar_motor_por_superficie(valor: object) -> dict[str, str]:
+    """`{superficie: proveedor}` con superficies y proveedores conocidos (nada se guarda a ciegas)."""
+    error = ErrorAPI(
+        "validacion",
+        422,
+        "Motor de IA no válido",
+        "Indicá un motor conocido para cada pantalla (vision, escenarios, consulta, informe).",
+        campos={"ia_motor_por_superficie": "valor no válido"},
+    )
+    if not isinstance(valor, dict):
+        raise error
+    for superficie, motor in valor.items():
+        if superficie not in SUPERFICIES_IA or motor not in MOTORES_IA:
+            raise error
+    return dict(valor)
+
+
 @router.put("/api/v1/preferencias/{preferencia}", response_model=PreferenciaResp)
 def guardar_preferencia(preferencia: str, pedido: PreferenciaPedido) -> PreferenciaResp:
     valor_guardar = pedido.valor
@@ -90,6 +111,8 @@ def guardar_preferencia(preferencia: str, pedido: PreferenciaPedido) -> Preferen
                 str(exc),
                 campos={"actualizaciones_origen": str(exc)},
             ) from exc
+    if preferencia == "ia_motor_por_superficie":
+        valor_guardar = _validar_motor_por_superficie(pedido.valor)
     repo = deps.abrir_repositorio()
     try:
         try:

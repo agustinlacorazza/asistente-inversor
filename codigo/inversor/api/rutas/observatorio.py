@@ -27,8 +27,10 @@ from inversor.api.esquemas.observatorio import (
     HistoriaAPI,
     IngestaPedido,
     IngestaRespuesta,
+    LecturaLanzadaAPI,
     ListaDocumentosAPI,
     PanoramaAPI,
+    PedidoLecturaAPI,
     ResumenEjeAPI,
     ResumenTesisAPI,
     SaludFuenteAPI,
@@ -498,3 +500,30 @@ def agregar_fuente_ruta(pedido: FuentePostPedido) -> FuenteAPI:
 def listar_ejes() -> list[EjeAPI]:
     catalogo = cargar_ejes()
     return [EjeAPI(id=e.id, nombre=e.nombre, ambito=e.ambito) for e in catalogo.ejes]
+
+
+@router.post("/api/v1/observatorio/lectura", status_code=202, response_model=LecturaLanzadaAPI)
+def rehacer_lectura(pedido: PedidoLecturaAPI, request: Request) -> LecturaLanzadaAPI:
+    """Rehace solo la lectura (lectores, pensador y crítico), sin tocar el resto del informe."""
+    repo = deps.abrir_repositorio()
+    try:
+        corrida_id = pedido.corrida_id
+        if corrida_id is None:
+            ultima = repo.ultima_corrida()
+            corrida_id = int(ultima["corrida"]) if ultima else None
+        if corrida_id is None or not repo.leer_corrida(corrida_id):
+            raise ErrorAPI("no_encontrado", 404, "Sin corrida", "No hay una corrida sobre la cual leer.")
+    finally:
+        repo.cerrar()
+    est = obtener_estado(request)
+    try:
+        lanzado = est.gestor.lanzar_lectura(
+            int(corrida_id),
+            proveedor=pedido.proveedor,
+            permitir_respaldo_externo=pedido.permitir_respaldo_externo,
+        )
+    except CarrilOcupado as exc:
+        raise ErrorAPI(
+            "carril_ocupado", 409, "Ya hay una tarea de IA en curso", str(exc), trabajo_id=exc.trabajo_id
+        ) from exc
+    return LecturaLanzadaAPI(trabajo_id=str(lanzado["trabajo_id"]))

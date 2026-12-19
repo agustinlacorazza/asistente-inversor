@@ -29,6 +29,7 @@ PASOS_TOTAL_POR_TIPO = {
     "ingesta_noticias": 1,
     "analisis_ia": 8,
     "consulta_ia": 3,
+    "lectura_observatorio": 4,
 }
 
 
@@ -224,6 +225,7 @@ class GestorTrabajos:
         ejecutor_noticias: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         ejecutor_consulta_ia: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
+        ejecutor_lectura: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None = None,
         reloj: Any = None,
         intervalo_latido_s: float = 0.5,
         intervalo_vigilante_s: float = 1.0,
@@ -238,6 +240,7 @@ class GestorTrabajos:
         self._ejecutor_noticias = ejecutor_noticias
         self._ejecutor_ia = ejecutor_ia
         self._ejecutor_consulta_ia = ejecutor_consulta_ia
+        self._ejecutor_lectura = ejecutor_lectura
         self._reloj = reloj or _RelojSistema()
         self._intervalo_latido_s = intervalo_latido_s
         self._intervalo_vigilante_s = intervalo_vigilante_s
@@ -372,6 +375,7 @@ class GestorTrabajos:
         chip: str | None = None,
         pregunta_saneada: str,
         proveedor: str | None = None,
+        permitir_respaldo_externo: bool = False,
     ) -> dict[str, str]:
         """Lanza una consulta corta en el carril `ia` respetando cola y SSE (`v4` §2.5)."""
         with self._cerrojo:
@@ -391,6 +395,7 @@ class GestorTrabajos:
                     "chip": chip,
                     "pregunta_saneada": pregunta_saneada,
                     "proveedor": proveedor,
+                    "permitir_respaldo_externo": bool(permitir_respaldo_externo),
                 }
                 repo.crear_trabajo(aid, "consulta_ia", "ia", opts, corrida_id=corrida_id)
                 self._registrar_vivo(aid, "consulta_ia", "ia")
@@ -398,6 +403,41 @@ class GestorTrabajos:
             finally:
                 repo.cerrar()
         self._pool_ia.submit(self._correr_consulta_ia, aid, corrida_id, opts)
+        return {"trabajo_id": aid}
+
+    def lanzar_lectura(
+        self,
+        corrida_id: int,
+        *,
+        proveedor: str | None = None,
+        permitir_respaldo_externo: bool = False,
+        forzar: bool = True,
+    ) -> dict[str, str]:
+        """Rehace solo la lectura del Observatorio en el carril `ia` (`planes/inversor6` §2)."""
+        with self._cerrojo:
+            ocupado_ia = self._activos_por_carril["ia"]
+            if ocupado_ia:
+                raise CarrilOcupado("Ya hay un análisis con IA en curso.", trabajo_id=ocupado_ia)
+            repo = self._abrir_repo()
+            try:
+                db_ia = repo.trabajo_activo_en_carril("ia")
+                if db_ia:
+                    raise CarrilOcupado("Ya hay un análisis con IA en curso.", trabajo_id=db_ia["id"])
+                aid = uuid.uuid4().hex
+                opts = {
+                    "corrida_id": int(corrida_id),
+                    "proveedor": proveedor,
+                    "permitir_respaldo_externo": bool(permitir_respaldo_externo),
+                    "forzar": bool(forzar),
+                }
+                repo.crear_trabajo(aid, "lectura_observatorio", "ia", opts, corrida_id=corrida_id)
+                self._registrar_vivo(aid, "lectura_observatorio", "ia")
+                self._activos_por_carril["ia"] = aid
+            finally:
+                repo.cerrar()
+        self._pool_ia.submit(
+            self._correr_ia_simple, aid, corrida_id, opts, self._ejecutor_lectura, "Lectura del Observatorio"
+        )
         return {"trabajo_id": aid}
 
     def _registrar_vivo(self, tid: str, tipo: str, carril: str) -> None:
@@ -586,6 +626,16 @@ class GestorTrabajos:
             self._eventos_fin[aid].set()
 
     def _correr_consulta_ia(self, aid: str, corrida_id: int, opts: dict[str, Any]) -> None:
+        self._correr_ia_simple(aid, corrida_id, opts, self._ejecutor_consulta_ia, "Consulta con IA")
+
+    def _correr_ia_simple(
+        self,
+        aid: str,
+        corrida_id: int,
+        opts: dict[str, Any],
+        ejecutor: Callable[[Any, ContextoTrabajo], dict[str, Any]] | None,
+        rotulo: str,
+    ) -> None:
         cancel_ev = self._cancelaciones[aid]
         ctx = ContextoTrabajo(self, aid, cancel_ev)
         ahora_txt = _iso_utc(self._reloj.ahora())
@@ -598,10 +648,10 @@ class GestorTrabajos:
             if cancel_ev.is_set():
                 estado_final = "cancelado"
                 error_msg = "Cancelado por la persona."
-            elif self._ejecutor_consulta_ia is not None:
+            elif ejecutor is not None:
                 ctx.opts = opts  # type: ignore[attr-defined]
                 ctx.corrida_id = corrida_id  # type: ignore[attr-defined]
-                res = self._ejecutor_consulta_ia(repo, ctx) or {}
+                res = ejecutor(repo, ctx) or {}
                 analisis_ver = res.get("analisis_version") or analisis_ver
                 if cancel_ev.is_set():
                     estado_final = "cancelado"
@@ -613,7 +663,7 @@ class GestorTrabajos:
             else:
                 estado_final = "fallido"
                 error_msg = redactar_texto(str(exc) or type(exc).__name__)
-                log.exception("Falló el trabajo consulta_ia %s", aid)
+                log.exception("Falló el trabajo %s", aid)
         finally:
             fin_txt = _iso_utc(self._reloj.ahora())
             ya_cerrado = False
@@ -641,7 +691,7 @@ class GestorTrabajos:
                         "estado": estado_final,
                         "corrida_id": corrida_id,
                         "analisis_version": analisis_ver,
-                        "resumen": error_msg or "Consulta con IA completada.",
+                        "resumen": error_msg or f"{rotulo} completada.",
                     },
                 )
             repo.cerrar()

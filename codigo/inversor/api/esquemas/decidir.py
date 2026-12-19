@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from .comunes import Modelo
+from .comunes import Modelo, ProveedorId
 
 EstadoPropuestaTipo = Literal[
     "aplicable",
@@ -136,7 +136,8 @@ class PedidoConsultaAPI(Modelo):
     analisis_version: int | None = Field(default=None, ge=1)
     chip: str | None = Field(default=None, max_length=64)
     pregunta: str = Field(min_length=1, max_length=500)
-    proveedor: str | None = Field(default=None, max_length=32)
+    proveedor: ProveedorId | None = None
+    permitir_respaldo_externo: bool = False
 
 
 class RespuestaConsultaLanzadaAPI(Modelo):

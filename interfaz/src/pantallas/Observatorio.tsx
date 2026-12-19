@@ -6,6 +6,7 @@ import { fechaCorta } from "../formato";
 import { useAnalisisInforme, useUltimoInforme } from "../funciones/informe";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { PanelGenerarInforme } from "./PanelGenerarInforme";
+import { DialogoLecturaIA } from "./observatorio/DialogoLecturaIA";
 import { etiquetaVerosimilitud, ordenarEscenarios } from "./observatorio/etiquetas";
 import {
   Alerta,
@@ -390,7 +391,7 @@ function TabVision({
   );
 }
 
-function TabEscenarios() {
+function TabEscenarios({ alRehacer }: { alRehacer: (() => void) | null }) {
   const tesisQuery = useQuery({
     queryKey: ["observatorio", "tesis"],
     queryFn: async () => extraerDatos(await api.GET("/api/v1/observatorio/tesis")),
@@ -408,7 +409,16 @@ function TabEscenarios() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Tarjeta titulo="Escenarios">
+      <Tarjeta
+        titulo="Escenarios"
+        accion={
+          alRehacer ? (
+            <Boton tamano="sm" variante="secundario" icono="Sparkles" onClick={alRehacer}>
+              Rehacer escenarios
+            </Boton>
+          ) : null
+        }
+      >
         {tesisQuery.isLoading ? (
           <Esqueleto className="h-32 w-full" />
         ) : tesisQuery.isError ? (
@@ -746,10 +756,16 @@ export default function Observatorio({
   ocultarBarraPestanas = false,
 }: PropiedadesObservatorio = {}) {
   const [panelAbierto, setPanelAbierto] = useState(false);
+  const [dialogoLectura, setDialogoLectura] = useState<"vision" | "escenarios" | null>(null);
+  const { seguirTrabajo } = useTrabajoEnCurso();
   const infQuery = useUltimoInforme();
   const corridaActualId = infQuery.data?.corrida ?? null;
   const analisisVersion = infQuery.data?.analisis?.version ?? null;
   const abrirIA = () => setPanelAbierto(true);
+  // Con una corrida a la vista se rehace solo la lectura (con el motor a elección);
+  // sin corrida, el panel completo genera todo desde cero.
+  const abrirLectura = (superficie: "vision" | "escenarios") =>
+    corridaActualId ? setDialogoLectura(superficie) : setPanelAbierto(true);
 
   const listaPestanas = [
     { valor: "hoy", etiqueta: "Hoy", contenido: <TabHoy alAbrirIA={abrirIA} /> },
@@ -758,13 +774,19 @@ export default function Observatorio({
       etiqueta: "Visión de la IA",
       contenido: (
         <TabVision
-          alAbrirIA={abrirIA}
+          alAbrirIA={() => abrirLectura("vision")}
           corridaActualId={corridaActualId}
           analisisVersion={analisisVersion}
         />
       ),
     },
-    { valor: "escenarios", etiqueta: "Escenarios y señales", contenido: <TabEscenarios /> },
+    {
+      valor: "escenarios",
+      etiqueta: "Escenarios y señales",
+      contenido: (
+        <TabEscenarios alRehacer={corridaActualId ? () => abrirLectura("escenarios") : null} />
+      ),
+    },
     { valor: "agenda", etiqueta: "Agenda", contenido: <TabAgenda /> },
     { valor: "historial", etiqueta: "Historial", contenido: <TabHistorial /> },
     { valor: "fuentes", etiqueta: "Fuentes", contenido: <TabFuentes /> },
@@ -782,6 +804,15 @@ export default function Observatorio({
       ) : (
         <Pestanas valorPorDefecto={pestana ?? "hoy"} pestanas={listaPestanas} />
       )}
+      {dialogoLectura && corridaActualId ? (
+        <DialogoLecturaIA
+          abierto
+          alCerrar={() => setDialogoLectura(null)}
+          superficie={dialogoLectura}
+          corridaId={corridaActualId}
+          alLanzado={(id) => seguirTrabajo(id, { titulo: "Lectura del Observatorio", total: 4 })}
+        />
+      ) : null}
       {panelAbierto ? (
         <PanelGenerarInforme
           abierto={panelAbierto}

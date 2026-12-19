@@ -671,6 +671,41 @@ MIGRACIONES = [
             *_triggers_inmutable("planes_reemplazados", "planes reemplazados"),
         ],
     ),
+    (
+        23,
+        [
+            """CREATE TABLE trabajos_m23 (
+            id TEXT PRIMARY KEY,
+            tipo TEXT NOT NULL CHECK (
+                tipo IN (
+                    'informe_mensual','planes','actualizar_datos','analisis_ia','ingesta_noticias','consulta_ia',
+                    'lectura_observatorio','estudio_economico'
+                )
+            ),
+            estado TEXT NOT NULL CHECK (
+                estado IN ('en_cola','corriendo','terminado','fallido','cancelado','interrumpido','colgado')
+            ),
+            carril TEXT NOT NULL CHECK (carril IN ('calculo','ia')),
+            padre_id TEXT REFERENCES trabajos_m23(id),
+            opciones_json TEXT NOT NULL,
+            creado TEXT NOT NULL,
+            iniciado TEXT,
+            terminado TEXT,
+            error TEXT,
+            corrida_id INTEGER,
+            analisis_id INTEGER) STRICT""",
+            """INSERT INTO trabajos_m23 (
+                id, tipo, estado, carril, padre_id, opciones_json, creado, iniciado, terminado,
+                error, corrida_id, analisis_id
+            ) SELECT
+                id, tipo, estado, carril, padre_id, opciones_json, creado, iniciado, terminado,
+                error, corrida_id, analisis_id
+            FROM trabajos""",
+            "DROP TABLE trabajos",
+            "ALTER TABLE trabajos_m23 RENAME TO trabajos",
+            "CREATE INDEX trabajos_por_carril ON trabajos (carril, creado)",
+        ],
+    ),
 ]
 
 

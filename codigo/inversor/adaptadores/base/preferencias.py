@@ -12,6 +12,7 @@ CLAVES_PREFERENCIAS = frozenset(
         "densidad",
         "bienvenida_completa",
         "ia_proveedor_preferido",
+        "ia_motor_por_superficie",
         "formato_moneda",
         "columna_actividad",
         "version_anterior",
