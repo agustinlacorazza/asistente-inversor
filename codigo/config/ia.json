@@ -382,6 +382,36 @@
         {"proveedor": "openrouter", "modelo": "principal"}
       ],
       "requiere": ["salida_estructurada"]
+    },
+    "economista_modulo": {
+      "destinos": [
+        {"proveedor": "claude", "modelo": "principal"},
+        {"proveedor": "gemini", "modelo": "principal"},
+        {"proveedor": "local", "modelo": "principal"},
+        {"proveedor": "openai", "modelo": "principal"},
+        {"proveedor": "openrouter", "modelo": "principal"}
+      ],
+      "requiere": ["salida_estructurada"]
+    },
+    "economista_jefe": {
+      "destinos": [
+        {"proveedor": "claude", "modelo": "principal"},
+        {"proveedor": "gemini", "modelo": "principal"},
+        {"proveedor": "local", "modelo": "principal"},
+        {"proveedor": "openai", "modelo": "principal"},
+        {"proveedor": "openrouter", "modelo": "principal"}
+      ],
+      "requiere": ["salida_estructurada"]
+    },
+    "comite_estudio": {
+      "destinos": [
+        {"proveedor": "claude", "modelo": "principal"},
+        {"proveedor": "gemini", "modelo": "principal"},
+        {"proveedor": "local", "modelo": "principal"},
+        {"proveedor": "openai", "modelo": "principal"},
+        {"proveedor": "openrouter", "modelo": "principal"}
+      ],
+      "requiere": ["salida_estructurada"]
     }
   },
   "respaldo_general": ["claude", "gemini", "openai", "openrouter", "local"],

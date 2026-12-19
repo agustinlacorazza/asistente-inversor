@@ -50,6 +50,9 @@ class TipoTarea(StrEnum):
     LECTOR_NOTICIAS = "lector_noticias"
     PENSADOR = "pensador"
     CRITICO_TESIS = "critico_tesis"
+    ECONOMISTA_MODULO = "economista_modulo"
+    ECONOMISTA_JEFE = "economista_jefe"
+    COMITE_ESTUDIO = "comite_estudio"
 
 
 class SeccionIA(StrEnum):
