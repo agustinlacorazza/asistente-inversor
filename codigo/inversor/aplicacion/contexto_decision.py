@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 
+from inversor.aplicacion import tarifarios as app_tarifarios
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
 from inversor.dominio.cartera.asignacion import construir, elegir_bonos, elegir_letra
@@ -288,6 +289,11 @@ def construir_contexto_decision(
     planes = _armar_planes_contexto(paquete, perfil_out, bonos_disp, letras_disp, tendencias)
 
     cat_com = catalogo_comisiones if catalogo_comisiones is not None else config("comisiones")
+    # B5: la última tarifa bajada, validada y usada de cada broker (y los derechos de mercado de IOL como supuesto).
+    tarifario: list[dict[str, Any]] = []
+    tarifario_estado: dict[str, dict[str, Any]] = {}
+    if hasattr(repo, "listar_tarifas_aceptadas"):
+        tarifario, tarifario_estado, cat_com = app_tarifarios.tarifario_para_contexto(repo, catalogo=cat_com)
     brokers_cfg = perfil_out["brokers"]
     propias_combinadas = list(brokers_cfg.get("comisiones_propias") or ()) + list(comisiones_persona)
     comisiones = {
@@ -296,6 +302,8 @@ def construir_contexto_decision(
         "seleccionados": list(brokers_cfg.get("seleccionados") or ()),
         "principal": brokers_cfg.get("principal"),
         "planes": dict(brokers_cfg.get("planes") or {}),
+        "tarifario": tarifario,
+        "tarifario_estado": tarifario_estado,
     }
 
     univ = universo if universo is not None else config("universo")

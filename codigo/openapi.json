@@ -2308,6 +2308,41 @@
         "title": "DefinirPinEntrada",
         "type": "object"
       },
+      "DerechoTarifarioAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "clase": {
+            "title": "Clase",
+            "type": "string"
+          },
+          "etiqueta": {
+            "default": "",
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "mas_iva": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mas Iva"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clase",
+          "pct"
+        ],
+        "title": "DerechoTarifarioAPI",
+        "type": "object"
+      },
       "DesgloseCostoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -4827,6 +4862,62 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HallazgoTarifaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "anterior": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anterior"
+          },
+          "bloquea": {
+            "default": true,
+            "title": "Bloquea",
+            "type": "boolean"
+          },
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "detalle": {
+            "title": "Detalle",
+            "type": "string"
+          },
+          "nuevo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuevo"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "tipo",
+          "campo",
+          "detalle"
+        ],
+        "title": "HallazgoTarifaAPI",
+        "type": "object"
+      },
       "HechoAPI": {
         "additionalProperties": false,
         "properties": {
@@ -5661,6 +5752,109 @@
           "estado"
         ],
         "title": "InstrumentoMercadoAPI",
+        "type": "object"
+      },
+      "InstrumentoTarifarioAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "clases_costo": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Clases Costo",
+            "type": "array"
+          },
+          "comision_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comision Pct"
+          },
+          "etiqueta": {
+            "default": "",
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "incluye_derechos": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incluye Derechos"
+          },
+          "incluye_iva": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incluye Iva"
+          },
+          "minimo_ars": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo Ars"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "periodicidad": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mensual",
+                  "anual"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodicidad"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tramos": {
+            "items": {
+              "$ref": "#/components/schemas/TramoTarifarioAPI"
+            },
+            "title": "Tramos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "InstrumentoTarifarioAPI",
         "type": "object"
       },
       "LecturaLanzadaAPI": {
@@ -6661,6 +6855,36 @@
           "aplicable_pp"
         ],
         "title": "PataPropuestaAPI",
+        "type": "object"
+      },
+      "PedidoActualizarTarifarios": {
+        "additionalProperties": false,
+        "properties": {
+          "brokers": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "balanz",
+                    "cocos",
+                    "iol",
+                    "bull",
+                    "ppi",
+                    "ieb",
+                    "otro"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brokers"
+          }
+        },
+        "title": "PedidoActualizarTarifarios",
         "type": "object"
       },
       "PedidoAnalisis": {
@@ -8399,6 +8623,27 @@
         "title": "RespaldoCreadoAPI",
         "type": "object"
       },
+      "RespuestaActualizarTarifariosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "estado": {
+            "$ref": "#/components/schemas/RespuestaTarifariosAPI"
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoLecturaTarifaAPI"
+            },
+            "title": "Resultados",
+            "type": "array"
+          }
+        },
+        "required": [
+          "resultados",
+          "estado"
+        ],
+        "title": "RespuestaActualizarTarifariosAPI",
+        "type": "object"
+      },
       "RespuestaAprobacionDecisionAPI": {
         "additionalProperties": false,
         "properties": {
@@ -8453,6 +8698,38 @@
           "resultado"
         ],
         "title": "RespuestaAprobacionDecisionAPI",
+        "type": "object"
+      },
+      "RespuestaConfirmacionTarifaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker",
+            "type": "string"
+          },
+          "confirmada": {
+            "title": "Confirmada",
+            "type": "boolean"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/RespuestaTarifariosAPI"
+          }
+        },
+        "required": [
+          "broker",
+          "confirmada",
+          "estado"
+        ],
+        "title": "RespuestaConfirmacionTarifaAPI",
         "type": "object"
       },
       "RespuestaConsultaLanzadaAPI": {
@@ -8786,6 +9063,28 @@
         "title": "RespuestaSeguimientoAPI",
         "type": "object"
       },
+      "RespuestaTarifariosAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "brokers": {
+            "items": {
+              "$ref": "#/components/schemas/TarifarioBrokerAPI"
+            },
+            "title": "Brokers",
+            "type": "array"
+          },
+          "hoy": {
+            "title": "Hoy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hoy",
+          "brokers"
+        ],
+        "title": "RespuestaTarifariosAPI",
+        "type": "object"
+      },
       "RespuestaVerificacionesAPI": {
         "additionalProperties": false,
         "properties": {
@@ -8882,6 +9181,65 @@
           "diferencia_pp"
         ],
         "title": "ResultadoHorizonteAPI",
+        "type": "object"
+      },
+      "ResultadoLecturaTarifaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker",
+            "type": "string"
+          },
+          "lectura": {
+            "enum": [
+              "ok",
+              "sin_dato",
+              "error"
+            ],
+            "title": "Lectura",
+            "type": "string"
+          },
+          "mensaje": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensaje"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "se_usa": {
+            "default": false,
+            "title": "Se Usa",
+            "type": "boolean"
+          },
+          "validacion": {
+            "title": "Validacion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker",
+          "nombre",
+          "lectura",
+          "validacion"
+        ],
+        "title": "ResultadoLecturaTarifaAPI",
         "type": "object"
       },
       "ResultadoMigracionBoveda": {
@@ -10120,6 +10478,232 @@
         "title": "TableroAciertosAPI",
         "type": "object"
       },
+      "TarifaRetenidaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmable": {
+            "title": "Confirmable",
+            "type": "boolean"
+          },
+          "fecha_lectura": {
+            "title": "Fecha Lectura",
+            "type": "string"
+          },
+          "hallazgos": {
+            "items": {
+              "$ref": "#/components/schemas/HallazgoTarifaAPI"
+            },
+            "title": "Hallazgos",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mensaje": {
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "validacion": {
+            "title": "Validacion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fecha_lectura",
+          "validacion",
+          "mensaje",
+          "confirmable"
+        ],
+        "title": "TarifaRetenidaAPI",
+        "type": "object"
+      },
+      "TarifaUsadaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "antiguedad_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antiguedad Dias"
+          },
+          "derechos_mercado": {
+            "items": {
+              "$ref": "#/components/schemas/DerechoTarifarioAPI"
+            },
+            "title": "Derechos Mercado",
+            "type": "array"
+          },
+          "descargado_en": {
+            "title": "Descargado En",
+            "type": "string"
+          },
+          "fecha_lectura": {
+            "title": "Fecha Lectura",
+            "type": "string"
+          },
+          "hash_fragmento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hash Fragmento"
+          },
+          "instrumentos": {
+            "items": {
+              "$ref": "#/components/schemas/InstrumentoTarifarioAPI"
+            },
+            "title": "Instrumentos",
+            "type": "array"
+          },
+          "orientativo": {
+            "default": false,
+            "title": "Orientativo",
+            "type": "boolean"
+          },
+          "procedencia": {
+            "title": "Procedencia",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "vigente_desde": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vigente Desde"
+          }
+        },
+        "required": [
+          "fecha_lectura",
+          "descargado_en",
+          "url",
+          "procedencia"
+        ],
+        "title": "TarifaUsadaAPI",
+        "type": "object"
+      },
+      "TarifarioBrokerAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
+          "broker": {
+            "enum": [
+              "balanz",
+              "cocos",
+              "iol",
+              "bull",
+              "ppi",
+              "ieb",
+              "otro"
+            ],
+            "title": "Broker",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "usada",
+              "vieja",
+              "vencida",
+              "sin_lectura",
+              "no_legible"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "legible": {
+            "title": "Legible",
+            "type": "boolean"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "motivo_no_legible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo No Legible"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "retenida": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TarifaRetenidaAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tarifa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TarifaUsadaAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ultima_lectura": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UltimaLecturaAPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "broker",
+          "nombre",
+          "legible",
+          "estado"
+        ],
+        "title": "TarifarioBrokerAPI",
+        "type": "object"
+      },
       "TesisAPI": {
         "additionalProperties": false,
         "properties": {
@@ -10599,6 +11183,92 @@
           "pasos_total"
         ],
         "title": "TrabajoDetalleAPI",
+        "type": "object"
+      },
+      "TramoTarifarioAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "comision_pct": {
+            "title": "Comision Pct",
+            "type": "string"
+          },
+          "desde": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          },
+          "texto": {
+            "default": "",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comision_pct"
+        ],
+        "title": "TramoTarifarioAPI",
+        "type": "object"
+      },
+      "UltimaLecturaAPI": {
+        "additionalProperties": false,
+        "properties": {
+          "descargado_en": {
+            "title": "Descargado En",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "ok",
+              "sin_dato",
+              "error"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha_lectura": {
+            "title": "Fecha Lectura",
+            "type": "string"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "validacion": {
+            "title": "Validacion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fecha_lectura",
+          "descargado_en",
+          "estado",
+          "validacion"
+        ],
+        "title": "UltimaLecturaAPI",
         "type": "object"
       },
       "Uso": {
@@ -11680,6 +12350,129 @@
           }
         },
         "summary": "Calcular Costos",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/costos/tarifarios": {
+      "get": {
+        "description": "Qué tarifa de cada broker se usa hoy, de qué fecha es y qué avisos tiene (sin descargar nada).",
+        "operationId": "leer_tarifarios_api_v1_costos_tarifarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaTarifariosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leer Tarifarios",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/costos/tarifarios/actualizar": {
+      "post": {
+        "description": "«Actualizar tarifas»: baja IOL, PPI y Bull, valida y guarda. Un fallo de un broker no detiene a los demás.",
+        "operationId": "actualizar_tarifarios_api_v1_costos_tarifarios_actualizar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PedidoActualizarTarifarios"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Pedido"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaActualizarTarifariosAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Actualizar Tarifarios",
+        "tags": [
+          "costos"
+        ]
+      }
+    },
+    "/api/v1/costos/tarifarios/{broker}/confirmacion": {
+      "post": {
+        "description": "Confirma la última lectura retenida de un broker (cambió más de 50 % o una bandera): desde ahí se usa.",
+        "operationId": "confirmar_tarifario_api_v1_costos_tarifarios__broker__confirmacion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "broker",
+            "required": true,
+            "schema": {
+              "enum": [
+                "balanz",
+                "cocos",
+                "iol",
+                "bull",
+                "ppi",
+                "ieb",
+                "otro"
+              ],
+              "title": "Broker",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaConfirmacionTarifaAPI"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmar Tarifario",
         "tags": [
           "costos"
         ]

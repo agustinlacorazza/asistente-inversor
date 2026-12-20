@@ -194,6 +194,25 @@ def costo_de_broker(
     }
 
 
+def inciertos_que_podrian_ganar(con_dato: Sequence[Mapping[str, Any]], elegido: str | None) -> list[dict[str, str]]:
+    """N1 (fuera del resultado de `comparar_brokers`, para no cambiar el contrato con el motor TS): brokers
+    inciertos que no ganaron y cuyo costo optimista (solo comisiones) es menor que el total del elegido:
+    si resultara que incluyen el IVA o los derechos, podrían costar menos. Es un aviso, no cambia al elegido."""
+    if elegido is None:
+        return []
+    total_elegido = next((Decimal(c["total_ars"]) for c in con_dato if c["broker"] == elegido), None)
+    if total_elegido is None:
+        return []
+    return [
+        {"broker": c["broker"], "nombre": c["nombre"], "solo_comisiones_ars": c["solo_comisiones_ars"]}
+        for c in con_dato
+        if c["broker"] != elegido
+        and c["incierto"]
+        and c["solo_comisiones_ars"] is not None
+        and Decimal(c["solo_comisiones_ars"]) < total_elegido
+    ]
+
+
 def _clave_orden(c: Mapping[str, Any], principal: str | None, orden_catalogo: Mapping[str, int]) -> tuple:
     total = c["total_ars"]
     return (

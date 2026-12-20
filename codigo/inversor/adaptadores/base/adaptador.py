@@ -21,6 +21,7 @@ from inversor.adaptadores.base import (
     respaldos,
     seguimiento_planes_repo,
     seguimiento_repo,
+    tarifas_repo,
     telemetria_repo,
     trabajos_repo,
 )
@@ -388,6 +389,24 @@ class RepositorioSQLite:
 
     def listar_estudios(self, limite: int = 50):
         return estudio_repo.listar_estudios(self.conexion, limite)
+
+    def guardar_lectura_tarifa(self, tarifa, validacion, hallazgos=(), *, confirma_a=None):
+        return tarifas_repo.guardar_lectura(self.conexion, tarifa, validacion, hallazgos, confirma_a=confirma_a)
+
+    def listar_tarifas_aceptadas(self, broker, plan, limite=20):
+        return tarifas_repo.listar_aceptadas(self.conexion, broker, plan, limite)
+
+    def ultima_tarifa_aceptada(self, broker, plan):
+        return tarifas_repo.ultima_aceptada(self.conexion, broker, plan)
+
+    def ultima_lectura_tarifa(self, broker, plan):
+        return tarifas_repo.ultima_lectura(self.conexion, broker, plan)
+
+    def tarifa_retenida_pendiente(self, broker, plan):
+        return tarifas_repo.retenida_pendiente(self.conexion, broker, plan)
+
+    def listar_lecturas_tarifas(self, broker=None, limite=50):
+        return tarifas_repo.listar_lecturas(self.conexion, broker, limite)
 
     def leer_ultima_tesis_obs(self, corrida_id: int):
         return observatorio_repo.leer_ultima_tesis(self.conexion, corrida_id)

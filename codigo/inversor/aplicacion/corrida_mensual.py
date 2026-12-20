@@ -109,6 +109,7 @@ def mensual(
     avisar=None,
     cancelado=None,
     ingestar_noticias_fn=None,
+    actualizar_tarifas_fn=None,
     preparar_dossier_fn=None,
     evaluar_seguimiento_fn=None,
     evaluar_pendientes_fn=None,
@@ -159,12 +160,27 @@ def mensual(
     _paso("descarga", "termina" if actualizar else "omitido")
 
     _chequear_cancelacion()
+    _paso("tarifas", "empieza")
+    avisos_tarifas = []
+    if actualizar and actualizar_tarifas_fn is not None:
+        log("Actualizando las tarifas de los brokers…")
+        try:
+            avisos_tarifas = list(actualizar_tarifas_fn(repo, log=log) or ())
+        except Exception as e:  # un tarifario caído no detiene la corrida: se usa la última tarifa guardada
+            log(f"Aviso: tarifas de brokers omitidas ({e}).")
+            avisos_tarifas = [
+                "Tarifas de brokers: no se pudieron actualizar; se usan las últimas guardadas, con su fecha."
+            ]
+    _paso("tarifas", "termina" if actualizar and actualizar_tarifas_fn is not None else "omitido")
+
+    _chequear_cancelacion()
     _paso("calidad", "empieza")
     log("Revisando la calidad de los datos…")
     criticos, avisos = chequeos_datos(repo, universo, hoy) if chequeos_datos else ([], [])
     if sin_copia:
         avisos.append(sin_copia)
     avisos += [f"Fuente con problemas: {f['fuente']}. {f['detalle']}" for f in fuentes if not f["ok"]]
+    avisos += avisos_tarifas
     _paso("calidad", "termina")
 
     _chequear_cancelacion()

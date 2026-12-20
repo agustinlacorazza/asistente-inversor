@@ -25,6 +25,7 @@ from inversor.adaptadores.base import (
     respaldos,
 )
 from inversor.adaptadores.fuentes import actualizar, chequeos
+from inversor.adaptadores.fuentes import tarifarios as fuentes_tarifarios
 from inversor.adaptadores.fuentes.calidad import evaluar_calidad_noticias
 from inversor.adaptadores.fuentes.http import ClienteHttp
 from inversor.adaptadores.fuentes.noticias import sondeo as sondeo_noticias
@@ -70,6 +71,7 @@ from inversor.aplicacion import ordenes as app_ordenes
 from inversor.aplicacion import planes as app_planes
 from inversor.aplicacion import renta_fija as app_renta_fija
 from inversor.aplicacion import seguimiento as app_seguimiento
+from inversor.aplicacion import tarifarios as app_tarifarios
 from inversor.aplicacion.actualizaciones import ServicioActualizaciones, registrar_actualizacion_si_corresponde
 from inversor.aplicacion.seguridad_pin import MigradorBovedaVieja, ServicioPIN
 from inversor.config.carga import (
@@ -111,6 +113,7 @@ def corrida_mensual_adaptadores():
         "guardar_informe": guardar_archivos,
         "ahora_fn": ahora,
         "ingestar_noticias_fn": _ingestar_noticias_en_corrida,
+        "actualizar_tarifas_fn": _actualizar_tarifas_en_corrida,
         "preparar_dossier_fn": _preparar_dossiers_de_corrida,
         "evaluar_seguimiento_fn": _evaluar_seguimiento_de_corrida,
         "evaluar_pendientes_fn": _evaluar_pendientes_de_corrida,
@@ -1112,6 +1115,44 @@ def sondear_fuente_noticias(fuente) -> sondeo_noticias.ResultadoSondeo:
     """Prueba una fuente ya cargada (botón «Probar ahora»). Sin caché ni base."""
     with ClienteHttp() as cli:
         return sondeo_noticias.sondear_fuente(fuente, cliente=cli)
+
+
+def estado_tarifarios_ahora(repo) -> dict:
+    """Estado de los tarifarios por broker (qué tarifa se usa, de cuándo y qué avisos hay)."""
+    return app_tarifarios.estado_tarifarios(
+        repo,
+        motivo_no_legible=fuentes_tarifarios.motivo_no_legible,
+        ids_legibles=fuentes_tarifarios.ids_legibles(),
+    )
+
+
+def actualizar_tarifarios_ahora(repo, *, brokers=None, cliente=None) -> dict:
+    """Baja, valida y guarda los tarifarios de IOL, PPI y Bull. Un fallo de una fuente no detiene a las demás."""
+    legibles = fuentes_tarifarios.ids_legibles()
+    ids = [b for b in (brokers or legibles) if b in legibles]
+    propio = cliente is None
+    cli = cliente if cliente is not None else ClienteHttp(repo)
+    try:
+        resultados = app_tarifarios.actualizar_tarifas(
+            repo, lambda b: fuentes_tarifarios.leer_tarifa(b, cli), ids, catalogo=config("comisiones")
+        )
+    finally:
+        if propio:
+            cli.cerrar()
+    return {"resultados": resultados, "estado": estado_tarifarios_ahora(repo)}
+
+
+def confirmar_tarifario_broker(repo, broker: str) -> dict | None:
+    return app_tarifarios.confirmar_tarifa(repo, broker)
+
+
+def _actualizar_tarifas_en_corrida(repo, *, log=print) -> list[str]:
+    """Paso «Tarifas de brokers» de la corrida: devuelve los avisos para el informe. Los fallos no lanzan."""
+    res = actualizar_tarifarios_ahora(repo)
+    avisos = app_tarifarios.resumen_para_informe(res["resultados"], res["estado"])
+    for a in avisos:
+        log(a)
+    return avisos
 
 
 def ingestar_noticias_ahora(

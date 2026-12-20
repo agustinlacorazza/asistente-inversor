@@ -723,6 +723,32 @@ MIGRACIONES = [
             *_triggers_inmutable("estudios_economicos", "estudios económicos"),
         ],
     ),
+    (
+        25,
+        [
+            """CREATE TABLE tarifas_broker (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            broker TEXT NOT NULL,
+            plan TEXT NOT NULL,
+            fecha_lectura TEXT NOT NULL,
+            descargado_en TEXT NOT NULL,
+            url TEXT NOT NULL,
+            hash_fragmento TEXT,
+            vigente_desde TEXT,
+            orientativo INTEGER NOT NULL CHECK (orientativo IN (0,1)),
+            estado_extraccion TEXT NOT NULL CHECK (estado_extraccion IN ('ok','sin_dato','error')),
+            motivo TEXT,
+            tarifas_json TEXT NOT NULL,
+            validacion TEXT NOT NULL CHECK (
+                validacion IN ('valida','confirmada','retenida_cambio','retenida_escala','rechazada','sin_dato','error')
+            ),
+            hallazgos_json TEXT NOT NULL,
+            confirma_a INTEGER REFERENCES tarifas_broker(id),
+            creado TEXT NOT NULL) STRICT""",
+            "CREATE INDEX idx_tarifas_broker ON tarifas_broker (broker, plan, id)",
+            *_triggers_inmutable("tarifas_broker", "tarifas de brokers"),
+        ],
+    ),
 ]
 
 

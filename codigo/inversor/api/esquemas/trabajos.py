@@ -40,6 +40,7 @@ class EstadoTrabajo(StrEnum):
 class Paso(StrEnum):
     RESPALDO = "respaldo"
     DESCARGA = "descarga"
+    TARIFAS = "tarifas"
     CALIDAD = "calidad"
     METRICAS = "metricas"
     REGLAS = "reglas"

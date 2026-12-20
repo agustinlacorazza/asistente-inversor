@@ -9,6 +9,7 @@ from typing import Any
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, construir_detallado
 from inversor.dominio.cartera.compras_multibroker import compras_multibroker
 from inversor.dominio.cartera.decision_plazo import filas_desde_plan
+from inversor.dominio.costos.comparar_brokers import inciertos_que_podrian_ganar
 from inversor.dominio.planes.calculo import evaluar
 from inversor.dominio.planes.decision import clave_valida, controles_de_riesgo, entrada_sin_plan
 from inversor.dominio.planes.ganancia import evaluar_contra_inflacion, ganancia_esperada, pesos_de_compra
@@ -214,6 +215,9 @@ def evaluar_y_comparar_aprobacion(
         "broker_elegido": multibroker["broker_elegido"],
         "broker_elegido_incierto": multibroker["elegido_incierto"],
         "brokers_empatados": multibroker["empatados"],
+        "brokers_inciertos_que_podrian_ganar": inciertos_que_podrian_ganar(
+            [c for c in multibroker["costos_por_broker"] if c["total_ars"] is not None], multibroker["broker_elegido"]
+        ),  # N1
         "brokers_sin_dato": multibroker["sin_dato"],
         "brokers_modo": multibroker["modo"],
         "contra_principal": multibroker["contra_principal"],

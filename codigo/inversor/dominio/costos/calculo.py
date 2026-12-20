@@ -237,6 +237,8 @@ def costo_operacion(
         if incl_der is None:
             incierto = True
         der_pct = _a_dec(der_info.get("pct"))
+        if der_pct is not None and der_info.get("supuesto"):
+            incierto = True  # derechos de mercado que no publica BYMA (supuesto declarado, OG-5)
         if der_pct is None:
             return _desglose_sd(
                 broker,
@@ -257,7 +259,10 @@ def costo_operacion(
             incierto = True
         if iva_pct is None:
             return _desglose_sd(broker, plan, clase, lado, monto, "Falta alícuota de IVA.", proc_iva)
-        sobre_der_raw = (mercado.get("iva_sobre_derechos") or {}).get("valor")
+        info_sobre_der = mercado.get("iva_sobre_derechos") or {}
+        sobre_der_raw = info_sobre_der.get("valor")
+        if sobre_der_raw is not None and info_sobre_der.get("supuesto"):
+            incierto = True  # IVA sobre derechos tomado de un tarifario como supuesto declarado (OG-5)
         if sobre_der_raw is None:
             incierto = True
             sobre_der = True

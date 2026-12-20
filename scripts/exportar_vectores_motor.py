@@ -873,6 +873,57 @@ def _generar_caso_economista_g24() -> dict[str, Any]:
     return {"aporte": str(g.MONTO), "catalogoCostos": cat, "principal": "BRK_B", "casos": casos}
 
 
+def _generar_derechos_supuestos_g25() -> list[dict[str, Any]]:
+    """G25 (OG-5): derechos de mercado tomados del tarifario de IOL como supuesto declarado (`supuesto: true`).
+    El costo sale igual que con un valor firme, pero `incierto` queda en true; el motor TS tiene que seguirlo."""
+    vectores = []
+    base = {
+        "fuentes": {},
+        "mercado": {
+            "derechos": {"cedear": {"pct": "0.05"}, "letras": {"pct": "0.001"}, "bonos": {"pct": "0.01"}},
+            "iva_pct": {"valor": "21"},
+            "iva_sobre_derechos": {"valor": True},
+        },
+        "brokers": {"brk": {"nombre": "BRK", "planes": {"estandar": {}}}},
+    }
+    firmes = (False, True)
+    for clase, comision in (("cedear", "0.5"), ("letras", "0.2"), ("bonos", "0.5")):
+        for supuesto_derechos in firmes:
+            for supuesto_iva in firmes:
+                cat = json.loads(json.dumps(base))
+                cat["mercado"]["derechos"][clase]["supuesto"] = supuesto_derechos
+                cat["mercado"]["iva_sobre_derechos"]["supuesto"] = supuesto_iva
+                cat["brokers"]["brk"]["planes"]["estandar"][clase] = {
+                    "comision_pct": comision,
+                    "minimo_ars": None,
+                    "incluye_derechos": False,
+                    "incluye_iva": False,
+                }
+                desg = costo_operacion(Decimal("100000.00"), "brk", "estandar", clase, "compra", cat)
+                vectores.append(
+                    {
+                        "entrada": {
+                            "montoArs": "100000.00",
+                            "broker": "brk",
+                            "plan": "estandar",
+                            "clase": clase,
+                            "lado": "compra",
+                            "catalogo": cat,
+                            "comisionesPropias": [],
+                        },
+                        "salida": {
+                            "totalArs": f"{desg.total_ars:.2f}" if desg.total_ars is not None else None,
+                            "comisionArs": f"{desg.comision.valor_ars:.2f}",
+                            "derechosArs": f"{desg.derechos.valor_ars:.2f}",
+                            "ivaArs": f"{desg.iva.valor_ars:.2f}",
+                            "minimoActuo": desg.minimo_actuo,
+                            "incierto": desg.incierto,
+                        },
+                    }
+                )
+    return vectores
+
+
 def generar_todos() -> dict[str, Any]:
     rng = random.Random(SEMILLA)
     return {
@@ -887,6 +938,7 @@ def generar_todos() -> dict[str, Any]:
         "ganancia": _generar_ganancia(),
         "compras_brokers": _generar_compras_brokers(),
         "g24_caso_economista": _generar_caso_economista_g24(),
+        "g25_derechos_supuestos": _generar_derechos_supuestos_g25(),
     }
 
 

@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter
 
 from inversor.api import dependencias as deps
+from inversor.api.errores import ErrorAPI
 from inversor.api.esquemas.comunes import BrokerId, ProcedenciaAPI, a_momento
 from inversor.api.esquemas.costos import (
     BrokerResumenAPI,
@@ -21,6 +22,12 @@ from inversor.api.esquemas.costos import (
     ParteCosto,
     PedidoCosto,
     RespuestaCosto,
+)
+from inversor.api.esquemas.tarifarios import (
+    PedidoActualizarTarifarios,
+    RespuestaActualizarTarifariosAPI,
+    RespuestaConfirmacionTarifaAPI,
+    RespuestaTarifariosAPI,
 )
 from inversor.config.carga import config
 from inversor.config.carga import perfil as cargar_perfil
@@ -225,3 +232,51 @@ def calcular_costos(pedido: PedidoCosto) -> RespuestaCosto:
         comisiones_propias=propias,
     )
     return RespuestaCosto(desgloses=desgloses, mas_barato=mejor if mejor in _BROKERS_PERMITIDOS else None)  # type: ignore[arg-type]
+
+
+@router.get("/api/v1/costos/tarifarios", response_model=RespuestaTarifariosAPI)
+def leer_tarifarios() -> RespuestaTarifariosAPI:
+    """Qué tarifa de cada broker se usa hoy, de qué fecha es y qué avisos tiene (sin descargar nada)."""
+    repo = deps.abrir_repositorio()
+    try:
+        return RespuestaTarifariosAPI.model_validate(deps.estado_tarifarios_ahora(repo))
+    finally:
+        repo.cerrar()
+
+
+@router.post("/api/v1/costos/tarifarios/actualizar", response_model=RespuestaActualizarTarifariosAPI)
+def actualizar_tarifarios(pedido: PedidoActualizarTarifarios | None = None) -> RespuestaActualizarTarifariosAPI:
+    """«Actualizar tarifas»: baja IOL, PPI y Bull, valida y guarda. Un fallo de un broker no detiene a los demás."""
+    repo = deps.abrir_repositorio()
+    try:
+        res = deps.actualizar_tarifarios_ahora(
+            repo, brokers=list(pedido.brokers) if pedido and pedido.brokers else None
+        )
+        repo.registrar_auditoria(
+            "tarifas.actualizar", "tarifarios", {"brokers": [r["broker"] for r in res["resultados"]]}
+        )
+        return RespuestaActualizarTarifariosAPI.model_validate(res)
+    finally:
+        repo.cerrar()
+
+
+@router.post("/api/v1/costos/tarifarios/{broker}/confirmacion", response_model=RespuestaConfirmacionTarifaAPI)
+def confirmar_tarifario(broker: BrokerId) -> RespuestaConfirmacionTarifaAPI:
+    """Confirma la última lectura retenida de un broker (cambió más de 50 % o una bandera): desde ahí se usa."""
+    repo = deps.abrir_repositorio()
+    try:
+        hecha = deps.confirmar_tarifario_broker(repo, broker)
+        if hecha is None:
+            raise ErrorAPI(
+                "estado_invalido",
+                409,
+                "No hay una tarifa retenida para confirmar",
+                "Este broker no tiene una tarifa retenida.",
+            )
+        return RespuestaConfirmacionTarifaAPI(
+            broker=broker,
+            confirmada=True,
+            estado=RespuestaTarifariosAPI.model_validate(deps.estado_tarifarios_ahora(repo)),
+        )
+    finally:
+        repo.cerrar()
