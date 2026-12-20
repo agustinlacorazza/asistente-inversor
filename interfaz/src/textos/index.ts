@@ -1,5 +1,7 @@
 import { TEXTOS_AVISOS_DECIDIR } from "./decidirAvisos";
 import { TEXTOS_METRICAS } from "./decidirMetricas";
+import { TEXTOS_PROCEDENCIA } from "./decidirProcedencia";
+import { TEXTOS_TARIFAS } from "./tarifas";
 
 export const TEXTOS = {
   app: {
@@ -193,6 +195,7 @@ export const TEXTOS = {
     fundamentos: "Fundamentos de esta corrida",
     evidenciaTitulo: "Evidencia citada",
     metricas: TEXTOS_METRICAS,
+    procedencia: TEXTOS_PROCEDENCIA,
     avisos: TEXTOS_AVISOS_DECIDIR,
     brokers: {
       etiqueta: "Brokers",
@@ -259,7 +262,7 @@ export const TEXTOS = {
         sinTarifa: "Sin tarifa",
         sinDato: "Sin dato",
         tarifario: (broker: string) => `Tarifario de ${broker}`,
-        propia: "Cargada por vos",
+        propia: "Cargado por vos",
         catalogo: "Catálogo de comisiones",
         mixta: "Varias fuentes",
         estimado: "Estimado: falta confirmar IVA o derechos",
@@ -270,6 +273,7 @@ export const TEXTOS = {
       },
     },
   },
+  tarifas: TEXTOS_TARIFAS,
   multiselector: {
     listo: "Listo",
     elegidos: (n: number, total: number) => `Elegidos: ${n} de ${total}`,

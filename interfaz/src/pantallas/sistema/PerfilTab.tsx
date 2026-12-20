@@ -5,6 +5,7 @@ import { ErrorApi } from "../../api/errores";
 import { BarraAsignacion, nombreClase, SelectorBrokers } from "../../dominio";
 import { useCatalogoBrokers } from "../../funciones/informe";
 import { BrokersUsados } from "./BrokersUsados";
+import { TarifasBrokers } from "./tarifas/TarifasBrokers";
 import {
   Alerta,
   avisar,
@@ -236,6 +237,8 @@ export function PerfilTab() {
           }}
         />
       </Tarjeta>
+
+      <TarifasBrokers />
 
       <Tarjeta
         titulo="Límites de órdenes"

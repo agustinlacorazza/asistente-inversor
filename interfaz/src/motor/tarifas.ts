@@ -30,6 +30,20 @@ export interface FilaTarifa {
   desde?: string | null;
 }
 
+/** Qué pasa con la tarifa bajada de un broker (`ctx.comisiones.tarifario_estado`, G25): de cuándo es y si hay avisos. */
+export interface ResumenTarifarioBroker {
+  estado: "usada" | "vieja" | "vencida" | "sin_lectura" | "no_legible";
+  fecha_lectura: string | null;
+  antiguedad_dias: number | null;
+  vigente_desde: string | null;
+  /** Bull: los valores son orientativos (no aclara si incluyen IVA ni derechos). */
+  orientativo: boolean;
+  procedencia: string | null;
+  /** Hay una lectura nueva retenida que espera confirmación: mientras tanto se usa la anterior. */
+  retenida: boolean;
+  avisos: string[];
+}
+
 export interface CapaTarifa {
   origen: OrigenTarifa;
   filas: readonly FilaTarifa[];

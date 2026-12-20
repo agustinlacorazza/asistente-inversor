@@ -1,4 +1,4 @@
-import type { PlanContexto, ResultadoDecision } from "../../motor";
+import type { ContextoDecision, PlanContexto, ResultadoDecision } from "../../motor";
 import type { NombreIcono } from "../../ui";
 
 export type IdMetrica =
@@ -14,6 +14,10 @@ export interface EntradaMetricas {
   plan?: PlanContexto;
   /** Nombre corto por id de broker («IOL»); lo que falta usa el mapa de `formato/brokers`. */
   nombresBrokers: Readonly<Record<string, string>>;
+  /** `ctx.comisiones`: de dónde sale cada tarifa (fecha, orientativa, retenida) y qué derechos son supuesto. */
+  comisiones?: ContextoDecision["comisiones"];
+  /** Hoy en Buenos Aires (`AAAA-MM-DD`); solo lo inyectan las pruebas. */
+  hoy?: string;
 }
 
 export interface CifraModelo {

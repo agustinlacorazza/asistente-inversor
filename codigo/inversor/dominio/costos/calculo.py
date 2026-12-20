@@ -238,7 +238,7 @@ def costo_operacion(
             incierto = True
         der_pct = _a_dec(der_info.get("pct"))
         if der_pct is not None and der_info.get("supuesto"):
-            incierto = True  # derechos de mercado que no publica BYMA (supuesto declarado, OG-5)
+            incierto = True  # derechos de mercado que no pudimos leer en BYMA (supuesto declarado, OG-5)
         if der_pct is None:
             return _desglose_sd(
                 broker,

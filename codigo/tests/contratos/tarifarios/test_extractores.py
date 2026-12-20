@@ -223,3 +223,75 @@ def test_leer_tarifa_no_acepta_otro_tipo_de_contenido():
 @pytest.mark.parametrize("broker", ["iol", "ppi", "bull"])
 def test_las_direcciones_son_https_y_las_del_diseno(broker):
     assert tarifarios.FUENTES[broker].url.startswith("https://")
+
+
+# --- B1 (revisión del Economista de G25): las negaciones se evalúan primero, con límites de palabra ------------
+
+FRASES_IVA = [
+    ("Comisión 0,5 % no incluye IVA", False),
+    ("Comisión 0,5 % (No incluye IVA)", False),
+    ("los aranceles no incluyen IVA", False),
+    ("No incluye IVA ni derechos", False),
+    ("0,5 % sin IVA", False),
+    ("0,5 % + IVA", False),
+    ("0,5 % más IVA", False),
+    ("0,5 % IVA no incluido", False),
+    ("0,5 % IVA incluido", True),
+    ("0,5 % incluye IVA", True),
+    ("0,5 % con IVA incluido", True),
+    ("0,5 % demás IVA", None),
+    ("0,5 % además IVA", None),
+    ("0,5 % basin IVA", None),
+    ("0,5 %", None),
+]
+
+FRASES_DERECHOS = [
+    ("Comisión 0,5 % (no incluye derechos de mercado)", False),
+    ("No incluye IVA ni derechos", False),
+    ("0,5 % sin derechos de mercado", False),
+    ("0,5 % + derechos", False),
+    ("0,5 % derechos no incluidos", False),
+    ("0,5 % incluye derechos de mercado", True),
+    ("0,5 % derechos incluidos", True),
+    ("0,5 % demás derechos", None),
+    ("0,5 % basin derechos", None),
+    ("0,5 %", None),
+]
+
+
+@pytest.mark.parametrize(("texto", "esperado"), FRASES_IVA)
+def test_bandera_iva_no_lee_una_negacion_como_incluido(texto, esperado):
+    from inversor.adaptadores.fuentes.tarifarios_html import _bandera_iva
+
+    assert _bandera_iva(texto) is esperado
+
+
+@pytest.mark.parametrize(("texto", "esperado"), FRASES_DERECHOS)
+def test_bandera_derechos_no_lee_una_negacion_como_incluido(texto, esperado):
+    from inversor.adaptadores.fuentes.tarifarios_html import _bandera_derechos
+
+    assert _bandera_derechos(texto) is esperado
+
+
+def test_una_pagina_que_dice_no_incluye_iva_ni_derechos_no_baja_el_costo():
+    html = (
+        "<table><tr><td>Acciones y CEDEARs</td><td>0,5 % (no incluye IVA ni derechos de mercado)</td></tr>"
+        "<tr><td>Letras</td><td>0,20 % no incluye IVA</td></tr></table>"
+    )
+    t = _t("ppi", html)
+    for tipo in ("cedear", "acciones", "letras"):
+        i = t.instrumento(tipo)
+        assert i.incluye_iva is False, tipo
+    assert t.instrumento("cedear").incluye_derechos is False
+    assert t.instrumento("letras").incluye_derechos is None
+    filas = {(f["clase"], f["campo"]): f["valor"] for f in filas_para_motor(t)}
+    assert filas[("cedear", "incluye_iva")] is False and filas[("cedear", "incluye_derechos")] is False
+
+
+def test_el_iva_de_los_derechos_de_iol_no_se_invierte_con_no_incluye_iva():
+    html = (
+        "<table><tr><td>Letras</td><td>0,20 %</td></tr></table>"
+        "<h3>Derechos de mercado</h3><ul><li>Acciones y CEDEARs: 0,05 % (no incluye IVA)</li></ul>"
+    )
+    t = _t("iol", html)
+    assert t.derechos_mercado and all(d.mas_iva is True for d in t.derechos_mercado)

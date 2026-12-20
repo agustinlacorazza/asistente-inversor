@@ -160,7 +160,7 @@ def test_derechos_de_iol_entran_al_catalogo_como_supuesto_declarado(repo):
     assert der["cedear"]["supuesto"] is True and der["cedear"]["fuente"] == "tarifario_derechos_supuesto"
     assert cat["mercado"]["iva_sobre_derechos"]["valor"] is True
     assert cat["fuentes"]["tarifario_derechos_supuesto"]["titulo"] == (
-        "Tarifario de InvertirOnline al 19/12/2026 (BYMA no publica; supuesto declarado)"
+        "Tarifario de InvertirOnline al 19/12/2026 (no pudimos leer la cifra en BYMA; supuesto declarado)"
     )
     assert cat0["mercado"]["derechos"]["cedear"]["pct"] is None  # no se mutó el original
 
@@ -408,3 +408,37 @@ def test_n1_un_incierto_que_no_gano_y_podria_costar_menos_queda_marcado(repo):
         catalogo=cat,
     )
     assert inciertos_que_podrian_ganar([], vacio["broker_elegido"]) == []
+
+
+def test_n8_un_bono_cer_nunca_llega_a_la_clase_pesos_de_la_lista_de_compras():
+    """N8: `_MAPA_CLASE_COSTO` manda `pesos` a `letras` (comisión y derechos de letras). Eso es correcto mientras en la
+    clase `pesos` solo haya letras y liquidez; si un bono CER cayera ahí se costearía como letra y se subestimaría.
+    Esta prueba falla si pasa."""
+    from inversor.aplicacion.contexto_decision import _armar_planes_contexto
+    from inversor.dominio.cartera.asignacion import LIQUIDEZ
+    from inversor.dominio.cartera.decision_plazo import filas_desde_plan
+
+    from tests.datos_sinteticos import paquete_g23 as g
+
+    cer = {
+        "ticker": "CER01",
+        "tir": 0.07,
+        "duracion": 1.5,
+        "ley": "ar",
+        "volumen": 5000,
+        "spread": 0.02,
+        "precio_ars": 100000.0,
+        "indexacion": "cer",
+        "moneda_pago": "ARS",
+    }
+    letras = {x["ticker"] for x in g.LETRAS}
+    planes = _armar_planes_contexto(g.construir_paquete(), g.PERFIL, [*g.BONOS, cer], g.LETRAS, None)
+    vistos = 0
+    for clave, plan in planes.items():
+        filas, _, _ = filas_desde_plan(plan, g.PERFIL)
+        for f in filas:
+            if f["clase"] == "pesos":
+                vistos += 1
+                assert f["ticker"] == LIQUIDEZ or f["ticker"] in letras, (clave, f["ticker"])
+            assert not (f["ticker"] == "CER01" and f["clase"] == "pesos"), clave
+    assert vistos > 0

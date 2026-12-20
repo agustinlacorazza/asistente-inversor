@@ -46,9 +46,12 @@ export interface ArancelInfo {
 export interface CatalogoCostos {
   fuentes?: Record<string, { titulo?: string; url?: string }>;
   mercado?: {
-    derechos?: Record<string, { pct?: string | number | null; fuente?: string }>;
+    derechos?: Record<
+      string,
+      { pct?: string | number | null; fuente?: string; supuesto?: boolean | null }
+    >;
     iva_pct?: { valor?: string | number | null; fuente?: string };
-    iva_sobre_derechos?: { valor?: boolean | null; fuente?: string };
+    iva_sobre_derechos?: { valor?: boolean | null; fuente?: string; supuesto?: boolean | null };
   };
   brokers?: Record<
     string,
@@ -232,6 +235,9 @@ export function costoOperacion(
       incierto = true;
     }
     const derPct = aDec(derInfo.pct);
+    if (derPct !== null && derInfo.supuesto) {
+      incierto = true; // derechos que no publica BYMA: supuesto declarado (G25, OG-5)
+    }
     if (derPct === null) {
       return desgloseSd(`Faltan derechos de mercado para ${claseDer}.`, origenCom);
     }
@@ -247,7 +253,11 @@ export function costoOperacion(
     if (ivaPct === null) {
       return desgloseSd("Falta alícuota de IVA.", origenCom);
     }
-    const sobreDerRaw = mercado.iva_sobre_derechos?.valor;
+    const infoSobreDer = mercado.iva_sobre_derechos;
+    const sobreDerRaw = infoSobreDer?.valor;
+    if (sobreDerRaw !== null && sobreDerRaw !== undefined && infoSobreDer?.supuesto) {
+      incierto = true; // IVA sobre derechos tomado de un tarifario como supuesto declarado (G25, OG-5)
+    }
     let sobreDer: boolean;
     if (sobreDerRaw === null || sobreDerRaw === undefined) {
       incierto = true;

@@ -9,8 +9,15 @@ import type { CostoPorBroker, ResultadoDecision } from "../../motor";
 import { TEXTOS } from "../../textos";
 import { unirNombres } from "../../ui";
 import { textoPorcentajeCosto, textoTotalCosto } from "./costosFormato";
+import {
+  inciertosQuePodrianGanar,
+  procedenciaDelCosto,
+  textoCostosAl,
+  type Comisiones,
+} from "./procedenciaCostos";
 
 const B = TEXTOS.decidir.brokers;
+const P = TEXTOS.decidir.procedencia;
 
 export interface ResumenBrokers {
   /** `decision`: hay un broker con costo. `aviso`: no hay con qué decidir (sin tarifas o sin operaciones). */
@@ -41,9 +48,35 @@ export function causaSinCosto(r: ResultadoDecision): "derechos" | "tarifa" | "mi
   return porDerechos.length === 0 ? "tarifa" : "mixta";
 }
 
+/** De qué día son los costos, qué se supone y qué brokers estimados podrían costar menos (G25: N1, OG-8, OG-9). */
+function lineasDeProcedencia(
+  r: ResultadoDecision,
+  elegido: CostoPorBroker,
+  nombreElegido: string,
+  nombre: (id: string) => string,
+  comisiones: Comisiones,
+  hoy?: string,
+): string[] {
+  const origen = procedenciaDelCosto(elegido, nombreElegido, comisiones, hoy);
+  const lineas: string[] = [];
+  const al = textoCostosAl(elegido, hoy);
+  if (al) lineas.push(al);
+  lineas.push(...origen.notas);
+  if (r.brokerElegidoIncierto) lineas.push(B.costoIncierto(nombreElegido));
+  const inciertos = inciertosQuePodrianGanar(r.costosPorBroker, r.brokerElegido).map((f) =>
+    nombre(f.broker),
+  );
+  if (inciertos.length > 0) {
+    lineas.push(P.podriaCostarMenos(unirNombres(inciertos), inciertos.length > 1));
+  }
+  return lineas;
+}
+
 export function resumirBrokers(
   r: ResultadoDecision,
   nombres: Readonly<Record<string, string>>,
+  comisiones?: Comisiones,
+  hoy?: string,
 ): ResumenBrokers {
   const nombre = (id: string) => nombres[id] ?? nombreCortoBroker(id);
   const aviso = (texto: string, ofrecerCargar = false): ResumenBrokers => ({
@@ -106,7 +139,7 @@ export function resumirBrokers(
       secundarias.push(B.principalSinTarifa(nombre(contra.principal)));
     }
   }
-  if (r.brokerElegidoIncierto) secundarias.push(B.costoIncierto(nombreElegido));
+  secundarias.push(...lineasDeProcedencia(r, elegido, nombreElegido, nombre, comisiones, hoy));
   secundarias.push(TEXTOS.decidir.metricas.costo.noIncluyeCaucion);
 
   return {

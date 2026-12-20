@@ -258,14 +258,18 @@ def tipos_de(etiqueta: str) -> list[str]:
     return [tipo for tipo, patron in _TIPOS if patron.search(etiqueta)]
 
 
+# Banderas de IVA y de derechos. Las NEGACIONES («no incluye IVA», «sin IVA», «+ IVA») se evalúan primero y todo lleva
+# límite de palabra: «demás IVA» o «basin IVA» no son «más IVA» ni «sin IVA» (B1 de la revisión del Economista de G25).
 _MAS_IVA = re.compile(
-    r"(?:\+|m[aá]s)\s*iva|(?:no\s+incluye|sin|no\s+incluido)\s+iva|iva\s+no\s+incluido", re.IGNORECASE
+    r"(?:\+|\bm[aá]s\b)\s*iva\b|\b(?:no\s+incluy\w+|sin|no\s+incluido)\s+(?:el\s+)?iva\b|\biva\s+no\s+incluido",
+    re.IGNORECASE,
 )
-_INCLUYE_IVA = re.compile(r"iva\s+incluido|incluye\s+iva|con\s+iva\s+incluido", re.IGNORECASE)
+_INCLUYE_IVA = re.compile(r"\biva\s+incluido|\bincluye\s+(?:el\s+)?iva\b|\bcon\s+iva\s+incluido", re.IGNORECASE)
 _DERECHOS_MAS = re.compile(
-    r"(?:\+|m[aá]s)\s*derechos|(?:sin|no\s+incluye|ni)\s+derechos|derechos\s+no\s+incluidos", re.IGNORECASE
+    r"(?:\+|\bm[aá]s\b)\s*derechos\b|\b(?:sin|no\s+incluy\w+|ni)\s+(?:los\s+)?derechos\b|\bderechos\s+no\s+incluidos",
+    re.IGNORECASE,
 )
-_DERECHOS_INCLUIDOS = re.compile(r"incluye\s+derechos|derechos\s+incluidos", re.IGNORECASE)
+_DERECHOS_INCLUIDOS = re.compile(r"\bincluye\s+(?:los\s+)?derechos\b|\bderechos\s+incluidos", re.IGNORECASE)
 _MINIMO = re.compile(r"m[ií]nimo[^$\d]{0,30}\$\s*(\d[\d.,]*)(?:\s*(millones|mm|m)\b)?", re.IGNORECASE)
 _VIGENCIA_TEXTO = re.compile(
     r"vigent\w*\s+desde\s+(?:el\s+)?(\d{1,2})\s*(?:ro|do|er|º|°)?\s+(?:de\s+)?([a-záéíóú]+)\s+(?:de\s+)?(\d{4})",
@@ -287,15 +291,15 @@ _ANUAL = re.compile(r"anual|\btna\b|\btea\b", re.IGNORECASE)
 
 
 def _bandera_iva(texto: str) -> bool | None:
-    if _INCLUYE_IVA.search(texto):
-        return True
-    return False if _MAS_IVA.search(texto) else None
+    if _MAS_IVA.search(texto):  # primero las negaciones: «no incluye IVA» es IVA aparte, no incluido
+        return False
+    return True if _INCLUYE_IVA.search(texto) else None
 
 
 def _bandera_derechos(texto: str) -> bool | None:
-    if _DERECHOS_INCLUIDOS.search(texto):
-        return True
-    return False if _DERECHOS_MAS.search(texto) else None
+    if _DERECHOS_MAS.search(texto):
+        return False
+    return True if _DERECHOS_INCLUIDOS.search(texto) else None
 
 
 def _vigencia(texto: str) -> date | None:

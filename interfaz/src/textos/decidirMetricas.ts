@@ -20,7 +20,8 @@ export const TEXTOS_METRICAS = {
   procedenciaCalculo: (fecha: string) => `Cálculo propio · ${fecha}`,
   procedenciaCalculoPerfil: "Cálculo propio · perfil",
   procedenciaTarifario: (broker: string, fecha: string) => `Tarifario de ${broker} · ${fecha}`,
-  procedenciaPropia: "Cargada por vos",
+  procedenciaTarifarioSinFecha: (broker: string) => `Tarifario de ${broker} · fecha sin dato`,
+  procedenciaPropia: "Cargado por vos",
   procedenciaCatalogo: "Catálogo de comisiones",
   procedenciaMixta: "Varias fuentes",
   procedenciaSinTarifa: "Sin tarifa",
@@ -142,6 +143,8 @@ export const TEXTOS_METRICAS = {
     contexto: (porcentaje: string) => `${porcentaje} del aporte · comisión, derechos e IVA`,
     contextoIncierto: (porcentaje: string) =>
       `${porcentaje} del aporte · estimado: falta confirmar IVA o derechos`,
+    contextoDerechosSupuestos: (porcentaje: string, brokerDerechos: string) =>
+      `${porcentaje} del aporte · estimado: derechos de ${brokerDerechos} supuestos`,
     menosDe: "menos de 0,01%",
     esElMasBarato: "Es el más barato.",
     lector: (broker: string, monto: string, porcentaje: string) =>

@@ -5,6 +5,7 @@ import comprasVecs from "./__vectores__/compras.json";
 import comprasBrokersVecs from "./__vectores__/compras_brokers.json";
 import costosVecs from "./__vectores__/costos.json";
 import decisionPlazoVecs from "./__vectores__/decision_plazo.json";
+import g25DerechosVecs from "./__vectores__/g25_derechos_supuestos.json";
 import gananciaVecs from "./__vectores__/ganancia.json";
 import planesVecs from "./__vectores__/planes.json";
 import rebalanceoVecs from "./__vectores__/rebalanceo.json";
@@ -143,6 +144,28 @@ describe("Paridad exacta Python <-> TypeScript (4.500 vectores)", () => {
       expect(res.ivaArs, `costos[${i}].ivaArs`).toEqual(salida.ivaArs);
       expect(res.minimoActuo, `costos[${i}].minimoActuo`).toEqual(salida.minimoActuo);
       expect(res.incierto, `costos[${i}].incierto`).toEqual(salida.incierto);
+    }
+  });
+
+  it("costos con derechos supuestos (G25): 12/12 coinciden y el supuesto marca el costo como incierto", () => {
+    expect(g25DerechosVecs).toHaveLength(12);
+    for (const [i, vec] of g25DerechosVecs.entries()) {
+      const { entrada, salida } = vec;
+      const res = costoOperacion(
+        entrada.montoArs,
+        entrada.broker,
+        entrada.plan,
+        entrada.clase,
+        entrada.lado,
+        entrada.catalogo as unknown as CatalogoCostos,
+        entrada.comisionesPropias,
+      );
+      expect(res.totalArs, `g25[${i}].totalArs`).toEqual(salida.totalArs);
+      expect(res.comisionArs, `g25[${i}].comisionArs`).toEqual(salida.comisionArs);
+      expect(res.derechosArs, `g25[${i}].derechosArs`).toEqual(salida.derechosArs);
+      expect(res.ivaArs, `g25[${i}].ivaArs`).toEqual(salida.ivaArs);
+      expect(res.minimoActuo, `g25[${i}].minimoActuo`).toEqual(salida.minimoActuo);
+      expect(res.incierto, `g25[${i}].incierto`).toEqual(salida.incierto);
     }
   });
 

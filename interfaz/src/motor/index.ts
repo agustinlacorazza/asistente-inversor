@@ -44,7 +44,7 @@ import {
   evaluarRiesgo,
   type ResultadoRiesgo,
 } from "./riesgo";
-import type { FilaTarifa } from "./tarifas";
+import type { FilaTarifa, ResumenTarifarioBroker } from "./tarifas";
 
 export type OrigenPlan = "plan" | "refugio" | "estrategia" | "sin_datos";
 
@@ -101,8 +101,10 @@ export interface ContextoDecision {
     principal?: string | null;
     /** El plan de cada broker (`estandar`, ...); lo que falte usa `planBroker`. */
     planes?: Record<string, string>;
-    /** Tarifas bajadas y validadas (G25); hoy no viene y se trata como vacío. */
+    /** Tarifas bajadas y validadas (G25); si no viene se trata como vacío. */
     tarifario?: FilaTarifa[];
+    /** Resumen por broker de la tarifa que se usa (fecha, antigüedad, orientativo, avisos). */
+    tarifario_estado?: Record<string, ResumenTarifarioBroker>;
   };
   tenencias_valuadas: {
     items: TenenciaRebalanceo[];

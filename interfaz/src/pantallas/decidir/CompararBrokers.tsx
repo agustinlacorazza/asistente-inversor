@@ -4,6 +4,7 @@ import type { CostoPorBroker, ModoBrokers } from "../../motor";
 import { TEXTOS } from "../../textos";
 import { Chip, cn } from "../../ui";
 import { procedenciaTabla, textoPorcentajeCosto, textoTotalCosto } from "./costosFormato";
+import { procedenciaDelCosto, type Comisiones, type ProcedenciaCosto } from "./procedenciaCostos";
 
 const B = TEXTOS.decidir.brokers;
 const TB = B.tabla;
@@ -17,6 +18,10 @@ interface PropiedadesCompararBrokers {
   principal: string | null;
   /** Nombre completo por id (el catálogo de la API); lo que falta usa el nombre del motor. */
   nombres: Readonly<Record<string, string>>;
+  /** `ctx.comisiones`: de dónde sale cada tarifa. Sin esto la tabla dice solo la fuente y la fecha. */
+  comisiones?: Comisiones;
+  /** Hoy en Buenos Aires (`AAAA-MM-DD`); solo lo inyectan las pruebas. */
+  hoy?: string;
 }
 
 const OCULTA_ANGOSTA = "@max-[519px]:hidden";
@@ -27,7 +32,17 @@ function motivoDe(fila: CostoPorBroker, nombre: string): string {
   return fila.motivoSd ? fila.motivoSd.split(fila.broker).join(nombre) : TB.motivoGenerico;
 }
 
-function CeldaTarifa({ fila, nombre }: { fila: CostoPorBroker; nombre: string }) {
+const LINEA_CHICA = "block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2";
+
+function CeldaTarifa({
+  fila,
+  nombre,
+  origen,
+}: {
+  fila: CostoPorBroker;
+  nombre: string;
+  origen: ProcedenciaCosto;
+}) {
   if (fila.totalArs === null) {
     return <span className="text-texto">{motivoDe(fila, nombre)}</span>;
   }
@@ -35,18 +50,23 @@ function CeldaTarifa({ fila, nombre }: { fila: CostoPorBroker; nombre: string })
   return (
     <>
       <span className="block text-texto">{fuente}</span>
-      {fecha ? (
-        <span className="block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
-          {fecha}
+      {fecha ? <span className={LINEA_CHICA}>{fecha}</span> : null}
+      {origen.motivoEstimado ? <span className={LINEA_CHICA}>{origen.motivoEstimado}</span> : null}
+      {origen.notas.map((nota) => (
+        <span key={nota} className={LINEA_CHICA}>
+          {nota}
         </span>
-      ) : null}
-      {fila.incierto ? (
-        <span className="block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
-          {TB.estimado}
-        </span>
-      ) : null}
+      ))}
     </>
   );
+}
+
+/** La línea de la fila angosta (N5): porcentaje, fuente y las marcas «Estimado», «orientativo», «hace N días». */
+function resumenAngosto(fila: CostoPorBroker, origen: ProcedenciaCosto): string {
+  const marcas = [textoPorcentajeCosto(fila), origen.lineaCorta];
+  if (origen.estimado) marcas.push(TEXTOS.decidir.procedencia.estimado);
+  if (origen.derechosSupuestosCorto) marcas.push(origen.derechosSupuestosCorto);
+  return marcas.join(" · ");
 }
 
 /**
@@ -59,6 +79,8 @@ export function CompararBrokers({
   empatados,
   principal,
   nombres,
+  comisiones,
+  hoy,
 }: PropiedadesCompararBrokers) {
   const idTitulo = useId();
   if (filas.length < 2) return null;
@@ -97,6 +119,7 @@ export function CompararBrokers({
             const nombre = nombres[fila.broker] ?? fila.nombre;
             const corto = nombreCortoBroker(fila.broker, nombre);
             const sinDato = fila.totalArs === null;
+            const origen = procedenciaDelCosto(fila, corto, comisiones, hoy);
             const masBarato = modo === "conviene" && empatados.includes(fila.broker);
             return (
               <tr
@@ -129,9 +152,7 @@ export function CompararBrokers({
                       SOLO_ANGOSTA,
                     )}
                   >
-                    {sinDato
-                      ? motivoDe(fila, nombre)
-                      : `${textoPorcentajeCosto(fila)} · ${procedenciaTabla(fila, corto).fuente}`}
+                    {sinDato ? motivoDe(fila, nombre) : resumenAngosto(fila, origen)}
                   </span>
                 </th>
                 <td className="px-3 py-2 text-right align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium tabular-nums text-texto">
@@ -151,7 +172,7 @@ export function CompararBrokers({
                     OCULTA_ANGOSTA,
                   )}
                 >
-                  <CeldaTarifa fila={fila} nombre={corto} />
+                  <CeldaTarifa fila={fila} nombre={corto} origen={origen} />
                 </td>
               </tr>
             );

@@ -23,10 +23,16 @@ export function textoTotalCosto(fila: CostoPorBroker): string {
 }
 
 /** La fuente de la tarifa en una línea corta (G24 §1.8): «Tarifario de IOL · 19 dic», «Cargada por vos». */
-export function procedenciaCorta(fila: CostoPorBroker, nombre: string): string {
+export function procedenciaCorta(
+  fila: CostoPorBroker,
+  nombre: string,
+  anioReferencia?: number,
+): string {
   switch (fila.procedencia) {
     case "tarifario":
-      return T.procedenciaTarifario(nombre, fechaDiaMes(fila.fechaTarifa));
+      return fila.fechaTarifa
+        ? T.procedenciaTarifario(nombre, fechaDiaMes(fila.fechaTarifa, anioReferencia))
+        : T.procedenciaTarifarioSinFecha(nombre);
     case "propia":
       return T.procedenciaPropia;
     case "catalogo":

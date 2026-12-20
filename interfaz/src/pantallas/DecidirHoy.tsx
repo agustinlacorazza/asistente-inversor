@@ -178,9 +178,12 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
     fechaDato: inf.fecha,
     plan: planDeLaClave,
     nombresBrokers: nombresCortos,
+    comisiones: ctx?.comisiones,
   });
   const avisos = calcularAvisos(resultado, planDeLaClave, plazoMeses, hoyBuenosAires());
-  const resumenBrokers = resultado ? resumirBrokers(resultado, nombresCortos) : null;
+  const resumenBrokers = resultado
+    ? resumirBrokers(resultado, nombresCortos, ctx?.comisiones)
+    : null;
   const seleccionarMasDeUno = (resultado?.brokers.length ?? 0) >= 2;
 
   const aplicadasCount = Object.values(seleccionPropuestas).filter(Boolean).length;
@@ -328,6 +331,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
                   empatados: resultado.brokersEmpatados,
                   principal,
                   nombres: nombresCompletos,
+                  comisiones: ctx?.comisiones,
                 }
               : null
           }

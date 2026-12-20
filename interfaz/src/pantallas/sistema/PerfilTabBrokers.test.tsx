@@ -40,6 +40,9 @@ function montar(opciones: { seleccionados?: string[]; errorBrokers?: boolean } =
             seleccionados: opciones.seleccionados ?? [],
           }),
     ),
+    http.get("*/api/v1/costos/tarifarios", () =>
+      HttpResponse.json({ hoy: "2026-12-19", brokers: [] }),
+    ),
     http.put("*/api/v1/perfil", async ({ request }) => {
       const cuerpo = await request.json();
       guardados(cuerpo);

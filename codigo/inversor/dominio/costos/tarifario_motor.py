@@ -5,7 +5,7 @@
 - `filas_para_motor`: la tarifa como filas `{broker, plan, clase, campo, valor, fecha}`, que es lo que entra a
   `ctx.comisiones.tarifario` y a `dominio/costos/tarifas.py` (precedencia por campo: propias > tarifario > catálogo).
 - `catalogo_con_derechos_supuestos`: los derechos de mercado que publica IOL entran al catálogo como **supuesto
-  declarado** (BYMA no los publica) y solo donde `comisiones.json` no tiene una cifra propia (OG-5).
+  declarado** (no pudimos leer la cifra en BYMA) y solo donde `comisiones.json` no tiene una cifra propia (OG-5).
 """
 
 from __future__ import annotations
@@ -134,9 +134,9 @@ def catalogo_con_derechos_supuestos(
 ) -> dict[str, Any]:
     """Copia del catálogo con los derechos de mercado de `tarifa` donde `comisiones.json` no tiene cifra (OG-5).
 
-    Cada derecho entra con `supuesto: true` y la fuente «Tarifario de IOL al dd/mm/aaaa (BYMA no publica; supuesto
-    declarado)». Si el catálogo ya trae una cifra, esa manda. El IVA sobre derechos entra solo si todos los derechos
-    leídos dicen lo mismo. Sin tarifa o sin derechos, el catálogo queda igual."""
+    Cada derecho entra con `supuesto: true` y la fuente «Tarifario de IOL al dd/mm/aaaa (no pudimos leer la cifra en
+    BYMA; supuesto declarado)». Si el catálogo ya trae una cifra, esa manda. El IVA sobre derechos entra solo si
+    todos los derechos leídos dicen lo mismo. Sin tarifa o sin derechos, el catálogo queda igual."""
     salida = copy.deepcopy(dict(catalogo))
     if tarifa is None or tarifa.estado != "ok" or not tarifa.derechos_mercado:
         return salida
@@ -164,13 +164,13 @@ def catalogo_con_derechos_supuestos(
     if usados:
         al = etiqueta_fecha(tarifa.fecha_lectura.isoformat())
         salida.setdefault("fuentes", {})[FUENTE_DERECHOS_SUPUESTO] = {
-            "titulo": f"Tarifario de {nombre_broker} al {al} (BYMA no publica; supuesto declarado)",
+            "titulo": f"Tarifario de {nombre_broker} al {al} (no pudimos leer la cifra en BYMA; supuesto declarado)",
             "url": tarifa.url,
             "consultado": tarifa.fecha_lectura.isoformat(),
             "vigente_desde": tarifa.vigente_desde.isoformat() if tarifa.vigente_desde else None,
             "respaldo": (
-                f"Derechos de mercado según {nombre_broker}, asumidos iguales para todos los brokers: BYMA no "
-                "publica la cifra."
+                f"Derechos de mercado según {nombre_broker}, asumidos iguales para todos los brokers: no pudimos "
+                "leer la cifra en BYMA."
             ),
         }
     return salida

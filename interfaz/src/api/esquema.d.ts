@@ -396,6 +396,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/costos/tarifarios": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Leer Tarifarios
+     * @description Qué tarifa de cada broker se usa hoy, de qué fecha es y qué avisos tiene (sin descargar nada).
+     */
+    get: operations["leer_tarifarios_api_v1_costos_tarifarios_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/costos/tarifarios/actualizar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Actualizar Tarifarios
+     * @description «Actualizar tarifas»: baja IOL, PPI y Bull, valida y guarda. Un fallo de un broker no detiene a los demás.
+     */
+    post: operations["actualizar_tarifarios_api_v1_costos_tarifarios_actualizar_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/costos/tarifarios/{broker}/confirmacion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirmar Tarifario
+     * @description Confirma la última lectura retenida de un broker (cambió más de 50 % o una bandera): desde ahí se usa.
+     */
+    post: operations["confirmar_tarifario_api_v1_costos_tarifarios__broker__confirmacion_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/csp": {
     parameters: {
       query?: never;
@@ -2736,6 +2796,20 @@ export interface components {
        */
       pin_nuevo: string;
     };
+    /** DerechoTarifarioAPI */
+    DerechoTarifarioAPI: {
+      /** Clase */
+      clase: string;
+      /**
+       * Etiqueta
+       * @default
+       */
+      etiqueta: string;
+      /** Mas Iva */
+      mas_iva?: boolean | null;
+      /** Pct */
+      pct: string;
+    };
     /** DesgloseCostoAPI */
     DesgloseCostoAPI: {
       /**
@@ -3618,6 +3692,26 @@ export interface components {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
+    /** HallazgoTarifaAPI */
+    HallazgoTarifaAPI: {
+      /** Anterior */
+      anterior?: string | null;
+      /**
+       * Bloquea
+       * @default true
+       */
+      bloquea: boolean;
+      /** Campo */
+      campo: string;
+      /** Codigo */
+      codigo: string;
+      /** Detalle */
+      detalle: string;
+      /** Nuevo */
+      nuevo?: string | null;
+      /** Tipo */
+      tipo: string;
+    };
     /** HechoAPI */
     HechoAPI: {
       /** Actores */
@@ -3930,6 +4024,32 @@ export interface components {
       vencimiento?: string | null;
       /** Volumen */
       volumen?: number | null;
+    };
+    /** InstrumentoTarifarioAPI */
+    InstrumentoTarifarioAPI: {
+      /** Clases Costo */
+      clases_costo?: string[];
+      /** Comision Pct */
+      comision_pct?: string | null;
+      /**
+       * Etiqueta
+       * @default
+       */
+      etiqueta: string;
+      /** Incluye Derechos */
+      incluye_derechos?: boolean | null;
+      /** Incluye Iva */
+      incluye_iva?: boolean | null;
+      /** Minimo Ars */
+      minimo_ars?: string | null;
+      /** Nota */
+      nota?: string | null;
+      /** Periodicidad */
+      periodicidad?: ("mensual" | "anual") | null;
+      /** Tipo */
+      tipo: string;
+      /** Tramos */
+      tramos?: components["schemas"]["TramoTarifarioAPI"][];
     };
     /** LecturaLanzadaAPI */
     LecturaLanzadaAPI: {
@@ -4262,6 +4382,11 @@ export interface components {
        * @enum {string}
        */
       tipo_objetivo: "clase" | "instrumento" | "desconocido";
+    };
+    /** PedidoActualizarTarifarios */
+    PedidoActualizarTarifarios: {
+      /** Brokers */
+      brokers?: ("balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro")[] | null;
     };
     /** PedidoAnalisis */
     PedidoAnalisis: {
@@ -4862,6 +4987,12 @@ export interface components {
       /** Momento */
       momento: string;
     };
+    /** RespuestaActualizarTarifariosAPI */
+    RespuestaActualizarTarifariosAPI: {
+      estado: components["schemas"]["RespuestaTarifariosAPI"];
+      /** Resultados */
+      resultados: components["schemas"]["ResultadoLecturaTarifaAPI"][];
+    };
     /** RespuestaAprobacionDecisionAPI */
     RespuestaAprobacionDecisionAPI: {
       /** Aprobacion Id */
@@ -4885,6 +5016,17 @@ export interface components {
       resultado: {
         [key: string]: unknown;
       };
+    };
+    /** RespuestaConfirmacionTarifaAPI */
+    RespuestaConfirmacionTarifaAPI: {
+      /**
+       * Broker
+       * @enum {string}
+       */
+      broker: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      /** Confirmada */
+      confirmada: boolean;
+      estado: components["schemas"]["RespuestaTarifariosAPI"];
     };
     /** RespuestaConsultaLanzadaAPI */
     RespuestaConsultaLanzadaAPI: {
@@ -4995,6 +5137,13 @@ export interface components {
       horizonte: 1 | 3 | 6 | 12;
       resumen: components["schemas"]["SeguimientoResumenAPI"];
     };
+    /** RespuestaTarifariosAPI */
+    RespuestaTarifariosAPI: {
+      /** Brokers */
+      brokers: components["schemas"]["TarifarioBrokerAPI"][];
+      /** Hoy */
+      hoy: string;
+    };
     /** RespuestaVerificacionesAPI */
     RespuestaVerificacionesAPI: {
       /**
@@ -5026,6 +5175,30 @@ export interface components {
       fija_pct: number | null;
       /** Recomendado Pct */
       recomendado_pct: number | null;
+    };
+    /** ResultadoLecturaTarifaAPI */
+    ResultadoLecturaTarifaAPI: {
+      /**
+       * Broker
+       * @enum {string}
+       */
+      broker: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      /**
+       * Lectura
+       * @enum {string}
+       */
+      lectura: "ok" | "sin_dato" | "error";
+      /** Mensaje */
+      mensaje?: string | null;
+      /** Nombre */
+      nombre: string;
+      /**
+       * Se Usa
+       * @default false
+       */
+      se_usa: boolean;
+      /** Validacion */
+      validacion: string;
     };
     /**
      * ResultadoMigracionBoveda
@@ -5441,6 +5614,73 @@ export interface components {
       /** Total Evaluadas */
       total_evaluadas: number;
     };
+    /** TarifaRetenidaAPI */
+    TarifaRetenidaAPI: {
+      /** Confirmable */
+      confirmable: boolean;
+      /** Fecha Lectura */
+      fecha_lectura: string;
+      /** Hallazgos */
+      hallazgos?: components["schemas"]["HallazgoTarifaAPI"][];
+      /** Id */
+      id: number;
+      /** Mensaje */
+      mensaje: string;
+      /** Validacion */
+      validacion: string;
+    };
+    /** TarifaUsadaAPI */
+    TarifaUsadaAPI: {
+      /** Antiguedad Dias */
+      antiguedad_dias?: number | null;
+      /** Derechos Mercado */
+      derechos_mercado?: components["schemas"]["DerechoTarifarioAPI"][];
+      /** Descargado En */
+      descargado_en: string;
+      /** Fecha Lectura */
+      fecha_lectura: string;
+      /** Hash Fragmento */
+      hash_fragmento?: string | null;
+      /** Instrumentos */
+      instrumentos?: components["schemas"]["InstrumentoTarifarioAPI"][];
+      /**
+       * Orientativo
+       * @default false
+       */
+      orientativo: boolean;
+      /** Procedencia */
+      procedencia: string;
+      /** Url */
+      url: string;
+      /** Vigente Desde */
+      vigente_desde?: string | null;
+    };
+    /** TarifarioBrokerAPI */
+    TarifarioBrokerAPI: {
+      /** Avisos */
+      avisos?: string[];
+      /**
+       * Broker
+       * @enum {string}
+       */
+      broker: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "usada" | "vieja" | "vencida" | "sin_lectura" | "no_legible";
+      /** Legible */
+      legible: boolean;
+      /** Motivo */
+      motivo?: string | null;
+      /** Motivo No Legible */
+      motivo_no_legible?: string | null;
+      /** Nombre */
+      nombre: string;
+      retenida?: components["schemas"]["TarifaRetenidaAPI"] | null;
+      tarifa?: components["schemas"]["TarifaUsadaAPI"] | null;
+      ultima_lectura?: components["schemas"]["UltimaLecturaAPI"] | null;
+    };
     /** TesisAPI */
     TesisAPI: {
       /** Analisis Id */
@@ -5600,6 +5840,36 @@ export interface components {
       /** Terminado */
       terminado?: string | null;
       tipo: components["schemas"]["TipoTrabajo"];
+    };
+    /** TramoTarifarioAPI */
+    TramoTarifarioAPI: {
+      /** Comision Pct */
+      comision_pct: string;
+      /** Desde */
+      desde?: string | null;
+      /** Hasta */
+      hasta?: string | null;
+      /**
+       * Texto
+       * @default
+       */
+      texto: string;
+    };
+    /** UltimaLecturaAPI */
+    UltimaLecturaAPI: {
+      /** Descargado En */
+      descargado_en: string;
+      /**
+       * Estado
+       * @enum {string}
+       */
+      estado: "ok" | "sin_dato" | "error";
+      /** Fecha Lectura */
+      fecha_lectura: string;
+      /** Motivo */
+      motivo?: string | null;
+      /** Validacion */
+      validacion: string;
     };
     /** Uso */
     Uso: {
@@ -6347,6 +6617,90 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RespuestaCosto"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  leer_tarifarios_api_v1_costos_tarifarios_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaTarifariosAPI"];
+        };
+      };
+    };
+  };
+  actualizar_tarifarios_api_v1_costos_tarifarios_actualizar_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PedidoActualizarTarifarios"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaActualizarTarifariosAPI"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  confirmar_tarifario_api_v1_costos_tarifarios__broker__confirmacion_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        broker: "balanz" | "cocos" | "iol" | "bull" | "ppi" | "ieb" | "otro";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RespuestaConfirmacionTarifaAPI"];
         };
       };
       /** @description Validation Error */

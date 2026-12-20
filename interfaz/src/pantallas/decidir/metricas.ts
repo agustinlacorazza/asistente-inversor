@@ -21,9 +21,10 @@ import { evaluarRiesgo } from "../../motor";
 import { TEXTOS } from "../../textos";
 import type { NombreIcono } from "../../ui";
 import { causaSinCosto } from "./brokersTexto";
-import { procedenciaCorta, textoPorcentajeCosto, totalRedondeado } from "./costosFormato";
+import { textoPorcentajeCosto, totalRedondeado } from "./costosFormato";
 import { tarjetaGanancia } from "./metricaGanancia";
 import type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos";
+import { procedenciaDelCosto } from "./procedenciaCostos";
 
 export type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos";
 
@@ -251,7 +252,12 @@ function tarjetaCosto(e: EntradaMetricas): TarjetaModelo {
   const total = totalRedondeado(fila) ?? 0;
   const pct = Number(fila.pctAporte ?? "0");
   const textoPct = textoPorcentajeCosto(fila);
-  const base = fila.incierto ? K.contextoIncierto(textoPct) : K.contexto(textoPct);
+  const origen = procedenciaDelCosto(fila, nombre, e.comisiones, e.hoy);
+  const base = !fila.incierto
+    ? K.contexto(textoPct)
+    : origen.derechosSupuestos
+      ? K.contextoDerechosSupuestos(textoPct, nombreDe("iol", e.nombresBrokers))
+      : K.contextoIncierto(textoPct);
   const contexto = r.brokersModo === "conviene" ? `${base}. ${K.esElMasBarato}` : base;
   return {
     id: "costo",
@@ -259,14 +265,19 @@ function tarjetaCosto(e: EntradaMetricas): TarjetaModelo {
     estado: "normal",
     cifra: { formato: "pesos", valor: total, signo: false },
     contexto,
-    procedencia: procedenciaCorta(fila, nombre),
+    procedencia: origen.lineaCorta,
     lector: K.lector(nombre, numero(total, 0), porcentajeEnPalabras(pct / 100, { dec: 2 })),
     detalle: {
       titulo: etiqueta,
       valorExacto: pesos(total),
       queEs: K.queEs,
-      lineas: [K.comoSeCalcula, K.noIncluyeCaucion, ...(fila.incierto ? [contexto] : [])],
-      procedencia: fila.procedenciaTexto ?? procedenciaCorta(fila, nombre),
+      lineas: [
+        K.comoSeCalcula,
+        K.noIncluyeCaucion,
+        ...(fila.incierto ? [contexto] : []),
+        ...origen.notas,
+      ],
+      procedencia: origen.fuente,
     },
     referencia,
   };

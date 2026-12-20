@@ -204,3 +204,9 @@ Pendiente: textos de interfaz O7, O8, O11 y siguientes (V5-110), en G24.
 Hecho: tarjeta «Ganancia esperada» en pesos con rango p10–p90 y nominal; fila de seis métricas; multiselector de brokers («Todos» o los elegidos; valor inicial del perfil; preferencia recordada) con costo por broker, «Conviene operar en…» y tabla «Comparar brokers»; la ventana de progreso se cierra a mano y sola al terminar bien; «Decidir hoy» partido en `pantallas/decidir/`. Motor Python y TypeScript con paridad (vectores nuevos). Decisiones V5-111 a V5-127. Revisiones: UX aprobada sin bloqueantes; economista aprobada tras corregir B1 (`g24_revision_*.md`).
 
 Pendiente: costos reales (los derechos de mercado siguen en null: casi todo broker queda «Sin dato» hasta G25); objeciones menores en V5-127.
+
+## G25 · Tarifarios automáticos (19/12/2026, rama `v5/g25-tarifarios`)
+
+Hecho: IOL, PPI y el resumen de Bull se leen de su página pública en cada corrida (con respuestas sintéticas en las pruebas, sin red real); tabla `tarifas_broker` append-only (migración 25); validación de rangos, escala y cambios grandes; derechos de IOL como supuesto declarado; precedencia propias > tarifario > catálogo con procedencia en cada costo; «Actualizar tarifas» y «Confirmar» en Configuración; «Costo estimado» deja de decir «Sin dato» para esos tres. Decisiones V5-128 a V5-146. Economista: aprobada tras corregir B1.
+
+Pendiente: confirmar en la primera corrida real el marcado de las tres páginas (si no coincide, el costo queda «Sin dato»); Balanz, Cocos e IEB siguen sin tarifa automática (JavaScript, 403, PDF); pregunta a la persona sobre PPI (V5-144).

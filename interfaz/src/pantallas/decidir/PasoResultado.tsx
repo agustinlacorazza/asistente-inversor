@@ -10,6 +10,7 @@ import { CompararBrokers } from "./CompararBrokers";
 import { ConvieneBroker } from "./ConvieneBroker";
 import { FilaMetricas } from "./FilaMetricas";
 import type { TarjetaModelo } from "./metricasTipos";
+import type { Comisiones } from "./procedenciaCostos";
 import { TablaCompras } from "./TablaCompras";
 import type { FilaCompraTabla } from "./tipos";
 
@@ -32,6 +33,7 @@ interface PropiedadesPasoResultado {
     empatados: readonly string[];
     principal: string | null;
     nombres: Readonly<Record<string, string>>;
+    comisiones?: Comisiones;
   } | null;
   /** «2 de 3 propuestas aplicadas · 3 meses · Prudente». */
   resumenPie: ReactNode;
