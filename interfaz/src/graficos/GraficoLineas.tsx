@@ -1,9 +1,12 @@
 import { extent } from "d3-array";
 import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { fechaCorta, numero } from "../formato";
+import { TEXTOS } from "../textos";
+import { LecturaCursor, LineaCursor } from "./CursorVisible";
 import { MarcoGrafico, PALETA_SERIES } from "./MarcoGrafico";
+import { useCursorGrafico, type PuntoCursor } from "./useCursorGrafico";
 
 export interface PuntoLinea {
   fecha: string;
@@ -19,6 +22,8 @@ export interface SerieLinea {
 
 export interface PropiedadesGraficoLineas {
   titulo: string;
+  /** Solo el muestrario: deja el cursor puesto en este punto. */
+  cursorInicial?: number;
   subtitulo?: string;
   series: SerieLinea[];
   formatearY?: (valor: number) => string;
@@ -29,6 +34,7 @@ export interface PropiedadesGraficoLineas {
 
 export function GraficoLineas({
   titulo,
+  cursorInicial,
   subtitulo,
   series,
   formatearY = (v) => numero(v, 1),
@@ -36,7 +42,6 @@ export function GraficoLineas({
   controlesCabecera,
   alto = 260,
 }: PropiedadesGraficoLineas) {
-  const [indiceActivo, setIndiceActivo] = useState<number | null>(null);
   const ancho = 680;
   const m = { t: 16, r: series.length <= 4 ? 105 : 24, b: 28, l: 58 };
 
@@ -59,10 +64,11 @@ export function GraficoLineas({
 
   const idxFecha = new Map(fechas.map((f, i) => [f, i]));
   const marcasY = y.ticks(4).slice(0, 5);
-  const marcasX =
+  const marcasX = (
     fechas.length <= 4
-      ? fechas.map((_, i) => i)
-      : [0, Math.floor((fechas.length - 1) / 2), fechas.length - 1];
+      ? fechas
+      : [fechas[0], fechas[Math.floor((fechas.length - 1) / 2)], fechas[fechas.length - 1]]
+  ).filter((f): f is string => f !== undefined);
 
   const filasTabla = fechas.map((fecha) => {
     const fila: Record<string, string | number | null> = { fecha };
@@ -73,15 +79,25 @@ export function GraficoLineas({
     return fila;
   });
 
-  const fechaActiva = indiceActivo !== null ? fechas[indiceActivo] : null;
-  const alMover = (clientX: number, rect: DOMRect) => {
-    if (fechas.length === 0 || rect.width <= 0) return;
-    const xSvg = ((clientX - rect.left) / rect.width) * ancho;
-    const clamped = Math.max(m.l, Math.min(ancho - m.r, xSvg));
-    const idx = Math.round(x.invert(clamped));
-    setIndiceActivo(Math.max(0, Math.min(fechas.length - 1, idx)));
-  };
-
+  const puntosCursor: PuntoCursor[] = fechas.map((fecha, i) => ({
+    clave: fecha,
+    x: x(i),
+    etiqueta: `${fechaCorta(fecha)}: ${visibles
+      .map((s) => {
+        const p = s.puntos.find((q) => q.fecha === fecha);
+        return `${s.etiqueta} ${p ? formatearY(p.valor) : TEXTOS.estados.sinDato}`;
+      })
+      .join("; ")}`,
+  }));
+  const cursor = useCursorGrafico({
+    cursorInicial,
+    puntos: puntosCursor,
+    largoVista: ancho,
+    nombre: titulo,
+    descripcionId: undefined,
+  });
+  const indiceActivo = cursor.indice;
+  const fechaActiva = indiceActivo !== null ? (fechas[indiceActivo] ?? null) : null;
   const tooltipIzq = indiceActivo !== null && indiceActivo > fechas.length / 2;
 
   return (
@@ -109,7 +125,7 @@ export function GraficoLineas({
           titulo: s.etiqueta,
           alineacion: "derecha" as const,
           renderizar: (f: Record<string, string | number | null>) =>
-            typeof f[s.id] === "number" ? formatearY(f[s.id] as number) : "Sin dato",
+            typeof f[s.id] === "number" ? formatearY(f[s.id] as number) : TEXTOS.estados.sinDato,
           textoCsv: (f: Record<string, string | number | null>) =>
             typeof f[s.id] === "number" ? String(f[s.id]) : "",
         })),
@@ -118,29 +134,10 @@ export function GraficoLineas({
       {(descId) => (
         <div className="relative w-full overflow-x-auto">
           <svg
-            role="img"
-            aria-label={titulo}
+            {...cursor.propsDelElemento}
             aria-describedby={descId}
-            tabIndex={0}
             viewBox={`0 0 ${ancho} ${alto}`}
-            onMouseMove={(e) => alMover(e.clientX, e.currentTarget.getBoundingClientRect())}
-            onMouseLeave={() => setIndiceActivo(null)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight") {
-                e.preventDefault();
-                setIndiceActivo((prev) =>
-                  prev === null ? fechas.length - 1 : Math.min(fechas.length - 1, prev + 1),
-                );
-              } else if (e.key === "ArrowLeft") {
-                e.preventDefault();
-                setIndiceActivo((prev) =>
-                  prev === null ? fechas.length - 1 : Math.max(0, prev - 1),
-                );
-              } else if (e.key === "Escape") {
-                setIndiceActivo(null);
-              }
-            }}
-            className="h-auto w-full min-w-[440px] outline-none"
+            className="h-auto w-full min-w-[440px] rounded-[var(--radio-sm)]"
           >
             {marcasY.map((tick) => (
               <g key={tick}>
@@ -156,7 +153,7 @@ export function GraficoLineas({
                   x={m.l - 8}
                   y={y(tick) + 4}
                   textAnchor="end"
-                  fontSize={11}
+                  fontSize={12}
                   fill="var(--texto-3)"
                 >
                   {formatearY(tick)}
@@ -164,16 +161,16 @@ export function GraficoLineas({
               </g>
             ))}
 
-            {marcasX.map((idx) => (
+            {marcasX.map((fecha) => (
               <text
-                key={idx}
-                x={x(idx)}
+                key={fecha}
+                x={x(idxFecha.get(fecha) ?? 0)}
                 y={alto - 6}
                 textAnchor="middle"
-                fontSize={11}
+                fontSize={12}
                 fill="var(--texto-3)"
               >
-                {fechaCorta(fechas[idx] ?? "")}
+                {fechaCorta(fecha)}
               </text>
             ))}
 
@@ -214,7 +211,7 @@ export function GraficoLineas({
                     <text
                       x={x(idxFecha.get(ultimo.fecha) ?? 0) + 8}
                       y={y(ultimo.valor) + 4}
-                      fontSize={11}
+                      fontSize={12}
                       fill="var(--texto-2)"
                     >
                       {s.etiqueta}
@@ -225,20 +222,13 @@ export function GraficoLineas({
             })}
 
             {indiceActivo !== null ? (
-              <line
-                x1={x(indiceActivo)}
-                x2={x(indiceActivo)}
-                y1={m.t}
-                y2={alto - m.b}
-                stroke="var(--borde-fuerte)"
-                strokeWidth={1}
-              />
+              <LineaCursor pos={x(indiceActivo)} desde={m.t} hasta={alto - m.b} />
             ) : null}
           </svg>
 
           {fechaActiva ? (
             <div
-              role="status"
+              aria-hidden="true"
               className={`pointer-events-none absolute top-2 z-10 min-w-[160px] rounded-[var(--radio-md)] border border-borde-fuerte bg-elevado px-3 py-2 text-[length:var(--texto-etiqueta)] leading-[16px] shadow-[var(--sombra-flotante)] ${
                 tooltipIzq ? "left-16" : "right-6"
               }`}
@@ -260,7 +250,7 @@ export function GraficoLineas({
                         <span>{s.etiqueta}</span>
                       </span>
                       <span className="tabular-nums font-medium text-texto">
-                        {encontrado ? formatearY(encontrado.valor) : "Sin dato"}
+                        {encontrado ? formatearY(encontrado.valor) : TEXTOS.estados.sinDato}
                       </span>
                     </div>
                   );
@@ -268,6 +258,7 @@ export function GraficoLineas({
               </div>
             </div>
           ) : null}
+          <LecturaCursor texto={cursor.texto} invisible />
         </div>
       )}
     </MarcoGrafico>

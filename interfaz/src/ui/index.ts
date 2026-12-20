@@ -6,6 +6,7 @@ export { CampoMonto, type PropiedadesCampoMonto } from "./CampoMonto";
 export { CeldaCalor, type PropiedadesCeldaCalor } from "./CeldaCalor";
 export { Chip, type PropiedadesChip, type TonoChip, type TonoEstadoChip } from "./Chip";
 export { cn } from "./cn";
+export { claveDeTexto, clavesFijas, conClaves, type ConClave } from "./claves";
 export {
   Casilla,
   Interruptor,

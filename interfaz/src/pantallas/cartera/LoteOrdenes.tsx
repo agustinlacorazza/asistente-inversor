@@ -154,9 +154,10 @@ export function LoteOrdenes({
           return (
             <div className="flex items-center justify-end gap-2">
               <div className="w-28">
-                <input
-                  aria-label={TEXTOS.ordenes.colPrecioLimite}
-                  className="tabular-nums h-8 w-full rounded-[var(--radio-sm)] border border-borde bg-hundido px-2 text-right font-mono text-xs text-texto"
+                <Campo
+                  etiqueta={TEXTOS.ordenes.colPrecioLimite}
+                  ocultarEtiqueta
+                  className="tabular-nums text-right"
                   value={precioEdit}
                   onChange={(e) => setPrecioEdit(e.target.value)}
                 />

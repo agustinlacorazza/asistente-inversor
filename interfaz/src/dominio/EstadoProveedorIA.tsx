@@ -112,7 +112,13 @@ export function EstadoProveedorIA({
               Actualizar modelos
             </Boton>
           ) : null}
-          <Chip tono={metaEstado.tono}>{metaEstado.texto}</Chip>
+          {metaEstado.tono === "neutral" ? (
+            <Chip tono="neutral" conIcono>
+              {metaEstado.texto}
+            </Chip>
+          ) : (
+            <Chip tono={metaEstado.tono}>{metaEstado.texto}</Chip>
+          )}
           <Interruptor
             etiqueta="Activo"
             activo={proveedor.activo}

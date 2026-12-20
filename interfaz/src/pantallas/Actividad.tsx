@@ -81,13 +81,13 @@ export default function Actividad({ trabajoInicial }: { trabajoInicial?: string 
     <div className="grid gap-4 lg:grid-cols-12">
       <div className="lg:col-span-4">
         <Tarjeta titulo="Corridas y tareas">
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0">
             {trabajos.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
+              <li key={t.id} className="py-1 first:pt-0 last:pb-0">
+                <Boton
+                  variante="fantasma"
                   onClick={() => setSeleccionado(t.id)}
-                  className="flex w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2 text-left text-sm hover:bg-elevado cursor-pointer"
+                  className="w-full justify-between text-left"
                 >
                   <span className="truncate font-medium text-texto">
                     {t.tipo.replace("_", " ")}
@@ -103,7 +103,7 @@ export default function Actividad({ trabajoInicial }: { trabajoInicial?: string 
                   >
                     {t.estado}
                   </Chip>
-                </button>
+                </Boton>
               </li>
             ))}
           </ul>

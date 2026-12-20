@@ -2,9 +2,11 @@ import { TEXTOS_AVISOS_DECIDIR } from "./decidirAvisos";
 import { TEXTOS_METRICAS } from "./decidirMetricas";
 import { TEXTOS_PROCEDENCIA } from "./decidirProcedencia";
 import { TEXTOS_ZONAS } from "./decidirZonas";
+import { TEXTOS_GRAFICOS } from "./graficos";
 import { TEXTOS_TARIFAS } from "./tarifas";
 
 export const TEXTOS = {
+  graficos: TEXTOS_GRAFICOS,
   app: {
     nombre: "Inversor",
     subtitulo: "Análisis local de cartera e inversiones",
@@ -509,6 +511,7 @@ export const TEXTOS = {
     titulo: "Fuentes de noticias",
     resumenGeneral: (activas: number, total: number) =>
       `El Observatorio lee solo las fuentes activas. Hoy hay ${activas} ${activas === 1 ? "activa" : "activas"} de ${total}.`,
+    resumenSinLeer: "Todavía no se leyó ninguna.",
     grupos: {
       nacional: "Nacional",
       internacional: "Internacional",

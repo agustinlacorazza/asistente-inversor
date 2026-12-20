@@ -279,9 +279,13 @@ export function PanelIALocal({
                 ) : !est.gpu.tiene_nvidia && m.vram_min_mb === 0 ? (
                   <Chip tono="info">Óptimo CPU</Chip>
                 ) : null}
-                <Chip tono={m.instalado ? "positivo" : "neutral"}>
-                  {m.instalado ? "Instalado" : "Pendiente"}
-                </Chip>
+                {m.instalado ? (
+                  <Chip tono="positivo">Instalado</Chip>
+                ) : (
+                  <Chip tono="neutral" conIcono>
+                    Pendiente
+                  </Chip>
+                )}
               </div>
             }
           />

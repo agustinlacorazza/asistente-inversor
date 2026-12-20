@@ -55,7 +55,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
       titulo: "Modelo",
       ordenarPor: (r) => r.modelo,
       renderizar: (r) => (
-        <span className="font-mono text-xs text-texto-2">{r.modelo || "Sin dato"}</span>
+        <span className="font-mono text-xs text-texto-2">{r.modelo || <SinDato />}</span>
       ),
     },
     {
@@ -124,7 +124,8 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
       clave: "modelo",
       titulo: "Proveedor / modelo",
       ordenarPor: (r) => `${r.proveedor ?? ""}-${r.modelo ?? ""}`,
-      renderizar: (r) => `${r.proveedor ?? "Sin dato"} (${r.modelo ?? "Sin dato"})`,
+      renderizar: (r) =>
+        `${r.proveedor ?? TEXTOS.estados.sinDato} (${r.modelo ?? TEXTOS.estados.sinDato})`,
     },
     {
       clave: "citas",

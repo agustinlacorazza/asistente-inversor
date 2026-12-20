@@ -1,13 +1,7 @@
 const ORDEN_ESCENARIOS = ["base", "favorable", "adverso"];
 
-export function etiquetaVerosimilitud(v: string): string {
-  const mapa: Record<string, string> = {
-    mas_probable: "Más probable",
-    posible: "Posible",
-    poco_probable: "Poco probable",
-  };
-  return mapa[v] ?? v;
-}
+/** El diccionario vive en `textos/etiquetas.ts` (DS9); se reexporta acá para no cambiar a los que ya lo importan. */
+export { etiquetaVerosimilitud } from "../../textos/etiquetas";
 
 export function ordenarEscenarios<T extends { nombre: string }>(escenarios: T[]): T[] {
   const posicion = (n: string) => {

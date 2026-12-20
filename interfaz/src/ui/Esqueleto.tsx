@@ -1,5 +1,6 @@
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { cn } from "./cn";
+import { clavesFijas } from "./claves";
 
 export interface PropiedadesEsqueleto extends HTMLAttributes<HTMLDivElement> {
   retardoMs?: number;
@@ -75,9 +76,9 @@ export function EsqueletoTabla({
         <Esqueleto retardoMs={retardoMs} className="h-3 w-16" />
         <Esqueleto retardoMs={retardoMs} className="h-3 w-20" />
       </div>
-      {Array.from({ length: filas }, (_, idx) => (
+      {clavesFijas("fila", filas).map((clave) => (
         <div
-          key={idx}
+          key={clave}
           className={cn(
             "flex h-[var(--alto-fila)] items-center justify-between border-b border-borde last:border-b-0",
             incrustada ? "" : "px-[var(--esp-tarjeta)]",
@@ -111,8 +112,8 @@ export function EsqueletoGrafico({
     >
       <Esqueleto retardoMs={retardoMs} className="h-3 w-32" />
       <div className="relative flex h-[280px] flex-col justify-between py-4">
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="h-px w-full bg-borde" />
+        {clavesFijas("linea", 5).map((clave) => (
+          <div key={clave} className="h-px w-full bg-borde" />
         ))}
       </div>
     </div>

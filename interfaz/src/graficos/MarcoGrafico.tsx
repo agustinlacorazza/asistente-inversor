@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { TEXTOS } from "../textos";
 import { Boton, EstadoVacio, TablaFinanciera, type ColumnaTabla } from "../ui";
 
 export const PALETA_SERIES = [
@@ -23,7 +24,8 @@ export interface PropiedadesMarcoGrafico<T> {
   leyenda?: ItemLeyenda[];
   filasTabla: T[];
   columnasTabla: ColumnaTabla<T>[];
-  claveFila: (fila: T, indice: number) => string;
+  /** La clave sale del contenido de la fila, nunca de su posición (DS13). */
+  claveFila: (fila: T) => string;
   nombreArchivoCsv?: string;
   vacio?: boolean;
   mensajeVacio?: string;
@@ -40,7 +42,7 @@ export function MarcoGrafico<T>({
   claveFila,
   nombreArchivoCsv,
   vacio = false,
-  mensajeVacio = "Todavía no hay suficientes puntos para dibujar este gráfico.",
+  mensajeVacio = TEXTOS.graficos.vacio,
   controlesCabecera,
   children,
 }: PropiedadesMarcoGrafico<T>) {
@@ -102,13 +104,13 @@ export function MarcoGrafico<T>({
       ) : null}
 
       {vacio ? (
-        <EstadoVacio incrustada titulo={titulo} descripcion={mensajeVacio} />
+        <EstadoVacio incrustada titulo={TEXTOS.graficos.vacioTitulo} descripcion={mensajeVacio} />
       ) : comoTabla ? (
         <TablaFinanciera
           incrustada
           filas={filasTabla}
           columnas={columnasTabla}
-          claveFila={(f) => claveFila(f, filasTabla.indexOf(f))}
+          claveFila={claveFila}
           nombreArchivoCsv={nombreArchivoCsv}
           etiquetaTabla={titulo}
         />

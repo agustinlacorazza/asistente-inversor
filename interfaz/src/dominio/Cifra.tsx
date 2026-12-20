@@ -9,6 +9,7 @@ import {
   pesosConSigno,
   pesosEnPalabras,
   porcentaje,
+  SIN_DATO_INTERNO,
 } from "../formato";
 import { cn, Esqueleto, Globo, Icono, SinDato } from "../ui";
 
@@ -68,10 +69,10 @@ export function formatearCifra(
   formato: FormatoCifra = "numero",
   decimales = 2,
 ): string {
-  if (valor === null || valor === undefined || valor === "") return "s/d";
+  if (valor === null || valor === undefined || valor === "") return SIN_DATO_INTERNO;
   if (formato === "texto") return String(valor);
   const num = typeof valor === "number" ? valor : Number(valor);
-  if (!Number.isFinite(num)) return "s/d";
+  if (!Number.isFinite(num)) return SIN_DATO_INTERNO;
   if (formato === "pesos") return pesos(num);
   if (formato === "dolares") return dolares(num);
   if (formato === "porcentaje") return porcentaje(num, decimales);
@@ -268,7 +269,7 @@ export function Cifra({
   const texto = textoCompleto(valor, formato, decimales, signo);
   const info = textoProcedencia(procedencia);
 
-  if (texto === "s/d") {
+  if (texto === SIN_DATO_INTERNO) {
     const motivo = motivoSinDato ?? (procedencia ? info : "La fuente no informó este dato");
     return (
       <span data-procedencia={motivo} className={cn("inline-flex items-center gap-1", className)}>

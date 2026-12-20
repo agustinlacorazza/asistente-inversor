@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Esqueleto, EsqueletoKpi } from "../../ui";
+import { Esqueleto, EsqueletoKpi, clavesFijas } from "../../ui";
 
 /**
  * La pantalla mientras llega el informe: esqueletos con la misma geometría de lo que viene (G27 ZR9), para que al
@@ -11,8 +11,8 @@ export function CargandoDecidir(): ReactNode {
     <div className="@container flex flex-col gap-4" aria-busy="true">
       <Esqueleto className="h-[var(--alto-barra)] w-full" />
       <div className="grid grid-cols-1 gap-3 @min-[400px]:grid-cols-2 @min-[600px]:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => (
-          <EsqueletoKpi key={i} />
+        {clavesFijas("kpi", 6).map((clave) => (
+          <EsqueletoKpi key={clave} />
         ))}
       </div>
       <Esqueleto className="h-64 w-full" />

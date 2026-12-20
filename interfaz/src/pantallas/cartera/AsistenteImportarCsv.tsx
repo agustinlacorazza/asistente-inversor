@@ -7,11 +7,13 @@ import {
   Alerta,
   Boton,
   Campo,
+  Hundido,
   Pasos,
   Selector,
   Tabla,
   type ColumnaTabla,
   type PasoItem,
+  claveDeTexto,
 } from "../../ui";
 
 type PrevisualizarCsvResp = components["schemas"]["PrevisualizarCsvResp"];
@@ -156,22 +158,20 @@ export function AsistenteImportarCsv({ alCompletar }: { alCompletar: () => void 
       ) : null}
 
       {paso === 1 ? (
-        <div className="flex flex-col gap-3 rounded-[var(--radio-md)] border border-borde bg-hundido p-3">
+        <Hundido className="flex flex-col gap-3">
           <p className="m-0 text-xs text-texto-2">
             Formato propio recomendado:{" "}
             <code>fecha;broker;ticker;cantidad;moneda;precio_promedio</code>. Las columnas con
             nombre, cuenta o CUIT se descartan antes de guardar.
           </p>
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex flex-col gap-1 text-xs font-medium text-texto-2">
-              Archivo CSV de tenencias
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                onChange={(e) => void leerArchivo(e)}
-                className="block w-full rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2 text-sm text-texto"
-              />
-            </label>
+            <Campo
+              etiqueta="Archivo CSV de tenencias"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => void leerArchivo(e)}
+              className="h-auto py-1"
+            />
             <Selector
               etiqueta="Broker por defecto (si el CSV no lo trae)"
               valor={brokerDefecto}
@@ -190,7 +190,7 @@ export function AsistenteImportarCsv({ alCompletar }: { alCompletar: () => void 
               Analizar columnas
             </Boton>
           </div>
-        </div>
+        </Hundido>
       ) : null}
 
       {paso === 2 && prev ? (
@@ -268,8 +268,8 @@ export function AsistenteImportarCsv({ alCompletar }: { alCompletar: () => void 
           {prev.advertencias.length > 0 ? (
             <Alerta variante="cautela" titulo="Filas con observaciones">
               <ul className="m-0 list-disc pl-4 text-xs">
-                {prev.advertencias.map((adv, i) => (
-                  <li key={i}>{adv}</li>
+                {claveDeTexto(prev.advertencias).map(({ clave, item: adv }) => (
+                  <li key={clave}>{adv}</li>
                 ))}
               </ul>
             </Alerta>

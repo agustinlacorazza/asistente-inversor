@@ -130,7 +130,7 @@ export default function Proyecciones() {
 
         <div className="lg:col-span-8">
           <GraficoAbanico
-            titulo="Abanico de proyección (P10–P90)"
+            titulo="Abanico de proyección"
             puntos={puntosAbanico}
             meta={meta}
             formatearY={(v) => dolares(v)}

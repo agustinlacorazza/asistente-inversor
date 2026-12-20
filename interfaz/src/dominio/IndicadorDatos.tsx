@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { fechaCorta } from "../formato";
 import { TEXTOS } from "../textos";
-import { Boton, Chip, cn, PanelLateral } from "../ui";
+import { Boton, Chip, cn, conClaves, PanelLateral } from "../ui";
 
 export function useSaludDatos() {
   return useQuery({
@@ -152,9 +152,9 @@ export function IndicadorDatos({
               <p className="m-0 text-xs text-texto-2">{TEXTOS.cabecera.sinAvisos}</p>
             ) : (
               <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0">
-                {avisos.map((av, idx) => (
+                {conClaves(avisos, (av) => av.texto).map(({ clave, item: av }) => (
                   <li
-                    key={`${idx}-${av.texto.slice(0, 24)}`}
+                    key={clave}
                     className="flex items-start gap-2 py-3 text-xs text-texto first:pt-0 last:pb-0"
                   >
                     <span

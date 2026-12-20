@@ -84,7 +84,7 @@ export function SelectorBrokers({
   const filas = soloElegidos ? catalogo.filter((b) => elegidos.includes(b.id)) : catalogo;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {soloElegidos ? (
         <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
           {T.ayudaTusBrokers}
@@ -103,7 +103,14 @@ export function SelectorBrokers({
           );
 
           return (
-            <li key={b.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+            <li
+              key={b.id}
+              className={
+                soloElegidos
+                  ? "grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_14rem_11rem]"
+                  : "flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
+              }
+            >
               <div className="flex items-center justify-between gap-2">
                 {soloElegidos ? (
                   <span className="flex items-center gap-3">{cabecera}</span>
@@ -122,9 +129,16 @@ export function SelectorBrokers({
               </div>
 
               {activo ? (
-                <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+                <div
+                  className={
+                    soloElegidos
+                      ? "contents"
+                      : "flex flex-wrap items-end justify-between gap-2 pt-1"
+                  }
+                >
                   <Selector
                     etiqueta="Plan de comisiones"
+                    ocultarEtiqueta={soloElegidos}
                     valor={planActual}
                     opciones={b.planes.map((p) => ({ valor: p, etiqueta: etiquetaPlan(p) }))}
                     alCambiar={(p) =>
@@ -139,6 +153,7 @@ export function SelectorBrokers({
                     <Boton
                       variante="secundario"
                       tamano="sm"
+                      className="md:justify-self-end"
                       onClick={() => alCambiar({ elegidos, principal: b.id, planes })}
                     >
                       Marcar como principal

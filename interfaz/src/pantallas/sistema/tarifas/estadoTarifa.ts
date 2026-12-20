@@ -1,4 +1,4 @@
-import { fechaNumerica } from "../../../formato";
+import { fechaNumerica, SIN_DATO_INTERNO } from "../../../formato";
 import { TEXTOS } from "../../../textos";
 import type { PropiedadesChip } from "../../../ui";
 import type { ResultadoLecturaTarifa, TarifarioBroker } from "./tipos";
@@ -26,13 +26,20 @@ export function chipDeEstado(estado: TarifarioBroker["estado"]): { tono: Tono; t
 /** Fecha `dd/mm/aaaa` o «Sin dato»: nunca «s/d» en estas pantallas. */
 export function fechaODeSinDato(iso: string | null | undefined): string {
   const f = fechaNumerica(iso ?? null);
-  return f === "s/d" ? T.sinDato : f;
+  return f === SIN_DATO_INTERNO ? T.sinDato : f;
+}
+
+/** El motivo de «no legible» sin jerga: si la API trae términos técnicos, se usa la frase en llano del broker. */
+export function motivoLegible(b: TarifarioBroker): string {
+  const crudo = b.motivo_no_legible ?? "";
+  if (!crudo) return T.sinMotivo;
+  return T.jergaDeMotivo.test(crudo) ? (T.motivosNoLegible[b.broker] ?? T.sinMotivo) : crudo;
 }
 
 /** Las líneas de detalle de un broker, en orden: tarifa, vigencia, antigüedad y orientativo, o «Sin dato» con el motivo. */
 export function lineasDeBroker(b: TarifarioBroker): string[] {
   if (b.estado === "no_legible") {
-    return [`${T.sinDato}: ${b.motivo_no_legible ?? T.sinMotivo}`, T.cargarVos];
+    return [`${T.sinDato}: ${motivoLegible(b)}`, T.cargarVos];
   }
   if (b.estado === "vencida") {
     return [`${T.sinDato}: ${b.motivo ?? T.sinLectura}`];

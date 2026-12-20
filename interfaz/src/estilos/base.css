@@ -20,6 +20,15 @@
   box-sizing: border-box;
 }
 
+/*
+ * La raíz mide 16 px: así las utilidades de Tailwind en `rem` caen donde dice la escala (`text-xs` = 12, `text-sm` = 14,
+ * `p-3` = 12, `gap-4` = 16) y no a 0,875 de eso (10,5 px de letra, 10,5 px de relleno), que rompía a la vez la letra de
+ * 12 px como mínimo (DS6) y la grilla de 4 px (DS7). El texto del cuerpo sigue en 14 px.
+ */
+html {
+  font-size: 16px;
+}
+
 html,
 body {
   margin: 0;
@@ -27,7 +36,6 @@ body {
   background-color: var(--plano);
   color: var(--texto);
   font-family: var(--fuente-sans);
-  font-size: 14px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
   font-optical-sizing: auto;
@@ -35,6 +43,10 @@ body {
     "cv11" 1,
     "ss01" 1;
   -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-size: 14px;
 }
 
 /* «Decidir hoy» en tres zonas (G27): la barra de decisión queda fija bajo la cabecera, y lo que se enfoca no se tapa. */

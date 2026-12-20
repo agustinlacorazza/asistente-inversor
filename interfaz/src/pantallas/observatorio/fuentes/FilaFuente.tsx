@@ -17,6 +17,8 @@ export interface PropiedadesFilaFuente {
   alProbar: (fuente: Fuente) => void;
   alAlternar: (fuente: Fuente) => void;
   refBotonActivar?: Ref<HTMLButtonElement>;
+  /** «Sin leer todavía» ya está dicho arriba de la lista. */
+  sinLeerEnResumen?: boolean;
 }
 
 function capitalizar(texto: string): string {
@@ -52,6 +54,7 @@ export function FilaFuente({
   alProbar,
   alAlternar,
   refBotonActivar,
+  sinLeerEnResumen = false,
 }: PropiedadesFilaFuente) {
   const host = hostDe(fuente.url);
   const sinUrl = fuente.url === null;
@@ -74,7 +77,7 @@ export function FilaFuente({
           {fuente.propia ? <Chip tono="neutral">{T.etiquetaPropia}</Chip> : null}
         </p>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
-          <EstadoFuente salud={fuente.salud} ahora={ahora} />
+          <EstadoFuente salud={fuente.salud} ahora={ahora} sinLeerEnResumen={sinLeerEnResumen} />
           <span className="flex min-w-0 items-center gap-1">
             <span>{partesDatos.join(" · ")}</span>
             {host ? (

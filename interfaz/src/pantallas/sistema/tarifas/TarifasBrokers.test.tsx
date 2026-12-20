@@ -104,9 +104,9 @@ describe("Tarifas de brokers: el estado de cada uno", () => {
   it("Balanz, Cocos e IEB dicen «Sin dato» con su motivo y no ofrecen nada para actualizar", async () => {
     montar();
     const casos: Array<[string, RegExp]> = [
-      ["balanz", /arma las tarifas con JavaScript/],
-      ["cocos", /rechaza el pedido/],
-      ["ieb", /están en un PDF/],
+      ["balanz", /no muestra sus tarifas de forma que podamos leerlas/],
+      ["cocos", /no deja que un programa lea sus tarifas/],
+      ["ieb", /están en un archivo PDF/],
     ];
     for (const [id, motivo] of casos) {
       const f = within(await fila(id));

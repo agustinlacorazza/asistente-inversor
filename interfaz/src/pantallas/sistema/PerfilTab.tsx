@@ -15,6 +15,7 @@ import {
   CampoMonto,
   Esqueleto,
   EstadoError,
+  Icono,
   Tarjeta,
 } from "../../ui";
 
@@ -175,11 +176,17 @@ export function PerfilTab() {
             <span
               className={
                 Math.round(suma) === 100
-                  ? "text-xs font-semibold text-positivo"
-                  : "text-xs font-semibold text-negativo"
+                  ? "inline-flex items-center gap-1 text-xs font-semibold text-positivo"
+                  : "inline-flex items-center gap-1 text-xs font-semibold text-negativo"
               }
             >
+              <Icono
+                nombre={Math.round(suma) === 100 ? "CircleCheck" : "TriangleAlert"}
+                size={12}
+                className="shrink-0"
+              />
               {`Suma actual: ${suma}%`}
+              {Math.round(suma) === 100 ? null : <span className="sr-only">: no suma 100%</span>}
             </span>
           </div>
           <BarraAsignacion segmentos={segmentos} />

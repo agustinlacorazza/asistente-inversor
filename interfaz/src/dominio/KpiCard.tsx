@@ -1,7 +1,5 @@
-import { extent } from "d3-array";
-import { scaleLinear } from "d3-scale";
-import { line } from "d3-shape";
 import { useState, type ReactNode } from "react";
+import { Chispa } from "../graficos";
 import { CampoMonto, cn, Icono } from "../ui";
 import { lineaDeProcedencia } from "../formato/procedencia";
 import { Cifra, type FormatoCifra, type Procedencia } from "./Cifra";
@@ -23,45 +21,6 @@ export interface PropiedadesKpiCard {
   className?: string;
 }
 
-function MiniSparkline({ serie, positivo }: { serie: number[]; positivo?: boolean | null }) {
-  const validos = serie.filter(Number.isFinite);
-  if (validos.length < 2) return null;
-  const ancho = 72;
-  const alto = 24;
-  const [minV = 0, maxV = 1] = extent(validos);
-  const sx = scaleLinear()
-    .domain([0, validos.length - 1])
-    .range([3, ancho - 4]);
-  const sy = scaleLinear()
-    .domain([minV, maxV === minV ? minV + 1 : maxV])
-    .range([alto - 4, 4]);
-  const d =
-    line<number>()
-      .x((_v, i) => sx(i))
-      .y((v) => sy(v))(validos) ?? "";
-  const ultimoX = sx(validos.length - 1);
-  const ultimoY = sy(validos[validos.length - 1] ?? minV);
-  const trazo =
-    positivo === true
-      ? "var(--positivo)"
-      : positivo === false
-        ? "var(--negativo)"
-        : "var(--texto-3)";
-
-  return (
-    <svg
-      aria-hidden="true"
-      width={ancho}
-      height={alto}
-      viewBox={`0 0 ${ancho} ${alto}`}
-      className="shrink-0 overflow-visible"
-    >
-      <path d={d} fill="none" stroke={trazo} strokeWidth={1.5} strokeLinecap="round" />
-      <circle cx={ultimoX} cy={ultimoY} r={1.5} fill={trazo} />
-    </svg>
-  );
-}
-
 export function KpiCard({
   etiqueta,
   valor,
@@ -80,15 +39,6 @@ export function KpiCard({
     typeof valor === "number" ? valor : Number(valor ?? 0),
   );
   const [errorEdit, setErrorEdit] = useState<string | undefined>(undefined);
-
-  const tendenciaSpark =
-    variacion !== undefined
-      ? variacion.valor > 0.0005
-        ? true
-        : variacion.valor < -0.0005
-          ? false
-          : null
-      : null;
 
   const confirmarEdicion = (val: number | null) => {
     if (!editable) return;
@@ -166,7 +116,15 @@ export function KpiCard({
             />
             {variacion ? <Variacion valor={variacion.valor} /> : null}
           </div>
-          {serie ? <MiniSparkline serie={serie} positivo={tendenciaSpark} /> : null}
+          {serie ? (
+            <Chispa
+              valores={serie.filter(Number.isFinite)}
+              etiqueta={`Tendencia de ${etiqueta}`}
+              ancho={72}
+              alto={24}
+              decorativa
+            />
+          ) : null}
         </div>
       )}
 

@@ -1,7 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, extraerDatos } from "../../api/cliente";
 import { fechaCorta } from "../../formato";
-import { Alerta, Boton, Chip, Esqueleto, EstadoVacio, Tarjeta } from "../../ui";
+import {
+  Alerta,
+  Boton,
+  Chip,
+  Esqueleto,
+  EstadoVacio,
+  Tarjeta,
+  claveDeTexto,
+  conClaves,
+} from "../../ui";
+import { etiquetaCanal, etiquetaClase, etiquetaEfecto } from "../../textos/etiquetas";
 import { etiquetaVerosimilitud, ordenarEscenarios } from "./etiquetas";
 
 type Mecanismo = { causa: string; efecto: string; canal: string; evidencia: string[] };
@@ -47,30 +57,6 @@ type ContenidoEstudio = {
   proveedores?: { proveedor: string; modelo: string | null }[];
 };
 
-const CLASES: Record<string, string> = {
-  mercado_amplio: "Mercado amplio",
-  tecnologia_ia: "Tecnología e IA",
-  energia: "Energía",
-  refugio: "Refugio",
-  bonos_usd: "Bonos en dólares",
-  pesos: "Pesos",
-};
-const EFECTOS: Record<string, string> = {
-  favorece: "Favorece",
-  neutral: "Neutral",
-  perjudica: "Perjudica",
-  incierto: "Incierto",
-};
-const CANALES: Record<string, string> = {
-  tasas: "Tasas",
-  tipo_de_cambio: "Tipo de cambio",
-  expectativas: "Expectativas",
-  fiscal: "Fiscal",
-  externo: "Externo",
-  precios_relativos: "Precios relativos",
-  actividad: "Actividad",
-};
-
 function tonoTendencia(t: string): "positivo" | "negativo" | "neutral" | "cautela" {
   if (t === "mejora") return "positivo";
   if (t === "empeora") return "negativo";
@@ -84,11 +70,11 @@ function tonoEfecto(e: string): "positivo" | "negativo" | "neutral" | "cautela" 
 
 function ListaMecanismos({ items }: { items: Mecanismo[] }) {
   return (
-    <ul className="flex flex-col gap-2">
-      {items.map((m, i) => (
-        <li key={i} className="rounded-md border border-borde p-3 text-sm">
+    <ul className="flex flex-col divide-y divide-borde">
+      {conClaves(items, (m) => `${m.canal}|${m.causa}`).map(({ clave, item: m }) => (
+        <li key={clave} className="py-3 text-sm first:pt-0 last:pb-0">
           <div className="mb-1 flex items-center gap-2">
-            <Chip tono="neutral">{CANALES[m.canal] ?? m.canal}</Chip>
+            <Chip tono="neutral">{etiquetaCanal(m.canal)}</Chip>
           </div>
           <p>
             <strong>Si:</strong> {m.causa}
@@ -132,16 +118,16 @@ function Modulo({ m }: { m: ModuloGuardado }) {
         <div>
           <strong>Riesgos</strong>
           <ul className="list-disc pl-5">
-            {c.riesgos.map((r, i) => (
-              <li key={i}>{r}</li>
+            {claveDeTexto(c.riesgos).map(({ clave, item: r }) => (
+              <li key={clave}>{r}</li>
             ))}
           </ul>
         </div>
         <div>
           <strong>Qué cambiaría el cuadro</strong>
           <ul className="list-disc pl-5">
-            {c.que_cambiaria_el_cuadro.map((r, i) => (
-              <li key={i}>{r}</li>
+            {claveDeTexto(c.que_cambiaria_el_cuadro).map(({ clave, item: r }) => (
+              <li key={clave}>{r}</li>
             ))}
           </ul>
         </div>
@@ -260,10 +246,16 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
               <tbody>
                 {s.por_clase.map((f) => (
                   <tr key={f.clase} className="border-t border-borde align-top">
-                    <td className="py-1 pr-2">{CLASES[f.clase] ?? f.clase}</td>
-                    {[f.h3, f.h6, f.h12].map((e, i) => (
-                      <td key={i} className="pr-2">
-                        <Chip tono={tonoEfecto(e)}>{EFECTOS[e] ?? e}</Chip>
+                    <td className="py-1 pr-2">{etiquetaClase(f.clase)}</td>
+                    {(
+                      [
+                        ["3 meses", f.h3],
+                        ["6 meses", f.h6],
+                        ["12 meses", f.h12],
+                      ] as const
+                    ).map(([plazo, e]) => (
+                      <td key={plazo} className="pr-2">
+                        <Chip tono={tonoEfecto(e)}>{etiquetaEfecto(e)}</Chip>
                       </td>
                     ))}
                     <td>{f.motivo}</td>
@@ -280,13 +272,13 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
           <Tarjeta titulo="Qué vigilar y límites del estudio">
             <div className="grid gap-3 text-sm md:grid-cols-2">
               <ul className="list-disc pl-5">
-                {s.que_vigilar.map((x, i) => (
-                  <li key={i}>{x}</li>
+                {claveDeTexto(s.que_vigilar).map(({ clave, item: x }) => (
+                  <li key={clave}>{x}</li>
                 ))}
               </ul>
               <ul className="list-disc pl-5 text-texto-2">
-                {s.limites.map((x, i) => (
-                  <li key={i}>{x}</li>
+                {claveDeTexto(s.limites).map(({ clave, item: x }) => (
+                  <li key={clave}>{x}</li>
                 ))}
               </ul>
             </div>
@@ -297,19 +289,21 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
       {c.revision && c.revision.objeciones.length > 0 ? (
         <Alerta variante="cautela" titulo="Objeciones del comité crítico">
           <ul className="list-disc pl-5">
-            {c.revision.objeciones.map((o, i) => (
-              <li key={i}>
-                {o.modulo}: {o.detalle}
-              </li>
-            ))}
+            {conClaves(c.revision.objeciones, (o) => `${o.modulo}|${o.detalle}`).map(
+              ({ clave, item: o }) => (
+                <li key={clave}>
+                  {o.modulo}: {o.detalle}
+                </li>
+              ),
+            )}
           </ul>
         </Alerta>
       ) : null}
       {c.avisos && c.avisos.length > 0 ? (
         <Alerta variante="cautela" titulo="Avisos de calidad">
           <ul className="list-disc pl-5">
-            {c.avisos.map((a, i) => (
-              <li key={i}>{a}</li>
+            {claveDeTexto(c.avisos).map(({ clave, item: a }) => (
+              <li key={clave}>{a}</li>
             ))}
           </ul>
         </Alerta>

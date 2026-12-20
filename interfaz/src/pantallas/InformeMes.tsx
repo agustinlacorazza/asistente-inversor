@@ -10,6 +10,7 @@ import {
   avisar,
   Boton,
   Chip,
+  claveDeTexto,
   Esqueleto,
   EstadoError,
   EstadoVacio,
@@ -167,8 +168,8 @@ export default function InformeMes() {
         >
           {inf.resumen.length > 0 ? (
             <ul className="m-0 list-disc pl-5 text-cuerpo leading-6 text-texto">
-              {inf.resumen.map((linea, i) => (
-                <li key={i}>{linea}</li>
+              {claveDeTexto(inf.resumen).map(({ clave, item: linea }) => (
+                <li key={clave}>{linea}</li>
               ))}
             </ul>
           ) : (

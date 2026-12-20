@@ -4,6 +4,8 @@ import { api, extraerDatos } from "../api/cliente";
 import type { components } from "../api/esquema";
 import { Cifra } from "../dominio";
 import { dolares, numero, pesos, porcentaje } from "../formato";
+import { GraficoDesvioDivergente } from "../graficos";
+import { TEXTOS } from "../textos";
 import {
   SinDato,
   Alerta,
@@ -21,7 +23,6 @@ import {
   type ColumnaTabla,
 } from "../ui";
 import { AsistenteImportarCsv } from "./cartera/AsistenteImportarCsv";
-import { GraficoDesvioDivergente } from "./cartera/GraficoDesvioDivergente";
 
 type PosicionValuadaAPI = components["schemas"]["PosicionValuadaAPI"];
 type CompraSugeridaAPI = components["schemas"]["CompraSugeridaAPI"];
@@ -150,14 +151,14 @@ export default function Cartera() {
         ) : (
           <SinDato />
         ),
-      textoCsv: (p) => p.valor_ars ?? "Sin dato",
+      textoCsv: (p) => p.valor_ars ?? TEXTOS.estados.sinDato,
     },
     {
       clave: "valor_usd",
       titulo: "Valor USD",
       alineacion: "derecha",
       renderizar: (p) => (p.valor_usd !== null ? dolares(Number(p.valor_usd)) : <SinDato />),
-      textoCsv: (p) => p.valor_usd ?? "Sin dato",
+      textoCsv: (p) => p.valor_usd ?? TEXTOS.estados.sinDato,
     },
     {
       clave: "accion",
@@ -265,7 +266,7 @@ export default function Cartera() {
       </div>
 
       <Tarjeta titulo="Tenencias reales" subtitulo="Carga manual o importación desde CSV">
-        <div className="mb-4 grid gap-3 rounded-[var(--radio-md)] border border-borde bg-hundido p-3 md:grid-cols-6">
+        <div className="mb-4 grid gap-3 border-t border-borde pt-4 md:grid-cols-6">
           <Campo
             etiqueta="Fecha"
             value={fechaAlta}

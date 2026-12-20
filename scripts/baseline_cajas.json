@@ -1,16 +1,5 @@
 {
   "dominio/AvisoLegalGate.tsx": 1,
   "dominio/PreguntaleIA.tsx": 1,
-  "dominio/TarjetaPropuesta.tsx": 1,
-  "graficos/GraficoLineas.tsx": 1,
-  "pantallas/Actividad.tsx": 1,
-  "pantallas/Cartera.tsx": 1,
-  "pantallas/Observatorio.tsx": 2,
-  "pantallas/PanelGenerarInforme.tsx": 2,
-  "pantallas/Registros.tsx": 1,
-  "pantallas/cartera/AsistenteImportarCsv.tsx": 2,
-  "pantallas/cartera/LoteOrdenes.tsx": 1,
-  "pantallas/decidir/PasoPropuestas.tsx": 1,
-  "pantallas/decidir/PasoResultado.tsx": 1,
-  "rutas/__raiz.tsx": 2
+  "graficos/GraficoLineas.tsx": 1
 }

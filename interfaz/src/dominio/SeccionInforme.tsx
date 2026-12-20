@@ -1,6 +1,15 @@
 import type { components } from "../api/esquema";
 import { numero, porcentaje } from "../formato";
-import { Alerta, Boton, Chip, EnlaceExterno, Esqueleto, Tarjeta } from "../ui";
+import {
+  Alerta,
+  Boton,
+  Chip,
+  EnlaceExterno,
+  Esqueleto,
+  Tarjeta,
+  claveDeTexto,
+  conClaves,
+} from "../ui";
 
 export type SeccionApi = components["schemas"]["SeccionAPI"];
 
@@ -23,14 +32,14 @@ function cuerpoSeccion(sec: SeccionApi) {
     return (
       <div className="flex flex-col gap-2">
         <ul className="m-0 list-disc pl-5 text-cuerpo leading-6 text-texto">
-          {c.resumen.map((item, i) => (
-            <li key={i}>{item}</li>
+          {claveDeTexto(c.resumen).map(({ clave, item }) => (
+            <li key={clave}>{item}</li>
           ))}
         </ul>
         {c.por_que.length > 0 ? (
           <ul className="m-0 list-disc pl-5 text-sm text-texto-2">
-            {c.por_que.map((item, i) => (
-              <li key={i}>{item}</li>
+            {claveDeTexto(c.por_que).map(({ clave, item }) => (
+              <li key={clave}>{item}</li>
             ))}
           </ul>
         ) : null}
@@ -50,8 +59,8 @@ function cuerpoSeccion(sec: SeccionApi) {
   if ("que_vigilar" in c) {
     return (
       <ul className="m-0 list-disc pl-5 text-cuerpo leading-6 text-texto">
-        {c.que_vigilar.map((q, i) => (
-          <li key={i}>{q}</li>
+        {claveDeTexto(c.que_vigilar).map(({ clave, item: q }) => (
+          <li key={clave}>{q}</li>
         ))}
       </ul>
     );
@@ -60,8 +69,8 @@ function cuerpoSeccion(sec: SeccionApi) {
   if ("parrafos" in c) {
     return (
       <div className="flex flex-col gap-2 text-cuerpo leading-6 text-texto">
-        {c.parrafos.map((p, i) => (
-          <p key={i} className="m-0">
+        {claveDeTexto(c.parrafos).map(({ clave, item: p }) => (
+          <p key={clave} className="m-0">
             {p}
           </p>
         ))}
@@ -82,8 +91,8 @@ function cuerpoSeccion(sec: SeccionApi) {
         ) : null}
         {c.ajustes.length > 0 ? (
           <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0 text-sm">
-            {c.ajustes.map((a, i) => (
-              <li key={`${a.objetivo}-${i}`} className="py-3 first:pt-0 last:pb-0">
+            {conClaves(c.ajustes, (a) => a.objetivo).map(({ clave, item: a }) => (
+              <li key={clave} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-texto">{a.objetivo}</span>
                   <Chip tono="info">
@@ -100,29 +109,29 @@ function cuerpoSeccion(sec: SeccionApi) {
             Sin ajustes propuestos: la IA mantuvo la cartera por reglas.
           </p>
         )}
-        {c.razonamiento.map((r, i) => (
-          <p key={i} className="m-0 text-texto">
+        {claveDeTexto(c.razonamiento).map(({ clave, item: r }) => (
+          <p key={clave} className="m-0 text-texto">
             {r}
           </p>
         ))}
         {c.riesgos.length > 0 ? (
           <ul className="m-0 list-disc pl-5 text-sm text-texto-2">
-            {c.riesgos.map((r, i) => (
-              <li key={i}>{r}</li>
+            {claveDeTexto(c.riesgos).map(({ clave, item: r }) => (
+              <li key={clave}>{r}</li>
             ))}
           </ul>
         ) : null}
         {c.objeciones.length > 0 ? (
           <ul className="m-0 list-disc pl-5 text-xs text-texto-3">
-            {c.objeciones.map((o, i) => (
-              <li key={i}>Objeción: {o}</li>
+            {claveDeTexto(c.objeciones).map(({ clave, item: o }) => (
+              <li key={clave}>Objeción: {o}</li>
             ))}
           </ul>
         ) : null}
         {c.recortes.length > 0 ? (
           <ul className="m-0 list-disc pl-5 text-xs text-texto-3">
-            {c.recortes.map((rec, i) => (
-              <li key={i}>Recorte: {rec}</li>
+            {claveDeTexto(c.recortes).map(({ clave, item: rec }) => (
+              <li key={clave}>Recorte: {rec}</li>
             ))}
           </ul>
         ) : null}
@@ -158,8 +167,8 @@ function cuerpoSeccion(sec: SeccionApi) {
         ) : null}
         {ejes.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {ejes.slice(0, 6).map((e, i) => (
-              <li key={`${String(e.eje ?? i)}`} className="flex flex-wrap items-center gap-2">
+            {conClaves(ejes.slice(0, 6), (e) => String(e.eje ?? "")).map(({ clave, item: e }) => (
+              <li key={clave} className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-texto">{String(e.eje ?? "")}</span>
                 {e.estado ? <Chip tono="neutral">{String(e.estado)}</Chip> : null}
                 {e.conviccion ? (
@@ -174,11 +183,13 @@ function cuerpoSeccion(sec: SeccionApi) {
         ) : null}
         {escenarios.length > 0 ? (
           <div className="flex flex-wrap gap-2">
-            {escenarios.map((esc, i) => (
-              <Chip key={`${String(esc.nombre ?? i)}`} tono="neutral">
-                {`${String(esc.nombre ?? "")}: ${String(esc.verosimilitud ?? "")}`}
-              </Chip>
-            ))}
+            {conClaves(escenarios, (esc) => String(esc.nombre ?? "")).map(
+              ({ clave, item: esc }) => (
+                <Chip key={clave} tono="neutral">
+                  {`${String(esc.nombre ?? "")}: ${String(esc.verosimilitud ?? "")}`}
+                </Chip>
+              ),
+            )}
           </div>
         ) : null}
         {autocritica ? <p className="m-0 text-xs text-texto-2">{autocritica}</p> : null}
@@ -220,9 +231,13 @@ export function SeccionInforme({
     ) : seccion.estado === "fallida" ? (
       <Chip tono="negativo">No se pudo generar</Chip>
     ) : seccion.estado === "no_disponible" ? (
-      <Chip tono="neutral">Sin IA</Chip>
+      <Chip tono="neutral" conIcono>
+        Sin IA
+      </Chip>
     ) : (
-      <Chip tono="neutral">Pendiente</Chip>
+      <Chip tono="neutral" conIcono>
+        Pendiente
+      </Chip>
     );
 
   const pie =

@@ -75,12 +75,16 @@ export function ResumenRiesgo({
         ) : null}
       </Columna>
 
-      <Columna etiqueta="Pérdida en los peores casos">
+      <Columna etiqueta="Pérdida en los escenarios más malos">
         <p className={CLASE_CIFRA}>
           {cvarArs !== null ? pesos(cvarArs) : <SinDato tamano="cifra" />}
         </p>
         <p className={CLASE_APOYO}>
-          {cvarUsd !== null ? `${dolares(cvarUsd)} (CVaR 95%)` : "CVaR 95%"}
+          {cvarUsd !== null ? (
+            `${dolares(cvarUsd)} en el 5% de los escenarios más malos`
+          ) : (
+            <SinDato />
+          )}
         </p>
       </Columna>
 

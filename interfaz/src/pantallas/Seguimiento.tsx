@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { extent } from "d3-array";
-import { scaleLinear } from "d3-scale";
 import { useState } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import type { components } from "../api/esquema";
 import { fechaCorta, porcentaje } from "../formato";
-import { MarcoGrafico } from "../graficos";
+import { GraficoDispersion, type PuntoDispersion } from "../graficos";
 import { TEXTOS } from "../textos";
 import {
   SinDato,
@@ -42,28 +40,14 @@ export default function Seguimiento() {
   const filas = segQuery.data?.filas ?? [];
   const resumen = segQuery.data?.resumen ?? { ganadas_vs_fija: 0, total: 0 };
 
-  const puntos = filas
+  const puntos: PuntoDispersion[] = filas
     .filter((f) => f.rend_recomendada != null && f.rend_fija != null)
     .map((f) => ({
-      id: f.corrida_id,
+      etiqueta: `#${f.corrida_id}`,
       x: Number(f.rend_fija),
       y: Number(f.rend_recomendada),
+      serie: "local" as const,
     }));
-
-  const [minVal = -0.1, maxVal = 0.2] = extent(puntos.flatMap((p) => [p.x, p.y]));
-  const pad = Math.max((maxVal - minVal) * 0.15, 0.03);
-  const lo = minVal - pad;
-  const hi = maxVal + pad;
-
-  const ancho = 560;
-  const alto = 230;
-  const m = { t: 16, r: 24, b: 36, l: 58 };
-  const sx = scaleLinear()
-    .domain([lo, hi])
-    .range([m.l, ancho - m.r]);
-  const sy = scaleLinear()
-    .domain([lo, hi])
-    .range([alto - m.b, m.t]);
 
   const columnas: ColumnaTabla<SeguimientoFila>[] = [
     {
@@ -117,33 +101,35 @@ export default function Seguimiento() {
   ];
 
   return (
-    <Tarjeta
-      titulo={TEXTOS.seguimiento.titulo}
-      subtitulo={TEXTOS.seguimiento.subtitulo}
-      accion={
-        <Chip tono="info">
-          {TEXTOS.seguimiento.resumenGanadas(resumen.ganadas_vs_fija, resumen.total)}
-        </Chip>
-      }
-    >
-      <div className="mb-4">
-        <Segmentado
-          etiqueta={TEXTOS.seguimiento.horizonteLabel}
-          valor={horizonte}
-          alCambiar={(v) => setHorizonte(v)}
-          tamano="sm"
-          opciones={TEXTOS.seguimiento.horizontes}
-        />
-      </div>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Tarjeta
+        titulo={TEXTOS.seguimiento.titulo}
+        subtitulo={TEXTOS.seguimiento.subtitulo}
+        accion={
+          <Chip tono="info">
+            {TEXTOS.seguimiento.resumenGanadas(resumen.ganadas_vs_fija, resumen.total)}
+          </Chip>
+        }
+        className={filas.length === 0 ? "lg:col-span-2" : undefined}
+      >
+        <div className="mb-4">
+          <Segmentado
+            etiqueta={TEXTOS.seguimiento.horizonteLabel}
+            valor={horizonte}
+            alCambiar={(v) => setHorizonte(v)}
+            tamano="sm"
+            opciones={TEXTOS.seguimiento.horizontes}
+          />
+        </div>
 
-      {filas.length === 0 ? (
-        <EstadoVacio
-          icono="ChartSpline"
-          titulo={TEXTOS.seguimiento.vacioTitulo}
-          descripcion={TEXTOS.seguimiento.vacioDesc}
-        />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        {filas.length === 0 ? (
+          <EstadoVacio
+            incrustada
+            icono="ChartSpline"
+            titulo={TEXTOS.seguimiento.vacioTitulo}
+            descripcion={TEXTOS.seguimiento.vacioDesc}
+          />
+        ) : (
           <TablaFinanciera
             incrustada
             filas={filas}
@@ -153,84 +139,24 @@ export default function Seguimiento() {
             etiquetaTabla={TEXTOS.seguimiento.titulo}
             compacta
           />
+        )}
+      </Tarjeta>
 
-          <MarcoGrafico
-            titulo={TEXTOS.seguimiento.dispersionTitulo}
-            vacio={puntos.length === 0}
-            leyenda={[
-              { etiqueta: "Sobre diagonal = superó a asignación fija", color: "var(--s1)" },
-            ]}
-            filasTabla={puntos}
-            claveFila={(p) => String(p.id)}
-            columnasTabla={[
-              {
-                clave: "id",
-                titulo: "Corrida",
-                renderizar: (p) => `#${p.id}`,
-                textoCsv: (p) => String(p.id),
-              },
-              {
-                clave: "x",
-                titulo: TEXTOS.seguimiento.ejeX,
-                alineacion: "derecha",
-                renderizar: (p) => porcentaje(p.x, 2),
-                textoCsv: (p) => String(p.x),
-              },
-              {
-                clave: "y",
-                titulo: TEXTOS.seguimiento.ejeY,
-                alineacion: "derecha",
-                renderizar: (p) => porcentaje(p.y, 2),
-                textoCsv: (p) => String(p.y),
-              },
-            ]}
-          >
-            {(descId) => (
-              <svg
-                viewBox={`0 0 ${ancho} ${alto}`}
-                className="w-full"
-                role="img"
-                aria-label={TEXTOS.seguimiento.dispersionTitulo}
-                aria-describedby={descId}
-              >
-                <line
-                  x1={sx(lo)}
-                  y1={sy(lo)}
-                  x2={sx(hi)}
-                  y2={sy(hi)}
-                  stroke="var(--texto-3)"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.2}
-                />
-                {puntos.map((p) => (
-                  <circle
-                    key={p.id}
-                    cx={sx(p.x)}
-                    cy={sy(p.y)}
-                    r={5}
-                    fill="var(--s1)"
-                    stroke="var(--superficie)"
-                    strokeWidth={1.5}
-                  >
-                    <title>{`#${p.id}: rec ${porcentaje(p.y, 2)} vs fija ${porcentaje(p.x, 2)}`}</title>
-                  </circle>
-                ))}
-                <text
-                  x={(m.l + ancho - m.r) / 2}
-                  y={alto - 8}
-                  textAnchor="middle"
-                  className="fill-texto-2 text-etiqueta"
-                >
-                  {TEXTOS.seguimiento.ejeX}
-                </text>
-                <text x={m.l + 4} y={m.t + 10} className="fill-texto-2 text-etiqueta">
-                  {TEXTOS.seguimiento.ejeY}
-                </text>
-              </svg>
-            )}
-          </MarcoGrafico>
-        </div>
+      {filas.length === 0 ? null : (
+        <GraficoDispersion
+          titulo={TEXTOS.seguimiento.dispersionTitulo}
+          etiquetaX={TEXTOS.seguimiento.ejeX}
+          etiquetaY={TEXTOS.seguimiento.ejeY}
+          puntos={puntos}
+          formatearX={(v) => porcentaje(v, 2)}
+          formatearY={(v) => porcentaje(v, 2)}
+          leyenda={[{ etiqueta: "Sobre diagonal = superó a asignación fija", color: "var(--s1)" }]}
+          tituloPunto="Corrida"
+          diagonal
+          etiquetasEnPuntos={false}
+          nombreArchivoCsv={`seguimiento_dispersion_${horizonte}m.csv`}
+        />
       )}
-    </Tarjeta>
+    </div>
   );
 }

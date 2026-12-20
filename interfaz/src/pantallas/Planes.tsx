@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { api, extraerDatos } from "../api/cliente";
 import { BarraAsignacion } from "../dominio";
 import { fechaCorta, pesos, porcentaje } from "../formato";
@@ -14,6 +14,7 @@ import {
   Esqueleto,
   EstadoError,
   EstadoVacio,
+  SinDato,
   Tabla,
   Tarjeta,
   type ColumnaTabla,
@@ -37,8 +38,39 @@ interface PlanCalculado {
   real?: RealPlan | null;
 }
 
-function SinDato({ motivo }: { motivo: string }) {
-  return <Chip tono="neutral">{motivo}</Chip>;
+/**
+ * Una alternativa de plan. Va sobre `--elevado` (el tercer nivel), sin borde y sin `data-superficie`: dentro de la
+ * tarjeta «Comparar planes» no puede haber otra tarjeta (G27-1). En claro y en oscuro se distingue por el tono, no
+ * por un marco.
+ */
+function AlternativaPlan({
+  titulo,
+  accion,
+  children,
+}: {
+  titulo: string;
+  accion: ReactNode;
+  children: ReactNode;
+}) {
+  const idTitulo = useId();
+  return (
+    <section
+      aria-labelledby={idTitulo}
+      data-alternativa-plan
+      className="rounded-[var(--radio-md)] bg-elevado p-4"
+    >
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <h3
+          id={idTitulo}
+          className="m-0 text-[length:var(--texto-cuerpo)] font-semibold leading-6 text-texto"
+        >
+          {titulo}
+        </h3>
+        {accion}
+      </header>
+      {children}
+    </section>
+  );
 }
 
 export default function Planes() {
@@ -183,7 +215,7 @@ export default function Planes() {
               const p = q?.data;
               const clases = normalizarClases(p?.clases) ?? undefined;
               return (
-                <Tarjeta
+                <AlternativaPlan
                   key={`${a.plan}-${a.horizonte}`}
                   titulo={`${etiquetaPlan(a.plan)} · ${a.horizonte} meses`}
                   accion={
@@ -201,7 +233,12 @@ export default function Planes() {
                   {!p ? (
                     <Esqueleto className="h-16 w-full" />
                   ) : p.estado === "sin_plan" ? (
-                    <SinDato motivo={p.motivo || "Hoy no hay un reparto que cumpla el riesgo"} />
+                    <div className="flex flex-col gap-1">
+                      <SinDato tamano="cuerpo" />
+                      <p className="m-0 text-sm text-texto-2">
+                        {p.motivo || "Hoy no hay un reparto que cumpla el riesgo"}
+                      </p>
+                    </div>
                   ) : (
                     <div className="flex flex-col gap-2">
                       <p className="tabular-nums m-0 text-sm text-texto">
@@ -219,10 +256,10 @@ export default function Planes() {
                           {textoRiesgoPlan(p.real, p.metricas, montoUsar)}
                         </p>
                       ) : null}
-                      {clases ? <BarraAsignacion segmentos={clases} compacta /> : null}
+                      {clases ? <BarraAsignacion segmentos={clases} /> : null}
                     </div>
                   )}
-                </Tarjeta>
+                </AlternativaPlan>
               );
             })}
           </div>
@@ -257,7 +294,7 @@ export default function Planes() {
       >
         {totalAcierto && totalAcierto.cerrados > 0 ? (
           <p className="tabular-nums m-0 text-sm text-texto">
-            {`De ${totalAcierto.cerrados} planes terminados, ${totalAcierto.dentro_del_rango} cayeron dentro del rango (esperábamos 8 de cada 10) y ${totalAcierto.supero_var} perdieron más de lo previsto en el peor caso (esperábamos 1 de cada 20).`}
+            {`De ${totalAcierto.cerrados} planes terminados, ${totalAcierto.dentro_del_rango} cayeron dentro del rango (esperábamos 8 de cada 10) y ${totalAcierto.supero_var} perdieron más de lo previsto en el escenario muy malo (esperábamos 1 de cada 20).`}
           </p>
         ) : (
           <EstadoVacio

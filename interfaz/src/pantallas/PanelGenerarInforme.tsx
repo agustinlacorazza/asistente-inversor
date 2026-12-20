@@ -11,6 +11,7 @@ import {
   Boton,
   Campo,
   Chip,
+  Hundido,
   Interruptor,
   PanelLateral,
   Radio,
@@ -263,7 +264,7 @@ export function PanelGenerarInforme({
             ) : null}
 
             {estimacion ? (
-              <div className="rounded-[var(--radio-md)] border border-borde bg-hundido p-3 text-xs">
+              <Hundido className="text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-texto">
                     {TEXTOS.lineaTiempoIA.estimacionTitulo}
@@ -293,13 +294,13 @@ export function PanelGenerarInforme({
                     {estimacion.nota_razonamiento}
                   </p>
                 ) : null}
-              </div>
+              </Hundido>
             ) : null}
 
             {provSeleccionado &&
             !provSeleccionado.origen_clave &&
             provSeleccionado.proveedor !== "local" ? (
-              <div className="mt-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-3">
+              <div className="mt-2 border-t border-borde pt-3">
                 <Campo
                   etiqueta={`Pegá tu clave de ${nombreProveedor(provSeleccionado.proveedor)}`}
                   type="password"

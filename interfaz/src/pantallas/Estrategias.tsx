@@ -89,7 +89,11 @@ export default function Estrategias() {
         if (r.estado === "referencia") {
           return <Chip tono="neutral">{TEXTOS.estrategias.referencia}</Chip>;
         }
-        return <Chip tono="neutral">{TEXTOS.estrategias.informativa}</Chip>;
+        return (
+          <Chip tono="neutral" conIcono>
+            {TEXTOS.estrategias.informativa}
+          </Chip>
+        );
       },
       textoCsv: (r) =>
         r.aprobada

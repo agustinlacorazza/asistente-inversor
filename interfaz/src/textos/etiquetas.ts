@@ -11,6 +11,59 @@ export const ETIQUETA_CLASE = {
   liquidez: "Liquidez",
 } as const satisfies Record<string, string>;
 
+/**
+ * Descripción larga de una clase, para el globo de ayuda (DS9). El nombre corto es siempre `ETIQUETA_CLASE`: una
+ * clase nunca tiene dos nombres cortos. Solo las clases que necesitan aclaración tienen descripción.
+ */
+export const DESCRIPCION_CLASE = {
+  pesos: "Letras y bonos CER en pesos",
+  liquidez: "Liquidez en pesos",
+  refugio: "Oro y otros activos de refugio",
+  dolares: "Dólares que quedan sin invertir",
+} as const satisfies Partial<Record<keyof typeof ETIQUETA_CLASE, string>>;
+
+/** La descripción larga de la clase para el globo; si no tiene, repite el nombre corto. */
+export function descripcionClase(clave: string): string {
+  if (Object.prototype.hasOwnProperty.call(DESCRIPCION_CLASE, clave)) {
+    return DESCRIPCION_CLASE[clave as keyof typeof DESCRIPCION_CLASE];
+  }
+  return etiquetaClase(clave);
+}
+
+/** Qué le pasa a una clase de activo según el estudio económico (`ETIQUETA_EFECTO`) y por qué canal llega. */
+export const ETIQUETA_EFECTO = {
+  favorece: "Favorece",
+  neutral: "Neutral",
+  perjudica: "Perjudica",
+  incierto: "Incierto",
+} as const satisfies Record<string, string>;
+
+export const ETIQUETA_CANAL = {
+  tasas: "Tasas",
+  tipo_de_cambio: "Tipo de cambio",
+  expectativas: "Expectativas",
+  fiscal: "Fiscal",
+  externo: "Externo",
+  precios_relativos: "Precios relativos",
+  actividad: "Actividad",
+} as const satisfies Record<string, string>;
+
+export const ETIQUETA_VEROSIMILITUD = {
+  mas_probable: "Más probable",
+  posible: "Posible",
+  poco_probable: "Poco probable",
+} as const satisfies Record<string, string>;
+
+function buscar(dic: Readonly<Record<string, string>>, clave: string): string {
+  return Object.prototype.hasOwnProperty.call(dic, clave) ? (dic[clave] as string) : clave;
+}
+
+/** Un valor desconocido se deja tal cual: nunca se inventa una traducción. */
+export const etiquetaEfecto = (clave: string): string => buscar(ETIQUETA_EFECTO, clave);
+export const etiquetaCanal = (clave: string): string => buscar(ETIQUETA_CANAL, clave);
+export const etiquetaVerosimilitud = (clave: string): string =>
+  buscar(ETIQUETA_VEROSIMILITUD, clave);
+
 /** Los planes de riesgo de la cartera (`largo`, `moderado`, `alto`) y el plan de comisiones de un broker (`estandar`). */
 export const ETIQUETA_PLAN = {
   largo: "Largo plazo",
@@ -86,4 +139,37 @@ export function etiquetaTipoInstrumento(clave: string): string {
     console.warn(`[etiquetas] Falta traducción para tipo '${clave}'.`);
   }
   return "Otro instrumento";
+}
+
+/** Las tareas que se le piden a la IA, con su nombre en castellano (los ids técnicos nunca se muestran). */
+export const ETIQUETA_TAREA_IA = {
+  analista_argentina: "Análisis de Argentina",
+  analista_mundo: "Análisis del mundo",
+  analista_acciones: "Análisis de acciones",
+  analista_renta_fija: "Análisis de renta fija",
+  estratega: "Estrategia",
+  consultor: "Consultas",
+  revisor_riesgo: "Revisión de riesgos",
+  redactor: "Redacción del informe",
+  verificador: "Verificación de cifras",
+  explicar_planes: "Explicación de los planes",
+  reparar_salida: "Reparación de respuestas",
+  resumen_corto: "Resumen corto",
+  prueba: "Prueba de conexión",
+  lector_noticias: "Lectura de noticias",
+  pensador: "Razonamiento",
+  critico_tesis: "Crítica de las tesis",
+  economista_modulo: "Estudio económico: cada módulo",
+  economista_jefe: "Estudio económico: síntesis",
+  comite_estudio: "Estudio económico: comité",
+} as const;
+
+export function etiquetaTareaIA(clave: string): string {
+  if (Object.prototype.hasOwnProperty.call(ETIQUETA_TAREA_IA, clave)) {
+    return ETIQUETA_TAREA_IA[clave as keyof typeof ETIQUETA_TAREA_IA];
+  }
+  if (esDesarrollo) {
+    console.warn(`[etiquetas] Falta traducción para la tarea '${clave}'.`);
+  }
+  return "Otra tarea";
 }

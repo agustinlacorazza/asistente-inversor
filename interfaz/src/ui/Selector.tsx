@@ -17,6 +17,8 @@ export interface PropiedadesSelector {
   marcador?: string;
   tamano?: "sm" | "md";
   disabled?: boolean;
+  /** La etiqueta sigue siendo el nombre accesible pero no se ve (un selector dentro de una fila). */
+  ocultarEtiqueta?: boolean;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export function Selector({
   marcador = "Elegí una opción",
   tamano = "md",
   disabled = false,
+  ocultarEtiqueta = false,
   className,
 }: PropiedadesSelector) {
   const labelId = useId();
@@ -36,7 +39,11 @@ export function Selector({
     <div className={cn("flex flex-col gap-2", className)}>
       <span
         id={labelId}
-        className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
+        className={
+          ocultarEtiqueta
+            ? "sr-only"
+            : "text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
+        }
       >
         {etiqueta}
       </span>
@@ -44,7 +51,7 @@ export function Selector({
         <Select.Trigger
           aria-labelledby={labelId}
           className={cn(
-            "inline-flex w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 text-texto transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 cursor-pointer disabled:opacity-50",
+            "inline-flex w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 text-texto transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 cursor-pointer disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-texto-3 disabled:hover:border-borde-campo",
             tamano === "sm"
               ? "h-7 text-[length:var(--texto-etiqueta)] leading-[16px]"
               : "h-8 text-[length:var(--texto-cuerpo-sm)] leading-[20px]",

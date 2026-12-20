@@ -3,6 +3,8 @@
  * (`America/Argentina/Buenos_Aires`), nunca con la hora del navegador.
  */
 
+import { TEXTOS } from "../../../textos";
+
 const ZONA = "America/Argentina/Buenos_Aires";
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -57,7 +59,7 @@ export function diasDeDiferencia(valor: string | Date, ahora: Date): number | nu
 export function fechaCortaBA(valor: string | Date, ahora: Date): string {
   const p = partesBA(valor);
   const ref = partesBA(ahora);
-  if (!p || !ref) return "s/d";
+  if (!p || !ref) return TEXTOS.estados.sinDato;
   const base = `${p.dia} ${MESES[p.mes - 1] ?? ""}`;
   return p.anio === ref.anio ? base : `${base} ${p.anio}`;
 }
@@ -65,7 +67,7 @@ export function fechaCortaBA(valor: string | Date, ahora: Date): string {
 /** «19 dic, 14:32». */
 export function fechaHoraBA(valor: string | Date, ahora: Date): string {
   const p = partesBA(valor);
-  if (!p) return "s/d";
+  if (!p) return TEXTOS.estados.sinDato;
   const hh = String(p.hora).padStart(2, "0");
   const mm = String(p.minuto).padStart(2, "0");
   return `${fechaCortaBA(valor, ahora)}, ${hh}:${mm}`;

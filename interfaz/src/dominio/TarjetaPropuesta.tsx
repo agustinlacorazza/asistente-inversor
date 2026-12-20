@@ -4,7 +4,7 @@ import type { ImpactoPropuesta } from "../motor";
 import { numero } from "../formato";
 import { TEXTOS } from "../textos";
 import { ETIQUETA_CLASE, etiquetaClase } from "../textos/etiquetas";
-import { Boton, Chip, Globo, Segmentado, cn } from "../ui";
+import { Boton, Chip, Globo, Segmentado, cn, conClaves } from "../ui";
 
 export type PropuestaTarjeta = components["schemas"]["PropuestaTarjetaAPI"];
 export type EvidenciaItem = components["schemas"]["EvidenciaItemAPI"];
@@ -83,21 +83,23 @@ export function TarjetaPropuesta({
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {propuesta.patas.map((pata, idx) => (
-            <div key={`${pata.objetivo}-${idx}`} className="flex flex-wrap items-baseline gap-2">
-              <span
-                className={cn(
-                  "text-[length:var(--texto-cuerpo)] leading-5 font-semibold text-texto",
-                  pata.tipo_objetivo === "instrumento" ? "cifra-tecnica" : "",
-                )}
-              >
-                {etiquetaObjetivo(pata.objetivo, pata.tipo_objetivo)}
-              </span>
-              <span className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2 tabular-nums">
-                {fmtPpConSigno(pata.aplicable_pp !== 0 ? pata.aplicable_pp : pata.pedido_pp)}
-              </span>
-            </div>
-          ))}
+          {conClaves(propuesta.patas, (pata) => `${pata.tipo_objetivo}|${pata.objetivo}`).map(
+            ({ clave, item: pata }) => (
+              <div key={clave} className="flex flex-wrap items-baseline gap-2">
+                <span
+                  className={cn(
+                    "text-[length:var(--texto-cuerpo)] leading-5 font-semibold text-texto",
+                    pata.tipo_objetivo === "instrumento" ? "cifra-tecnica" : "",
+                  )}
+                >
+                  {etiquetaObjetivo(pata.objetivo, pata.tipo_objetivo)}
+                </span>
+                <span className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2 tabular-nums">
+                  {fmtPpConSigno(pata.aplicable_pp !== 0 ? pata.aplicable_pp : pata.pedido_pp)}
+                </span>
+              </div>
+            ),
+          )}
         </div>
 
         {!esNoAplicable ? (

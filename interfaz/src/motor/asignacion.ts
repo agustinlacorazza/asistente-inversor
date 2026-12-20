@@ -2,16 +2,8 @@
  * Espejo exacto de `inversor/dominio/cartera/asignacion.py` (`construir_detallado`).
  */
 
+import { etiquetaClase } from "../textos/etiquetas";
 import { LIQUIDEZ, type FilaAsignacion } from "./compras";
-
-export const CLASES_CARTERA: Record<string, string> = {
-  mercado_amplio: "Mercado amplio",
-  tecnologia_ia: "Tecnología e IA",
-  energia: "Energía",
-  refugio: "Refugio",
-  bonos_usd: "Bonos en dólares",
-  pesos: "Pesos",
-};
 
 export const TEMAS = ["tecnologia_ia", "energia"] as const;
 
@@ -320,7 +312,7 @@ export function construirDetallado(
       if (claseDe[t] === tema) total += p;
     }
     if (total > limites.max_por_tema) {
-      anotar(`${CLASES_CARTERA[tema] ?? tema} limitado al ${limites.max_por_tema}% por tema.`);
+      anotar(`${etiquetaClase(tema)} limitado al ${limites.max_por_tema}% por tema.`);
       recortesDetalle.push({
         tipo: "max_por_tema",
         objetivo: tema,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Mosaico, type Procedencia } from "../dominio";
 import { useUltimoInforme } from "../funciones/informe";
 import { GraficoLineas, type PuntoLinea, type SerieLinea } from "../graficos";
-import { Esqueleto, EstadoError, EstadoVacio, Segmentado, Tarjeta } from "../ui";
+import { conClaves, Esqueleto, EstadoError, EstadoVacio, Segmentado, Tarjeta } from "../ui";
 
 type Plazo = "1m" | "3m" | "6m" | "1a" | "5a";
 
@@ -72,25 +72,27 @@ export function PantallaRegion({ region }: { region: "argentina" | "mundo" }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((it, idx) => {
-          const esPct = String(it.formato ?? "").includes("pct");
-          const valRaw = typeof it.valor === "number" ? it.valor : null;
-          const valor = valRaw !== null && esPct ? valRaw / 100 : valRaw;
-          const varRaw = typeof it.mes === "number" ? it.mes : null;
-          const variacion =
-            varRaw !== null && String(it.tipo ?? "") === "dif" ? varRaw / 100 : varRaw;
+        {conClaves(items, (it) => String(it.clave ?? it.nombre ?? "indicador")).map(
+          ({ clave, item: it }) => {
+            const esPct = String(it.formato ?? "").includes("pct");
+            const valRaw = typeof it.valor === "number" ? it.valor : null;
+            const valor = valRaw !== null && esPct ? valRaw / 100 : valRaw;
+            const varRaw = typeof it.mes === "number" ? it.mes : null;
+            const variacion =
+              varRaw !== null && String(it.tipo ?? "") === "dif" ? varRaw / 100 : varRaw;
 
-          return (
-            <Mosaico
-              key={String(it.clave ?? it.nombre ?? idx)}
-              etiqueta={String(it.nombre ?? it.clave ?? "Indicador")}
-              valor={valor}
-              formato={esPct ? "porcentaje" : "numero"}
-              variacion={variacion}
-              procedencia={procBase}
-            />
-          );
-        })}
+            return (
+              <Mosaico
+                key={clave}
+                etiqueta={String(it.nombre ?? it.clave ?? "Indicador")}
+                valor={valor}
+                formato={esPct ? "porcentaje" : "numero"}
+                variacion={variacion}
+                procedencia={procBase}
+              />
+            );
+          },
+        )}
       </div>
 
       <Tarjeta

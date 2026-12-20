@@ -6,9 +6,19 @@ export interface PropiedadesCampo extends InputHTMLAttributes<HTMLInputElement> 
   etiqueta: string;
   ayuda?: string;
   error?: string;
+  /** La etiqueta sigue siendo el nombre accesible, pero no se ve (un campo suelto dentro de una celda de tabla). */
+  ocultarEtiqueta?: boolean;
 }
 
-export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: PropiedadesCampo) {
+export function Campo({
+  etiqueta,
+  ayuda,
+  error,
+  ocultarEtiqueta = false,
+  id,
+  className,
+  ...resto
+}: PropiedadesCampo) {
   const idGenerado = useId();
   const inputId = id ?? idGenerado;
   const descripcionId = ayuda ? `${inputId}-ayuda` : undefined;
@@ -19,7 +29,11 @@ export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: Propi
     <div className="flex flex-col gap-2">
       <label
         htmlFor={inputId}
-        className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
+        className={
+          ocultarEtiqueta
+            ? "sr-only"
+            : "text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2"
+        }
       >
         {etiqueta}
       </label>

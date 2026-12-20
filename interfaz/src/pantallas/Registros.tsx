@@ -1,15 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, extraerDatos } from "../api/cliente";
+import { TEXTOS } from "../textos";
 import {
   avisar,
   Boton,
+  Campo,
   Chip,
+  conClaves,
   Esqueleto,
   EstadoError,
   EstadoVacio,
+  Hundido,
   Interruptor,
   Segmentado,
+  SinDato,
   Tarjeta,
 } from "../ui";
 
@@ -29,8 +34,8 @@ function varianteNivel(nivel: string): "negativo" | "cautela" | "info" | "neutra
   }
 }
 
-function formatearHora(momento: string): string {
-  if (!momento) return "s/d";
+function formatearHora(momento: string): ReactNode {
+  if (!momento) return <SinDato />;
   const d = new Date(momento);
   if (Number.isNaN(d.getTime())) return momento;
   return d.toLocaleString("es-AR", {
@@ -73,7 +78,7 @@ export default function Registros() {
     }
     const texto = items
       .map((it) => {
-        const base = `[${it.momento || "s/d"}] ${it.nivel} ${it.modulo}: ${it.mensaje}`;
+        const base = `[${it.momento || TEXTOS.estados.sinDato}] ${it.nivel} ${it.modulo}: ${it.mensaje}`;
         return it.detalle ? `${base}\n${it.detalle}` : base;
       })
       .join("\n");
@@ -124,16 +129,14 @@ export default function Registros() {
                 { valor: "INFO", etiqueta: "Info" },
               ]}
             />
-            <label className="flex items-center gap-2 rounded-[var(--radio-md)] border border-borde bg-fondo px-3 py-2 text-xs text-texto-2">
-              <span className="sr-only">Buscar en registros</span>
-              <input
-                type="search"
-                value={buscar}
-                onChange={(e) => setBuscar(e.target.value)}
-                placeholder="Filtrar módulo o mensaje..."
-                className="w-48 bg-transparent text-xs text-texto outline-none placeholder:text-texto-3"
-              />
-            </label>
+            <Campo
+              etiqueta="Buscar en registros"
+              type="search"
+              value={buscar}
+              onChange={(e) => setBuscar(e.target.value)}
+              placeholder="Filtrar módulo o mensaje…"
+              className="w-56"
+            />
           </div>
           <Interruptor etiqueta="Actualizar en vivo" activo={enVivo} alCambiar={setEnVivo} />
         </div>
@@ -153,36 +156,39 @@ export default function Registros() {
           descripcion="Todavía no se registraron eventos que coincidan con la búsqueda."
         />
       ) : (
-        <div className="flex flex-col gap-2">
-          {items.map((it, idx) => (
-            <div
-              key={`${it.momento}-${it.modulo}-${idx}`}
-              className="rounded-[var(--radio-md)] border border-borde bg-superficie px-4 py-2"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Chip tono={varianteNivel(it.nivel)}>{it.nivel}</Chip>
-                  <span className="font-mono text-texto-2">{it.modulo}</span>
-                  {it.paso ? <Chip tono="neutral">{it.paso}</Chip> : null}
+        <Tarjeta etiqueta="Eventos del registro" compacta>
+          <div className="flex flex-col divide-y divide-borde">
+            {conClaves(items, (it) => `${it.momento}|${it.modulo}|${it.mensaje}`).map(
+              ({ clave, item: it }) => (
+                <div key={clave} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip tono={varianteNivel(it.nivel)}>{it.nivel}</Chip>
+                      <span className="font-mono text-texto-2">{it.modulo}</span>
+                      {it.paso ? <Chip tono="neutral">{it.paso}</Chip> : null}
+                    </div>
+                    <span className="font-mono text-texto-3 tabular-nums">
+                      {formatearHora(it.momento)}
+                    </span>
+                  </div>
+                  <p className="m-0 mt-2 text-xs text-texto">{it.mensaje}</p>
+                  {it.detalle ? (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-xs text-texto-2 hover:text-texto">
+                        Ver detalle técnico
+                      </summary>
+                      <Hundido className="mt-2">
+                        <pre className="m-0 overflow-x-auto font-mono text-xs text-texto-2">
+                          {it.detalle}
+                        </pre>
+                      </Hundido>
+                    </details>
+                  ) : null}
                 </div>
-                <span className="font-mono text-texto-3 tabular-nums">
-                  {formatearHora(it.momento)}
-                </span>
-              </div>
-              <p className="m-0 mt-2 text-xs text-texto">{it.mensaje}</p>
-              {it.detalle ? (
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-texto-2 hover:text-texto">
-                    Ver detalle técnico
-                  </summary>
-                  <pre className="m-0 mt-2 overflow-x-auto rounded-[var(--radio-sm)] bg-fondo p-3 font-mono text-xs text-texto-2">
-                    {it.detalle}
-                  </pre>
-                </details>
-              ) : null}
-            </div>
-          ))}
-        </div>
+              ),
+            )}
+          </div>
+        </Tarjeta>
       )}
     </div>
   );

@@ -2,7 +2,10 @@ import { max, min } from "d3-array";
 import { scaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
 import { numero } from "../formato";
+import { TEXTOS } from "../textos";
+import { LecturaCursor, LineaCursor } from "./CursorVisible";
 import { MarcoGrafico } from "./MarcoGrafico";
+import { useCursorGrafico } from "./useCursorGrafico";
 
 export interface PuntoAbanico {
   etiqueta: string;
@@ -16,6 +19,8 @@ export interface PuntoAbanico {
 
 export interface PropiedadesGraficoAbanico {
   titulo: string;
+  /** Solo el muestrario: deja el cursor puesto en este punto. */
+  cursorInicial?: number;
   subtitulo?: string;
   puntos: PuntoAbanico[];
   meta?: number | null;
@@ -26,6 +31,7 @@ export interface PropiedadesGraficoAbanico {
 
 export function GraficoAbanico({
   titulo,
+  cursorInicial,
   subtitulo,
   puntos,
   meta = null,
@@ -72,6 +78,23 @@ export function GraficoAbanico({
       .x((p) => sx(p.x))
       .y((p) => sy(p.p50))(puntos) ?? "";
 
+  const cursor = useCursorGrafico({
+    cursorInicial,
+    puntos: puntos.map((p) => ({
+      clave: p.etiqueta,
+      x: sx(p.x),
+      etiqueta: TEXTOS.graficos.abanico.lectura(
+        p.etiqueta,
+        formatearY(p.p50),
+        formatearY(p.p10),
+        formatearY(p.p90),
+      ),
+    })),
+    largoVista: ancho,
+    nombre: titulo,
+  });
+  const activo = cursor.indice !== null ? (puntos[cursor.indice] ?? null) : null;
+
   return (
     <MarcoGrafico
       titulo={titulo}
@@ -79,9 +102,9 @@ export function GraficoAbanico({
       vacio={vacio}
       nombreArchivoCsv={nombreArchivoCsv}
       leyenda={[
-        { etiqueta: "Mediana (P50)", color: "var(--s1)" },
-        { etiqueta: "Banda central (P25–P75)", color: "var(--info)" },
-        { etiqueta: "Banda amplia (P10–P90)", color: "var(--s6)" },
+        { etiqueta: TEXTOS.graficos.abanico.leyendaMediana, color: "var(--s1)" },
+        { etiqueta: TEXTOS.graficos.abanico.leyendaCentral, color: "var(--info)" },
+        { etiqueta: TEXTOS.graficos.abanico.leyendaAmplia, color: "var(--s6)" },
       ]}
       filasTabla={puntos}
       claveFila={(p) => p.etiqueta}
@@ -94,7 +117,7 @@ export function GraficoAbanico({
         },
         {
           clave: "p10",
-          titulo: "P10",
+          titulo: TEXTOS.graficos.abanico.columnaMalo,
           alineacion: "derecha",
           renderizar: (p) => formatearY(p.p10),
           textoCsv: (p) => String(p.p10),
@@ -108,7 +131,7 @@ export function GraficoAbanico({
         },
         {
           clave: "p90",
-          titulo: "P90",
+          titulo: TEXTOS.graficos.abanico.columnaBueno,
           alineacion: "derecha",
           renderizar: (p) => formatearY(p.p90),
           textoCsv: (p) => String(p.p90),
@@ -118,11 +141,10 @@ export function GraficoAbanico({
       {(descId) => (
         <div className="w-full overflow-x-auto">
           <svg
-            role="img"
-            aria-label={titulo}
+            {...cursor.propsDelElemento}
             aria-describedby={descId}
             viewBox={`0 0 ${ancho} ${alto}`}
-            className="h-auto w-full"
+            className="h-auto w-full rounded-[var(--radio-sm)]"
           >
             {sy.ticks(4).map((t) => (
               <g key={t}>
@@ -138,7 +160,7 @@ export function GraficoAbanico({
                   x={m.l - 8}
                   y={sy(t) + 4}
                   textAnchor="end"
-                  fontSize={11}
+                  fontSize={12}
                   fill="var(--texto-3)"
                 >
                   {formatearY(t)}
@@ -168,7 +190,7 @@ export function GraficoAbanico({
                   x={ancho - m.r - 4}
                   y={sy(meta) - 6}
                   textAnchor="end"
-                  fontSize={11}
+                  fontSize={12}
                   fill="var(--texto-2)"
                 >
                   {`Meta ${formatearY(meta)}`}
@@ -181,7 +203,7 @@ export function GraficoAbanico({
                 <text
                   x={sx(puntoReal.x) + 8}
                   y={sy(puntoReal.y) + 4}
-                  fontSize={11}
+                  fontSize={12}
                   fill="var(--texto)"
                 >
                   {puntoReal.etiqueta}
@@ -198,13 +220,27 @@ export function GraficoAbanico({
                   x={sx(p.x)}
                   y={alto - 6}
                   textAnchor="middle"
-                  fontSize={11}
+                  fontSize={12}
                   fill="var(--texto-3)"
                 >
                   {p.etiqueta}
                 </text>
               ))}
+            {activo ? (
+              <>
+                <LineaCursor pos={sx(activo.x)} desde={m.t} hasta={alto - m.b} />
+                <circle
+                  cx={sx(activo.x)}
+                  cy={sy(activo.p50)}
+                  r={5}
+                  fill="var(--s1)"
+                  stroke="var(--superficie)"
+                  strokeWidth={2}
+                />
+              </>
+            ) : null}
           </svg>
+          <LecturaCursor texto={cursor.texto} />
         </div>
       )}
     </MarcoGrafico>

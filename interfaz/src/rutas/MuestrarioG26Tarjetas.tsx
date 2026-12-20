@@ -163,14 +163,14 @@ export function MuestrarioG26Densidad() {
           etiquetaTabla="Tabla de densidad"
         />
         <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0">
-          {["Fuente uno", "Fuente dos", "Fuente tres"].map((n) => (
+          {["Fuente uno", "Fuente dos", "Fuente tres"].map((nombre) => (
             <li
-              key={n}
+              key={nombre}
               data-fila-lista
               className="flex min-h-[var(--alto-fila-lista)] items-center justify-between gap-3 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto"
             >
-              <span>{n}</span>
-              <Interruptor etiqueta={`Activar ${n}`} activo alCambiar={() => undefined} />
+              <span>{nombre}</span>
+              <Interruptor etiqueta={`Activar ${nombre}`} activo alCambiar={() => undefined} />
             </li>
           ))}
         </ul>

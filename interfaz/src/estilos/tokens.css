@@ -497,7 +497,8 @@
   --alto-fila-lista: 48px;
   --gap-grilla: 12px;
   --gap-seccion: 16px;
-  --esp-barra-y: 6px;
+  --esp-barra-y: 4px;
+  --alto-barra: 60px;
 }
 
 /*

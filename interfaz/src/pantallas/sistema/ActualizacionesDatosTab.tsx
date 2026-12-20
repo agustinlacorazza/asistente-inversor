@@ -57,7 +57,7 @@ export function ActualizacionesDatosTab() {
           </Alerta>
         ) : (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-texto-2">{`Versión instalada: ${act?.version ?? "Sin dato"}`}</span>
+            <span className="text-sm text-texto-2">{`Versión instalada: ${act?.version ?? TEXTOS.estados.sinDato}`}</span>
             <Boton
               variante="secundario"
               cargando={buscarAct.isPending}
@@ -82,7 +82,7 @@ export function ActualizacionesDatosTab() {
 
       <Tarjeta
         titulo="Acerca de Inversor"
-        subtitulo={`Versión ${saludQuery.data?.version ?? "Sin dato"} · Modo ${saludQuery.data?.modo ?? "local"}`}
+        subtitulo={`Versión ${saludQuery.data?.version ?? TEXTOS.estados.sinDato} · Modo ${saludQuery.data?.modo ?? "local"}`}
       >
         <p className="m-0 text-xs text-texto-2">{TEXTOS.app.pieLegal}</p>
       </Tarjeta>

@@ -243,3 +243,51 @@ for (const tema of ["claro", "oscuro"] as const) {
     expect(await analizar(), "cajón de la decisión").toEqual([]);
   });
 }
+
+for (const [ancho, alto] of [
+  [1280, 820],
+  [1024, 680],
+] as const) {
+  test(`ZR4: las seis cifras de resultados quedan alineadas arriba a ${ancho} px`, async ({
+    page,
+  }) => {
+    await abrir(page, ancho, alto);
+    const desfases = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-metrica-card]"))
+        .filter((t) => t.querySelector("dd") && t.querySelector("dt"))
+        .map((t) => {
+          const dd = t.querySelector("dd") as HTMLElement;
+          return Math.round(dd.getBoundingClientRect().top - t.getBoundingClientRect().top);
+        }),
+    );
+    expect(desfases.length).toBeGreaterThanOrEqual(2);
+    // La etiqueta reserva dos líneas en todas: la cifra empieza a la misma altura dentro de cada tarjeta.
+    expect(new Set(desfases).size, `desfases: ${desfases.join(", ")}`).toBe(1);
+  });
+}
+
+test("ZR5: los motivos de «Comparar brokers» no usan jerga de catálogo", async ({ page }) => {
+  await abrir(page, 1280, 820);
+  const texto = await page.evaluate(() => document.body.innerText);
+  // «CEDEARs» (el producto) está bien; el id crudo «cedear» y la palabra «catálogo» no.
+  expect(texto).not.toMatch(/catálogo|\bcedear\b/);
+});
+
+test("ZR6: «Qué comprar ahora» no deja una franja en blanco sobre la tabla", async ({ page }) => {
+  await abrir(page, 1280, 820);
+  const tarjeta = page
+    .getByRole("heading", { name: "Qué comprar ahora" })
+    .first()
+    .locator("xpath=ancestor::*[@data-superficie][1]");
+  const huecos = await tarjeta.evaluate((el) => {
+    // Un contenedor visible sin contenido (ni texto ni controles ni imágenes) con alto es una franja en blanco.
+    return Array.from(el.querySelectorAll<HTMLElement>("div"))
+      .filter((d) => d.childElementCount === 0 && (d.textContent ?? "").trim() === "")
+      .filter(
+        (d) => !d.closest("[aria-hidden='true']") && !d.className.toString().includes("sr-only"),
+      )
+      .filter((d) => d.getBoundingClientRect().height > 16 && d.getBoundingClientRect().width > 100)
+      .map((d) => d.className.toString().slice(0, 60));
+  });
+  expect(huecos).toEqual([]);
+});

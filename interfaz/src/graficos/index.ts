@@ -17,3 +17,6 @@ export {
   type SerieLinea,
 } from "./GraficoLineas";
 export { MarcoGrafico, PALETA_SERIES } from "./MarcoGrafico";
+export { GraficoDesvioDivergente } from "./GraficoDesvioDivergente";
+export { LecturaCursor, LineaCursor } from "./CursorVisible";
+export { useCursorGrafico, type CursorGrafico, type PuntoCursor } from "./useCursorGrafico";

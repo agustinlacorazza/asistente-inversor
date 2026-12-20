@@ -79,7 +79,13 @@ export function FilaTarifaBroker({
         <span className="text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto">
           {broker.nombre}
         </span>
-        <Chip tono={chip.tono}>{chip.texto}</Chip>
+        {chip.tono === "neutral" ? (
+          <Chip tono="neutral" conIcono>
+            {chip.texto}
+          </Chip>
+        ) : (
+          <Chip tono={chip.tono}>{chip.texto}</Chip>
+        )}
         {broker.retenida ? <Chip tono="cautela">{T.estados.retenida}</Chip> : null}
       </div>
       {lineasDeBroker(broker).map((linea) => (

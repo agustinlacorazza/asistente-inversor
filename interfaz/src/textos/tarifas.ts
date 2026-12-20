@@ -31,7 +31,18 @@ export const TEXTOS_TARIFAS = {
   sinDato: "Sin dato",
   sinLectura: "Todavía no se leyó ninguna tarifa.",
   sinMotivo: "No se puede leer esta página de forma automática.",
+  /**
+   * El motivo por el que un broker no se puede leer, en lenguaje llano. La API lo manda con jerga técnica («HTML
+   * simple», «HTTP 403», «hace falta un ADR»): acá se reemplaza por una frase que entiende cualquiera. Un motivo que
+   * ya viene en llano se muestra tal cual.
+   */
+  motivosNoLegible: {
+    balanz: "La página de Balanz no muestra sus tarifas de forma que podamos leerlas.",
+    cocos: "El sitio de Cocos no deja que un programa lea sus tarifas.",
+    ieb: "IEB publica sus tarifas en un archivo PDF y todavía no sabemos leer ese formato.",
+  } as Readonly<Record<string, string>>,
   cargarVos: "Podés cargar tu propia comisión en Cartera → Costos: lo que cargues manda.",
+  jergaDeMotivo: /HTML simple|JavaScript|HTTP \d{3}|\bADR\b|dependencia/i,
   hacePuedeCambiar: (dias: number) =>
     `${dias === 1 ? "Hace 1 día" : `Hace ${dias} días`}: puede haber cambiado.`,
   estados: {

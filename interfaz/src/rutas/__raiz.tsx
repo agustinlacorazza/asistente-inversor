@@ -27,6 +27,7 @@ import { usePanelIAAcopladoAbierto } from "../funciones/panelIA";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { TEXTOS } from "../textos";
 import {
+  Boton,
   BotonIcono,
   cn,
   ContenedorAvisos,
@@ -458,19 +459,18 @@ export function MarcoAplicacion() {
               <IndicadorTareaOculta estado={estadoTrabajo} alMostrar={mostrarTarjeta} />
             ) : null}
 
-            <button
-              type="button"
+            <Boton
               onClick={() => setPaletaAbierta(true)}
-              className="hidden lg:inline-flex h-7 min-w-[240px] items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-3 transition-colors duration-[var(--dur-rapida)] hover:border-texto-3 hover:text-texto cursor-pointer"
+              className="hidden min-w-[240px] justify-between text-texto-3 lg:inline-flex"
             >
               <span className="flex items-center gap-2">
                 <Icono nombre="Search" size={14} className="shrink-0 text-texto-3" />
                 <span>{TEXTOS.navegacion.buscarPlaceholder}</span>
               </span>
-              <kbd className="rounded-[var(--radio-sm)] border border-borde-fuerte bg-superficie px-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3 fuente-mono">
+              <kbd className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3 fuente-mono">
                 {TEXTOS.navegacion.buscarAtajo}
               </kbd>
-            </button>
+            </Boton>
 
             <BotonIcono
               icono="Search"

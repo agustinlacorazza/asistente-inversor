@@ -160,7 +160,11 @@ export default function Pesos() {
         if (it.estado === "sin_cronograma") {
           return <Chip tono="cautela">{TEXTOS.rentaFijaAmpliada.sinCronograma}</Chip>;
         }
-        return <Chip tono="neutral">{TEXTOS.rentaFijaAmpliada.sinPrecio}</Chip>;
+        return (
+          <Chip tono="neutral" conIcono>
+            {TEXTOS.rentaFijaAmpliada.sinPrecio}
+          </Chip>
+        );
       },
       textoCsv: (it) => it.aviso ?? it.estado,
     },

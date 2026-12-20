@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Boton, Chip, cn } from "../ui";
+import { Boton, Chip, cn, conClaves } from "../ui";
 
 interface AvisoEstructurado {
   titulo: string;
@@ -95,8 +95,8 @@ export function BandaAvisosDatos({
 
       {expandido ? (
         <ul className="m-0 flex list-none flex-col divide-y divide-cautela-borde border-t border-cautela-borde px-4 py-1">
-          {items.map((it, idx) => (
-            <li key={idx} className="py-3 text-xs">
+          {conClaves(items, (it) => `${it.titulo}|${it.resumen}`).map(({ clave, item: it }) => (
+            <li key={clave} className="py-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-texto">{it.titulo}</span>
                 <Chip tono="neutral">{it.categoria}</Chip>

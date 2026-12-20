@@ -3,11 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, extraerDatos } from "../../../api/cliente";
 import { aErrorApi } from "../../../api/errores";
 import { TEXTOS } from "../../../textos";
-import { avisar, Esqueleto, EstadoError, EstadoVacio, Tarjeta } from "../../../ui";
+import { avisar, clavesFijas, Esqueleto, EstadoError, EstadoVacio, Tarjeta } from "../../../ui";
 import { FormularioFuente } from "./FormularioFuente";
 import { GrupoFuentes } from "./GrupoFuentes";
 import {
   agruparFuentes,
+  estadoDeLectura,
   resultadoDePrueba,
   type Fuente,
   type ResultadoPrueba,
@@ -118,14 +119,17 @@ export function TabFuentes({ ahora }: PropiedadesTabFuentes = {}) {
   const fuentes = useMemo(() => consulta.data ?? [], [consulta.data]);
   const grupos = useMemo(() => agruparFuentes(fuentes), [fuentes]);
   const activas = fuentes.filter((f) => f.activa).length;
+  const sinLeer = fuentes.filter((f) => estadoDeLectura(f.salud, reloj).tipo === "sin_leer").length;
+  // Si ninguna se leyó nunca, se dice una vez arriba y no en cada fila (G27-7); si hay mezcla, cada fila cuenta.
+  const sinLeerEnResumen = fuentes.length >= 2 && sinLeer === fuentes.length;
 
   return (
     <div className="flex flex-col gap-4">
       <Tarjeta titulo={T.titulo} className="@container">
         {consulta.isLoading ? (
           <div className="flex flex-col gap-4" data-testid="fuentes-cargando">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex flex-col gap-2">
+            {clavesFijas("fuente", 3).map((clave) => (
+              <div key={clave} className="flex flex-col gap-2">
                 <Esqueleto retardoMs={0} className="h-5 w-40" />
                 <Esqueleto retardoMs={0} className="h-14 w-full" />
               </div>
@@ -149,6 +153,7 @@ export function TabFuentes({ ahora }: PropiedadesTabFuentes = {}) {
           <div className="flex flex-col gap-6">
             <p className="m-0 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
               {T.resumenGeneral(activas, fuentes.length)}
+              {sinLeerEnResumen ? ` ${T.resumenSinLeer}` : ""}
             </p>
             {grupos.map((g) => (
               <GrupoFuentes
@@ -160,6 +165,7 @@ export function TabFuentes({ ahora }: PropiedadesTabFuentes = {}) {
                 cambiando={cambiando}
                 alProbar={(f) => void probar(f)}
                 alAlternar={(f) => void alternar(f)}
+                sinLeerEnResumen={sinLeerEnResumen}
                 registrarBotonActivar={registrarBotonActivar}
               />
             ))}

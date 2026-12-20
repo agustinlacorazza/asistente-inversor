@@ -7,7 +7,7 @@ const T = TEXTOS.fuentes;
 
 export interface PropiedadesGrupoFuentes extends Pick<
   PropiedadesFilaFuente,
-  "ahora" | "alProbar" | "alAlternar"
+  "ahora" | "alProbar" | "alAlternar" | "sinLeerEnResumen"
 > {
   grupo: GrupoDeFuentes;
   pruebas: Readonly<Record<string, ResultadoPrueba>>;
@@ -26,6 +26,7 @@ export function GrupoFuentes({
   alProbar,
   alAlternar,
   registrarBotonActivar,
+  sinLeerEnResumen,
 }: PropiedadesGrupoFuentes) {
   const idTitulo = useId();
   return (
@@ -53,6 +54,7 @@ export function GrupoFuentes({
             cambiando={cambiando.has(f.id)}
             alProbar={alProbar}
             alAlternar={alAlternar}
+            sinLeerEnResumen={sinLeerEnResumen}
             refBotonActivar={
               registrarBotonActivar ? (nodo) => registrarBotonActivar(f.id, nodo) : undefined
             }

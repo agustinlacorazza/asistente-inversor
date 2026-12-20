@@ -10,6 +10,7 @@ import {
 } from "../../dominio";
 import { useEstadoIA } from "../../funciones/informe";
 import { numero } from "../../formato";
+import { etiquetaTareaIA } from "../../textos/etiquetas";
 import {
   Alerta,
   avisar,
@@ -313,16 +314,20 @@ export function IaTab() {
         titulo="Rutas de respaldo por tarea"
         subtitulo="Orden en que se intenta cada proveedor"
       >
-        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+        <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0 text-sm">
           {rutasEntradas.map(([tarea, ruta]) => (
             <li
               key={tarea}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
             >
-              <span className="font-medium text-texto">{tarea.replace(/_/g, " ")}</span>
+              <span className="font-medium text-texto">{etiquetaTareaIA(tarea)}</span>
               <span className="text-xs text-texto-2">
                 {ruta.destinos
-                  .map((d) => (typeof d === "string" ? d : `${d.proveedor} (${d.modelo})`))
+                  .map((d) =>
+                    typeof d === "string"
+                      ? nombreProveedor(d)
+                      : `${nombreProveedor(d.proveedor)} (${d.modelo})`,
+                  )
                   .join(" → ")}
               </span>
             </li>

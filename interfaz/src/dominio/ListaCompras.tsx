@@ -1,5 +1,6 @@
 import type { components } from "../api/esquema";
 import { numero, pesos, porcentaje } from "../formato";
+import { TEXTOS } from "../textos";
 import { SinDato, avisar, Boton, Tabla, Tarjeta, type ColumnaTabla } from "../ui";
 
 export type CompraApi = components["schemas"]["CompraAPI"];
@@ -20,7 +21,7 @@ export function ListaCompras({
   const copiarLista = async () => {
     const lineas = compras.map(
       (c) =>
-        `${c.ticker}: ${c.cantidad ?? "Sin dato"} u · ref ${pesos(c.precio ? Number(c.precio) : null)} · total ${pesos(Number(c.monto))}`,
+        `${c.ticker}: ${c.cantidad ?? TEXTOS.estados.sinDato} u · ref ${pesos(c.precio ? Number(c.precio) : null)} · total ${pesos(Number(c.monto))}`,
     );
     try {
       await navigator.clipboard.writeText(lineas.join("\n"));
@@ -55,7 +56,7 @@ export function ListaCompras({
         ) : (
           numero(Number(c.cantidad), Number.isInteger(Number(c.cantidad)) ? 0 : 2)
         ),
-      textoCsv: (c) => (c.cantidad != null ? String(c.cantidad) : "Sin dato"),
+      textoCsv: (c) => (c.cantidad != null ? String(c.cantidad) : TEXTOS.estados.sinDato),
     },
     {
       clave: "precio",
@@ -63,7 +64,7 @@ export function ListaCompras({
       alineacion: "derecha",
       ordenarPor: (c) => (c.precio ? Number(c.precio) : null),
       renderizar: (c) => (c.precio ? pesos(Number(c.precio)) : <SinDato />),
-      textoCsv: (c) => (c.precio != null ? String(c.precio) : "Sin dato"),
+      textoCsv: (c) => (c.precio != null ? String(c.precio) : TEXTOS.estados.sinDato),
     },
     {
       clave: "monto",

@@ -8,6 +8,11 @@ const T = TEXTOS.fuentes.estado;
 export interface PropiedadesEstadoFuente {
   salud: Fuente["salud"];
   ahora: Date;
+  /**
+   * Cuando casi todas las fuentes están sin leer, la lista lo dice una sola vez arriba: la fila lo deja solo para el
+   * lector de pantalla y no repite el chip dieciséis veces.
+   */
+  sinLeerEnResumen?: boolean;
 }
 
 /** Texto completo del error (globo y lector de pantalla). */
@@ -23,8 +28,11 @@ function detalleDelError(
 }
 
 /** Estado de lectura de una fuente: ícono y texto, nunca solo color. */
-export function EstadoFuente({ salud, ahora }: PropiedadesEstadoFuente) {
+export function EstadoFuente({ salud, ahora, sinLeerEnResumen = false }: PropiedadesEstadoFuente) {
   const estado = estadoDeLectura(salud, ahora);
+  if (estado.tipo === "sin_leer" && sinLeerEnResumen) {
+    return <span className="sr-only">{T.sinLeer}</span>;
+  }
   if (estado.tipo === "sin_leer") {
     return (
       <Chip tono="neutral" conIcono>

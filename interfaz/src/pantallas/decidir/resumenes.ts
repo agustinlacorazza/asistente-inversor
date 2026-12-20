@@ -6,6 +6,7 @@ import {
   type PlanContexto,
   type ResultadoDecision,
 } from "../../motor";
+import { TEXTOS } from "../../textos";
 import type { FilaCompraTabla } from "./tipos";
 
 /** Las barras de límites por clase (sin cripto, acciones AR ni dólares: no entran en los planes de aporte). */
@@ -35,8 +36,8 @@ export function barrasDeLimites(
 export function textoListaCompras(filas: readonly FilaCompraTabla[]): string {
   return filas
     .map((f) => {
-      const cant = f.cantidad !== null ? String(f.cantidad) : "Sin dato";
-      const px = f.precio ? pesos(Number(f.precio)) : "Sin dato";
+      const cant = f.cantidad !== null ? String(f.cantidad) : TEXTOS.estados.sinDato;
+      const px = f.precio ? pesos(Number(f.precio)) : TEXTOS.estados.sinDato;
       return `${f.ticker} (${f.lado}): ${cant} u · ${px} · ${pesos(f.monto)}`;
     })
     .join("\n");

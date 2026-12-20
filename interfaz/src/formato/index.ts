@@ -60,6 +60,12 @@ function parsearFechaIso(valor: string | Date): { anio: number; mes: number; dia
   };
 }
 
+/**
+ * El centinela interno de «no hay dato» que devuelven los formateadores (y que va al CSV). Nunca se muestra: la
+ * pantalla lo cambia por `<SinDato />` (DS8).
+ */
+export const SIN_DATO_INTERNO = "s/d";
+
 export function sinDato(valor: unknown): string {
   if (valor === null || valor === undefined || valor === "") return "s/d";
   return String(valor);

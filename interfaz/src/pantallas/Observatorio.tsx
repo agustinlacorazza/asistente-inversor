@@ -20,8 +20,11 @@ import {
   Esqueleto,
   EstadoError,
   EstadoVacio,
+  Hundido,
   Pestanas,
+  SinDato,
   Tarjeta,
+  conClaves,
 } from "../ui";
 
 type Hecho = {
@@ -72,12 +75,9 @@ function NotaDeHecho({ hecho, alCerrar }: { hecho: Hecho | null; alCerrar: () =>
             <Chip tono="info">Confianza {hecho.confianza}</Chip>
             <span>{hecho.fuentes_distintas} fuente(s) distinta(s)</span>
           </div>
-          <ul className="flex flex-col gap-2">
-            {hecho.citas.map((c, i) => (
-              <li
-                key={`${c.doc}-${i}`}
-                className="rounded-[var(--radio-md)] border border-borde p-3 text-xs"
-              >
+          <ul className="flex flex-col divide-y divide-borde">
+            {conClaves(hecho.citas, (c) => `${c.doc}|${c.texto}`).map(({ clave, item: c }) => (
+              <li key={clave} className="py-3 text-xs first:pt-0 last:pb-0">
                 <p className="m-0 italic text-texto">“{c.texto}”</p>
                 <div className="mt-2 flex items-center gap-2 text-texto-2">
                   <span>
@@ -163,7 +163,11 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
           <div>
             <p className="m-0 text-xs text-texto-2">Última actualización</p>
             <p className="m-0 font-medium text-texto">
-              {estado.ultima_ingesta ? fechaCorta(estado.ultima_ingesta) : "Sin dato"}
+              {estado.ultima_ingesta ? (
+                fechaCorta(estado.ultima_ingesta)
+              ) : (
+                <SinDato tamano="cuerpo" />
+              )}
             </p>
           </div>
           <div>
@@ -177,12 +181,12 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
           <div>
             <p className="m-0 text-xs text-texto-2">Tamaño guardado</p>
             <p className="m-0 font-medium text-texto">
-              {estado.tamano_mb !== null ? `${estado.tamano_mb} MB` : "Sin dato"}
+              {estado.tamano_mb !== null ? `${estado.tamano_mb} MB` : <SinDato tamano="cuerpo" />}
             </p>
           </div>
         </div>
         {enfriamientoMsg ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-3 text-xs text-texto-2">
+          <Hundido className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-texto-2">
             <span>{enfriamientoMsg}</span>
             <Boton
               tamano="sm"
@@ -192,7 +196,7 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
             >
               Forzar actualización
             </Boton>
-          </div>
+          </Hundido>
         ) : null}
         {fallasFuentes.length > 0 ? (
           <Alerta
@@ -233,9 +237,9 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
           />
         ) : (
           <ul className="flex flex-col gap-2">
-            {historias.map((h, i) => (
+            {conClaves(historias, (h) => `${h.eje}|${h.titulo}`).map(({ clave, item: h }) => (
               <li
-                key={`${h.eje}-${i}`}
+                key={clave}
                 className="flex items-center justify-between gap-2 border-b border-borde pb-2 text-sm last:border-0"
               >
                 <div>
@@ -371,14 +375,13 @@ function TabVision({
         <ul className="flex flex-wrap gap-2">
           {tesis.hechos.map((h) => (
             <li key={h.codigo}>
-              <button
-                type="button"
+              <Boton
+                tamano="sm"
                 onClick={() => setHechoAbierto(hechosPorCodigo.get(h.codigo) ?? null)}
-                className="cursor-pointer rounded-[var(--radio-pill)] border border-borde bg-superficie px-3 py-1 text-xs text-texto hover:bg-elevado"
               >
                 [{h.codigo}] {h.afirmacion.slice(0, 60)}
                 {h.afirmacion.length > 60 ? "…" : ""}
-              </button>
+              </Boton>
             </li>
           ))}
         </ul>
@@ -543,9 +546,9 @@ function TabAgenda() {
   return (
     <Tarjeta titulo="Agenda económica">
       <ul className="flex flex-col gap-2">
-        {agenda.map((ev, i) => (
+        {conClaves(agenda, (ev) => `${ev.fecha}|${ev.titulo}`).map(({ clave, item: ev }) => (
           <li
-            key={`${ev.fecha}-${i}`}
+            key={clave}
             className="flex items-center justify-between gap-2 border-b border-borde pb-2 text-sm last:border-0"
           >
             <div>
@@ -599,9 +602,9 @@ function TabHistorial() {
               Corrida #{r.corrida_id} · {fechaCorta(r.fecha)}
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
-              {r.mapa_ejes.map((e, i) => (
+              {conClaves(r.mapa_ejes, (e) => String(e.eje)).map(({ clave, item: e }) => (
                 <Chip
-                  key={`${e.eje}-${i}`}
+                  key={clave}
                   tono={
                     e.estado === "mejora"
                       ? "positivo"

@@ -4,7 +4,7 @@ import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
 import { useMotorIA } from "../funciones/motorIA";
 import { TEXTOS } from "../textos";
-import { Alerta, Boton, Chip, Globo, Hundido, Icono, Tarjeta, cn } from "../ui";
+import { Alerta, Boton, Chip, Globo, Hundido, Icono, Tarjeta, claveDeTexto, cn } from "../ui";
 import { nombreProveedor } from "./EstadoProveedorIA";
 import { LineaTiempoIA, type EtapaLineaTiempoApi } from "./LineaTiempoIA";
 import { SelectorMotorIA } from "./SelectorMotorIA";
@@ -313,8 +313,8 @@ export function PreguntaleIA({
             </div>
           </div>
           <div className="flex flex-col gap-2 text-[length:var(--texto-cuerpo-sm)] leading-relaxed text-texto">
-            {(ultimaLista.parrafos ?? []).map((p, idx) => (
-              <p key={idx} className="m-0">
+            {claveDeTexto(ultimaLista.parrafos ?? []).map(({ clave, item: p }) => (
+              <p key={clave} className="m-0">
                 {p}
               </p>
             ))}

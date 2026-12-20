@@ -12,6 +12,7 @@ import {
   MuestrarioG26Tarjetas,
 } from "./MuestrarioG26Tarjetas";
 import { MuestrarioDecidir } from "./MuestrarioDecidir";
+import { MuestrarioG27 } from "./MuestrarioG27";
 import { MuestrarioMultiSelector } from "./MuestrarioMultiSelector";
 import { MuestrarioTarifas } from "./MuestrarioTarifas";
 import { MuestrarioProgreso } from "./MuestrarioProgreso";
@@ -326,6 +327,8 @@ export default function Muestrario() {
       <MuestrarioProgreso />
 
       <MuestrarioDecidir />
+
+      <MuestrarioG27 />
 
       <MuestrarioTarifas />
 

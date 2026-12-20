@@ -9,6 +9,8 @@ export interface PropiedadesChispa {
   ancho?: number;
   alto?: number;
   positivo?: boolean;
+  /** Dentro de una tarjeta que ya dice lo mismo en texto: sin rol de imagen (no es un gráfico para explorar). */
+  decorativa?: boolean;
 }
 
 export function Chispa({
@@ -17,6 +19,7 @@ export function Chispa({
   ancho = 96,
   alto = 28,
   positivo = true,
+  decorativa = false,
 }: PropiedadesChispa) {
   if (valores.length < 2) {
     return <SinDato />;
@@ -42,8 +45,10 @@ export function Chispa({
 
   return (
     <svg
-      role="img"
-      aria-label={etiqueta}
+      data-chispa=""
+      role={decorativa ? undefined : "img"}
+      aria-label={decorativa ? undefined : etiqueta}
+      aria-hidden={decorativa ? true : undefined}
       width={ancho}
       height={alto}
       viewBox={`0 0 ${ancho} ${alto}`}

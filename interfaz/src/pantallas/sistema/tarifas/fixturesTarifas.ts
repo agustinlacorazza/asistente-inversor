@@ -92,17 +92,17 @@ function noLegible(broker: string, nombre: string, motivo: string): TarifarioBro
 export const BALANZ_NO_LEGIBLE = noLegible(
   "balanz",
   "Balanz",
-  "La página arma las tarifas con JavaScript y no las podemos leer sin abrirla.",
+  "La página no muestra sus tarifas de forma que podamos leerlas.",
 );
 export const COCOS_NO_LEGIBLE = noLegible(
   "cocos",
   "Cocos Capital",
-  "La página rechaza el pedido (403).",
+  "La página no deja que un programa lea sus tarifas.",
 );
 export const IEB_NO_LEGIBLE = noLegible(
   "ieb",
   "IEB",
-  "Las tarifas están en un PDF y no lo leemos.",
+  "Las tarifas están en un archivo PDF y todavía no sabemos leerlo.",
 );
 
 export const RESPUESTA_TARIFARIOS: RespuestaTarifarios = {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TEXTOS } from "../textos";
 import { Chip } from "../ui";
 import { contrastesVivos, type FilaContraste } from "./contrasteVivo";
 
@@ -28,17 +29,17 @@ function Barra({ escala, tema }: { escala: string; tema: "claro" | "oscuro" }) {
         {escala}
       </span>
       <div data-tema={tema} className="grid grid-cols-12 gap-px">
-        {PASOS.map((n) => (
-          <div key={n} style={{ backgroundColor: `var(--${escala}-${n})` }} className="h-8" />
+        {PASOS.map((paso) => (
+          <div key={paso} style={{ backgroundColor: `var(--${escala}-${paso})` }} className="h-8" />
         ))}
       </div>
       <div aria-hidden="true" className="grid grid-cols-12 gap-px">
-        {PASOS.map((n) => (
+        {PASOS.map((paso) => (
           <span
-            key={n}
+            key={paso}
             className="tabular-nums text-center text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2"
           >
-            {n}
+            {paso}
           </span>
         ))}
       </div>
@@ -114,7 +115,7 @@ export function MuestrarioG26Escalas() {
               </td>
               <td className="tabular-nums py-1 pr-3 text-right text-texto">
                 {f.medido === null
-                  ? "s/d"
+                  ? TEXTOS.estados.sinDato
                   : f.medido.toLocaleString("es-AR", { maximumFractionDigits: 2 })}
               </td>
               <td className="py-1">

@@ -142,7 +142,7 @@ export function MuestrarioDecidir() {
             recalculadoSeq={0}
           />
         </Bloque>
-        <Bloque titulo="Fila de resultados: sin plan para el plazo (s/d con el motivo)">
+        <Bloque titulo="Fila de resultados: sin plan para el plazo (sin dato, con el motivo)">
           <FilaMetricas
             tarjetas={tarjetasMuestrario("moderado_3", { sinPlan: true })}
             cargando={false}

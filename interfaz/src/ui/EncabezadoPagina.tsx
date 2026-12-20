@@ -21,7 +21,7 @@ export function EncabezadoPagina({
   return (
     <header
       className={cn(
-        "mb-6 flex min-h-14 flex-col justify-between gap-3 lg:flex-row lg:items-center",
+        "mb-6 flex min-h-13 flex-col justify-between gap-3 lg:flex-row lg:items-center",
         className,
       )}
     >
