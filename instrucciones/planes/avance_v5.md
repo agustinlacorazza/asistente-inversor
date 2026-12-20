@@ -210,3 +210,9 @@ Pendiente: costos reales (los derechos de mercado siguen en null: casi todo brok
 Hecho: IOL, PPI y el resumen de Bull se leen de su página pública en cada corrida (con respuestas sintéticas en las pruebas, sin red real); tabla `tarifas_broker` append-only (migración 25); validación de rangos, escala y cambios grandes; derechos de IOL como supuesto declarado; precedencia propias > tarifario > catálogo con procedencia en cada costo; «Actualizar tarifas» y «Confirmar» en Configuración; «Costo estimado» deja de decir «Sin dato» para esos tres. Decisiones V5-128 a V5-146. Economista: aprobada tras corregir B1.
 
 Pendiente: confirmar en la primera corrida real el marcado de las tres páginas (si no coincide, el costo queda «Sin dato»); Balanz, Cocos e IEB siguen sin tarifa automática (JavaScript, 403, PDF); pregunta a la persona sobre PPI (V5-144).
+
+## G26 · Sistema de diseño v6 (20/12/2026, rama `v5/g26-tokens`)
+
+Hecho: escalas OKLCH generadas y verificadas; capa semántica de tokens con tres niveles de superficie en oscuro; V1 a V12 en `validar_paleta.py` y reglas ESLint (grilla de 4 px, sin primitivas); `Chip`, `SinDato`, `Boton`, `Cifra`, `Tarjeta` con todos sus estados; densidad Cómoda/Compacta; objeciones N1 a N8 de G24 y B1 a B4 de la revisión de UX; Muestrario con escalas, superficies, tipografía y componentes; bug del tema «Sistema». `scripts\verificar.ps1` 13/13. Decisiones V5-147 a V5-156. UX: aprobada tras cerrar B1 a B4.
+
+Pendiente: fuentes Inter y JetBrains Mono (necesitan permiso para bajarlas); decidir `--spacing: 4px` (V5-151); ítems G27-1 a G27-9.
