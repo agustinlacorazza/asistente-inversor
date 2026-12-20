@@ -101,6 +101,7 @@ export default function Historial({
       <Seguimiento />
       <Tarjeta titulo="Historial de informes">
         <Tabla
+          incrustada
           filas={items}
           columnas={columnas}
           claveFila={(i) => String(i.id)}

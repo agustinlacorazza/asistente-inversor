@@ -3,6 +3,7 @@ import { useUltimoInforme } from "../funciones/informe";
 import { dolares, fechaCorta, porcentaje } from "../formato";
 import {
   SinDato,
+  conDato,
   CeldaCalor,
   Chip,
   Esqueleto,
@@ -72,7 +73,7 @@ export default function Acciones() {
       titulo: "Precio",
       alineacion: "derecha",
       ordenarPor: (f) => f.precio ?? null,
-      renderizar: (f) => dolares(f.precio ?? null),
+      renderizar: (f) => conDato(f.precio, (v) => dolares(v)),
       textoCsv: (f) => String(f.precio ?? ""),
     },
     {
@@ -126,6 +127,7 @@ export default function Acciones() {
     <>
       <Tarjeta titulo="Acciones y CEDEARs" subtitulo={`Actualizado al ${fechaCorta(inf.fecha)}`}>
         <Tabla
+          incrustada
           filas={filas}
           columnas={columnas}
           claveFila={(f) => f.ticker}

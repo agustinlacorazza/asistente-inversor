@@ -261,6 +261,7 @@ export function LoteOrdenes({
       accion={<Chip tono="neutral">{TEXTOS.ordenes.entornoManual}</Chip>}
     >
       <TablaFinanciera
+        incrustada
         filas={lote.ordenes ?? []}
         claveFila={(o) => String(o.id)}
         columnas={columnas}

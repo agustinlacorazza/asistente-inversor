@@ -294,6 +294,29 @@ describe("componentes de dominio y gráficos D3", () => {
     expect(screen.getByText("Observada")).toBeTruthy();
   });
 
+  it("SeccionInforme incrustada no es una caja: sin borde ni fondo propios, con divisor y encabezado de nivel 3", () => {
+    const { container } = render(
+      <SeccionInforme
+        incrustada
+        seccion={{
+          seccion: "que_vigilar",
+          estado: "lista",
+          intento: 1,
+          contenido: { que_vigilar: ["Inflación de enero."] },
+          fuentes: {},
+          quitadas: 0,
+        }}
+      />,
+    );
+    const raiz = container.firstElementChild as HTMLElement;
+    expect(raiz.className).toContain("border-t");
+    expect(raiz.className).not.toMatch(/(^|\s)border(\s|$)/);
+    expect(raiz.className).not.toContain("bg-superficie");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "6. Qué vigilar el próximo mes" }),
+    ).toBeTruthy();
+  });
+
   it("KpiCard muestra Cifra, sparkline aria-hidden, s/d y edición inline con Enter/Escape", async () => {
     const user = userEvent.setup();
     const alConfirmar = vi.fn();

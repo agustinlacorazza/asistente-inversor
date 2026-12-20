@@ -2,6 +2,7 @@ import { useUltimoInforme } from "../funciones/informe";
 import { grande, porcentaje } from "../formato";
 import {
   SinDato,
+  conDato,
   CeldaCalor,
   Esqueleto,
   EstadoError,
@@ -75,7 +76,7 @@ export default function Fondos() {
       clave: "pat",
       titulo: "Patrimonio",
       alineacion: "derecha",
-      renderizar: (f) => grande(f.patrimonio ?? null),
+      renderizar: (f) => conDato(f.patrimonio, (v) => grande(v)),
       textoCsv: (f) => String(f.patrimonio ?? ""),
     },
   ];
@@ -83,6 +84,7 @@ export default function Fondos() {
   return (
     <Tarjeta titulo="Fondos comunes de inversión">
       <Tabla
+        incrustada
         filas={fondos}
         columnas={columnas}
         claveFila={(f) => f.nombre}

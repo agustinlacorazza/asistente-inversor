@@ -234,32 +234,28 @@ export function PreguntaleIA({
         ) : null}
 
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                maxLength={280}
-                value={texto}
-                disabled={topeAgotado || Boolean(trabajoActivo)}
-                aria-label={TEXTOS.consultasIA.titulo}
-                placeholder={TEXTOS.consultasIA.placeholder}
-                onChange={(e) => {
-                  setTexto(e.target.value);
-                  if (errorLinea) setErrorLinea(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    enviarLibre();
-                  }
-                }}
-                className="h-9 w-full rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 pr-12 text-[length:var(--texto-cuerpo-sm)] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
-              />
-              <span className="tabular-nums pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-texto-3">
-                {texto.length}/280
-              </span>
-            </div>
-
+          <textarea
+            rows={2}
+            maxLength={280}
+            value={texto}
+            disabled={topeAgotado || Boolean(trabajoActivo)}
+            aria-label={TEXTOS.consultasIA.titulo}
+            placeholder={TEXTOS.consultasIA.placeholder}
+            onChange={(e) => {
+              // Una pregunta es una sola línea: los saltos pegados se vuelven espacios.
+              setTexto(e.target.value.replace(/[\r\n]+/g, " "));
+              if (errorLinea) setErrorLinea(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                enviarLibre();
+              }
+            }}
+            className="w-full resize-none rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 py-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="tabular-nums text-xs text-texto-3">{texto.length}/280</span>
             {topeAgotado ? (
               <Globo contenido={TEXTOS.consultasIA.topeGlobo(topeTexto)}>
                 <span className="inline-flex">{botonEnviar}</span>

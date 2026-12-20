@@ -145,6 +145,7 @@ export default function Seguimiento() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <TablaFinanciera
+            incrustada
             filas={filas}
             columnas={columnas}
             claveFila={(f) => `${f.corrida_id}-${f.horizonte_meses}`}

@@ -348,6 +348,8 @@ export function TablaFinanciera<T>({
                                 : "px-[var(--esp-celda-x)]",
                             col.alineacion === "derecha" ? "text-right tabular-nums" : "text-left",
                             col.mono ? "fuente-mono font-medium" : "",
+                            // Un número partido es un número equivocado: la cifra nunca se parte, el ancho que falte lo cede la columna de texto.
+                            col.alineacion === "derecha" || col.mono ? "whitespace-nowrap" : "",
                           )}
                         >
                           {pctBarra !== null ? (

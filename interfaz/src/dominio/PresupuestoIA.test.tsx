@@ -60,6 +60,13 @@ describe("PresupuestoIA", () => {
     expect(await screen.findByText("Presupuesto del mes y calidad")).toBeTruthy();
     expect(screen.getByText("Muchas propuestas sin respaldo con este modelo")).toBeTruthy();
     expect(screen.getByText("Sin dato de precio")).toBeTruthy();
-    expect(screen.getByRole("progressbar")).toBeTruthy();
+    const barra = screen.getByRole("progressbar");
+    expect(barra).toBeTruthy();
+    // B2: la pista nunca es el token de la tarjeta donde está (la barra desaparecía): relieve propio y borde de campo.
+    expect(barra.className).toContain("bg-hover");
+    expect(barra.className).not.toContain("bg-superficie");
+    expect(barra.className).toContain("border-borde-campo");
+    // N3: «Gastado en el mes» es una cifra sobre la tarjeta, no una caja dentro de la caja.
+    expect(screen.getByText("Gastado en el mes").closest("article")).toBeNull();
   });
 });

@@ -200,9 +200,12 @@ function cuerpoSeccion(sec: SeccionApi) {
 export function SeccionInforme({
   seccion,
   alReintentar,
+  incrustada = false,
 }: {
   seccion: SeccionApi;
   alReintentar?: (nombre: SeccionApi["seccion"]) => void;
+  /** Dentro de otra `Tarjeta`: sin marco propio, con un divisor arriba y encabezado de nivel 3. */
+  incrustada?: boolean;
 }) {
   const titulo = TITULO_SECCION[seccion.seccion] ?? seccion.seccion;
   const entradasFuentes = Object.entries(seccion.fuentes ?? {});
@@ -249,8 +252,8 @@ export function SeccionInforme({
       </div>
     ) : undefined;
 
-  return (
-    <Tarjeta titulo={titulo} accion={chipEstado} pie={pie} className="border-l-2 border-l-acento">
+  const contenido = (
+    <>
       {seccion.estado === "pendiente" || seccion.estado === "generando" ? (
         <div className="flex flex-col gap-2">
           <Esqueleto className="h-4 w-11/12" />
@@ -284,6 +287,32 @@ export function SeccionInforme({
       ) : (
         cuerpoSeccion(seccion)
       )}
+    </>
+  );
+
+  if (incrustada) {
+    // Dentro de otra tarjeta («Análisis con IA»): sin marco ni fondo, separada de la anterior por un divisor.
+    return (
+      <section className="border-t border-borde pt-4 first:border-t-0 first:pt-0">
+        <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <h3 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
+            {titulo}
+          </h3>
+          {chipEstado}
+        </header>
+        {contenido}
+        {pie ? (
+          <footer className="mt-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
+            {pie}
+          </footer>
+        ) : null}
+      </section>
+    );
+  }
+
+  return (
+    <Tarjeta titulo={titulo} accion={chipEstado} pie={pie} className="border-l-2 border-l-acento">
+      {contenido}
     </Tarjeta>
   );
 }

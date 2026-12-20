@@ -29,9 +29,9 @@ export function BloqueIA({ secciones, proveedor, costoUsd, alReintentar }: Propi
         </div>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {secciones.map((s) => (
-          <SeccionInforme key={s.seccion} seccion={s} alReintentar={alReintentar} />
+          <SeccionInforme key={s.seccion} seccion={s} alReintentar={alReintentar} incrustada />
         ))}
       </div>
     </Tarjeta>

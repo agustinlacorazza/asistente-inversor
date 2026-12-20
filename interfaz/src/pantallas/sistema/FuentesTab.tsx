@@ -51,6 +51,7 @@ export function FuentesTab() {
   return (
     <Tarjeta titulo="Estado de las fuentes externas">
       <Tabla
+        incrustada
         filas={fuentes}
         columnas={cols}
         claveFila={(f) => f.nombre}

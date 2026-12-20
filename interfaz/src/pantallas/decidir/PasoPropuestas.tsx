@@ -86,6 +86,7 @@ export function PasoPropuestas({
       ) : sinPropuestas ? (
         <Tarjeta>
           <EstadoVacio
+            incrustada
             icono="Sparkles"
             titulo={TEXTOS.propuestas.soloReglasTitulo}
             descripcion={TEXTOS.propuestas.soloReglasDesc}

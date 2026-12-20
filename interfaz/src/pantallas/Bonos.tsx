@@ -3,6 +3,7 @@ import { dolares, fechaCorta, numero, porcentaje } from "../formato";
 import { GraficoDispersion, type PuntoDispersion } from "../graficos";
 import {
   SinDato,
+  conDato,
   Chip,
   Esqueleto,
   EstadoError,
@@ -84,7 +85,7 @@ export default function Bonos() {
       titulo: "Precio (US$)",
       alineacion: "derecha",
       ordenarPor: (b) => b.precio_usd ?? null,
-      renderizar: (b) => dolares(b.precio_usd ?? null),
+      renderizar: (b) => conDato(b.precio_usd, (v) => dolares(v)),
       textoCsv: (b) => String(b.precio_usd ?? ""),
     },
     {
@@ -92,7 +93,7 @@ export default function Bonos() {
       titulo: "TIR",
       alineacion: "derecha",
       ordenarPor: (b) => b.tir ?? null,
-      renderizar: (b) => porcentaje(b.tir ?? null, 1),
+      renderizar: (b) => conDato(b.tir, (v) => porcentaje(v, 1)),
       textoCsv: (b) => porcentaje(b.tir ?? null, 1),
     },
     {
@@ -100,7 +101,7 @@ export default function Bonos() {
       titulo: "Duración",
       alineacion: "derecha",
       ordenarPor: (b) => b.duracion ?? null,
-      renderizar: (b) => numero(b.duracion ?? null, 1),
+      renderizar: (b) => conDato(b.duracion, (v) => numero(v, 1)),
       textoCsv: (b) => String(b.duracion ?? ""),
     },
     {
@@ -108,7 +109,7 @@ export default function Bonos() {
       titulo: "Paridad",
       alineacion: "derecha",
       ordenarPor: (b) => b.paridad ?? null,
-      renderizar: (b) => porcentaje(b.paridad ?? null, 1),
+      renderizar: (b) => conDato(b.paridad, (v) => porcentaje(v, 1)),
       textoCsv: (b) => porcentaje(b.paridad ?? null, 1),
     },
   ];
@@ -117,6 +118,7 @@ export default function Bonos() {
     <div className="flex flex-col gap-4">
       <Tarjeta titulo="Bonos soberanos" subtitulo={`Cierre al ${fechaCorta(inf.fecha)}`}>
         <Tabla
+          incrustada
           filas={bonos}
           columnas={columnas}
           claveFila={(b) => b.ticker}

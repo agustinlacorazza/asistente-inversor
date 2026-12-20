@@ -78,6 +78,33 @@ describe("PreguntaleIA", () => {
     expect(postSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("B3: el campo es multilínea (el ejemplo se lee entero), el contador queda fuera del campo y Enter envía", async () => {
+    const postSpy = vi.fn();
+    servidorMsw.use(
+      http.get("*/api/v1/decidir/consultas", () =>
+        HttpResponse.json({ corrida_id: 1, chips: [], estimacion: null, consultas: [] }),
+      ),
+      http.post("*/api/v1/decidir/consultas", async ({ request }) => {
+        postSpy(await request.json());
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderConQC(<PreguntaleIA corridaId={1} analisisVersion={1} />);
+    const campo = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
+    expect(campo.tagName).toBe("TEXTAREA");
+    expect(campo.rows).toBeGreaterThanOrEqual(2);
+    expect(campo.placeholder).toContain("Ej.:");
+    // El contador no va dentro de un contenedor del campo ni flota sobre él.
+    const contador = screen.getByText("0/280");
+    expect(contador.className).not.toContain("absolute");
+    expect(contador.contains(campo)).toBe(false);
+    // Los saltos de línea pegados se vuelven espacios: la pregunta sigue siendo de una sola línea.
+    fireEvent.change(campo, { target: { value: "¿Más\nconservador?" } });
+    expect(campo.value).toBe("¿Más conservador?");
+    fireEvent.keyDown(campo, { key: "Enter" });
+    await vi.waitFor(() => expect(postSpy).toHaveBeenCalledTimes(1));
+  });
+
   it("deshabilita envío cuando el tope mensual está agotado", async () => {
     servidorMsw.use(
       http.get("*/api/v1/decidir/consultas", () =>

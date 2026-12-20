@@ -349,7 +349,7 @@ export const TEXTOS = {
   consultasIA: {
     titulo: "Preguntale a la IA",
     subtitulo: "Consultá escenarios en porcentajes sin volver a bajar datos",
-    placeholder: "Ej.: Si subo 5 % cobertura en dólares, ¿qué cambia?",
+    placeholder: "Ej.: ¿Y si subo la cobertura en dólares?",
     enviar: "Preguntar",
     cancelar: "Cancelar",
     topeGlobo: (tope: string) => `Llegaste al tope de US$ ${tope} de este mes`,

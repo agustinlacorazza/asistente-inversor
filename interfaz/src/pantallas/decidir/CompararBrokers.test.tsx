@@ -69,6 +69,15 @@ describe("«Comparar brokers»: los chips no dependen solo del color (UX C1)", (
       expect(chip, `${id}: ${texto}`).toBeTruthy();
       expect(chip.textContent?.trim()).toBe(texto);
       expect(chip.querySelector("svg"), `${texto} lleva ícono`).toBeTruthy();
+      // N5: el chip va siempre en su propio renglón, debajo del nombre, y no parte su texto.
+      const nombre = fila(id).querySelector("[data-nombre-broker]") as HTMLElement;
+      const contenedor = chip.closest("[data-chips-broker]") as HTMLElement;
+      expect(contenedor, `${id}: los chips van debajo del nombre`).toBeTruthy();
+      expect(nombre.contains(chip)).toBe(false);
+      expect(
+        nombre.compareDocumentPosition(contenedor) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(chip.className).toContain("whitespace-nowrap");
     }
   });
 });

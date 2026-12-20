@@ -93,6 +93,19 @@ async function iniciarServidorSembrado(): Promise<{
   };
 }
 
+/**
+ * Saca el foco del elemento activo antes de capturar: la base no puede depender del anillo de foco (si no, claro y
+ * oscuro difieren según la pestaña que se haya clicado último).
+ */
+async function sinFoco(page: Page) {
+  await page.evaluate(() => {
+    const activo = document.activeElement;
+    if (activo instanceof HTMLElement && activo !== document.body) activo.blur();
+  });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(100);
+}
+
 async function asegurarTema(page: Page, tema: "claro" | "oscuro") {
   for (let i = 0; i < 3; i++) {
     const actual = await page.evaluate(() => document.documentElement.getAttribute("data-tema"));
@@ -154,6 +167,7 @@ test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro",
         await page.goto(`${srv.info.urlBase}${pantalla.ruta}`, { waitUntil: "networkidle" });
         await expect(page.getByRole("heading", { level: 1, name: pantalla.titulo })).toBeVisible();
         await page.waitForTimeout(250);
+        await sinFoco(page);
         await expect(page).toHaveScreenshot(`${pantalla.slug}-1280x820-${tema}.png`, {
           maxDiffPixelRatio: 0.01,
           fullPage: true,
@@ -170,6 +184,7 @@ test("regresión visual: pantallas clave en 1280x820 y 1024x680 claro y oscuro",
         await page.goto(`${srv.info.urlBase}${pantalla.ruta}`, { waitUntil: "networkidle" });
         await expect(page.getByRole("heading", { level: 1, name: pantalla.titulo })).toBeVisible();
         await page.waitForTimeout(250);
+        await sinFoco(page);
         await expect(page).toHaveScreenshot(`${pantalla.slug}-1024x680-${tema}.png`, {
           maxDiffPixelRatio: 0.01,
           fullPage: true,
@@ -208,6 +223,7 @@ test("regresión visual: pestañas del Observatorio en 1280x820 y 1024x680", asy
       for (const pestana of PESTANAS_OBSERVATORIO) {
         await page.getByRole("tab", { name: pestana.nombre }).click();
         await page.waitForTimeout(250);
+        await sinFoco(page);
         await expect(page).toHaveScreenshot(
           `observatorio-${pestana.slug}-${tamano.ancho}x${tamano.alto}-claro.png`,
           { maxDiffPixelRatio: 0.01, fullPage: true, animations: "disabled" },

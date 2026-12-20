@@ -672,3 +672,162 @@ test("recorrido G26: «Qué comprar ahora» sin franja en blanco, seis cifras al
     srv.cerrar();
   }
 });
+
+test("recorrido G26 (B1): en «Qué comprar ahora» ninguna celda numérica se parte en dos renglones a 1280 y 1024", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const srv = await iniciarServidor("sembrado");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Resultados esperados" })).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+    await expect(page.getByRole("heading", { name: "Qué comprar ahora" }).first()).toBeVisible();
+
+    for (const ancho of [1280, 1024]) {
+      await page.setViewportSize({ width: ancho, height: 820 });
+      await page.waitForTimeout(300);
+      const celdas = await page.evaluate(() => {
+        const h2 = Array.from(document.querySelectorAll("h2")).find((e) =>
+          e.textContent?.includes("Qué comprar ahora"),
+        );
+        const tabla = h2?.closest("section")?.querySelector("table");
+        if (!tabla) return null;
+        const columnasNumericas = Array.from(tabla.querySelectorAll("thead th"))
+          .map((th, i) => (th.className.includes("text-right") ? i : -1))
+          .filter((i) => i >= 0);
+        const resultado: { texto: string; alto: number; renglones: number }[] = [];
+        for (const fila of Array.from(tabla.querySelectorAll("tbody tr"))) {
+          const tds = Array.from(fila.querySelectorAll("td"));
+          for (const i of columnasNumericas) {
+            const td = tds[i];
+            if (!td) continue;
+            const rango = document.createRange();
+            rango.selectNodeContents(td);
+            const rects = Array.from(rango.getClientRects()).filter((r) => r.width > 0);
+            const tops = new Set(rects.map((r) => Math.round(r.top / 4)));
+            resultado.push({
+              texto: (td.textContent ?? "").trim(),
+              alto: Math.round(rango.getBoundingClientRect().height),
+              renglones: tops.size,
+            });
+          }
+        }
+        return { columnas: columnasNumericas.length, celdas: resultado };
+      });
+      expect(celdas, `a ${ancho} px: no se encontró la tabla`).not.toBeNull();
+      expect(celdas?.columnas ?? 0, `a ${ancho} px`).toBeGreaterThanOrEqual(4);
+      expect(celdas?.celdas.length ?? 0, `a ${ancho} px`).toBeGreaterThan(0);
+      for (const c of celdas?.celdas ?? []) {
+        expect(c.renglones, `a ${ancho} px: «${c.texto}» ocupa ${c.renglones} renglones`).toBe(1);
+        expect(c.alto, `a ${ancho} px: «${c.texto}» mide ${c.alto} px de alto`).toBeLessThanOrEqual(
+          24,
+        );
+      }
+    }
+  } finally {
+    srv.cerrar();
+  }
+});
+
+test("recorrido G26 (B2 y B3): la barra de «Uso contra tope mensual» se ve y el ejemplo de «Preguntale a la IA» se lee entero", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const srv = await iniciarServidor("sembrado");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
+
+    // B3: el placeholder (que envuelve) entra completo en el campo y el contador no lo pisa.
+    const campo = page.getByRole("textbox", { name: "Preguntale a la IA" });
+    await expect(campo).toBeVisible();
+    const medidaCampo = await campo.evaluate((el) => {
+      const area = el as HTMLTextAreaElement;
+      const estilo = getComputedStyle(area);
+      const espejo = document.createElement("div");
+      espejo.textContent = area.placeholder;
+      espejo.style.cssText = `position:absolute;visibility:hidden;white-space:pre-wrap;word-wrap:break-word;box-sizing:border-box;width:${area.clientWidth}px;font:${estilo.font};padding:${estilo.padding};border:0;`;
+      document.body.appendChild(espejo);
+      const alto = espejo.getBoundingClientRect().height;
+      espejo.remove();
+      const contador = Array.from(document.querySelectorAll("span")).find((s) =>
+        /^\d+\/280$/.test(s.textContent ?? ""),
+      );
+      const cajaCampo = area.getBoundingClientRect();
+      const cajaContador = contador?.getBoundingClientRect();
+      return {
+        altoPlaceholder: Math.ceil(alto),
+        altoCampo: area.clientHeight,
+        solapa: cajaContador
+          ? cajaContador.left < cajaCampo.right &&
+            cajaContador.right > cajaCampo.left &&
+            cajaContador.top < cajaCampo.bottom &&
+            cajaContador.bottom > cajaCampo.top
+          : null,
+      };
+    });
+    expect(
+      medidaCampo.altoPlaceholder,
+      "el ejemplo no entra entero en el campo",
+    ).toBeLessThanOrEqual(medidaCampo.altoCampo);
+    expect(medidaCampo.solapa, "el contador no puede pisar el campo").toBe(false);
+
+    // B2: la pista de la barra no es del color de la tarjeta y su borde se distingue (≥ 3:1).
+    await page.goto(`${srv.info.urlBase}/observatorio?pestana=configuracion&seccion=ia`, {
+      waitUntil: "networkidle",
+    });
+    const barra = page.getByRole("progressbar", { name: "Uso de presupuesto mensual IA" });
+    await expect(barra).toBeVisible();
+    for (const tema of ["claro", "oscuro"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-tema", t), tema);
+      await page.waitForTimeout(200);
+      const m = await barra.evaluate((el) => {
+        const aRgb = (color: string): [number, number, number] => {
+          const c = document.createElement("canvas");
+          c.width = c.height = 1;
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          if (!ctx) return [0, 0, 0];
+          ctx.fillStyle = "black";
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const d = ctx.getImageData(0, 0, 1, 1).data;
+          return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
+        };
+        const lum = ([r, g, b]: [number, number, number]) => {
+          const f = (v: number) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const razon = (a: [number, number, number], b: [number, number, number]) => {
+          const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+          return ((x ?? 0) + 0.05) / ((y ?? 0) + 0.05);
+        };
+        const tarjeta = el.closest("section");
+        const fondoTarjeta = aRgb(tarjeta ? getComputedStyle(tarjeta).backgroundColor : "white");
+        const estilo = getComputedStyle(el);
+        const pista = aRgb(estilo.backgroundColor);
+        const borde = aRgb(estilo.borderTopColor);
+        return {
+          pistaDistinta: pista.join() !== fondoTarjeta.join(),
+          contrasteBorde: razon(borde, fondoTarjeta),
+          grosorBorde: parseFloat(estilo.borderTopWidth),
+          alto: el.getBoundingClientRect().height,
+        };
+      });
+      expect(m.pistaDistinta, `tema ${tema}: la pista es del color de la tarjeta`).toBe(true);
+      expect(m.grosorBorde, `tema ${tema}`).toBeGreaterThanOrEqual(1);
+      expect(m.contrasteBorde, `tema ${tema}: borde de la pista`).toBeGreaterThanOrEqual(3);
+      expect(m.alto, `tema ${tema}`).toBeGreaterThanOrEqual(8);
+    }
+  } finally {
+    srv.cerrar();
+  }
+});

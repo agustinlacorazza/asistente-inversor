@@ -133,12 +133,14 @@ export function TabFuentes({ ahora }: PropiedadesTabFuentes = {}) {
           </div>
         ) : consulta.isError ? (
           <EstadoError
+            incrustada
             error={consulta.error}
             titulo={T.lista.errorCarga}
             alReintentar={() => void consulta.refetch()}
           />
         ) : fuentes.length === 0 ? (
           <EstadoVacio
+            incrustada
             icono="Newspaper"
             titulo={T.lista.vacioTitulo}
             descripcion={T.lista.vacioDescripcion}

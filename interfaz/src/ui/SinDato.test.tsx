@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { SinDato } from "./SinDato";
+import { SinDato, conDato } from "./SinDato";
 
 describe("SinDato (G26 §5.2)", () => {
   it("dice «Sin dato» con el mismo peso (400) y color (texto-2) en todos los tamaños", () => {
@@ -10,6 +10,8 @@ describe("SinDato (G26 §5.2)", () => {
       const raiz = container.firstElementChild as HTMLElement;
       expect(raiz.textContent).toBe("Sin dato");
       expect(raiz.className).toContain("font-normal");
+      // N1: aunque la columna de la tabla sea monoespaciada, «Sin dato» va siempre en la tipografía del texto.
+      expect(raiz.className).toContain("font-sans");
       expect(raiz.className).toContain("text-texto-2");
       expect(raiz.className).not.toMatch(/font-(medium|semibold|bold)/);
       expect(raiz.className).not.toContain("text-texto-3");
@@ -44,5 +46,17 @@ describe("SinDato (G26 §5.2)", () => {
     expect((await screen.findByRole("tooltip")).textContent).toContain(
       "La fuente no informó este dato.",
     );
+  });
+
+  it("conDato muestra el número formateado, y «Sin dato» (nunca «s/d») cuando falta", () => {
+    const { container, rerender } = render(<>{conDato(1.5, (v) => `US$ ${v}`)}</>);
+    expect(container.textContent).toBe("US$ 1.5");
+    for (const faltante of [null, undefined, Number.NaN]) {
+      rerender(<>{conDato(faltante, (v) => `US$ ${v}`)}</>);
+      expect(container.textContent).toBe("Sin dato");
+      expect(container.textContent).not.toContain("s/d");
+    }
+    rerender(<>{conDato(0, (v) => `US$ ${v}`)}</>);
+    expect(container.textContent).toBe("US$ 0");
   });
 });

@@ -141,6 +141,7 @@ export default function Proyecciones() {
 
       <Tarjeta titulo="Escenarios históricos de estrés">
         <Tabla
+          incrustada
           filas={filasEstres}
           columnas={colsEstres}
           claveFila={(f) => f.episodio ?? f.nombre ?? JSON.stringify(f)}

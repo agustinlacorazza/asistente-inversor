@@ -99,9 +99,10 @@ export function MarcoGrafico<T>({
       ) : null}
 
       {vacio ? (
-        <EstadoVacio titulo={titulo} descripcion={mensajeVacio} />
+        <EstadoVacio incrustada titulo={titulo} descripcion={mensajeVacio} />
       ) : comoTabla ? (
         <TablaFinanciera
+          incrustada
           filas={filasTabla}
           columnas={columnasTabla}
           claveFila={(f) => claveFila(f, filasTabla.indexOf(f))}

@@ -212,11 +212,13 @@ function TabHoy({ alAbrirIA }: { alAbrirIA: () => void }) {
           <Esqueleto className="h-24 w-full" />
         ) : historiasQuery.isError ? (
           <EstadoError
+            incrustada
             error={historiasQuery.error}
             alReintentar={() => void historiasQuery.refetch()}
           />
         ) : historias.length === 0 ? (
           <EstadoVacio
+            incrustada
             icono="Newspaper"
             titulo={
               estado.documentos_del_periodo > 0
@@ -423,6 +425,7 @@ function TabEscenarios({ alRehacer }: { alRehacer: (() => void) | null }) {
           <Esqueleto className="h-32 w-full" />
         ) : tesisQuery.isError ? (
           <EstadoVacio
+            incrustada
             icono="Sparkles"
             titulo="Sin escenarios todavía"
             descripcion="Se generan junto con la lectura de la IA."
@@ -447,11 +450,13 @@ function TabEscenarios({ alRehacer }: { alRehacer: (() => void) | null }) {
           <Esqueleto className="h-32 w-full" />
         ) : senalesQuery.isError ? (
           <EstadoError
+            incrustada
             error={senalesQuery.error}
             alReintentar={() => void senalesQuery.refetch()}
           />
         ) : (senalesQuery.data ?? []).length === 0 ? (
           <EstadoVacio
+            incrustada
             icono="Newspaper"
             titulo="Sin señales todavía"
             descripcion="Van a aparecer con la próxima lectura de la IA."
@@ -481,11 +486,13 @@ function TabEscenarios({ alRehacer }: { alRehacer: (() => void) | null }) {
           <Esqueleto className="h-20 w-full" />
         ) : aciertosQuery.isError ? (
           <EstadoError
+            incrustada
             error={aciertosQuery.error}
             alReintentar={() => void aciertosQuery.refetch()}
           />
         ) : aciertosQuery.data?.pocas_observaciones !== false ? (
           <EstadoVacio
+            incrustada
             icono="Newspaper"
             titulo="Todavía pocas observaciones"
             descripcion="Hacen falta más señales evaluadas para mostrar un tablero confiable."

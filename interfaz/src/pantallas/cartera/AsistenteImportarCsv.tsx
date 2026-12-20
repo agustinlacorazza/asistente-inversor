@@ -276,6 +276,7 @@ export function AsistenteImportarCsv({ alCompletar }: { alCompletar: () => void 
           ) : null}
 
           <Tabla
+            incrustada
             filas={prev.filas_validas}
             columnas={colsPreview}
             claveFila={(f) => `${f.fila_origen}-${f.ticker}`}

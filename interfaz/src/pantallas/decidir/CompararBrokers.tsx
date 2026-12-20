@@ -129,20 +129,32 @@ export function CompararBrokers({
                 className="min-h-[52px] border-b border-borde align-top last:border-b-0"
               >
                 <th scope="row" className="py-2 pr-3 text-left align-top font-normal">
-                  <span className="flex flex-wrap items-center gap-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto">
-                    <span>{nombre}</span>
-                    {principal === fila.broker ? (
-                      <Chip tono="info" conIcono>
-                        {B.principal}
-                      </Chip>
-                    ) : null}
-                    {sinDato ? (
-                      <Chip tono="neutral" conIcono>
-                        {TB.sinTarifa}
-                      </Chip>
-                    ) : null}
-                    {masBarato ? <Chip tono="positivo">{TB.masBarato}</Chip> : null}
+                  <span
+                    data-nombre-broker
+                    className="block text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto"
+                  >
+                    {nombre}
                   </span>
+                  {principal === fila.broker || sinDato || masBarato ? (
+                    // Los chips siempre van debajo del nombre: así la altura de la fila no depende de cuánto entre al lado.
+                    <span data-chips-broker className="mt-1 flex flex-wrap items-center gap-2">
+                      {principal === fila.broker ? (
+                        <Chip tono="info" conIcono className="whitespace-nowrap">
+                          {B.principal}
+                        </Chip>
+                      ) : null}
+                      {sinDato ? (
+                        <Chip tono="neutral" conIcono className="whitespace-nowrap">
+                          {TB.sinTarifa}
+                        </Chip>
+                      ) : null}
+                      {masBarato ? (
+                        <Chip tono="positivo" className="whitespace-nowrap">
+                          {TB.masBarato}
+                        </Chip>
+                      ) : null}
+                    </span>
+                  ) : null}
                   <span
                     className={cn(
                       "mt-1 block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2",

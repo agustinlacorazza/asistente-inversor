@@ -90,6 +90,7 @@ export function ListaCompras({
   return (
     <Tarjeta titulo={titulo} subtitulo={pieTexto}>
       <Tabla
+        incrustada
         filas={compras}
         columnas={columnas}
         claveFila={(c) => `${c.ticker}-${c.monto}`}

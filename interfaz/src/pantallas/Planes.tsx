@@ -172,6 +172,7 @@ export default function Planes() {
       >
         {!hayPlanes ? (
           <EstadoVacio
+            incrustada
             titulo="Sin planes calculados todavía"
             descripcion="Generá un informe para calcular las alternativas a 3 y 6 meses."
           />
@@ -234,11 +235,13 @@ export default function Planes() {
       >
         {guardados.length === 0 ? (
           <EstadoVacio
+            incrustada
             titulo="Todavía no elegiste ningún plan"
             descripcion="Elegí «Seguir este plan» en una de las alternativas de arriba."
           />
         ) : (
           <Tabla
+            incrustada
             filas={guardados}
             columnas={colsGuardados}
             claveFila={(g) => String(g.id)}
@@ -258,6 +261,7 @@ export default function Planes() {
           </p>
         ) : (
           <EstadoVacio
+            incrustada
             titulo="Todavía no hay planes terminados"
             descripcion="La primera medición llega cuando venza el primer plan de 3 meses."
           />

@@ -12,7 +12,7 @@ import {
   Tarjeta,
   type ColumnaTabla,
 } from "../ui";
-import { KpiCard } from "./KpiCard";
+import { Cifra } from "./Cifra";
 
 type FilaProvRol = components["schemas"]["FilaCalidadProveedorRolAPI"];
 type FilaAnalisisCal = components["schemas"]["FilaCalidadAnalisisAPI"];
@@ -162,13 +162,20 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
         }
       >
         <div className="grid gap-4 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <KpiCard
+          <div className="flex flex-col gap-1 md:col-span-5">
+            <span className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2">
+              {TEXTOS.presupuestoIA.gastado}
+            </span>
+            <Cifra
               etiqueta={TEXTOS.presupuestoIA.gastado}
               valor={`US$ ${numero(gastado, 4)}`}
               formato="texto"
-              contexto={`Tope mensual: ${dolares(tope)}`}
+              tamano="kpi"
+              className="tracking-[-0.015em]"
             />
+            <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
+              {`Tope mensual: ${dolares(tope)}`}
+            </p>
           </div>
           <div className="flex flex-col justify-between gap-2 md:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -185,7 +192,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
               aria-valuemax={100}
               aria-valuenow={Math.round(pctBarra)}
               aria-label="Uso de presupuesto mensual IA"
-              className="h-2 w-full overflow-hidden rounded-[var(--radio-pill)] bg-superficie"
+              className="box-content h-[8px] w-full overflow-hidden rounded-[var(--radio-pill)] border border-borde-campo bg-hover"
             >
               <div
                 className="h-full transition-all"
@@ -206,11 +213,13 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
       <Tarjeta titulo={TEXTOS.presupuestoIA.tablaProveedorTitulo}>
         {cal.por_proveedor_rol.length === 0 ? (
           <EstadoVacio
+            incrustada
             titulo="Sin llamadas de IA registradas todavía"
             descripcion="Cuando ejecutes análisis o consultas, verás el detalle de uso y costos por rol."
           />
         ) : (
           <TablaFinanciera
+            incrustada
             filas={cal.por_proveedor_rol}
             claveFila={(r) => `${r.proveedor}-${r.modelo}-${r.rol}`}
             columnas={colsProvRol}
@@ -222,6 +231,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
       {cal.por_analisis.length > 0 ? (
         <Tarjeta titulo={TEXTOS.presupuestoIA.tablaAnalisisTitulo}>
           <TablaFinanciera
+            incrustada
             filas={cal.por_analisis}
             claveFila={(r) => String(r.analisis_id)}
             columnas={colsAnalisis}

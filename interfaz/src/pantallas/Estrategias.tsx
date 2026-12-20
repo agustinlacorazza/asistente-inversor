@@ -5,6 +5,7 @@ import { useUltimoInforme } from "../funciones/informe";
 import { TEXTOS } from "../textos";
 import {
   Chip,
+  conDato,
   Esqueleto,
   EstadoError,
   EstadoVacio,
@@ -101,21 +102,21 @@ export default function Estrategias() {
       clave: "sharpe",
       titulo: "Sharpe",
       alineacion: "derecha",
-      renderizar: (r) => numero(r.sharpe ?? null, 2),
+      renderizar: (r) => conDato(r.sharpe, (v) => numero(v, 2)),
       textoCsv: (r) => String(r.sharpe ?? ""),
     },
     {
       clave: "ret",
       titulo: "Retorno anual",
       alineacion: "derecha",
-      renderizar: (r) => porcentaje(r.retorno_anual ?? null, 1),
+      renderizar: (r) => conDato(r.retorno_anual, (v) => porcentaje(v, 1)),
       textoCsv: (r) => porcentaje(r.retorno_anual ?? null, 1),
     },
     {
       clave: "dd",
       titulo: "Caída máx.",
       alineacion: "derecha",
-      renderizar: (r) => porcentaje(r.max_caida ?? null, 1),
+      renderizar: (r) => conDato(r.max_caida, (v) => porcentaje(v, 1)),
       textoCsv: (r) => porcentaje(r.max_caida ?? null, 1),
     },
   ];
@@ -132,6 +133,7 @@ export default function Estrategias() {
       }
     >
       <Tabla
+        incrustada
         filas={reglas}
         columnas={columnas}
         claveFila={(r) => r.clave ?? r.nombre}

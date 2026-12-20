@@ -322,12 +322,14 @@ export default function Cartera() {
 
         {estado.tenencias.length === 0 ? (
           <EstadoVacio
+            incrustada
             icono="Briefcase"
             titulo="Todavía no cargaste tenencias"
             descripcion="Sumá una posición arriba o importá el CSV de tu broker más abajo."
           />
         ) : (
           <Tabla
+            incrustada
             filas={estado.tenencias}
             columnas={colsTenencias}
             claveFila={(f) => String(f.id ?? `${f.ticker}-${f.fecha}`)}
@@ -369,6 +371,7 @@ export default function Cartera() {
           </Boton>
         </div>
         <Tabla
+          incrustada
           filas={estado.rebalanceo}
           columnas={colsRebalanceo}
           claveFila={(f) => f.clase}
@@ -389,11 +392,13 @@ export default function Cartera() {
       >
         {estado.resultados.length === 0 ? (
           <EstadoVacio
+            incrustada
             titulo="Sin corridas históricas suficientes"
             descripcion="Cuando acumules corridas con precios posteriores vas a ver los resultados por horizonte."
           />
         ) : (
           <Tabla
+            incrustada
             filas={estado.resultados}
             columnas={colsResultados}
             claveFila={(f) => String(f.corrida_id)}

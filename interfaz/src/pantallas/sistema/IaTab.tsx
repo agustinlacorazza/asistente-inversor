@@ -332,6 +332,7 @@ export function IaTab() {
 
       <Tarjeta titulo="Uso y costos por proveedor (últimos 30 días)">
         <Tabla
+          incrustada
           filas={filasTel}
           columnas={colsTel}
           claveFila={(f) => `${f.proveedor}-${f.modelo}`}

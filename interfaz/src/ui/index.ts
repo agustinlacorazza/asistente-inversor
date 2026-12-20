@@ -55,7 +55,7 @@ export { PanelLateral, type PropiedadesPanelLateral } from "./PanelLateral";
 export { Pasos, type EstadoPaso, type PasoItem } from "./Pasos";
 export { Pestanas, type DefinicionPestana, type PropiedadesPestanas } from "./Pestanas";
 export { Popover, PopoverCerrar, type PropiedadesPopover } from "./Popover";
-export { SinDato, type PropiedadesSinDato } from "./SinDato";
+export { SinDato, conDato, type PropiedadesSinDato } from "./SinDato";
 export { Segmentado, type OpcionSegmentado, type PropiedadesSegmentado } from "./Segmentado";
 export { Selector, type OpcionSelector, type PropiedadesSelector } from "./Selector";
 export { Tabla, TablaFinanciera, type ColumnaTabla, type PropiedadesTabla } from "./Tabla";

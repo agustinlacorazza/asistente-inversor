@@ -75,6 +75,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
 
       {modoTabla ? (
         <TablaFinanciera
+          incrustada
           filas={activas}
           claveFila={(r) => r.clase}
           columnas={columnas}

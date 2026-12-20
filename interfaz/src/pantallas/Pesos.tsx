@@ -8,6 +8,7 @@ import { useUltimoInforme } from "../funciones/informe";
 import { TEXTOS } from "../textos";
 import {
   SinDato,
+  conDato,
   Alerta,
   Chip,
   Esqueleto,
@@ -182,28 +183,28 @@ export default function Pesos() {
       clave: "dias",
       titulo: "Días",
       alineacion: "derecha",
-      renderizar: (l) => numero(l.dias ?? null, 0),
+      renderizar: (l) => conDato(l.dias, (v) => numero(v, 0)),
       textoCsv: (l) => String(l.dias ?? ""),
     },
     {
       clave: "precio",
       titulo: "Precio",
       alineacion: "derecha",
-      renderizar: (l) => pesos(l.precio ?? null),
+      renderizar: (l) => conDato(l.precio, (v) => pesos(v)),
       textoCsv: (l) => String(l.precio ?? ""),
     },
     {
       clave: "tem",
       titulo: "TEM",
       alineacion: "derecha",
-      renderizar: (l) => porcentaje(l.tem ?? null, 2),
+      renderizar: (l) => conDato(l.tem, (v) => porcentaje(v, 2)),
       textoCsv: (l) => porcentaje(l.tem ?? null, 2),
     },
     {
       clave: "tna",
       titulo: "TNA",
       alineacion: "derecha",
-      renderizar: (l) => porcentaje(l.tna ?? null, 1),
+      renderizar: (l) => conDato(l.tna, (v) => porcentaje(v, 1)),
       textoCsv: (l) => porcentaje(l.tna ?? null, 1),
     },
   ];
@@ -284,6 +285,7 @@ export default function Pesos() {
           />
         </div>
         <TablaFinanciera
+          incrustada
           filas={itemsAmpliados}
           columnas={columnasAmpliadas}
           claveFila={(it) => it.ticker}
@@ -298,6 +300,7 @@ export default function Pesos() {
         <>
           <Tarjeta titulo="Letras del Tesoro en pesos">
             <Tabla
+              incrustada
               filas={letras}
               columnas={columnasLetras}
               claveFila={(l) => l.ticker}
