@@ -19,7 +19,7 @@ export function CandidatosFeed({ candidatos, alUsar }: PropiedadesCandidatosFeed
     <section className="mt-3 border-t border-borde pt-3" data-testid="candidatos-feed">
       {visibles.length === 0 ? (
         <p className="m-0 flex items-start gap-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
-          <Icono nombre="Info" size={14} className="mt-[3px] shrink-0 text-info" />
+          <Icono nombre="Info" size={14} className="mt-1 shrink-0 text-info" />
           <span>{T.ninguno}</span>
         </p>
       ) : (

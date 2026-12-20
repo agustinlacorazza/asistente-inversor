@@ -1,4 +1,4 @@
-import { api } from "../api/cliente";
+import { api, extraerDatos } from "../api/cliente";
 
 export type TemaPreferencia = "claro" | "oscuro" | "sistema";
 export type DensidadPreferencia = "comoda" | "compacta";
@@ -22,7 +22,7 @@ const CLAVE_MONEDA = "inversor:moneda_vista";
 function temaResuelto(tema: TemaPreferencia): "claro" | "oscuro" {
   if (tema === "claro" || tema === "oscuro") return tema;
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "oscuro";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
   }
   return "oscuro";
 }
@@ -64,6 +64,65 @@ export function aplicarPreferenciasIniciales(): {
   aplicarTemaDom(tema);
   aplicarDensidadDom(densidad);
   return { tema, densidad, sinSoloColor, monedaVista };
+}
+
+const TEMAS_VALIDOS: readonly string[] = ["claro", "oscuro", "sistema"];
+const DENSIDADES_VALIDAS: readonly string[] = ["comoda", "compacta"];
+
+function hayLocal(clave: string): boolean {
+  try {
+    return window.localStorage.getItem(clave) !== null;
+  } catch {
+    return true; // sin acceso a storage no hay nada que completar
+  }
+}
+
+function guardarLocal(clave: string, valor: string): void {
+  try {
+    window.localStorage.setItem(clave, valor);
+  } catch {
+    // Sin acceso a storage en entorno restringido
+  }
+}
+
+/**
+ * D4 (G26 §6.2): si el navegador no tiene guardado el tema, la densidad o «No usar solo el color» (instalación
+ * nueva, otro perfil, datos borrados) pero el servidor sí, se aplica y se guarda lo del servidor. Lo que ya está en el
+ * navegador manda y no se pisa. Si el navegador lo tiene todo, no pregunta. Nunca falla: sin servidor, nada cambia.
+ * Devuelve `true` si aplicó algo.
+ */
+export async function sincronizarPreferenciasDelServidor(): Promise<boolean> {
+  if (hayLocal(CLAVE_TEMA) && hayLocal(CLAVE_DENSIDAD) && hayLocal(CLAVE_TRAMA)) return false;
+  let guardadas: Record<string, unknown>;
+  try {
+    const datos = extraerDatos(await api.GET("/api/v1/preferencias"));
+    guardadas = datos.preferencias ?? {};
+  } catch {
+    return false;
+  }
+  let aplico = false;
+  const tema = guardadas.tema;
+  if (!hayLocal(CLAVE_TEMA) && typeof tema === "string" && TEMAS_VALIDOS.includes(tema)) {
+    guardarLocal(CLAVE_TEMA, tema);
+    aplicarTemaDom(tema as TemaPreferencia);
+    aplico = true;
+  }
+  const densidad = guardadas.densidad;
+  if (
+    !hayLocal(CLAVE_DENSIDAD) &&
+    typeof densidad === "string" &&
+    DENSIDADES_VALIDAS.includes(densidad)
+  ) {
+    guardarLocal(CLAVE_DENSIDAD, densidad);
+    aplicarDensidadDom(densidad as DensidadPreferencia);
+    aplico = true;
+  }
+  const tramas = guardadas.sin_solo_color;
+  if (!hayLocal(CLAVE_TRAMA) && typeof tramas === "boolean") {
+    guardarLocal(CLAVE_TRAMA, tramas ? "1" : "0");
+    aplico = true;
+  }
+  return aplico;
 }
 
 export async function guardarPreferencia(

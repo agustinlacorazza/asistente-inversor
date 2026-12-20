@@ -126,7 +126,7 @@ export function TablaFinanciera<T>({
         <header className="flex flex-wrap items-start justify-between gap-2 border-b border-borde px-5 py-4">
           <div className="min-w-0">
             {titulo ? (
-              <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-[22px] font-semibold text-texto">
+              <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
                 {titulo}
               </h2>
             ) : null}

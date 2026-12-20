@@ -11,6 +11,7 @@ import { asegurarSesion } from "./api/sesion";
 z.config({ jitless: true });
 import { reportarErrorCliente } from "./api/registroCliente";
 import { MonedaVistaProvider } from "./funciones/moneda";
+import { sincronizarPreferenciasDelServidor } from "./funciones/preferencias";
 import { TrabajoEnCursoProvider } from "./funciones/trabajos";
 import { enrutador } from "./rutas/enrutador";
 
@@ -68,7 +69,7 @@ class LimiteErrores extends Component<{ children: ReactNode }, { error: Error | 
       return (
         <div className="flex min-h-screen items-center justify-center bg-plano p-6 text-texto">
           <div className="max-w-md rounded-[var(--radio-lg)] border border-borde bg-superficie p-6">
-            <h1 className="m-0 text-lg font-semibold text-texto">
+            <h1 className="m-0 text-titulo font-semibold text-texto">
               Algo salió mal en esta pantalla
             </h1>
             <p className="mt-2 text-sm text-texto-2">{this.state.error.message}</p>
@@ -107,6 +108,9 @@ async function iniciar() {
   } catch {
     // Si falla el canje inicial, las consultas reflejan el estado de sesión en la UI
   }
+
+  // G26 D4: si el navegador no recuerda tema ni densidad, se toman las del servidor antes del primer render
+  await sincronizarPreferenciasDelServidor();
 
   const raiz = document.getElementById("root");
   if (!raiz) return;

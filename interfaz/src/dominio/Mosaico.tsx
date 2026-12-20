@@ -47,7 +47,7 @@ export function Mosaico({
           decimales={decimales}
           unidad={unidad}
           procedencia={procedencia}
-          className="text-2xl font-semibold tracking-tight"
+          className="text-kpi font-semibold tracking-tight"
         />
         {serieChispa && serieChispa.length >= 2 ? (
           <Chispa

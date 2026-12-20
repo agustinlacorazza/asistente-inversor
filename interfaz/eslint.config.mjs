@@ -45,7 +45,26 @@ export default tseslint.config(
         {
           selector:
             "Literal[value=/(^|[\\s:])-?(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(0\\.5|1\\.5|2\\.5|3\\.5|7|9|11|14)([\\s\\]]|$)/]",
-          message: "Espaciado fuera de la grilla de 4 px (4 8 12 16 20 24 32 40 48 64): usá p-1, p-2, p-3, p-4…",
+          message:
+            "Espaciado fuera de la grilla de 4 px (4 8 12 16 20 24 32 40 48 64): usá p-1, p-2, p-3, p-4…",
+        },
+        {
+          selector:
+            "Literal[value=/(^|[\\s:])-?(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y|h|w|min-h|min-w|max-h|max-w|size)-\\[(\\d*[13579]|\\d*[02468][26]|\\d*[13579][048]|[26]|\\d+\\.\\d+)px\\]/]",
+          message: "Medida fuera de la grilla de 4 px: usá un múltiplo de 4 (o un token).",
+        },
+        {
+          selector: "Literal[value=/var\\(--(gris|azul|verde|ambar|rojo|serie)-\\d/]",
+          message:
+            "No uses primitivas de color: usá un token semántico (--texto, --borde, --positivo…).",
+        },
+        {
+          selector: "TemplateElement[value.raw=/var\\(--(gris|azul|verde|ambar|rojo|serie)-\\d/]",
+          message: "No uses primitivas de color: usá un token semántico.",
+        },
+        {
+          selector: "Literal[value=/\\b(rgba?|hsla?|oklch|oklab|color-mix)\\(/]",
+          message: "Colores solo en estilos/tokens.css.",
         },
         {
           selector: "JSXText[value=/^\\s*[a-z]+(_[a-z]+)+\\s*$/]",

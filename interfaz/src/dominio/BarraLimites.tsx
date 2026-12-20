@@ -54,7 +54,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
           <span className="inline-flex items-center gap-2">
             <span>{porcentaje(r.maxPct / 100, 0)}</span>
             {enLimite ? (
-              <span className="text-[12px] text-cautela">{TEXTOS.decidir.enElLimite}</span>
+              <span className="text-etiqueta text-cautela">{TEXTOS.decidir.enElLimite}</span>
             ) : null}
           </span>
         );
@@ -65,7 +65,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
   return (
     <Tarjeta>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-[length:var(--texto-h2)] leading-[22px] font-semibold text-texto">
+        <h3 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
           {TEXTOS.decidir.repartoLimitesTitulo}
         </h3>
         <Boton variante="fantasma" tamano="sm" onClick={() => setModoTabla((v) => !v)}>
@@ -101,7 +101,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
             })}
           </div>
 
-          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px] tabular-nums">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-cuerpo-sm tabular-nums">
             {activas.map((c, idx) => {
               const color = PALETA_SERIES[idx % PALETA_SERIES.length] ?? "var(--s1)";
               const maxEscala = Math.max(c.maxPct, c.actualPct, c.estrategicoPct, 10);
@@ -127,7 +127,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
 
                   <div className="flex shrink-0 items-center gap-3">
                     {enLimite ? (
-                      <span className="text-[12px] font-medium text-cautela">
+                      <span className="text-etiqueta font-medium text-cautela">
                         {TEXTOS.decidir.enElLimite}
                       </span>
                     ) : null}

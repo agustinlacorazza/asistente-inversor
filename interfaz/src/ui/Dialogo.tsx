@@ -36,7 +36,7 @@ export function Dialogo({
         >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Dialog.Title className="m-0 text-[length:var(--texto-titulo-seccion)] leading-[22px] font-semibold text-texto">
+              <Dialog.Title className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
                 {titulo}
               </Dialog.Title>
               {descripcion ? (
@@ -97,7 +97,7 @@ export function DialogoConfirmacion({
           }}
           className="anim-dialogo fixed left-1/2 top-1/2 z-[var(--z-dialogo)] w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radio-xl)] border border-borde-fuerte bg-elevado p-6 shadow-[var(--sombra-flotante)] outline-none"
         >
-          <Dialog.Title className="m-0 text-[length:var(--texto-titulo-seccion)] leading-[22px] font-semibold text-texto">
+          <Dialog.Title className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
             {titulo}
           </Dialog.Title>
           <Dialog.Description className="m-0 mt-2 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto-2">

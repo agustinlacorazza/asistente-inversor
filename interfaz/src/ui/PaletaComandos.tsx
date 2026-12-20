@@ -79,7 +79,7 @@ export function PaletaComandos({ abierta, alCambiarAbierta, comandos }: Propieda
                           <span className="truncate">{cmd.etiqueta}</span>
                         </span>
                         {cmd.atajo ? (
-                          <kbd className="rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido px-1 text-[length:var(--texto-micro)] leading-[16px] font-medium text-texto-3 fuente-mono">
+                          <kbd className="rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido px-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3 fuente-mono">
                             {cmd.atajo}
                           </kbd>
                         ) : null}

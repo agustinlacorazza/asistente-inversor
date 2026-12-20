@@ -38,7 +38,7 @@ export function ResumenRiesgo({
       <div className="rounded-[var(--radio-md)] border border-borde bg-hundido/70 px-4 py-4">
         <p className="m-0 text-xs font-medium text-texto-2">Rendimiento esperado</p>
         <p
-          className={`tabular-nums m-0 mt-1 text-2xl font-semibold tracking-tight ${colorRendimiento}`}
+          className={`tabular-nums m-0 mt-1 text-kpi font-semibold tracking-tight ${colorRendimiento}`}
         >
           {porcentaje(rendimientoPct, 1)}
         </p>
@@ -57,7 +57,7 @@ export function ResumenRiesgo({
 
       <div className="rounded-[var(--radio-md)] border border-borde bg-hundido/70 px-4 py-4">
         <p className="m-0 text-xs font-medium text-texto-2">Pérdida en los peores casos</p>
-        <p className="tabular-nums m-0 mt-1 text-2xl font-semibold tracking-tight text-negativo">
+        <p className="tabular-nums m-0 mt-1 text-kpi font-semibold tracking-tight text-negativo">
           {cvarArs !== null ? pesos(cvarArs) : "Sin dato"}
         </p>
         <p className="tabular-nums m-0 mt-1 text-xs text-texto-3">
@@ -67,7 +67,7 @@ export function ResumenRiesgo({
 
       <div className="rounded-[var(--radio-md)] border border-borde bg-hundido/70 px-4 py-4">
         <p className="m-0 text-xs font-medium text-texto-2">Liquidez y reserva</p>
-        <p className="tabular-nums m-0 mt-1 text-2xl font-semibold tracking-tight text-texto">
+        <p className="tabular-nums m-0 mt-1 text-kpi font-semibold tracking-tight text-texto">
           {porcentaje(liquidezPct, 0)}
         </p>
         <p className="tabular-nums m-0 mt-1 text-xs text-texto-3">

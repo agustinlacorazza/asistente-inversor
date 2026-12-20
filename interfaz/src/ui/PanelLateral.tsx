@@ -37,7 +37,7 @@ export function PanelLateral({
         >
           <header className="flex min-h-14 items-start justify-between gap-2 border-b border-borde px-6 py-4">
             <div className="min-w-0">
-              <Dialog.Title className="m-0 text-[length:var(--texto-titulo-seccion)] leading-[22px] font-semibold text-texto">
+              <Dialog.Title className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
                 {titulo}
               </Dialog.Title>
               {descripcion ? (

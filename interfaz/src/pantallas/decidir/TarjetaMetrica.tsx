@@ -142,7 +142,7 @@ export function TarjetaMetricaCargando({ etiqueta }: { etiqueta: string }) {
         <Esqueleto retardoMs={0} className="h-7 w-[120px]" />
         <Esqueleto retardoMs={0} className="h-3 w-[160px] max-w-full" />
         <Esqueleto retardoMs={0} className="h-3 w-[100px] max-w-full" />
-        <Esqueleto retardoMs={0} className="mt-auto h-3 w-[90px]" />
+        <Esqueleto retardoMs={0} className="mt-auto h-3 w-24" />
       </dd>
     </div>
   );

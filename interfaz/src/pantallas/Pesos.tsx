@@ -341,7 +341,7 @@ export default function Pesos() {
                       className="grid grid-cols-[88px_1fr_72px] items-center gap-2 text-xs"
                     >
                       <span className="tabular-nums text-texto-2">{fl.fecha}</span>
-                      <div className="flex h-3 w-full overflow-hidden rounded-[var(--radio-xs)] bg-superficie-2">
+                      <div className="flex h-3 w-full overflow-hidden rounded-[var(--radio-sm)] bg-hundido">
                         <div className="bg-[var(--s1)]" style={{ width: `${pctInt}%` }} />
                         <div className="bg-[var(--s2)]" style={{ width: `${pctCap}%` }} />
                       </div>

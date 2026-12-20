@@ -123,7 +123,11 @@ if (Test-Path "interfaz/package.json") {
 
 # [12] Validación de paleta (E11)
 if (Test-Path "scripts/validar_paleta.py") {
-    Ejecutar-Paso "12" "validar_paleta.py" { uv run python scripts/validar_paleta.py }
+    Ejecutar-Paso "12" "validar_paleta.py y generar_escalas.py --verificar" {
+        uv run python scripts/generar_escalas.py --verificar
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        uv run python scripts/validar_paleta.py
+    }
 } else {
     Omitir-Paso "12" "validar_paleta.py" "todavía no existe scripts/validar_paleta.py (E11)"
 }

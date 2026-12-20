@@ -85,12 +85,12 @@ export function TarjetaPropuesta({
               <span
                 className={cn(
                   "text-[length:var(--texto-cuerpo)] leading-5 font-semibold text-texto",
-                  pata.tipo_objetivo === "instrumento" ? "font-mono text-[13px]" : "",
+                  pata.tipo_objetivo === "instrumento" ? "font-mono text-cuerpo-sm" : "",
                 )}
               >
                 {etiquetaObjetivo(pata.objetivo, pata.tipo_objetivo)}
               </span>
-              <span className="font-mono text-[13px] font-medium text-texto-2 tabular-nums">
+              <span className="font-mono text-cuerpo-sm font-medium text-texto-2 tabular-nums">
                 {fmtPpConSigno(pata.aplicable_pp !== 0 ? pata.aplicable_pp : pata.pedido_pp)}
               </span>
             </div>
@@ -150,7 +150,7 @@ export function TarjetaPropuesta({
         <Boton
           variante="fantasma"
           tamano="sm"
-          className="mt-1 h-6 px-1 text-[12px]"
+          className="mt-1 h-6 px-1 text-etiqueta"
           onClick={() => setExpandido((v) => !v)}
         >
           {expandido ? TEXTOS.propuestas.verMenos : TEXTOS.propuestas.verMas}
@@ -165,7 +165,7 @@ export function TarjetaPropuesta({
               type="button"
               onClick={() => alAbrirEvidencia(ev)}
               title={ev.titulo}
-              className="inline-flex cursor-pointer items-center rounded-[var(--radio-sm)] border border-borde bg-hundido px-2 py-1 font-mono text-[12px] font-medium text-texto-2 transition-colors hover:border-borde-fuerte hover:text-texto"
+              className="inline-flex cursor-pointer items-center rounded-[var(--radio-sm)] border border-borde bg-hundido px-2 py-1 font-mono text-etiqueta font-medium text-texto-2 transition-colors hover:border-borde-fuerte hover:text-texto"
             >
               {ev.id}
             </button>
@@ -183,7 +183,7 @@ export function TarjetaPropuesta({
               />
               <span aria-hidden="true" className="absolute top-0 right-0 h-full w-0.5 bg-texto-3" />
             </div>
-            <span className="text-[12px] leading-4 text-texto-3">
+            <span className="text-etiqueta leading-4 text-texto-3">
               {textoLimiteAcotado(propuesta)}
             </span>
           </div>
@@ -191,7 +191,7 @@ export function TarjetaPropuesta({
       ) : null}
 
       {!esNoAplicable ? (
-        <div className="mt-3 border-t border-borde pt-2 text-[12px] leading-4 text-texto-3 tabular-nums">
+        <div className="mt-3 border-t border-borde pt-2 text-etiqueta leading-4 text-texto-3 tabular-nums">
           {impacto && impacto.esperadoPp !== null && impacto.cvarPp !== null ? (
             <span>
               Impacto estimado: rinde esperado {fmtPpConSigno(impacto.esperadoPp)} · peor caso{" "}

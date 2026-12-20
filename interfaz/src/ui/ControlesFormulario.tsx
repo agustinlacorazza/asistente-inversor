@@ -39,9 +39,9 @@ export function Interruptor({
         checked={activo}
         onCheckedChange={alCambiar}
         disabled={disabled}
-        className="relative mt-1 h-[18px] w-8 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-fuerte bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
+        className="relative mt-1 h-5 w-9 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-fuerte bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
       >
-        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-[var(--radio-pill)] bg-texto transition-transform duration-[var(--dur-rapida)] data-[state=checked]:translate-x-[15px] data-[state=checked]:bg-primario-texto" />
+        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 translate-y-0.5 rounded-[var(--radio-pill)] bg-texto transition-transform duration-[var(--dur-rapida)] data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-primario-texto" />
       </Switch.Root>
     </div>
   );

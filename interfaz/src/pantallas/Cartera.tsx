@@ -248,17 +248,17 @@ export default function Cartera() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <Tarjeta titulo="Total valuado (ARS)" subtitulo="Solo instrumentos del universo">
-          <div className="text-2xl font-semibold text-texto tabular-nums">
+          <div className="text-kpi font-semibold text-texto tabular-nums">
             {pesos(Number(estado.total_ars))}
           </div>
         </Tarjeta>
         <Tarjeta titulo="Total valuado (USD)" subtitulo="Convertido al dólar CCL vigente">
-          <div className="text-2xl font-semibold text-texto tabular-nums">
+          <div className="text-kpi font-semibold text-texto tabular-nums">
             {dolares(Number(estado.total_usd))}
           </div>
         </Tarjeta>
         <Tarjeta titulo="Dólar CCL de referencia">
-          <div className="text-2xl font-semibold text-texto tabular-nums">
+          <div className="text-kpi font-semibold text-texto tabular-nums">
             {estado.ccl_ars ? pesos(Number(estado.ccl_ars)) : <Chip tono="neutral">Sin dato</Chip>}
           </div>
         </Tarjeta>

@@ -48,7 +48,7 @@ export function AvisoLegalGate() {
           onInteractOutside={(e) => e.preventDefault()}
           className="fixed left-1/2 top-1/2 z-[var(--z-dialogo)] w-[min(92vw,34rem)] max-h-[85vh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radio-lg)] border border-borde bg-superficie p-5 shadow-[var(--sombra-flotante)] outline-none"
         >
-          <Dialog.Title className="m-0 text-base font-semibold text-texto">
+          <Dialog.Title className="m-0 text-seccion font-semibold text-texto">
             {TEXTOS.avisoLegal.titulo}
           </Dialog.Title>
           <Dialog.Description className="m-0 mt-3 text-sm text-texto-2">

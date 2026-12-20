@@ -33,7 +33,7 @@ export function Tarjeta({
         <header className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             {titulo ? (
-              <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] font-semibold leading-[22px] tracking-[-0.005em] text-texto">
+              <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] font-semibold leading-6 tracking-[-0.005em] text-texto">
                 {titulo}
               </h2>
             ) : null}

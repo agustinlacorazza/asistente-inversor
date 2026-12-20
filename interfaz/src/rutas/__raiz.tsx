@@ -36,7 +36,6 @@ import {
   type ComandoItem,
 } from "../ui";
 
-const prefsIniciales = aplicarPreferenciasIniciales();
 const CLAVE_BARRA_LATERAL = "inversor.barraLateral";
 const PanelGenerarInformeLazy = lazy(() =>
   import("../pantallas/PanelGenerarInforme").then((m) => ({ default: m.PanelGenerarInforme })),
@@ -72,7 +71,7 @@ export function MarcoAplicacion() {
   const [menuMovil, setMenuMovil] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const [generarAbierto, setGenerarAbierto] = useState(false);
-  const [tema, setTema] = useState<TemaPreferencia>(prefsIniciales.tema);
+  const [tema, setTema] = useState<TemaPreferencia>(() => aplicarPreferenciasIniciales().tema);
   const secuenciaGDesdeRef = useRef<number>(0);
 
   const saludQuery = useQuery({
@@ -464,7 +463,7 @@ export function MarcoAplicacion() {
                 <Icono nombre="Search" size={14} className="shrink-0 text-texto-3" />
                 <span>{TEXTOS.navegacion.buscarPlaceholder}</span>
               </span>
-              <kbd className="rounded-[var(--radio-sm)] border border-borde-fuerte bg-superficie px-1 text-[length:var(--texto-micro)] leading-[16px] font-medium text-texto-3 fuente-mono">
+              <kbd className="rounded-[var(--radio-sm)] border border-borde-fuerte bg-superficie px-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3 fuente-mono">
                 {TEXTOS.navegacion.buscarAtajo}
               </kbd>
             </button>

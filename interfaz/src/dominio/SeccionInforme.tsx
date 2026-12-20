@@ -22,7 +22,7 @@ function cuerpoSeccion(sec: SeccionApi) {
   if ("resumen" in c) {
     return (
       <div className="flex flex-col gap-2">
-        <ul className="m-0 list-disc pl-5 text-[15px] leading-[1.6] text-texto">
+        <ul className="m-0 list-disc pl-5 text-cuerpo leading-6 text-texto">
           {c.resumen.map((item, i) => (
             <li key={i}>{item}</li>
           ))}
@@ -40,7 +40,7 @@ function cuerpoSeccion(sec: SeccionApi) {
 
   if ("mes" in c) {
     return (
-      <div className="flex flex-col gap-2 text-[15px] leading-[1.6] text-texto">
+      <div className="flex flex-col gap-2 text-cuerpo leading-6 text-texto">
         <p className="m-0">{c.mes}</p>
         {c.anio ? <p className="m-0 text-texto-2">{c.anio}</p> : null}
       </div>
@@ -49,7 +49,7 @@ function cuerpoSeccion(sec: SeccionApi) {
 
   if ("que_vigilar" in c) {
     return (
-      <ul className="m-0 list-disc pl-5 text-[15px] leading-[1.6] text-texto">
+      <ul className="m-0 list-disc pl-5 text-cuerpo leading-6 text-texto">
         {c.que_vigilar.map((q, i) => (
           <li key={i}>{q}</li>
         ))}
@@ -59,7 +59,7 @@ function cuerpoSeccion(sec: SeccionApi) {
 
   if ("parrafos" in c) {
     return (
-      <div className="flex flex-col gap-2 text-[15px] leading-[1.6] text-texto">
+      <div className="flex flex-col gap-2 text-cuerpo leading-6 text-texto">
         {c.parrafos.map((p, i) => (
           <p key={i} className="m-0">
             {p}
@@ -71,7 +71,7 @@ function cuerpoSeccion(sec: SeccionApi) {
 
   if ("ajustes" in c) {
     return (
-      <div className="flex flex-col gap-3 text-[15px] leading-[1.6]">
+      <div className="flex flex-col gap-3 text-cuerpo leading-6">
         {c.veredicto ? (
           <div className="flex items-center gap-2 text-xs">
             <span className="text-texto-2">Revisión de riesgo:</span>

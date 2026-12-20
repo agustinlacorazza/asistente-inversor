@@ -11,11 +11,11 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     ordenarPor: (f) => f.ticker,
     renderizar: (f) => (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[13px] font-semibold text-texto">
+        <span className="font-mono text-cuerpo-sm font-semibold text-texto">
           {f.ticker === "LIQUIDEZ" ? "Liquidez" : f.ticker}
         </span>
         {f.lado === "venta" ? <Chip tono="cautela">Vender</Chip> : null}
-        {f.nota ? <span className="text-[12px] text-texto-3">{f.nota}</span> : null}
+        {f.nota ? <span className="text-etiqueta text-texto-3">{f.nota}</span> : null}
       </div>
     ),
     textoCsv: (f) => f.ticker,

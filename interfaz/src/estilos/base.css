@@ -30,6 +30,7 @@ body {
   font-size: 14px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
   font-feature-settings:
     "cv11" 1,
     "ss01" 1;
@@ -194,8 +195,8 @@ select:focus-visible {
     -45deg,
     transparent,
     transparent 4px,
-    rgba(21, 128, 61, 0.14) 4px,
-    rgba(21, 128, 61, 0.14) 6px
+    color-mix(in oklab, var(--positivo) 18%, transparent) 4px,
+    color-mix(in oklab, var(--positivo) 18%, transparent) 6px
   );
 }
 
@@ -204,25 +205,12 @@ select:focus-visible {
     45deg,
     transparent,
     transparent 4px,
-    rgba(185, 28, 28, 0.14) 4px,
-    rgba(185, 28, 28, 0.14) 6px
+    color-mix(in oklab, var(--negativo) 18%, transparent) 4px,
+    color-mix(in oklab, var(--negativo) 18%, transparent) 6px
   );
 }
 
 @media print {
-  :root,
-  [data-tema="oscuro"] {
-    color-scheme: light !important;
-    --plano: #ffffff !important;
-    --superficie: #ffffff !important;
-    --elevado: #f6f8fa !important;
-    --hundido: #f1f4f8 !important;
-    --borde: #d1d5db !important;
-    --texto: #111827 !important;
-    --texto-2: #374151 !important;
-    --texto-3: #4b5563 !important;
-  }
-
   aside,
   header button,
   .no-imprimir {

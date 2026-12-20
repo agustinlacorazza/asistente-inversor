@@ -210,7 +210,7 @@ export function PanelMultiSelector({
           onKeyDown={(e) => alTecladoFila(e, id)}
           aria-label={nombre}
           aria-describedby={opciones2.descripcion ? idDesc : undefined}
-          className="mt-[2px] flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo data-[state=indeterminate]:border-primario-fondo data-[state=indeterminate]:bg-primario-fondo"
+          className="translate-y-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo data-[state=indeterminate]:border-primario-fondo data-[state=indeterminate]:bg-primario-fondo"
         >
           <Checkbox.Indicator>
             <Icono nombre={opciones2.marcada === "indeterminate" ? "Minus" : "Check"} size={12} />

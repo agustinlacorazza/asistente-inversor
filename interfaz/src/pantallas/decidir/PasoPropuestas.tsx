@@ -62,7 +62,7 @@ export function PasoPropuestas({
   return (
     <section className="flex flex-col gap-3 xl:col-span-4" aria-label={TEXTOS.decidir.paso2Titulo}>
       <div className="flex items-center justify-between">
-        <h2 className="m-0 text-[length:var(--texto-h2)] leading-[22px] font-semibold text-texto">
+        <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
           {TEXTOS.decidir.paso2Titulo}
         </h2>
         {revisorObserva ? <Chip tono="neutral">{TEXTOS.propuestas.revisorObservar}</Chip> : null}

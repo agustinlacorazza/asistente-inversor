@@ -1,84 +1,463 @@
 @import "tailwindcss";
 
+/*
+ * Tokens del diseño (G26). Orden del archivo:
+ *   1. primitivas de claro   2. primitivas de oscuro   3. semánticos   4. tipografía, forma y movimiento
+ *   5. densidad   6. impresión   7. @theme inline (lo que ve Tailwind)
+ *
+ * Las primitivas (--gris-N, --azul-N, --verde-N, --ambar-N, --rojo-N, --serie-K-N) las escribe
+ * scripts/generar_escalas.py entre las marcas @generado: no se editan a mano (lo comprueba
+ * `generar_escalas.py --verificar`). Solo este archivo las lee: los componentes usan los semánticos.
+ *
+ * data-tema va SIEMPRE en <html>: los semánticos se resuelven en :root con las primitivas del tema.
+ * Un tema anidado en un hijo no funcionaría.
+ */
+
+/* 1. Primitivas de claro */
 :root {
   color-scheme: light;
-  --plano: #f7f8fa;
-  --superficie: #ffffff;
-  --elevado: #f2f4f7;
-  --hundido: #f4f5f8;
-  --scrim: rgba(13, 17, 23, 0.45);
+  /* @generado:inicio primitivas-claro */
+  /* gris */
+  --gris-1: #fcfdff;
+  --gris-2: #f4f6f8;
+  --gris-3: #eceff2;
+  --gris-4: #e4e8ed;
+  --gris-5: #dce1e7;
+  --gris-6: #d4dae1;
+  --gris-7: #bec5cd;
+  --gris-8: #80868f;
+  --gris-9: #70777f;
+  --gris-10: #616770;
+  --gris-11: #434951;
+  --gris-12: #1d2126;
+  /* azul */
+  --azul-1: #fbfcff;
+  --azul-2: #f4f8ff;
+  --azul-3: #e8f1ff;
+  --azul-4: #dce9ff;
+  --azul-5: #cddfff;
+  --azul-6: #bbd4ff;
+  --azul-7: #a2c3ff;
+  --azul-8: #7eabff;
+  --azul-9: #1f5ed9;
+  --azul-10: #104fca;
+  --azul-11: #1a51bd;
+  --azul-12: #223456;
+  /* verde */
+  --verde-1: #f9fefb;
+  --verde-2: #f0fbf3;
+  --verde-3: #e0f7e7;
+  --verde-4: #cdf3d9;
+  --verde-5: #baedca;
+  --verde-6: #a5e4ba;
+  --verde-7: #87d7a4;
+  --verde-8: #5ec587;
+  --verde-9: #11a05d;
+  --verde-10: #009152;
+  --verde-11: #006f3e;
+  --verde-12: #1f3c2a;
+  /* ambar */
+  --ambar-1: #fefcf8;
+  --ambar-2: #fcf7ed;
+  --ambar-3: #faefd8;
+  --ambar-4: #f8e6c1;
+  --ambar-5: #f4dba9;
+  --ambar-6: #edcf90;
+  --ambar-7: #e3bd6d;
+  --ambar-8: #d2a539;
+  --ambar-9: #b18500;
+  --ambar-10: #a17800;
+  --ambar-11: #795a00;
+  --ambar-12: #403316;
+  /* rojo */
+  --rojo-1: #fffbfb;
+  --rojo-2: #fff5f4;
+  --rojo-3: #ffebe8;
+  --rojo-4: #ffe0db;
+  --rojo-5: #ffd2cc;
+  --rojo-6: #ffc1b9;
+  --rojo-7: #ffa89e;
+  --rojo-8: #ff8276;
+  --rojo-9: #df312f;
+  --rojo-10: #ce1a1f;
+  --rojo-11: #b81d1e;
+  --rojo-12: #542723;
+  /* serie-1 */
+  --serie-1-1: #fbfdff;
+  --serie-1-2: #f3f8ff;
+  --serie-1-3: #e7f1ff;
+  --serie-1-4: #d9eaff;
+  --serie-1-5: #c9e0ff;
+  --serie-1-6: #b5d6ff;
+  --serie-1-7: #99c6ff;
+  --serie-1-8: #6fafff;
+  --serie-1-9: #257de0;
+  --serie-1-10: #106fd1;
+  --serie-1-11: #0a5eb4;
+  --serie-1-12: #213651;
+  /* serie-2 */
+  --serie-2-1: #fffcfa;
+  --serie-2-2: #fff6f2;
+  --serie-2-3: #ffece3;
+  --serie-2-4: #ffe1d4;
+  --serie-2-5: #ffd3c0;
+  --serie-2-6: #ffc3a9;
+  --serie-2-7: #ffab86;
+  --serie-2-8: #ff8d59;
+  --serie-2-9: #f47230;
+  --serie-2-10: #e4641c;
+  --serie-2-11: #a13f00;
+  --serie-2-12: #4d2b1c;
+  /* serie-3 */
+  --serie-3-1: #f9fefc;
+  --serie-3-2: #effbf7;
+  --serie-3-3: #ddf7ee;
+  --serie-3-4: #c9f3e4;
+  --serie-3-5: #b4ecd9;
+  --serie-3-6: #9de4cd;
+  --serie-3-7: #7cd7bb;
+  --serie-3-8: #4fc9a8;
+  --serie-3-9: #00b894;
+  --serie-3-10: #00a887;
+  --serie-3-11: #006d57;
+  --serie-3-12: #1b3c33;
+  /* serie-4 */
+  --serie-4-1: #fffcf8;
+  --serie-4-2: #fef7ec;
+  --serie-4-3: #ffedd6;
+  --serie-4-4: #ffe3be;
+  --serie-4-5: #fcd8a5;
+  --serie-4-6: #ffd79e;
+  --serie-4-7: #ffca7c;
+  --serie-4-8: #ffbc53;
+  --serie-4-9: #f2a600;
+  --serie-4-10: #e09900;
+  --serie-4-11: #805600;
+  --serie-4-12: #443113;
+  /* serie-5 */
+  --serie-5-1: #fffbfc;
+  --serie-5-2: #fff5f8;
+  --serie-5-3: #ffeaf1;
+  --serie-5-4: #ffdee9;
+  --serie-5-5: #ffcfdf;
+  --serie-5-6: #ffbdd5;
+  --serie-5-7: #fba9c7;
+  --serie-5-8: #fb98be;
+  --serie-5-9: #ee7fac;
+  --serie-5-10: #de719e;
+  --serie-5-11: #993d66;
+  --serie-5-12: #482b36;
+  /* serie-6 */
+  --serie-6-1: #fafef9;
+  --serie-6-2: #f1fbf0;
+  --serie-6-3: #e1f8e0;
+  --serie-6-4: #d0f4ce;
+  --serie-6-5: #bdedbb;
+  --serie-6-6: #a9e5a7;
+  --serie-6-7: #8dd88c;
+  --serie-6-8: #68c568;
+  --serie-6-9: #008a17;
+  --serie-6-10: #007b13;
+  --serie-6-11: #007011;
+  --serie-6-12: #223c21;
+  /* serie-7 */
+  --serie-7-1: #fcfcff;
+  --serie-7-2: #f7f7ff;
+  --serie-7-3: #eeeeff;
+  --serie-7-4: #e5e5ff;
+  --serie-7-5: #dadaff;
+  --serie-7-6: #cecdff;
+  --serie-7-7: #bcbaff;
+  --serie-7-8: #a59eff;
+  --serie-7-9: #6a4ce2;
+  --serie-7-10: #5e3cd2;
+  --serie-7-11: #5c42c6;
+  --serie-7-12: #322f57;
+  /* serie-8 */
+  --serie-8-1: #fffbfb;
+  --serie-8-2: #fff5f4;
+  --serie-8-3: #ffebe9;
+  --serie-8-4: #ffdfdc;
+  --serie-8-5: #ffd1cd;
+  --serie-8-6: #ffc1bb;
+  --serie-8-7: #ffa8a1;
+  --serie-8-8: #ff817a;
+  --serie-8-9: #ec4647;
+  --serie-8-10: #dc353a;
+  --serie-8-11: #b52128;
+  --serie-8-12: #522725;
+  /* @generado:fin primitivas-claro */
+}
 
-  --borde: #e4e7ec;
-  --borde-fuerte: #cdd2da;
+/* 2. Primitivas de oscuro */
+[data-tema="oscuro"] {
+  color-scheme: dark;
+  /* @generado:inicio primitivas-oscuro */
+  /* gris */
+  --gris-1: #0b0d11;
+  --gris-2: #1a1e22;
+  --gris-3: #252a2f;
+  --gris-4: #2e333a;
+  --gris-5: #363c43;
+  --gris-6: #414851;
+  --gris-7: #565e69;
+  --gris-8: #6e7682;
+  --gris-9: #7e8791;
+  --gris-10: #9097a1;
+  --gris-11: #bcc1c9;
+  --gris-12: #eceff2;
+  /* azul */
+  --azul-1: #0b0f18;
+  --azul-2: #0e1625;
+  --azul-3: #101f3d;
+  --azul-4: #112853;
+  --azul-5: #12306a;
+  --azul-6: #163b86;
+  --azul-7: #1d4cab;
+  --azul-8: #1953c5;
+  --azul-9: #2564e0;
+  --azul-10: #2f6eeb;
+  --azul-11: #78a7ff;
+  --azul-12: #d2e2ff;
+  /* verde */
+  --verde-1: #0a110d;
+  --verde-2: #0d1911;
+  --verde-3: #0c2717;
+  --verde-4: #08331c;
+  --verde-5: #004021;
+  --verde-6: #004f2a;
+  --verde-7: #006537;
+  --verde-8: #008148;
+  --verde-9: #3bb974;
+  --verde-10: #4bc680;
+  --verde-11: #5dc788;
+  --verde-12: #d2ead9;
+  /* ambar */
+  --ambar-1: #120f08;
+  --ambar-2: #1b1509;
+  --ambar-3: #2a1e04;
+  --ambar-4: #372700;
+  --ambar-5: #443100;
+  --ambar-6: #543d00;
+  --ambar-7: #6b4f00;
+  --ambar-8: #886600;
+  --ambar-9: #e3ae28;
+  --ambar-10: #f0bb3b;
+  --ambar-11: #efc054;
+  --ambar-12: #ebe0c9;
+  /* rojo */
+  --rojo-1: #180c0a;
+  --rojo-2: #23100e;
+  --rojo-3: #39120f;
+  --rojo-4: #4d1310;
+  --rojo-5: #621110;
+  --rojo-6: #7a1112;
+  --rojo-7: #9c1517;
+  --rojo-8: #c42122;
+  --rojo-9: #fc5048;
+  --rojo-10: #ff6b60;
+  --rojo-11: #ff8276;
+  --rojo-12: #ffd8d3;
+  /* serie-1 */
+  --serie-1-1: #0a1017;
+  --serie-1-2: #0d1722;
+  --serie-1-3: #0e2138;
+  --serie-1-4: #0d2b4c;
+  --serie-1-5: #0a3461;
+  --serie-1-6: #084179;
+  --serie-1-7: #09549b;
+  --serie-1-8: #126cc3;
+  --serie-1-9: #338ced;
+  --serie-1-10: #4199fb;
+  --serie-1-11: #64abff;
+  --serie-1-12: #d1e4fb;
+  /* serie-2 */
+  --serie-2-1: #160d09;
+  --serie-2-2: #21120b;
+  --serie-2-3: #35170a;
+  --serie-2-4: #471b06;
+  --serie-2-5: #5a1f00;
+  --serie-2-6: #6e2800;
+  --serie-2-7: #8c3500;
+  --serie-2-8: #b14500;
+  --serie-2-9: #e76624;
+  --serie-2-10: #f57334;
+  --serie-2-11: #fd8752;
+  --serie-2-12: #fadbce;
+  /* serie-3 */
+  --serie-3-1: #0a110f;
+  --serie-3-2: #0c1915;
+  --serie-3-3: #09261f;
+  --serie-3-4: #033227;
+  --serie-3-5: #003e31;
+  --serie-3-6: #004d3d;
+  --serie-3-7: #00634f;
+  --serie-3-8: #007e66;
+  --serie-3-9: #00a888;
+  --serie-3-10: #25b594;
+  --serie-3-11: #49bc9e;
+  --serie-3-12: #d1e9e1;
+  /* serie-4 */
+  --serie-4-1: #130f08;
+  --serie-4-2: #1c140a;
+  --serie-4-3: #2d1d05;
+  --serie-4-4: #3b2500;
+  --serie-4-5: #482e00;
+  --serie-4-6: #593a00;
+  --serie-4-7: #724b00;
+  --serie-4-8: #916100;
+  --serie-4-9: #d28e05;
+  --serie-4-10: #df9b24;
+  --serie-4-11: #dea040;
+  --serie-4-12: #eedfca;
+  /* serie-5 */
+  --serie-5-1: #160c0f;
+  --serie-5-2: #211016;
+  --serie-5-3: #351320;
+  --serie-5-4: #48152a;
+  --serie-5-5: #5b1633;
+  --serie-5-6: #711940;
+  --serie-5-7: #912053;
+  --serie-5-8: #b72d6b;
+  --serie-5-9: #e24d8b;
+  --serie-5-10: #f05a97;
+  --serie-5-11: #ff7cad;
+  --serie-5-12: #fcd8e2;
+  /* serie-6 */
+  --serie-6-1: #0a120a;
+  --serie-6-2: #0c1a0c;
+  --serie-6-3: #0a280b;
+  --serie-6-4: #043407;
+  --serie-6-5: #004106;
+  --serie-6-6: #005009;
+  --serie-6-7: #00670f;
+  --serie-6-8: #008316;
+  --serie-6-9: #0aac23;
+  --serie-6-10: #28b934;
+  --serie-6-11: #4bc14e;
+  --serie-6-12: #d1ebcf;
+  /* serie-7 */
+  --serie-7-1: #0f0e16;
+  --serie-7-2: #161420;
+  --serie-7-3: #201c34;
+  --serie-7-4: #2a2447;
+  --serie-7-5: #342b5a;
+  --serie-7-6: #413671;
+  --serie-7-7: #544591;
+  --serie-7-8: #6b5ab7;
+  --serie-7-9: #9887ef;
+  --serie-7-10: #a494fd;
+  --serie-7-11: #a99bfa;
+  --serie-7-12: #e0dff7;
+  /* serie-8 */
+  --serie-8-1: #160c0c;
+  --serie-8-2: #211110;
+  --serie-8-3: #351515;
+  --serie-8-4: #471919;
+  --serie-8-5: #5a1c1d;
+  --serie-8-6: #712124;
+  --serie-8-7: #902b2f;
+  --serie-8-8: #b63a3e;
+  --serie-8-9: #eb6263;
+  --serie-8-10: #f96f6f;
+  --serie-8-11: #ff8280;
+  --serie-8-12: #fad9d6;
+  /* @generado:fin primitivas-oscuro */
+}
 
-  --texto: #0d1117;
-  --texto-2: #4a5565;
-  --texto-3: #647084;
+/* 3. Semánticos: cada token apunta a un paso de escala (los hex salen de las primitivas del tema) */
+:root {
+  --plano: var(--gris-2);
+  --superficie: var(--gris-1);
+  --elevado: var(--gris-3);
+  --hundido: var(--gris-2);
+  --hover: var(--gris-4);
+  --hover-elevado: var(--gris-5);
+  --scrim: rgb(29 33 38 / 0.45);
 
-  --primario-fondo: #2f5bd3;
-  --primario-hover: #2650c0;
+  --borde: var(--gris-6);
+  --borde-fuerte: var(--gris-7);
+  --borde-campo: var(--gris-8);
+  --borde-tarjeta: var(--gris-6);
+
+  --texto: var(--gris-12);
+  --texto-2: var(--gris-11);
+  --texto-3: var(--gris-10);
+
+  --primario-fondo: var(--azul-9);
+  --primario-hover: var(--azul-10);
   --primario-texto: #ffffff;
-  --acento: #2f5bd3;
+  --acento: var(--azul-11);
 
-  --positivo: #157f4b;
-  --positivo-fondo: #e9f7ef;
-  --positivo-borde: #a6dec0;
+  --positivo: var(--verde-11);
+  --positivo-fondo: var(--verde-3);
+  --positivo-borde: var(--verde-7);
 
-  --cautela: #8f5a00;
-  --cautela-fondo: #fdf3dc;
-  --cautela-borde: #f0d08a;
+  --cautela: var(--ambar-11);
+  --cautela-fondo: var(--ambar-3);
+  --cautela-borde: var(--ambar-7);
 
-  --negativo: #c2362f;
-  --negativo-fondo: #fdecea;
-  --negativo-borde: #f3b8b3;
+  --negativo: var(--rojo-11);
+  --negativo-fondo: var(--rojo-3);
+  --negativo-borde: var(--rojo-7);
 
-  --info: #2f5bd3;
-  --info-fondo: #eaf0fd;
-  --info-borde: #b9cbf7;
+  --info: var(--azul-11);
+  --info-fondo: var(--azul-3);
+  --info-borde: var(--azul-7);
 
-  --neutral: #4a5565;
-  --neutral-fondo: #f2f4f7;
-  --neutral-borde: #cdd2da;
+  --neutral: var(--gris-11);
+  --neutral-fondo: var(--gris-3);
+  --neutral-borde: var(--gris-7);
 
-  /* Paleta categórica validada por scripts/validar_paleta.py (R7: sin cambios) */
-  --s1: #257de0;
-  --s2: #f47230;
-  --s3: #00b894;
-  --s4: #f2a600;
-  --s5: #ee7fac;
-  --s6: #008a17;
-  --s7: #6a4ce2;
-  --s8: #ec4647;
-  --gris1: #9aa0a8;
-  --gris2: #d5d8dd;
+  /* Paleta categórica validada por scripts/validar_paleta.py: el paso 9 de cada serie (R7: sin cambios) */
+  --s1: var(--serie-1-9);
+  --s2: var(--serie-2-9);
+  --s3: var(--serie-3-9);
+  --s4: var(--serie-4-9);
+  --s5: var(--serie-5-9);
+  --s6: var(--serie-6-9);
+  --s7: var(--serie-7-9);
+  --s8: var(--serie-8-9);
+  --gris1: var(--gris-9);
+  --gris2: var(--gris-7);
 
+  --sombra-flotante: 0 12px 32px -8px rgb(13 17 23 / 0.18), 0 2px 6px rgb(13 17 23 / 0.06);
+  --sombra-1: none;
+  --sombra-2: var(--sombra-flotante);
+}
+
+[data-tema="oscuro"] {
+  /* Tres niveles sin borde: fondo (gris 1), superficie (gris 2), elevado (gris 3) */
+  --plano: var(--gris-1);
+  --superficie: var(--gris-2);
+  --hundido: var(--gris-1);
+  --borde-tarjeta: transparent;
+  --scrim: rgb(5 7 10 / 0.72);
+
+  --sombra-flotante: 0 12px 32px -8px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+  --sombra-1: none;
+  --sombra-2: var(--sombra-flotante);
+}
+
+/* 4. Tipografía, forma, movimiento y capas */
+:root {
   --fuente-sans: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --fuente-mono: "JetBrains Mono Variable", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
   --texto-display: 32px;
+  --texto-metrica: 28px;
   --texto-kpi: 24px;
-  --texto-titulo-pagina: 20px;
-  --texto-titulo-seccion: 15px;
+  --texto-titulo-pagina: 22px;
+  --texto-titulo-seccion: 16px;
   --texto-cuerpo: 14px;
   --texto-cuerpo-sm: 13px;
   --texto-etiqueta: 12px;
-  --texto-micro: 11px;
 
   --radio-sm: 4px;
   --radio-md: 6px;
   --radio-lg: 10px;
   --radio-xl: 12px;
   --radio-pill: 9999px;
-
-  --sombra-flotante: 0 12px 32px -8px rgba(13, 17, 23, 0.18), 0 2px 6px rgba(13, 17, 23, 0.06);
-  --sombra-1: none;
-  --sombra-2: var(--sombra-flotante);
-
-  --esp-tarjeta: 20px;
-  --esp-celda-y: 10px;
-  --esp-celda-x: 12px;
-  --gap-grilla: 16px;
-  --gap-seccion: 24px;
 
   --dur-rapida: 120ms;
   --dur-base: 160ms;
@@ -93,95 +472,249 @@
   --z-aviso: 70;
 }
 
-[data-tema="oscuro"] {
-  color-scheme: dark;
-  --plano: #0b0d10;
-  --superficie: #111418;
-  --elevado: #171b21;
-  --hundido: #0e1114;
-  --scrim: rgba(5, 7, 10, 0.72);
-
-  --borde: #22272e;
-  --borde-fuerte: #323944;
-
-  --texto: #eceef1;
-  --texto-2: #a3abb6;
-  --texto-3: #7d8794;
-
-  --primario-fondo: #3462d6;
-  --primario-hover: #3d6ee6;
-  --primario-texto: #ffffff;
-  --acento: #7aa2f7;
-
-  --positivo: #4cc38a;
-  --positivo-fondo: #0f2219;
-  --positivo-borde: #1e4a35;
-
-  --cautela: #e2a93f;
-  --cautela-fondo: #261d0d;
-  --cautela-borde: #4d3a14;
-
-  --negativo: #f0716b;
-  --negativo-fondo: #2a1416;
-  --negativo-borde: #5a2327;
-
-  --info: #7aa2f7;
-  --info-fondo: #111c33;
-  --info-borde: #233c6b;
-
-  --neutral: #a3abb6;
-  --neutral-fondo: #171b21;
-  --neutral-borde: #323944;
-
-  /* Paleta categórica validada por scripts/validar_paleta.py (R7: sin cambios) */
-  --s1: #338ced;
-  --s2: #e76624;
-  --s3: #00a888;
-  --s4: #d28e05;
-  --s5: #e24d8b;
-  --s6: #0aac23;
-  --s7: #9887ef;
-  --s8: #eb6263;
-  --gris1: #9aa0a8;
-  --gris2: #4a4e55;
-
-  --sombra-flotante: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --sombra-1: none;
-  --sombra-2: var(--sombra-flotante);
+/* 5. Densidad: aprieta el espacio, nunca los blancos de clic ni la lectura (botones y campos no cambian) */
+:root {
+  --esp-tarjeta: 20px;
+  --esp-tarjeta-metrica: 16px;
+  --esp-celda-y: 8px;
+  --esp-celda-x: 12px;
+  --alto-fila: 40px;
+  --alto-fila-lista: 56px;
+  --gap-grilla: 16px;
+  --gap-seccion: 24px;
 }
 
 [data-densidad="compacta"] {
   --esp-tarjeta: 16px;
-  --esp-celda-y: 6px;
+  --esp-tarjeta-metrica: 12px;
+  --esp-celda-y: 4px;
   --esp-celda-x: 8px;
+  --alto-fila: 32px;
+  --alto-fila-lista: 48px;
+  --gap-grilla: 12px;
+  --gap-seccion: 16px;
 }
 
+/*
+ * 6. Impresión: siempre el tema claro, también al imprimir desde oscuro. Va al final para ganar por orden
+ * (mismo peso que :root y [data-tema="oscuro"]): primitivas de claro y los semánticos que oscuro redefine.
+ */
+@media print {
+  :root,
+  [data-tema="oscuro"] {
+    color-scheme: light;
+    /* @generado:inicio primitivas-impresion */
+    /* gris */
+    --gris-1: #fcfdff;
+    --gris-2: #f4f6f8;
+    --gris-3: #eceff2;
+    --gris-4: #e4e8ed;
+    --gris-5: #dce1e7;
+    --gris-6: #d4dae1;
+    --gris-7: #bec5cd;
+    --gris-8: #80868f;
+    --gris-9: #70777f;
+    --gris-10: #616770;
+    --gris-11: #434951;
+    --gris-12: #1d2126;
+    /* azul */
+    --azul-1: #fbfcff;
+    --azul-2: #f4f8ff;
+    --azul-3: #e8f1ff;
+    --azul-4: #dce9ff;
+    --azul-5: #cddfff;
+    --azul-6: #bbd4ff;
+    --azul-7: #a2c3ff;
+    --azul-8: #7eabff;
+    --azul-9: #1f5ed9;
+    --azul-10: #104fca;
+    --azul-11: #1a51bd;
+    --azul-12: #223456;
+    /* verde */
+    --verde-1: #f9fefb;
+    --verde-2: #f0fbf3;
+    --verde-3: #e0f7e7;
+    --verde-4: #cdf3d9;
+    --verde-5: #baedca;
+    --verde-6: #a5e4ba;
+    --verde-7: #87d7a4;
+    --verde-8: #5ec587;
+    --verde-9: #11a05d;
+    --verde-10: #009152;
+    --verde-11: #006f3e;
+    --verde-12: #1f3c2a;
+    /* ambar */
+    --ambar-1: #fefcf8;
+    --ambar-2: #fcf7ed;
+    --ambar-3: #faefd8;
+    --ambar-4: #f8e6c1;
+    --ambar-5: #f4dba9;
+    --ambar-6: #edcf90;
+    --ambar-7: #e3bd6d;
+    --ambar-8: #d2a539;
+    --ambar-9: #b18500;
+    --ambar-10: #a17800;
+    --ambar-11: #795a00;
+    --ambar-12: #403316;
+    /* rojo */
+    --rojo-1: #fffbfb;
+    --rojo-2: #fff5f4;
+    --rojo-3: #ffebe8;
+    --rojo-4: #ffe0db;
+    --rojo-5: #ffd2cc;
+    --rojo-6: #ffc1b9;
+    --rojo-7: #ffa89e;
+    --rojo-8: #ff8276;
+    --rojo-9: #df312f;
+    --rojo-10: #ce1a1f;
+    --rojo-11: #b81d1e;
+    --rojo-12: #542723;
+    /* serie-1 */
+    --serie-1-1: #fbfdff;
+    --serie-1-2: #f3f8ff;
+    --serie-1-3: #e7f1ff;
+    --serie-1-4: #d9eaff;
+    --serie-1-5: #c9e0ff;
+    --serie-1-6: #b5d6ff;
+    --serie-1-7: #99c6ff;
+    --serie-1-8: #6fafff;
+    --serie-1-9: #257de0;
+    --serie-1-10: #106fd1;
+    --serie-1-11: #0a5eb4;
+    --serie-1-12: #213651;
+    /* serie-2 */
+    --serie-2-1: #fffcfa;
+    --serie-2-2: #fff6f2;
+    --serie-2-3: #ffece3;
+    --serie-2-4: #ffe1d4;
+    --serie-2-5: #ffd3c0;
+    --serie-2-6: #ffc3a9;
+    --serie-2-7: #ffab86;
+    --serie-2-8: #ff8d59;
+    --serie-2-9: #f47230;
+    --serie-2-10: #e4641c;
+    --serie-2-11: #a13f00;
+    --serie-2-12: #4d2b1c;
+    /* serie-3 */
+    --serie-3-1: #f9fefc;
+    --serie-3-2: #effbf7;
+    --serie-3-3: #ddf7ee;
+    --serie-3-4: #c9f3e4;
+    --serie-3-5: #b4ecd9;
+    --serie-3-6: #9de4cd;
+    --serie-3-7: #7cd7bb;
+    --serie-3-8: #4fc9a8;
+    --serie-3-9: #00b894;
+    --serie-3-10: #00a887;
+    --serie-3-11: #006d57;
+    --serie-3-12: #1b3c33;
+    /* serie-4 */
+    --serie-4-1: #fffcf8;
+    --serie-4-2: #fef7ec;
+    --serie-4-3: #ffedd6;
+    --serie-4-4: #ffe3be;
+    --serie-4-5: #fcd8a5;
+    --serie-4-6: #ffd79e;
+    --serie-4-7: #ffca7c;
+    --serie-4-8: #ffbc53;
+    --serie-4-9: #f2a600;
+    --serie-4-10: #e09900;
+    --serie-4-11: #805600;
+    --serie-4-12: #443113;
+    /* serie-5 */
+    --serie-5-1: #fffbfc;
+    --serie-5-2: #fff5f8;
+    --serie-5-3: #ffeaf1;
+    --serie-5-4: #ffdee9;
+    --serie-5-5: #ffcfdf;
+    --serie-5-6: #ffbdd5;
+    --serie-5-7: #fba9c7;
+    --serie-5-8: #fb98be;
+    --serie-5-9: #ee7fac;
+    --serie-5-10: #de719e;
+    --serie-5-11: #993d66;
+    --serie-5-12: #482b36;
+    /* serie-6 */
+    --serie-6-1: #fafef9;
+    --serie-6-2: #f1fbf0;
+    --serie-6-3: #e1f8e0;
+    --serie-6-4: #d0f4ce;
+    --serie-6-5: #bdedbb;
+    --serie-6-6: #a9e5a7;
+    --serie-6-7: #8dd88c;
+    --serie-6-8: #68c568;
+    --serie-6-9: #008a17;
+    --serie-6-10: #007b13;
+    --serie-6-11: #007011;
+    --serie-6-12: #223c21;
+    /* serie-7 */
+    --serie-7-1: #fcfcff;
+    --serie-7-2: #f7f7ff;
+    --serie-7-3: #eeeeff;
+    --serie-7-4: #e5e5ff;
+    --serie-7-5: #dadaff;
+    --serie-7-6: #cecdff;
+    --serie-7-7: #bcbaff;
+    --serie-7-8: #a59eff;
+    --serie-7-9: #6a4ce2;
+    --serie-7-10: #5e3cd2;
+    --serie-7-11: #5c42c6;
+    --serie-7-12: #322f57;
+    /* serie-8 */
+    --serie-8-1: #fffbfb;
+    --serie-8-2: #fff5f4;
+    --serie-8-3: #ffebe9;
+    --serie-8-4: #ffdfdc;
+    --serie-8-5: #ffd1cd;
+    --serie-8-6: #ffc1bb;
+    --serie-8-7: #ffa8a1;
+    --serie-8-8: #ff817a;
+    --serie-8-9: #ec4647;
+    --serie-8-10: #dc353a;
+    --serie-8-11: #b52128;
+    --serie-8-12: #522725;
+    /* @generado:fin primitivas-impresion */
+    --plano: var(--gris-2);
+    --superficie: var(--gris-1);
+    --hundido: var(--gris-2);
+    --borde-tarjeta: var(--gris-6);
+    --scrim: rgb(29 33 38 / 0.45);
+    --sombra-flotante: 0 12px 32px -8px rgb(13 17 23 / 0.18), 0 2px 6px rgb(13 17 23 / 0.06);
+    --sombra-2: var(--sombra-flotante);
+  }
+}
+
+/* 7. Lo que ve Tailwind: nombres de color, tamaños de letra. Las primitivas no se exponen (no hay bg-gris-3) */
 @theme inline {
   --font-sans: var(--fuente-sans);
   --font-mono: var(--fuente-mono);
   --text-display: 32px;
   --text-display--line-height: 40px;
+  --text-metrica: 28px;
+  --text-metrica--line-height: 36px;
   --text-kpi: 24px;
   --text-kpi--line-height: 32px;
-  --text-titulo: 20px;
+  --text-titulo: 22px;
   --text-titulo--line-height: 28px;
-  --text-seccion: 15px;
-  --text-seccion--line-height: 22px;
+  --text-seccion: 16px;
+  --text-seccion--line-height: 24px;
   --text-cuerpo: 14px;
   --text-cuerpo--line-height: 20px;
   --text-cuerpo-sm: 13px;
   --text-cuerpo-sm--line-height: 20px;
   --text-etiqueta: 12px;
   --text-etiqueta--line-height: 16px;
-  --text-micro: 11px;
-  --text-micro--line-height: 16px;
   --color-plano: var(--plano);
   --color-superficie: var(--superficie);
   --color-elevado: var(--elevado);
   --color-hundido: var(--hundido);
+  --color-hover: var(--hover);
+  --color-hover-elevado: var(--hover-elevado);
   --color-scrim: var(--scrim);
   --color-borde: var(--borde);
   --color-borde-fuerte: var(--borde-fuerte);
+  --color-borde-campo: var(--borde-campo);
+  --color-borde-tarjeta: var(--borde-tarjeta);
   --color-texto: var(--texto);
   --color-texto-2: var(--texto-2);
   --color-texto-3: var(--texto-3);

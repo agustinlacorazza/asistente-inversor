@@ -33,7 +33,9 @@ export function PanelEvidencia({
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
             <Chip tono="info">{etiquetaTipo}</Chip>
-            <span className="font-mono text-[13px] font-semibold text-texto">{evidencia.id}</span>
+            <span className="font-mono text-cuerpo-sm font-semibold text-texto">
+              {evidencia.id}
+            </span>
           </div>
           <p className="m-0 text-[length:var(--texto-cuerpo)] leading-5 text-texto">
             {evidencia.titulo}

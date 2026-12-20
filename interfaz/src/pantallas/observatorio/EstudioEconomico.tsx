@@ -97,7 +97,7 @@ function ListaMecanismos({ items }: { items: Mecanismo[] }) {
             <strong>Entonces:</strong> {m.efecto}
           </p>
           {m.evidencia.length > 0 ? (
-            <p className="mt-1 text-xs text-texto-suave">Evidencia: {m.evidencia.join(" · ")}</p>
+            <p className="mt-1 text-xs text-texto-2">Evidencia: {m.evidencia.join(" · ")}</p>
           ) : null}
         </li>
       ))}
@@ -146,7 +146,7 @@ function Modulo({ m }: { m: ModuloGuardado }) {
           </ul>
         </div>
         {c.brechas_de_datos.length > 0 ? (
-          <p className="text-xs text-texto-suave">
+          <p className="text-xs text-texto-2">
             Datos que faltaron: {c.brechas_de_datos.join(" · ")}
           </p>
         ) : null}
@@ -201,13 +201,13 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
             </Chip>
             <span>{fechaCorta(guardado.fecha)}</span>
             {proveedor ? (
-              <span className="text-texto-suave">
+              <span className="text-texto-2">
                 {proveedor.proveedor}
                 {proveedor.modelo ? ` · ${proveedor.modelo}` : ""}
               </span>
             ) : null}
             {c.metricas?.marcas_citadas !== undefined ? (
-              <span className="text-texto-suave">{c.metricas.marcas_citadas} cifras citadas</span>
+              <span className="text-texto-2">{c.metricas.marcas_citadas} cifras citadas</span>
             ) : null}
           </div>
           {s ? (
@@ -238,7 +238,7 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
                     </Chip>
                   </div>
                   <p>{e.narrativa}</p>
-                  <p className="mt-2 text-xs text-texto-suave">
+                  <p className="mt-2 text-xs text-texto-2">
                     Se vería en: {e.disparadores.join(" · ")}
                   </p>
                 </div>
@@ -249,7 +249,7 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
           <Tarjeta titulo="Qué favorece a cada tipo de activo">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-texto-suave">
+                <tr className="text-left text-texto-2">
                   <th className="py-1">Clase</th>
                   <th>3 meses</th>
                   <th>6 meses</th>
@@ -284,7 +284,7 @@ export function EstudioEconomico({ alHacerEstudio }: { alHacerEstudio: () => voi
                   <li key={i}>{x}</li>
                 ))}
               </ul>
-              <ul className="list-disc pl-5 text-texto-suave">
+              <ul className="list-disc pl-5 text-texto-2">
                 {s.limites.map((x, i) => (
                   <li key={i}>{x}</li>
                 ))}

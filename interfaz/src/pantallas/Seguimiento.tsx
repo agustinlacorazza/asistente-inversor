@@ -219,11 +219,11 @@ export default function Seguimiento() {
                   x={(m.l + ancho - m.r) / 2}
                   y={alto - 8}
                   textAnchor="middle"
-                  className="fill-texto-2 text-[11px]"
+                  className="fill-texto-2 text-etiqueta"
                 >
                   {TEXTOS.seguimiento.ejeX}
                 </text>
-                <text x={m.l + 4} y={m.t + 10} className="fill-texto-2 text-[11px]">
+                <text x={m.l + 4} y={m.t + 10} className="fill-texto-2 text-etiqueta">
                   {TEXTOS.seguimiento.ejeY}
                 </text>
               </svg>

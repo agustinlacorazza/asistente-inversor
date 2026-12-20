@@ -134,7 +134,7 @@ export default function Ordenes() {
                 </span>
               ) : null}
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-[var(--radio-pildora)] bg-superficie-2">
+            <div className="h-2 w-full overflow-hidden rounded-[var(--radio-pill)] bg-hundido">
               <div
                 className="h-full bg-acento transition-all"
                 style={{ width: `${pctUsado.toFixed(1)}%` }}

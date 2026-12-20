@@ -166,7 +166,7 @@ export default function InformeMes() {
           }
         >
           {inf.resumen.length > 0 ? (
-            <ul className="m-0 list-disc pl-5 text-[15px] leading-[1.6] text-texto">
+            <ul className="m-0 list-disc pl-5 text-cuerpo leading-6 text-texto">
               {inf.resumen.map((linea, i) => (
                 <li key={i}>{linea}</li>
               ))}

@@ -51,7 +51,7 @@ export function MarcoGrafico<T>({
     <section className="rounded-[var(--radio-lg)] border border-borde bg-superficie p-[var(--esp-tarjeta)]">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-[22px] font-semibold text-texto">
+          <h3 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
             {titulo}
           </h3>
           {subtitulo ? (
