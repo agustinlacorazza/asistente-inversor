@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ErrorApi } from "../api/errores";
 import { TEXTOS } from "../textos";
 import { Boton } from "./Boton";
+import { cn } from "./cn";
 import { Icono } from "./Icono";
 
 export interface PropiedadesEstadoError {
@@ -10,6 +11,8 @@ export interface PropiedadesEstadoError {
   titulo?: string;
   alReintentar?: () => void;
   acciones?: ReactNode;
+  /** Dentro de una `Tarjeta`: sin borde, sin fondo y sin radio; el ícono ✕ y el texto bastan. */
+  incrustada?: boolean;
 }
 
 export function EstadoError({
@@ -17,6 +20,7 @@ export function EstadoError({
   titulo: tituloPropio,
   alReintentar,
   acciones,
+  incrustada = false,
 }: PropiedadesEstadoError) {
   const titulo =
     tituloPropio ??
@@ -29,10 +33,15 @@ export function EstadoError({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-[var(--radio-lg)] border border-negativo-borde bg-negativo-fondo p-4"
+      className={cn(
+        "flex flex-col items-start gap-3",
+        incrustada
+          ? ""
+          : "rounded-[var(--radio-lg)] border border-negativo-borde bg-negativo-fondo p-4",
+      )}
     >
       <div className="flex items-start gap-3">
-        <Icono nombre="OctagonAlert" size={16} className="mt-1 shrink-0 text-negativo" />
+        <Icono nombre="CircleX" size={16} className="mt-1 shrink-0 text-negativo" />
         <div>
           <h2 className="m-0 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto">
             {titulo}

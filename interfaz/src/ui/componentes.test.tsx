@@ -131,9 +131,7 @@ describe("componentes base del sistema de diseño", () => {
   it("Tarjeta, Chip, Alerta, Boton, CeldaCalor y EstadoVacio renderizan textos claros", () => {
     render(
       <Tarjeta titulo="Resumen" subtitulo="Datos vigentes">
-        <Chip tono="positivo" conIcono>
-          Al día
-        </Chip>
+        <Chip tono="positivo">Al día</Chip>
         <Alerta variante="info" titulo="Nota">
           Prueba visual
         </Alerta>
@@ -185,7 +183,8 @@ describe("componentes base del sistema de diseño", () => {
       expect(screen.getByRole("button", { name: "Ver más" })).toBeTruthy();
       const btnCargando = screen.getByRole("button", { name: /Generando/ });
       expect(btnCargando.getAttribute("aria-busy")).toBe("true");
-      expect((btnCargando as HTMLButtonElement).disabled).toBe(true);
+      // R1: cargando bloquea el clic con aria-disabled y no con `disabled`, para no perder el foco.
+      expect(btnCargando.getAttribute("aria-disabled")).toBe("true");
 
       // Antes de 150 ms no pinta el bloque animado
       expect(container.querySelector('[data-testid="esq-demo"]')).toBeNull();

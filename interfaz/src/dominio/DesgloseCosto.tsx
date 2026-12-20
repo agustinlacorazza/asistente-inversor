@@ -1,6 +1,6 @@
 import type { components } from "../api/esquema";
 import { pesos, porcentaje } from "../formato";
-import { Chip, Interruptor, Tarjeta } from "../ui";
+import { Chip, Interruptor, SinDato, Tarjeta } from "../ui";
 import { Cifra } from "./Cifra";
 
 export type DesgloseCostoApi = components["schemas"]["DesgloseCostoAPI"];
@@ -45,9 +45,11 @@ export function DesgloseCosto({ desglose }: { desglose: DesgloseCostoApi }) {
         </dd>
         <dt className="font-semibold text-texto">Total estimado</dt>
         <dd className="tabular-nums m-0 text-right font-semibold text-texto">
-          {desglose.total_ars != null
-            ? `${pesos(Number(desglose.total_ars))} (${porcentaje(desglose.total_fraccion, 2)})`
-            : "Sin dato"}
+          {desglose.total_ars != null ? (
+            `${pesos(Number(desglose.total_ars))} (${porcentaje(desglose.total_fraccion, 2)})`
+          ) : (
+            <SinDato />
+          )}
         </dd>
       </dl>
       {desglose.motivo_sd ? (

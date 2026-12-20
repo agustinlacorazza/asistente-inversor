@@ -2,8 +2,9 @@ import { useId } from "react";
 import { nombreCortoBroker } from "../../formato";
 import type { CostoPorBroker, ModoBrokers } from "../../motor";
 import { TEXTOS } from "../../textos";
-import { Chip, cn } from "../../ui";
+import { Chip, cn, SinDato } from "../../ui";
 import { procedenciaTabla, textoPorcentajeCosto, textoTotalCosto } from "./costosFormato";
+import { motivoVisible } from "./brokersTexto";
 import { procedenciaDelCosto, type Comisiones, type ProcedenciaCosto } from "./procedenciaCostos";
 
 const B = TEXTOS.decidir.brokers;
@@ -27,9 +28,9 @@ interface PropiedadesCompararBrokers {
 const OCULTA_ANGOSTA = "@max-[519px]:hidden";
 const SOLO_ANGOSTA = "@min-[520px]:hidden";
 
-/** El motivo del «s/d» con el nombre del broker en lugar de su id (el motor habla de «BRK_S»). */
-function motivoDe(fila: CostoPorBroker, nombre: string): string {
-  return fila.motivoSd ? fila.motivoSd.split(fila.broker).join(nombre) : TB.motivoGenerico;
+/** El motivo del «Sin dato»: sin el nombre del broker adelante, sin ids ni jerga (`motivoVisible`). */
+function motivoDe(fila: CostoPorBroker): string {
+  return motivoVisible(fila.motivoSd) ?? TB.motivoGenerico;
 }
 
 const LINEA_CHICA = "block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2";
@@ -44,7 +45,7 @@ function CeldaTarifa({
   origen: ProcedenciaCosto;
 }) {
   if (fila.totalArs === null) {
-    return <span className="text-texto">{motivoDe(fila, nombre)}</span>;
+    return <span className="text-texto">{motivoDe(fila)}</span>;
   }
   const { fuente, fecha } = procedenciaTabla(fila, nombre);
   return (
@@ -140,11 +141,7 @@ export function CompararBrokers({
                         {TB.sinTarifa}
                       </Chip>
                     ) : null}
-                    {masBarato ? (
-                      <Chip tono="positivo" conIcono>
-                        {TB.masBarato}
-                      </Chip>
-                    ) : null}
+                    {masBarato ? <Chip tono="positivo">{TB.masBarato}</Chip> : null}
                   </span>
                   <span
                     className={cn(
@@ -152,11 +149,11 @@ export function CompararBrokers({
                       SOLO_ANGOSTA,
                     )}
                   >
-                    {sinDato ? motivoDe(fila, nombre) : resumenAngosto(fila, origen)}
+                    {sinDato ? motivoDe(fila) : resumenAngosto(fila, origen)}
                   </span>
                 </th>
                 <td className="px-3 py-2 text-right align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium tabular-nums text-texto">
-                  {textoTotalCosto(fila)}
+                  {sinDato ? <SinDato /> : textoTotalCosto(fila)}
                 </td>
                 <td
                   className={cn(
@@ -164,7 +161,7 @@ export function CompararBrokers({
                     OCULTA_ANGOSTA,
                   )}
                 >
-                  {textoPorcentajeCosto(fila)}
+                  {sinDato ? <SinDato /> : textoPorcentajeCosto(fila)}
                 </td>
                 <td
                   className={cn(

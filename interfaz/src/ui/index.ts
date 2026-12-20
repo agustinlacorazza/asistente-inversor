@@ -4,7 +4,7 @@ export { BotonIcono, type PropiedadesBotonIcono } from "./BotonIcono";
 export { Campo, type PropiedadesCampo } from "./Campo";
 export { CampoMonto, type PropiedadesCampoMonto } from "./CampoMonto";
 export { CeldaCalor, type PropiedadesCeldaCalor } from "./CeldaCalor";
-export { Chip, type PropiedadesChip } from "./Chip";
+export { Chip, type PropiedadesChip, type TonoChip, type TonoEstadoChip } from "./Chip";
 export { cn } from "./cn";
 export {
   Casilla,
@@ -36,6 +36,7 @@ export {
 export { EstadoError, type PropiedadesEstadoError } from "./EstadoError";
 export { EstadoVacio, type PropiedadesEstadoVacio } from "./EstadoVacio";
 export { Globo, type PropiedadesGlobo } from "./Globo";
+export { Hundido } from "./Hundido";
 export { Icono, type NombreIcono, type PropiedadesIcono } from "./Icono";
 export { MultiSelector, type PropiedadesMultiSelector } from "./MultiSelector";
 export { PanelMultiSelector, type PropiedadesPanelMultiSelector } from "./MultiSelectorPanel";
@@ -54,6 +55,7 @@ export { PanelLateral, type PropiedadesPanelLateral } from "./PanelLateral";
 export { Pasos, type EstadoPaso, type PasoItem } from "./Pasos";
 export { Pestanas, type DefinicionPestana, type PropiedadesPestanas } from "./Pestanas";
 export { Popover, PopoverCerrar, type PropiedadesPopover } from "./Popover";
+export { SinDato, type PropiedadesSinDato } from "./SinDato";
 export { Segmentado, type OpcionSegmentado, type PropiedadesSegmentado } from "./Segmentado";
 export { Selector, type OpcionSelector, type PropiedadesSelector } from "./Selector";
 export { Tabla, TablaFinanciera, type ColumnaTabla, type PropiedadesTabla } from "./Tabla";

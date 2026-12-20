@@ -39,11 +39,7 @@ export function EstadoFuente({ salud, ahora }: PropiedadesEstadoFuente) {
         : estado.cuando === "ayer"
           ? T.leidaAyer
           : T.leidaEl(estado.fecha);
-    return (
-      <Chip tono="positivo" conIcono>
-        {texto}
-      </Chip>
-    );
+    return <Chip tono="positivo">{texto}</Chip>;
   }
   const detalle = detalleDelError(estado);
   return (
@@ -55,7 +51,7 @@ export function EstadoFuente({ salud, ahora }: PropiedadesEstadoFuente) {
         data-testid="estado-fuente-error"
         className="inline-flex min-w-0 max-w-full rounded-[var(--radio-sm)]"
       >
-        <Chip tono="cautela" conIcono className="max-w-[16rem]">
+        <Chip tono="cautela" className="max-w-[16rem]">
           {estado.motivo ? T.error(estado.motivo) : T.errorSinMotivo}
         </Chip>
         <span className="sr-only">{detalle}</span>

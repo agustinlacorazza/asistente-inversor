@@ -29,9 +29,7 @@ export function Campo({ etiqueta, ayuda, error, id, className, ...resto }: Propi
         aria-describedby={describedBy}
         className={cn(
           "h-8 w-full rounded-[var(--radio-md)] border bg-hundido px-3 text-[length:var(--texto-cuerpo)] leading-[20px] text-texto placeholder:text-texto-3 transition-colors duration-[var(--dur-rapida)]",
-          error
-            ? "border-negativo"
-            : "border-borde-fuerte hover:border-texto-3 focus:border-acento",
+          error ? "border-negativo" : "border-borde-campo hover:border-texto-3 focus:border-acento",
           className,
         )}
         {...resto}

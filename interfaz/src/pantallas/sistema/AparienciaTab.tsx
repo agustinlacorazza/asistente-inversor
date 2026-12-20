@@ -5,7 +5,10 @@ import {
   type DensidadPreferencia,
   type TemaPreferencia,
 } from "../../funciones/preferencias";
+import { TEXTOS } from "../../textos";
 import { Interruptor, Segmentado, Tarjeta } from "../../ui";
+
+const T = TEXTOS.apariencia;
 
 export function AparienciaTab() {
   const init = aplicarPreferenciasIniciales();
@@ -37,9 +40,14 @@ export function AparienciaTab() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-texto">Densidad de tablas</span>
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-texto">{T.densidad}</span>
+            <span className="text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
+              {T.densidadDescripcion}
+            </span>
+          </div>
           <Segmentado
-            etiqueta="Densidad"
+            etiqueta={T.densidad}
             valor={densidad}
             alCambiar={(v) => {
               setDensidad(v);

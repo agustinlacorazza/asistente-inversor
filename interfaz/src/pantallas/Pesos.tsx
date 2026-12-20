@@ -7,6 +7,7 @@ import { GraficoBarras } from "../graficos";
 import { useUltimoInforme } from "../funciones/informe";
 import { TEXTOS } from "../textos";
 import {
+  SinDato,
   Alerta,
   Chip,
   Esqueleto,
@@ -115,7 +116,7 @@ export default function Pesos() {
       titulo: "TIR",
       alineacion: "derecha",
       mono: true,
-      renderizar: (it) => (it.tir != null ? porcentaje(it.tir, 2) : TEXTOS.consultasIA.sinDato),
+      renderizar: (it) => (it.tir != null ? porcentaje(it.tir, 2) : <SinDato />),
       textoCsv: (it) => (it.tir != null ? porcentaje(it.tir, 2) : TEXTOS.consultasIA.sinDato),
     },
     {
@@ -123,8 +124,7 @@ export default function Pesos() {
       titulo: "Duración",
       alineacion: "derecha",
       mono: true,
-      renderizar: (it) =>
-        it.duracion != null ? `${numero(it.duracion, 2)} años` : TEXTOS.consultasIA.sinDato,
+      renderizar: (it) => (it.duracion != null ? `${numero(it.duracion, 2)} años` : <SinDato />),
       textoCsv: (it) => (it.duracion != null ? numero(it.duracion, 2) : ""),
     },
     {
@@ -132,14 +132,13 @@ export default function Pesos() {
       titulo: "Paridad",
       alineacion: "derecha",
       mono: true,
-      renderizar: (it) =>
-        it.paridad != null ? porcentaje(it.paridad, 1) : TEXTOS.consultasIA.sinDato,
+      renderizar: (it) => (it.paridad != null ? porcentaje(it.paridad, 1) : <SinDato />),
       textoCsv: (it) => (it.paridad != null ? porcentaje(it.paridad, 1) : ""),
     },
     {
       clave: "vencimiento",
       titulo: "Vencimiento",
-      renderizar: (it) => it.vencimiento ?? TEXTOS.consultasIA.sinDato,
+      renderizar: (it) => it.vencimiento ?? <SinDato />,
       textoCsv: (it) => it.vencimiento ?? "",
     },
     {
@@ -147,7 +146,7 @@ export default function Pesos() {
       titulo: "Volumen",
       alineacion: "derecha",
       mono: true,
-      renderizar: (it) => (it.volumen != null ? pesos(it.volumen) : TEXTOS.consultasIA.sinDato),
+      renderizar: (it) => (it.volumen != null ? pesos(it.volumen) : <SinDato />),
       textoCsv: (it) => (it.volumen != null ? String(it.volumen) : ""),
     },
     {
@@ -176,7 +175,7 @@ export default function Pesos() {
     {
       clave: "vence",
       titulo: "Vencimiento",
-      renderizar: (l) => l.vence ?? TEXTOS.consultasIA.sinDato,
+      renderizar: (l) => l.vence ?? <SinDato />,
       textoCsv: (l) => l.vence ?? "",
     },
     {

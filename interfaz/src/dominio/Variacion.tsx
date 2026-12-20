@@ -1,5 +1,5 @@
 import { pp, variacion } from "../formato";
-import { cn, Icono } from "../ui";
+import { cn, Icono, SinDato } from "../ui";
 
 export interface PropiedadesVariacion {
   valor: number | null | undefined;
@@ -15,7 +15,7 @@ export function Variacion({
   className,
 }: PropiedadesVariacion) {
   if (valor === null || valor === undefined || !Number.isFinite(valor)) {
-    return <span className={cn("tabular-nums text-xs text-texto-3", className)}>Sin dato</span>;
+    return <SinDato className={className} />;
   }
 
   const positivo = valor > 0.0005;

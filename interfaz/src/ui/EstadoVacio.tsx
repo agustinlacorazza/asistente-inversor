@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "./cn";
 import { Icono, type NombreIcono } from "./Icono";
 
 export interface PropiedadesEstadoVacio {
@@ -6,6 +7,8 @@ export interface PropiedadesEstadoVacio {
   titulo: string;
   descripcion: string;
   accion?: ReactNode;
+  /** Dentro de una `Tarjeta` o `Tabla`: sin borde, sin fondo y sin radio (no hay caja dentro de una caja). */
+  incrustada?: boolean;
 }
 
 export function EstadoVacio({
@@ -13,10 +16,18 @@ export function EstadoVacio({
   titulo,
   descripcion,
   accion,
+  incrustada = false,
 }: PropiedadesEstadoVacio) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[var(--radio-lg)] border border-borde bg-superficie px-6 py-10 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--radio-pill)] border border-borde bg-elevado text-texto-2">
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center text-center",
+        incrustada
+          ? "px-6 py-8"
+          : "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie px-6 py-10",
+      )}
+    >
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--radio-pill)] bg-hundido text-texto-2">
         <Icono nombre={icono} size={20} />
       </div>
       <h2 className="m-0 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto">

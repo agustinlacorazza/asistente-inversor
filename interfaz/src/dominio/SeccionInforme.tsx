@@ -81,12 +81,9 @@ function cuerpoSeccion(sec: SeccionApi) {
           </div>
         ) : null}
         {c.ajustes.length > 0 ? (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+          <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0 text-sm">
             {c.ajustes.map((a, i) => (
-              <li
-                key={`${a.objetivo}-${i}`}
-                className="rounded-[var(--radio-md)] border border-borde bg-hundido p-3"
-              >
+              <li key={`${a.objetivo}-${i}`} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-texto">{a.objetivo}</span>
                   <Chip tono="info">
@@ -212,17 +209,13 @@ export function SeccionInforme({
 
   const chipEstado =
     seccion.estado === "lista" ? (
-      <Chip tono="positivo" conIcono>
-        Lista
-      </Chip>
+      <Chip tono="positivo">Lista</Chip>
     ) : seccion.estado === "parcial" ? (
       <Chip tono="cautela">Parcial</Chip>
     ) : seccion.estado === "generando" ? (
       <Chip tono="info">Redactando</Chip>
     ) : seccion.estado === "fallida" ? (
-      <Chip tono="negativo" conIcono>
-        No se pudo generar
-      </Chip>
+      <Chip tono="negativo">No se pudo generar</Chip>
     ) : seccion.estado === "no_disponible" ? (
       <Chip tono="neutral">Sin IA</Chip>
     ) : (

@@ -204,6 +204,7 @@ export const TEXTOS = {
       errorCarga: "No pudimos cargar los brokers.",
       reintentar: "Reintentar",
       ayudaTodos: "Comparamos todos y te mostramos el más barato.",
+      ayudaSinTarifas: "Comparamos los que tengan tarifa cargada.",
       ayudaUno: "Calculamos el costo en este broker.",
       ayudaVarios: "Comparamos estos y te mostramos el más barato.",
       principal: "Principal",
@@ -267,9 +268,18 @@ export const TEXTOS = {
         mixta: "Varias fuentes",
         estimado: "Estimado: falta confirmar IVA o derechos",
         motivoGenerico: "Sin tarifa cargada. Podés cargarla en Configuración → Perfil y brokers.",
+        motivoSinComision: (clase: string) =>
+          `Todavía no tenemos la comisión de ${clase}. Podés cargarla en Configuración → Perfil y brokers.`,
+        motivoTramos: (clase: string) =>
+          `Los tramos de comisión de ${clase} no dicen desde qué monto rige cada uno. Revisá el tarifario.`,
+        motivoSinDerechos: (clase: string) =>
+          `Todavía no tenemos los derechos de mercado de ${clase}.`,
       },
       configuracion: {
         etiqueta: "Brokers que usás",
+        tusBrokers: "Tus brokers",
+        ayudaTusBrokers:
+          "Elegí los brokers arriba. Acá definís el plan de comisiones y cuál es el principal.",
       },
     },
   },
@@ -591,6 +601,11 @@ export const TEXTOS = {
         "No encontramos ninguna dirección de feed en esa página. Buscá en el sitio un enlace que diga “RSS” o “Feed”.",
     },
   },
+  apariencia: {
+    densidad: "Densidad",
+    densidadDescripcion:
+      "Compacta muestra más filas en pantalla. Los botones y los campos no cambian de tamaño.",
+  },
   estados: {
     enConstruccionTitulo: "Esta pantalla está en construcción",
     enConstruccionDetalle:
@@ -600,7 +615,7 @@ export const TEXTOS = {
     cancelar: "Cancelar",
     aceptar: "Aceptar",
     sinResultados: "No encontramos coincidencias.",
-    sinDato: "s/d",
+    sinDato: "Sin dato",
     cargando: "Cargando…",
   },
 } as const;

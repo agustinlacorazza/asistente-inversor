@@ -4,6 +4,7 @@ import { api, extraerDatos } from "../../api/cliente";
 import { ErrorApi } from "../../api/errores";
 import { BarraAsignacion, nombreClase, SelectorBrokers } from "../../dominio";
 import { useCatalogoBrokers } from "../../funciones/informe";
+import { TEXTOS } from "../../textos";
 import { BrokersUsados } from "./BrokersUsados";
 import { TarifasBrokers } from "./tarifas/TarifasBrokers";
 import {
@@ -214,7 +215,7 @@ export function PerfilTab() {
         </div>
       </Tarjeta>
 
-      <Tarjeta titulo="Tus brokers elegidos">
+      <Tarjeta titulo={TEXTOS.decidir.brokers.configuracion.tusBrokers}>
         <div className="mb-4">
           <BrokersUsados
             catalogo={brokersQuery.data?.brokers ?? []}
@@ -222,10 +223,17 @@ export function PerfilTab() {
             principal={principal}
             estado={brokersQuery.isLoading ? "cargando" : brokersQuery.isError ? "error" : "listo"}
             alReintentar={() => void brokersQuery.refetch()}
-            alCambiar={setElegidos}
+            alCambiar={(siguiente) => {
+              setElegidos(siguiente);
+              // El principal siempre es uno de los que usás: si se destilda, pasa al primero que queda.
+              if (siguiente.length > 0 && principal && !siguiente.includes(principal)) {
+                setPrincipal(siguiente[0] ?? null);
+              }
+            }}
           />
         </div>
         <SelectorBrokers
+          soloElegidos
           catalogo={brokersQuery.data?.brokers ?? []}
           elegidos={elegidos.length === 0 ? idsCatalogo : elegidos}
           principal={principal}

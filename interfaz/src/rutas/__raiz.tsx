@@ -243,7 +243,7 @@ export function MarcoAplicacion() {
           barraColapsada ? "mx-auto w-8 justify-center px-0" : "gap-3 px-3",
           activo
             ? "bg-elevado font-medium text-texto"
-            : "text-texto-2 hover:bg-elevado hover:text-texto",
+            : "text-texto-2 hover:bg-hover hover:text-texto",
         )}
       >
         <Icono

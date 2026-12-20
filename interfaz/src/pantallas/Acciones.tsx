@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useUltimoInforme } from "../funciones/informe";
 import { dolares, fechaCorta, porcentaje } from "../formato";
 import {
+  SinDato,
   CeldaCalor,
   Chip,
   Esqueleto,
@@ -115,7 +116,7 @@ export default function Acciones() {
         ) : f.sobre_mm200 === false ? (
           <Chip tono="negativo">Debajo MM200</Chip>
         ) : (
-          <Chip tono="neutral">Sin dato</Chip>
+          <SinDato />
         ),
       textoCsv: (f) => (f.sobre_mm200 ? "Sobre MM200" : "Debajo MM200"),
     },

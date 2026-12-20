@@ -4,7 +4,7 @@ import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
 import { useMotorIA } from "../funciones/motorIA";
 import { TEXTOS } from "../textos";
-import { Alerta, Boton, Chip, Globo, Icono, Tarjeta } from "../ui";
+import { Alerta, Boton, Chip, Globo, Hundido, Icono, Tarjeta } from "../ui";
 import { nombreProveedor } from "./EstadoProveedorIA";
 import { LineaTiempoIA, type EtapaLineaTiempoApi } from "./LineaTiempoIA";
 import { SelectorMotorIA } from "./SelectorMotorIA";
@@ -219,16 +219,16 @@ export function PreguntaleIA({
         {chips.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (
-              <button
+              <Boton
                 key={c.id}
-                type="button"
+                variante="secundario"
+                tamano="sm"
+                icono="Sparkles"
                 disabled={topeAgotado || enviarMut.isPending || Boolean(trabajoActivo)}
                 onClick={() => enviarMut.mutate({ chip: c.id, pregunta: c.plantilla })}
-                className="inline-flex h-7 cursor-pointer items-center gap-2 rounded-[var(--radio-sm)] border border-borde bg-hundido px-3 text-[length:var(--texto-cuerpo-sm)] text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Icono nombre="Sparkles" size={14} className="text-acento" />
-                <span>{c.texto}</span>
-              </button>
+                {c.texto}
+              </Boton>
             ))}
           </div>
         ) : null}
@@ -253,7 +253,7 @@ export function PreguntaleIA({
                     enviarLibre();
                   }
                 }}
-                className="h-9 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido px-3 pr-12 text-[length:var(--texto-cuerpo-sm)] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
+                className="h-9 w-full rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 pr-12 text-[length:var(--texto-cuerpo-sm)] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
               />
               <span className="tabular-nums pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-texto-3">
                 {texto.length}/280
@@ -277,7 +277,7 @@ export function PreguntaleIA({
         </div>
 
         {trabajoActivo ? (
-          <div className="flex flex-col gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-3">
+          <div className="flex flex-col gap-2 border-t border-borde pt-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[length:var(--texto-cuerpo-sm)] font-medium text-texto">
                 {trabajoActivo.etapas.find((e) => e.estado === "en_curso")?.etiqueta ??
@@ -303,7 +303,7 @@ export function PreguntaleIA({
         ) : null}
 
         {ultimaLista && (ultimaLista.parrafos?.length ?? 0) > 0 ? (
-          <div className="flex flex-col gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido p-3">
+          <Hundido className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-texto-2">
                 {ultimaLista.pregunta_saneada}
@@ -324,7 +324,7 @@ export function PreguntaleIA({
                 </p>
               ))}
             </div>
-          </div>
+          </Hundido>
         ) : null}
       </div>
     </Tarjeta>

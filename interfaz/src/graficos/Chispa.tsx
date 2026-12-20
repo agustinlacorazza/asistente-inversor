@@ -1,6 +1,7 @@
 import { extent } from "d3-array";
 import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
+import { SinDato } from "../ui";
 
 export interface PropiedadesChispa {
   valores: number[];
@@ -18,7 +19,7 @@ export function Chispa({
   positivo = true,
 }: PropiedadesChispa) {
   if (valores.length < 2) {
-    return <span className="text-xs text-texto-3">Sin dato</span>;
+    return <SinDato />;
   }
 
   const [minV = 0, maxV = 1] = extent(valores);

@@ -83,11 +83,7 @@ export default function Estrategias() {
       titulo: "Criterio histórico",
       renderizar: (r) => {
         if (r.aprobada) {
-          return (
-            <Chip tono="positivo" conIcono>
-              {TEXTOS.estrategias.aprobada}
-            </Chip>
-          );
+          return <Chip tono="positivo">{TEXTOS.estrategias.aprobada}</Chip>;
         }
         if (r.estado === "referencia") {
           return <Chip tono="neutral">{TEXTOS.estrategias.referencia}</Chip>;

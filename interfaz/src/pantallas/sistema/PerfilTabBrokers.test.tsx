@@ -61,16 +61,30 @@ function montar(opciones: { seleccionados?: string[]; errorBrokers?: boolean } =
 const selectorBrokers = () => screen.findByRole("button", { name: /^Brokers:/ });
 
 describe("Configuración → Perfil y brokers: brokers que usás", () => {
-  it("con la lista guardada vacía muestra «Todos los brokers» y el selector por broker los muestra todos tildados", async () => {
+  it("con la lista guardada vacía muestra «Todos los brokers» y las filas de abajo son de los tres, sin casilla (N7)", async () => {
     montar();
     expect((await selectorBrokers()).textContent).toContain("Todos los brokers");
     expect(screen.getByText("Brokers que usás")).toBeTruthy();
-    await waitFor(() => {
-      const tildados = screen
-        .getAllByRole("checkbox")
-        .filter((c) => (c as HTMLInputElement).checked);
-      expect(tildados).toHaveLength(3);
-    });
+    // Un solo control de selección: las tarjetas de abajo no tienen casillas.
+    await waitFor(() => expect(screen.getAllByText("Plan de comisiones")).toHaveLength(3));
+    expect(document.querySelectorAll("input[type='checkbox']")).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Tus brokers" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Elegí los brokers arriba. Acá definís el plan de comisiones y cuál es el principal.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("solo los elegidos tienen fila de plan; el plan se llama «Estándar» y el avatar de cada uno no repite «I(»", async () => {
+    montar({ seleccionados: ["iol", "ppi"] });
+    await screen.findByRole("button", { name: "Brokers: IOL, PPI" });
+    await waitFor(() => expect(screen.getAllByText("Plan de comisiones")).toHaveLength(2));
+    expect(screen.queryByText("Balanz", { selector: "span.font-semibold" })).toBeNull();
+    expect(document.body.textContent).not.toContain("estandar");
+    expect(screen.getAllByText("Estándar").length).toBeGreaterThan(0);
+    expect(screen.getByText("IOL", { selector: "span[aria-hidden='true']" })).toBeTruthy();
+    expect(screen.getByText("PPI", { selector: "span[aria-hidden='true']" })).toBeTruthy();
   });
 
   it("con una lista guardada la muestra como chips y marca el principal en el popover", async () => {

@@ -5,7 +5,9 @@ export { BandaAvisosDatos } from "./BandaAvisosDatos";
 export { BarraAsignacion, nombreClase, type SegmentoAsignacion } from "./BarraAsignacion";
 export { BloqueIA, type PropiedadesBloqueIA } from "./BloqueIA";
 export {
+  ANCHO_AVISO_PROCEDENCIA,
   Cifra,
+  type TamanoCifra,
   formatearCifra,
   textoProcedencia,
   type FormatoCifra,

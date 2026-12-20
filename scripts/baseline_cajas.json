@@ -1,15 +1,6 @@
 {
   "dominio/AvisoLegalGate.tsx": 1,
-  "dominio/BandaAvisosDatos.tsx": 2,
-  "dominio/IndicadorDatos.tsx": 2,
-  "dominio/LineaTiempoIA.tsx": 1,
-  "dominio/PanelIALocal.tsx": 3,
-  "dominio/PreguntaleIA.tsx": 4,
-  "dominio/PresupuestoIA.tsx": 1,
-  "dominio/RegistroActividad.tsx": 1,
-  "dominio/ResumenRiesgo.tsx": 3,
-  "dominio/SeccionInforme.tsx": 1,
-  "dominio/SelectorBrokers.tsx": 3,
+  "dominio/PreguntaleIA.tsx": 1,
   "dominio/TarjetaPropuesta.tsx": 1,
   "graficos/GraficoLineas.tsx": 1,
   "pantallas/Actividad.tsx": 1,
@@ -21,6 +12,5 @@
   "pantallas/cartera/LoteOrdenes.tsx": 1,
   "pantallas/decidir/PasoPropuestas.tsx": 1,
   "pantallas/decidir/PasoResultado.tsx": 1,
-  "rutas/__raiz.tsx": 2,
-  "ui/Pasos.tsx": 1
+  "rutas/__raiz.tsx": 2
 }

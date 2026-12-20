@@ -1,42 +1,78 @@
 import type { components } from "../api/esquema";
-import { Chip, Selector } from "../ui";
+import { nombreCortoBroker } from "../formato";
+import { etiquetaPlan } from "../textos/etiquetas";
+import { TEXTOS } from "../textos";
+import { Boton, Chip, Selector } from "../ui";
 
 export type BrokerResumen = components["schemas"]["BrokerResumenAPI"];
 
-export function Monograma({ nombre }: { nombre: string }) {
-  const letras = nombre
-    .split(/\s+/)
-    .map((p) => p[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+const T = TEXTOS.decidir.brokers.configuracion;
 
+/**
+ * Las letras del círculo de un broker (hasta 3). Primero el nombre corto si tiene 3 letras o menos («IOL», «PPI»,
+ * «IEB»); si no, una sigla entre paréntesis; si no, las iniciales de las dos primeras palabras, solo letras (nunca
+ * un «(» ni un número, como pasaba con «I(» en IEB).
+ */
+export function letrasMonograma(nombre: string, nombreCorto?: string): string {
+  const soloLetras = (texto: string) => (texto.match(/\p{L}/gu) ?? []).join("");
+  const corto = nombreCorto ? soloLetras(nombreCorto) : "";
+  if (corto.length > 0 && corto.length <= 3) return corto.toUpperCase();
+  const sigla = /\(([^)]*)\)/.exec(nombre)?.[1]?.trim() ?? "";
+  if (/^\p{Lu}{2,4}$/u.test(sigla)) return sigla.slice(0, 3);
+  const palabras = nombre
+    .replace(/\([^)]*\)/g, " ")
+    .split(/\s+/)
+    .map(soloLetras)
+    .filter((p) => p.length > 0);
+  if (palabras.length >= 2)
+    return palabras
+      .slice(0, 2)
+      .map((p) => p.charAt(0).toUpperCase())
+      .join("");
+  const unica = palabras[0] ?? soloLetras(nombre);
+  return unica.slice(0, 2).toUpperCase();
+}
+
+/** El círculo con las letras de un broker. Sin borde: es un adorno, no una caja. */
+export function Monograma({ nombre, id }: { nombre: string; id?: string }) {
+  const letras = letrasMonograma(nombre, id ? nombreCortoBroker(id, nombre) : undefined);
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-borde bg-elevado text-xs font-semibold text-texto-2"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevado text-[12px] leading-[16px] font-semibold text-texto-2"
     >
       {letras}
     </span>
   );
 }
 
+export interface SeleccionBrokers {
+  elegidos: string[];
+  principal: string | null;
+  planes: Record<string, string>;
+}
+
+/**
+ * Los brokers con su plan de comisiones y cuál es el principal.
+ *
+ * - Sin `soloElegidos` (la bienvenida): es el único control de selección, cada fila lleva su casilla.
+ * - Con `soloElegidos` (Configuración): la selección se hace en el «MultiSelector» de arriba; acá solo hay filas
+ *   para los elegidos, sin casilla, para definir el plan y marcar el principal.
+ */
 export function SelectorBrokers({
   catalogo,
   elegidos,
   principal,
   planes,
   alCambiar,
+  soloElegidos = false,
 }: {
   catalogo: BrokerResumen[];
   elegidos: string[];
   principal: string | null;
   planes: Record<string, string>;
-  alCambiar: (siguiente: {
-    elegidos: string[];
-    principal: string | null;
-    planes: Record<string, string>;
-  }) => void;
+  alCambiar: (siguiente: SeleccionBrokers) => void;
+  soloElegidos?: boolean;
 }) {
   const alternar = (id: string) => {
     const yaEsta = elegidos.includes(id);
@@ -45,61 +81,75 @@ export function SelectorBrokers({
       yaEsta && principal === id ? (nuevos[0] ?? null) : (principal ?? nuevos[0] ?? null);
     alCambiar({ elegidos: nuevos, principal: nuevoPrincipal, planes });
   };
+  const filas = soloElegidos ? catalogo.filter((b) => elegidos.includes(b.id)) : catalogo;
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
-      {catalogo.map((b) => {
-        const activo = elegidos.includes(b.id);
-        const esPrincipal = principal === b.id;
-        const planActual = planes[b.id] ?? b.planes[0] ?? "estandar";
+    <div className="flex flex-col gap-3">
+      {soloElegidos ? (
+        <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+          {T.ayudaTusBrokers}
+        </p>
+      ) : null}
+      <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0">
+        {filas.map((b) => {
+          const activo = elegidos.includes(b.id);
+          const esPrincipal = principal === b.id;
+          const planActual = planes[b.id] ?? b.planes[0] ?? "estandar";
+          const cabecera = (
+            <>
+              <Monograma nombre={b.nombre} id={b.id} />
+              <span className="text-sm font-semibold text-texto">{b.nombre}</span>
+            </>
+          );
 
-        return (
-          <div
-            key={b.id}
-            className="flex flex-col gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie p-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={activo}
-                  onChange={() => alternar(b.id)}
-                  className="h-4 w-4 cursor-pointer accent-[var(--primario-fondo)]"
-                />
-                <Monograma nombre={b.nombre} />
-                <span className="text-sm font-semibold text-texto">{b.nombre}</span>
-              </label>
-              {esPrincipal ? <Chip tono="info">Principal</Chip> : null}
-            </div>
-
-            {activo ? (
-              <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
-                <Selector
-                  etiqueta="Plan de comisiones"
-                  valor={planActual}
-                  opciones={b.planes.map((p) => ({ valor: p, etiqueta: p }))}
-                  alCambiar={(p) =>
-                    alCambiar({
-                      elegidos,
-                      principal,
-                      planes: { ...planes, [b.id]: p },
-                    })
-                  }
-                />
-                {!esPrincipal ? (
-                  <button
-                    type="button"
-                    onClick={() => alCambiar({ elegidos, principal: b.id, planes })}
-                    className="min-h-8 rounded-[var(--radio-md)] border border-borde bg-hundido px-3 text-xs font-medium text-texto hover:bg-elevado cursor-pointer"
-                  >
-                    Marcar como principal
-                  </button>
-                ) : null}
+          return (
+            <li key={b.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <div className="flex items-center justify-between gap-2">
+                {soloElegidos ? (
+                  <span className="flex items-center gap-3">{cabecera}</span>
+                ) : (
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={activo}
+                      onChange={() => alternar(b.id)}
+                      className="h-4 w-4 cursor-pointer"
+                    />
+                    {cabecera}
+                  </label>
+                )}
+                {esPrincipal ? <Chip tono="info">Principal</Chip> : null}
               </div>
-            ) : null}
-          </div>
-        );
-      })}
+
+              {activo ? (
+                <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+                  <Selector
+                    etiqueta="Plan de comisiones"
+                    valor={planActual}
+                    opciones={b.planes.map((p) => ({ valor: p, etiqueta: etiquetaPlan(p) }))}
+                    alCambiar={(p) =>
+                      alCambiar({
+                        elegidos,
+                        principal,
+                        planes: { ...planes, [b.id]: p },
+                      })
+                    }
+                  />
+                  {!esPrincipal ? (
+                    <Boton
+                      variante="secundario"
+                      tamano="sm"
+                      onClick={() => alCambiar({ elegidos, principal: b.id, planes })}
+                    >
+                      Marcar como principal
+                    </Boton>
+                  ) : null}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

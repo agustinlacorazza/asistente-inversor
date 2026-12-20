@@ -55,6 +55,12 @@ body {
   outline-offset: 2px;
 }
 
+/* Solo para el muestrario: muestra el anillo de foco sin tener que tabular hasta el elemento */
+[data-forzar-estado="foco"] {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
@@ -187,6 +193,11 @@ select:focus-visible {
   select:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+
+  /* El chip se distingue por su borde y su ícono: en contraste forzado el borde toma el color del texto */
+  [data-chip] {
+    border-color: currentColor;
   }
 }
 

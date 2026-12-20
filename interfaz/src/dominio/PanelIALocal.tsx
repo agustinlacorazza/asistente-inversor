@@ -168,7 +168,7 @@ export function PanelIALocal({
       : `Descargar y configurar ${modeloActivo}`;
 
   return (
-    <div className="mt-2 flex flex-col gap-3 rounded-[var(--radio-md)] border border-borde bg-hundido p-4">
+    <div className="mt-2 flex flex-col gap-4 border-t border-borde pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Chip
@@ -210,7 +210,7 @@ export function PanelIALocal({
           alCambiar={cambiarGpu}
         />
       ) : (
-        <p className="m-0 rounded-[var(--radio-sm)] border border-borde bg-superficie px-3 py-2 text-xs text-texto-2">
+        <p className="m-0 text-xs text-texto-2">
           Sin GPU NVIDIA dedicada: elegimos modelos livianos (4B–8B) pensados para correr fluidos en
           CPU y 16 GB de RAM.
         </p>
@@ -289,7 +289,7 @@ export function PanelIALocal({
       </div>
 
       {est.descarga.en_curso ? (
-        <div className="flex flex-col gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie p-3">
+        <div className="flex flex-col gap-2 border-t border-borde pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto">
             <span className="font-medium">
               {(est.descarga.pasos_totales ?? 0) > 1

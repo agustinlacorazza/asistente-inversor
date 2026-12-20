@@ -3,6 +3,7 @@ import type { components } from "../../api/esquema";
 import { fechaCorta, numero, pesos } from "../../formato";
 import { TEXTOS } from "../../textos";
 import {
+  SinDato,
   avisar,
   Boton,
   Campo,
@@ -207,12 +208,7 @@ export function LoteOrdenes({
       titulo: TEXTOS.ordenes.colCosto,
       alineacion: "derecha",
       mono: true,
-      renderizar: (o) =>
-        o.costo_estimado != null ? (
-          pesos(Number(o.costo_estimado))
-        ) : (
-          <Chip tono="neutral">{TEXTOS.ordenes.sinDato}</Chip>
-        ),
+      renderizar: (o) => (o.costo_estimado != null ? pesos(Number(o.costo_estimado)) : <SinDato />),
       textoCsv: (o) => o.costo_estimado ?? TEXTOS.ordenes.sinDato,
     },
     {

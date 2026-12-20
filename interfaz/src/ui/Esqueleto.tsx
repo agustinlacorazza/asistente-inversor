@@ -29,11 +29,17 @@ export function Esqueleto({ retardoMs = 150, className, ...resto }: PropiedadesE
   );
 }
 
-export function EsqueletoKpi() {
+/** Con `incrustada` el esqueleto no dibuja caja propia: se usa dentro de una `Tarjeta` que ya es la superficie. */
+export function EsqueletoKpi({ incrustada = false }: { incrustada?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="flex min-h-[112px] flex-col justify-between rounded-[var(--radio-lg)] border border-borde bg-superficie p-5"
+      className={cn(
+        "flex min-h-[112px] flex-col justify-between",
+        incrustada
+          ? ""
+          : "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie p-[var(--esp-tarjeta)]",
+      )}
     >
       <Esqueleto className="h-3 w-24" />
       <Esqueleto className="mt-3 h-6 w-32" />
@@ -45,16 +51,26 @@ export function EsqueletoKpi() {
 export function EsqueletoTabla({
   filas = 8,
   retardoMs = 150,
+  incrustada = false,
 }: {
   filas?: number;
   retardoMs?: number;
+  incrustada?: boolean;
 }) {
   return (
     <div
       aria-hidden="true"
-      className="overflow-hidden rounded-[var(--radio-lg)] border border-borde bg-superficie"
+      className={cn(
+        "overflow-hidden",
+        incrustada ? "" : "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie",
+      )}
     >
-      <div className="flex h-8 items-center justify-between border-b border-borde px-5">
+      <div
+        className={cn(
+          "flex h-8 items-center justify-between border-b border-borde",
+          incrustada ? "" : "px-[var(--esp-tarjeta)]",
+        )}
+      >
         <Esqueleto retardoMs={retardoMs} className="h-3 w-24" />
         <Esqueleto retardoMs={retardoMs} className="h-3 w-16" />
         <Esqueleto retardoMs={retardoMs} className="h-3 w-20" />
@@ -62,7 +78,10 @@ export function EsqueletoTabla({
       {Array.from({ length: filas }, (_, idx) => (
         <div
           key={idx}
-          className="flex h-10 items-center justify-between border-b border-borde px-5 last:border-b-0"
+          className={cn(
+            "flex h-[var(--alto-fila)] items-center justify-between border-b border-borde last:border-b-0",
+            incrustada ? "" : "px-[var(--esp-tarjeta)]",
+          )}
         >
           <Esqueleto retardoMs={retardoMs} className="h-3 w-36" />
           <Esqueleto retardoMs={retardoMs} className="h-3 w-20" />
@@ -73,11 +92,22 @@ export function EsqueletoTabla({
   );
 }
 
-export function EsqueletoGrafico({ retardoMs = 150 }: { retardoMs?: number }) {
+export function EsqueletoGrafico({
+  retardoMs = 150,
+  incrustada = false,
+}: {
+  retardoMs?: number;
+  incrustada?: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col gap-4 rounded-[var(--radio-lg)] border border-borde bg-superficie p-5"
+      className={cn(
+        "flex flex-col gap-4",
+        incrustada
+          ? ""
+          : "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie p-[var(--esp-tarjeta)]",
+      )}
     >
       <Esqueleto retardoMs={retardoMs} className="h-3 w-32" />
       <div className="relative flex h-[280px] flex-col justify-between py-4">

@@ -194,7 +194,7 @@ export function PanelMultiSelector({
         key={id}
         htmlFor={idCheck}
         className={cn(
-          "flex min-h-[44px] cursor-pointer items-start gap-3 px-3 py-2 hover:bg-superficie has-[:focus-visible]:bg-superficie",
+          "flex min-h-[44px] cursor-pointer items-start gap-3 px-3 py-2 hover:bg-hover-elevado has-[:focus-visible]:bg-hover-elevado",
         )}
       >
         <Checkbox.Root
@@ -210,7 +210,7 @@ export function PanelMultiSelector({
           onKeyDown={(e) => alTecladoFila(e, id)}
           aria-label={nombre}
           aria-describedby={opciones2.descripcion ? idDesc : undefined}
-          className="translate-y-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo data-[state=indeterminate]:border-primario-fondo data-[state=indeterminate]:bg-primario-fondo"
+          className="translate-y-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radio-sm)] border border-borde-campo bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:bg-primario-fondo data-[state=indeterminate]:bg-primario-fondo"
         >
           <Checkbox.Indicator>
             <Icono nombre={opciones2.marcada === "indeterminate" ? "Minus" : "Check"} size={12} />
@@ -271,7 +271,7 @@ export function PanelMultiSelector({
           onKeyDown={alTecladoBuscador}
           placeholder={t.buscar}
           autoComplete="off"
-          className="h-8 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido pl-8 pr-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto placeholder:text-texto-3"
+          className="h-8 w-full rounded-[var(--radio-md)] border border-borde-campo bg-hundido pl-8 pr-3 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto placeholder:text-texto-3"
         />
       </div>
 

@@ -115,11 +115,11 @@ export function IndicadorDatos({
                 Todavía no hay registro de descarga de fuentes para mostrar.
               </p>
             ) : (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0">
                 {(datos?.fuentes ?? []).map((f) => (
                   <li
                     key={f.id}
-                    className="flex items-center justify-between gap-3 rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2 text-sm"
+                    className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
                       <p className="m-0 font-medium text-texto">{f.nombre}</p>
@@ -151,11 +151,11 @@ export function IndicadorDatos({
             {avisos.length === 0 ? (
               <p className="m-0 text-xs text-texto-2">{TEXTOS.cabecera.sinAvisos}</p>
             ) : (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <ul className="m-0 flex list-none flex-col divide-y divide-borde p-0">
                 {avisos.map((av, idx) => (
                   <li
                     key={`${idx}-${av.texto.slice(0, 24)}`}
-                    className="flex items-start gap-2 rounded-[var(--radio-md)] border border-borde bg-superficie p-3 text-xs text-texto"
+                    className="flex items-start gap-2 py-3 text-xs text-texto first:pt-0 last:pb-0"
                   >
                     <span
                       aria-hidden="true"

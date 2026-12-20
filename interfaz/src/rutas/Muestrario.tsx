@@ -3,6 +3,14 @@ import { KpiCard } from "../dominio";
 import { dolares, fechaCorta, pesos, porcentaje, variacion } from "../formato";
 import { GraficoLineas } from "../graficos";
 import { MuestrarioCifras } from "./MuestrarioCifras";
+import { MuestrarioG26Componentes } from "./MuestrarioG26Componentes";
+import { MuestrarioG26Escalas } from "./MuestrarioG26Escalas";
+import { MuestrarioG26Superficies } from "./MuestrarioG26Superficies";
+import {
+  MuestrarioG26Cifras,
+  MuestrarioG26Densidad,
+  MuestrarioG26Tarjetas,
+} from "./MuestrarioG26Tarjetas";
 import { MuestrarioDecidir } from "./MuestrarioDecidir";
 import { MuestrarioMultiSelector } from "./MuestrarioMultiSelector";
 import { MuestrarioTarifas } from "./MuestrarioTarifas";
@@ -101,6 +109,13 @@ export default function Muestrario() {
 
   return (
     <div className="flex flex-col gap-6">
+      <MuestrarioG26Escalas />
+      <MuestrarioG26Superficies />
+      <MuestrarioG26Componentes />
+      <MuestrarioG26Cifras />
+      <MuestrarioG26Tarjetas />
+      <MuestrarioG26Densidad />
+
       <div className="grid gap-4 md:grid-cols-3">
         <KpiCard
           etiqueta="Aporte a invertir"
@@ -206,15 +221,9 @@ export default function Muestrario() {
 
       <Tarjeta titulo="Estados, alertas, pestañas y tabla">
         <div className="flex flex-wrap items-center gap-2">
-          <Chip tono="positivo" conIcono>
-            Vigente
-          </Chip>
-          <Chip tono="cautela" conIcono>
-            Dato de ayer
-          </Chip>
-          <Chip tono="negativo" conIcono>
-            Falló fuente
-          </Chip>
+          <Chip tono="positivo">Vigente</Chip>
+          <Chip tono="cautela">Dato de ayer</Chip>
+          <Chip tono="negativo">Falló fuente</Chip>
           <Chip tono="info">En pausa</Chip>
           <Chip tono="neutral">Sin movimientos</Chip>
           <TerminoGlosario clave="MEP" />

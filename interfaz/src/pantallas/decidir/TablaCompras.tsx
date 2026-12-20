@@ -1,7 +1,7 @@
 import { numero, pesos, porcentaje } from "../../formato";
 import { TEXTOS } from "../../textos";
 import { etiquetaClase } from "../../textos/etiquetas";
-import { Boton, Chip, TablaFinanciera, type ColumnaTabla } from "../../ui";
+import { SinDato, Boton, Chip, TablaFinanciera, type ColumnaTabla } from "../../ui";
 import type { FilaCompraTabla } from "./tipos";
 
 const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
@@ -39,7 +39,7 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
           {f.lado === "venta" ? `−${numero(Math.abs(f.cantidad), 0)}` : numero(f.cantidad, 0)}
         </span>
       ) : (
-        <Chip tono="neutral">Sin dato</Chip>
+        <SinDato />
       ),
     textoCsv: (f) => (f.cantidad !== null ? String(f.cantidad) : ""),
   },
@@ -49,7 +49,7 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     alineacion: "derecha",
     mono: true,
     ordenarPor: (f) => (f.precio ? Number(f.precio) : -1),
-    renderizar: (f) => (f.precio ? pesos(Number(f.precio)) : <Chip tono="neutral">Sin dato</Chip>),
+    renderizar: (f) => (f.precio ? pesos(Number(f.precio)) : <SinDato />),
     textoCsv: (f) => f.precio ?? "",
   },
   {

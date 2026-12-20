@@ -171,7 +171,7 @@ describe("«Probar ahora»", () => {
     );
     await usuario.click(await screen.findByRole("button", { name: "Probar ahora Zeta Diario" }));
     const probando = await screen.findByRole("button", { name: "Probando Zeta Diario" });
-    expect((probando as HTMLButtonElement).disabled).toBe(true);
+    expect(probando.getAttribute("aria-disabled")).toBe("true");
     expect(probando.getAttribute("aria-busy")).toBe("true");
     const desactivar = screen.getByRole("button", { name: "Desactivar Zeta Diario" });
     expect(desactivar.getAttribute("aria-disabled")).toBe("true");

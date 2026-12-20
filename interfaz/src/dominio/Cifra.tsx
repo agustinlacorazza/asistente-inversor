@@ -10,9 +10,31 @@ import {
   pesosEnPalabras,
   porcentaje,
 } from "../formato";
-import { Chip, cn, Globo, Icono } from "../ui";
+import { cn, Esqueleto, Globo, Icono, SinDato } from "../ui";
 
 export type Procedencia = components["schemas"]["ProcedenciaAPI"];
+
+/**
+ * Ancho que ocupa el botón de procedencia (ⓘ, 24 px) más su separación (4 px). La medición del modo compacto lo
+ * descuenta del ancho útil: si cambia el botón de abajo, cambia esta constante.
+ */
+export const ANCHO_AVISO_PROCEDENCIA = 28;
+
+/** Tamaños de la escala tipográfica: métrica 28/36, kpi 24/32 y cuerpo 14/20 (G26 §4.3). */
+export type TamanoCifra = "metrica" | "kpi" | "cuerpo";
+
+const CLASE_TAMANO: Record<TamanoCifra, string> = {
+  metrica: "text-metrica font-semibold",
+  kpi: "text-kpi font-semibold",
+  cuerpo: "text-cuerpo font-medium",
+};
+
+/** Alto del esqueleto de cada tamaño: el del interlineado, para que la fila no salte al cargar. */
+const CLASE_ESQUELETO: Record<TamanoCifra, string> = {
+  metrica: "h-9",
+  kpi: "h-8",
+  cuerpo: "h-5",
+};
 
 export type FormatoCifra = "numero" | "pesos" | "dolares" | "porcentaje" | "texto";
 
@@ -25,6 +47,13 @@ export interface PropiedadesCifra {
   unidad?: string;
   motivoSinDato?: string;
   className?: string;
+  /**
+   * Tamaño de la escala: `metrica` (28/36), `kpi` (24/32) o `cuerpo` (14/20). Sin la prop, la cifra hereda el
+   * tamaño de su contenedor. La cifra va siempre en `--texto`: el signo lo da «+/−», nunca el color.
+   */
+  tamano?: TamanoCifra;
+  /** Mientras se calcula: un esqueleto de la altura del `tamano`, sin caja. */
+  cargando?: boolean;
   /**
    * Solo en pesos (G24 §1.3). `"auto"` (por defecto) muestra la cifra completa si entra en el ancho de su
    * contenedor y compacta («$ 1,12 M») si no; `"no"` nunca compacta; `"si"` siempre compacta.
@@ -127,6 +156,7 @@ function CifraNumerica({
   unidad,
   compacta: modo,
   signo,
+  tamano,
   className,
 }: {
   texto: string;
@@ -138,6 +168,7 @@ function CifraNumerica({
   unidad?: string;
   compacta: "auto" | "no" | "si";
   signo: boolean;
+  tamano?: TamanoCifra;
   className?: string;
 }) {
   const admiteCompacta = formato === "pesos" && typeof valorNumerico(valor) === "number";
@@ -146,7 +177,11 @@ function CifraNumerica({
     raiz,
     medidor,
     compacta: porAncho,
-  } = useCompactaPorAncho(admiteCompacta && modo === "auto", completo, procedencia ? 28 : 0);
+  } = useCompactaPorAncho(
+    admiteCompacta && modo === "auto",
+    completo,
+    procedencia ? ANCHO_AVISO_PROCEDENCIA : 0,
+  );
   const compactar = admiteCompacta && (modo === "si" || (modo === "auto" && porAncho));
   const num = valorNumerico(valor);
 
@@ -173,6 +208,7 @@ function CifraNumerica({
       data-procedencia={info}
       className={cn(
         "tabular-nums inline-flex max-w-full items-center gap-1 font-medium text-texto",
+        tamano ? CLASE_TAMANO[tamano] : "",
         className,
       )}
     >
@@ -216,9 +252,19 @@ export function Cifra({
   unidad,
   motivoSinDato,
   className,
+  tamano,
+  cargando = false,
   compacta = "auto",
   signo = false,
 }: PropiedadesCifra) {
+  if (cargando) {
+    return (
+      <Esqueleto
+        retardoMs={0}
+        className={cn("w-28", CLASE_ESQUELETO[tamano ?? "cuerpo"], className)}
+      />
+    );
+  }
   const texto = textoCompleto(valor, formato, decimales, signo);
   const info = textoProcedencia(procedencia);
 
@@ -226,11 +272,11 @@ export function Cifra({
     const motivo = motivoSinDato ?? (procedencia ? info : "La fuente no informó este dato");
     return (
       <span data-procedencia={motivo} className={cn("inline-flex items-center gap-1", className)}>
-        <Globo contenido={motivo}>
-          <span className="inline-flex">
-            <Chip tono="neutral">Sin dato</Chip>
-          </span>
-        </Globo>
+        <SinDato
+          tamano={tamano === "cuerpo" ? "cuerpo" : tamano ? "cifra" : "etiqueta"}
+          motivo={motivo}
+          className={tamano === "metrica" ? "text-metrica" : undefined}
+        />
       </span>
     );
   }
@@ -246,6 +292,7 @@ export function Cifra({
       unidad={unidad}
       compacta={compacta}
       signo={signo}
+      tamano={tamano}
       className={className}
     />
   );

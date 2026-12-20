@@ -1,6 +1,6 @@
 import type { components } from "../api/esquema";
 import { numero, pesos, porcentaje } from "../formato";
-import { avisar, Boton, Tabla, Tarjeta, type ColumnaTabla } from "../ui";
+import { SinDato, avisar, Boton, Tabla, Tarjeta, type ColumnaTabla } from "../ui";
 
 export type CompraApi = components["schemas"]["CompraAPI"];
 
@@ -50,9 +50,11 @@ export function ListaCompras({
       ordenarPor: (c) =>
         c.cantidad === null || c.cantidad === undefined ? null : Number(c.cantidad),
       renderizar: (c) =>
-        c.cantidad === null || c.cantidad === undefined
-          ? "Sin dato"
-          : numero(Number(c.cantidad), Number.isInteger(Number(c.cantidad)) ? 0 : 2),
+        c.cantidad === null || c.cantidad === undefined ? (
+          <SinDato />
+        ) : (
+          numero(Number(c.cantidad), Number.isInteger(Number(c.cantidad)) ? 0 : 2)
+        ),
       textoCsv: (c) => (c.cantidad != null ? String(c.cantidad) : "Sin dato"),
     },
     {
@@ -60,7 +62,7 @@ export function ListaCompras({
       titulo: "Precio ref.",
       alineacion: "derecha",
       ordenarPor: (c) => (c.precio ? Number(c.precio) : null),
-      renderizar: (c) => pesos(c.precio ? Number(c.precio) : null),
+      renderizar: (c) => (c.precio ? pesos(Number(c.precio)) : <SinDato />),
       textoCsv: (c) => (c.precio != null ? String(c.precio) : "Sin dato"),
     },
     {

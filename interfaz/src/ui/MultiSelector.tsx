@@ -186,7 +186,7 @@ export function MultiSelector({
       className={cn(
         CLASE_BOTON,
         "cursor-pointer bg-hundido text-texto transition-colors duration-[var(--dur-rapida)]",
-        abierto ? "border-acento" : "border-borde-fuerte hover:border-texto-3",
+        abierto ? "border-acento" : "border-borde-campo hover:border-texto-3",
       )}
     >
       {sel.todos ? (

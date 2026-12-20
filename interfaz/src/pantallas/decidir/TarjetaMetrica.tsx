@@ -1,15 +1,20 @@
 import { useId, useState } from "react";
 import { Cifra } from "../../dominio";
 import { TEXTOS } from "../../textos";
-import { Boton, BotonIcono, cn, Esqueleto, Icono, Popover, PopoverCerrar } from "../../ui";
+import { Boton, BotonIcono, Esqueleto, Icono, Popover, PopoverCerrar, SinDato } from "../../ui";
 import type { TarjetaModelo } from "./metricasTipos";
 
 const T = TEXTOS.decidir.metricas;
 
 const CLASE_TARJETA =
-  "flex min-h-[148px] min-w-0 flex-col gap-2 rounded-[var(--radio-lg)] border border-borde bg-superficie p-4";
+  "flex min-h-[148px] min-w-0 flex-col gap-2 rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie p-[var(--esp-tarjeta-metrica)]";
+/**
+ * La fila de la etiqueta reserva siempre dos renglones (2 × 16 = 32): así la cifra arranca a la misma altura en las
+ * seis tarjetas aunque una etiqueta ocupe uno y otra dos. El texto completo está en el popover de detalle.
+ */
 const CLASE_ETIQUETA =
-  "m-0 flex items-start justify-between gap-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2";
+  "m-0 flex min-h-[32px] items-start justify-between gap-2 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2";
+const CLASE_TEXTO_ETIQUETA = "min-w-0 line-clamp-2";
 
 function DetalleMetrica({ modelo, idTitulo }: { modelo: TarjetaModelo; idTitulo: string }) {
   const d = modelo.detalle;
@@ -53,15 +58,13 @@ export function TarjetaMetrica({
 }) {
   const idTitulo = useId();
   const [abierto, setAbierto] = useState(detalleAbiertoInicial);
-  const tamano = destacada
-    ? "text-[28px] leading-[36px] font-semibold"
-    : "text-[length:var(--texto-kpi)] leading-[32px] font-semibold";
+  const tamano = destacada ? "metrica" : "kpi";
   const cifra = modelo.cifra;
 
   return (
     <div className={CLASE_TARJETA} data-metrica={modelo.id} data-estado={modelo.estado}>
       <dt className={CLASE_ETIQUETA}>
-        <span className="min-w-0">{modelo.etiqueta}</span>
+        <span className={CLASE_TEXTO_ETIQUETA}>{modelo.etiqueta}</span>
         <Popover
           abierto={abierto}
           alCambiar={setAbierto}
@@ -87,7 +90,7 @@ export function TarjetaMetrica({
           </p>
         ) : modelo.estado === "sd" ? (
           <>
-            <span className={cn(tamano, "text-texto-2")}>{T.sinDato}</span>
+            <SinDato tamano="cifra" className={destacada ? "text-metrica" : undefined} />
             <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
               {modelo.motivo}
             </p>
@@ -103,14 +106,14 @@ export function TarjetaMetrica({
                   aria-hidden="true"
                 />
               ) : null}
-              <div aria-hidden="true" className={cn("min-w-0 flex-1", tamano)}>
+              <div aria-hidden="true" className="min-w-0 flex-1">
                 {cifra ? (
                   <Cifra
                     valor={cifra.valor}
                     formato={cifra.formato}
                     signo={cifra.signo}
                     etiqueta={modelo.etiqueta}
-                    className="font-semibold"
+                    tamano={tamano}
                   />
                 ) : null}
               </div>
@@ -136,7 +139,7 @@ export function TarjetaMetricaCargando({ etiqueta }: { etiqueta: string }) {
   return (
     <div className={CLASE_TARJETA} data-estado="cargando">
       <dt className={CLASE_ETIQUETA}>
-        <span className="min-w-0">{etiqueta}</span>
+        <span className={CLASE_TEXTO_ETIQUETA}>{etiqueta}</span>
       </dt>
       <dd className="m-0 flex min-w-0 flex-1 flex-col gap-2">
         <Esqueleto retardoMs={0} className="h-7 w-[120px]" />

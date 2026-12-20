@@ -1,6 +1,7 @@
 import { useUltimoInforme } from "../funciones/informe";
 import { grande, porcentaje } from "../formato";
 import {
+  SinDato,
   CeldaCalor,
   Esqueleto,
   EstadoError,
@@ -46,7 +47,7 @@ export default function Fondos() {
     {
       clave: "cat",
       titulo: "Categoría",
-      renderizar: (f) => f.categoria ?? "Sin dato",
+      renderizar: (f) => f.categoria ?? <SinDato />,
       textoCsv: (f) => f.categoria ?? "",
     },
     {

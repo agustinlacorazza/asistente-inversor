@@ -32,7 +32,7 @@ export function DiagnosticoRespaldosTab() {
       <Tarjeta
         titulo="Diagnóstico del sistema"
         accion={
-          <Chip tono={d.cadena_auditoria_ok ? "positivo" : "negativo"} conIcono>
+          <Chip tono={d.cadena_auditoria_ok ? "positivo" : "negativo"}>
             {d.cadena_auditoria_ok ? "Auditoría íntegra" : "Revisar cadena"}
           </Chip>
         }

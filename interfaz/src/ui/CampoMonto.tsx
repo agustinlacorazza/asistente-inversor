@@ -122,7 +122,7 @@ export function CampoMonto({
             enfocado ? "pl-6" : "pl-3",
             error
               ? "border-negativo"
-              : "border-borde-fuerte hover:border-texto-3 focus:border-acento",
+              : "border-borde-campo hover:border-texto-3 focus:border-acento",
           )}
         />
       </div>

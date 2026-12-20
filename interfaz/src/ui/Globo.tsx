@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Tooltip } from "radix-ui";
 
 export interface PropiedadesGlobo {
@@ -6,6 +6,11 @@ export interface PropiedadesGlobo {
   children: ReactNode;
   lado?: "top" | "right" | "bottom" | "left";
   delayDuration?: number;
+  /**
+   * Si se pasa, el globo es controlado: en `false` no se abre nunca y el árbol no cambia (por ejemplo, un chip cuyo
+   * texto entra entero). Sin la prop, el globo se abre siempre que corresponda.
+   */
+  activo?: boolean;
 }
 
 export function Globo({
@@ -13,10 +18,14 @@ export function Globo({
   children,
   lado = "top",
   delayDuration = 400,
+  activo,
 }: PropiedadesGlobo) {
+  const [abierto, setAbierto] = useState(false);
   return (
     <Tooltip.Provider delayDuration={delayDuration}>
-      <Tooltip.Root>
+      <Tooltip.Root
+        {...(activo === undefined ? {} : { open: activo && abierto, onOpenChange: setAbierto })}
+      >
         <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content

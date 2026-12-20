@@ -8,6 +8,7 @@ import { fechaCorta, porcentaje } from "../formato";
 import { MarcoGrafico } from "../graficos";
 import { TEXTOS } from "../textos";
 import {
+  SinDato,
   Chip,
   Esqueleto,
   EstadoError,
@@ -77,7 +78,7 @@ export default function Seguimiento() {
       alineacion: "derecha",
       mono: true,
       renderizar: (f) => {
-        if (f.rend_recomendada == null) return TEXTOS.consultasIA.sinDato;
+        if (f.rend_recomendada == null) return <SinDato />;
         const val = Number(f.rend_recomendada);
         return (
           <span className={val >= 0 ? "font-medium text-positivo" : "font-medium text-negativo"}>
@@ -92,8 +93,7 @@ export default function Seguimiento() {
       titulo: "Asignación fija",
       alineacion: "derecha",
       mono: true,
-      renderizar: (f) =>
-        f.rend_fija != null ? porcentaje(Number(f.rend_fija), 2) : TEXTOS.consultasIA.sinDato,
+      renderizar: (f) => (f.rend_fija != null ? porcentaje(Number(f.rend_fija), 2) : <SinDato />),
       textoCsv: (f) => f.rend_fija ?? TEXTOS.consultasIA.sinDato,
     },
     {
@@ -101,8 +101,7 @@ export default function Seguimiento() {
       titulo: "S&P 500",
       alineacion: "derecha",
       mono: true,
-      renderizar: (f) =>
-        f.rend_sp500 != null ? porcentaje(Number(f.rend_sp500), 2) : TEXTOS.consultasIA.sinDato,
+      renderizar: (f) => (f.rend_sp500 != null ? porcentaje(Number(f.rend_sp500), 2) : <SinDato />),
       textoCsv: (f) => f.rend_sp500 ?? TEXTOS.consultasIA.sinDato,
     },
     {

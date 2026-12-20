@@ -9,6 +9,7 @@ import {
   type ResultadoDecision,
 } from "../../motor";
 import { CompararBrokers } from "./CompararBrokers";
+import { motivoVisible } from "./brokersTexto";
 
 afterEach(cleanup);
 
@@ -68,6 +69,78 @@ describe("«Comparar brokers»: los chips no dependen solo del color (UX C1)", (
       expect(chip, `${id}: ${texto}`).toBeTruthy();
       expect(chip.textContent?.trim()).toBe(texto);
       expect(chip.querySelector("svg"), `${texto} lleva ícono`).toBeTruthy();
+    }
+  });
+});
+
+describe("«Comparar brokers»: motivo sin jerga ni nombre repetido (G24 N2) y «Sin dato» parejo (N4)", () => {
+  it("motivoVisible quita el prefijo del broker y traduce las dos reglas con la clase en plural", () => {
+    expect(motivoVisible("Sigma: falta comisión de cedear en el catálogo.")).toBe(
+      "Todavía no tenemos la comisión de CEDEARs. Podés cargarla en Configuración → Perfil y brokers.",
+    );
+    expect(motivoVisible("Sigma: falta comisión de acciones_ar en el catálogo.")).toContain(
+      "comisión de acciones.",
+    );
+    expect(
+      motivoVisible(
+        "IOL: los tramos de comisión de bonos no dicen desde qué volumen rige cada uno.",
+      ),
+    ).toBe(
+      "Los tramos de comisión de bonos no dicen desde qué monto rige cada uno. Revisá el tarifario.",
+    );
+    // Cualquier otro motivo: solo se le quita el prefijo.
+    expect(motivoVisible("PPI: falta rescate de FCI.")).toBe("Falta rescate de FCI.");
+    expect(motivoVisible("Faltan derechos de mercado para cedear.")).not.toContain("cedear");
+    expect(motivoVisible(null)).toBeNull();
+    // El id interno de una clase que no conocemos no se muestra crudo.
+    expect(motivoVisible("X: falta comisión de clase_nueva en el catálogo.")).not.toContain("_");
+  });
+
+  it("la fila sin tarifa no empieza con el nombre del broker ni dice «catálogo» o «cedear»", () => {
+    const r = resultado();
+    render(
+      <CompararBrokers
+        filas={r.costosPorBroker}
+        modo={r.brokersModo}
+        empatados={r.brokersEmpatados}
+        principal={caso.principal}
+        nombres={{ BRK_A: "Alfa", BRK_B: "Beta", BRK_C: "Gama", BRK_S: "Sigma" }}
+      />,
+    );
+    const fila = screen
+      .getByRole("table", { name: "Comparar brokers" })
+      .querySelector("[data-broker='BRK_S']") as HTMLElement;
+    const textos = Array.from(fila.querySelectorAll("td, th span:last-child")).map(
+      (n) => n.textContent ?? "",
+    );
+    const motivos = textos.filter((t) => /tenemos|tarifa/i.test(t));
+    expect(motivos.length).toBeGreaterThan(0);
+    for (const t of motivos) {
+      expect(t.startsWith("Sigma")).toBe(false);
+      expect(t).not.toContain("catálogo");
+      expect(t).not.toContain("cedear");
+    }
+  });
+
+  it("«Sin dato» en «Costo total» y en «% del aporte» tiene el mismo peso (400) y color", () => {
+    const r = resultado();
+    render(
+      <CompararBrokers
+        filas={r.costosPorBroker}
+        modo={r.brokersModo}
+        empatados={r.brokersEmpatados}
+        principal={caso.principal}
+        nombres={{ BRK_A: "Alfa", BRK_B: "Beta", BRK_C: "Gama", BRK_S: "Sigma" }}
+      />,
+    );
+    const fila = screen
+      .getByRole("table", { name: "Comparar brokers" })
+      .querySelector("[data-broker='BRK_S']") as HTMLElement;
+    const celdas = within(fila).getAllByText("Sin dato");
+    expect(celdas.length).toBeGreaterThanOrEqual(2);
+    for (const c of celdas) {
+      expect(c.className).toContain("font-normal");
+      expect(c.className).toContain("text-texto-2");
     }
   });
 });

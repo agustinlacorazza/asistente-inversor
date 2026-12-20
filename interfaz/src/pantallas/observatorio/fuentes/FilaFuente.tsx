@@ -65,7 +65,7 @@ export function FilaFuente({
   return (
     <li
       data-testid="fila-fuente"
-      className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-borde py-[var(--esp-celda-y)] last:border-b-0 min-h-14 [[data-densidad=compacta]_&]:min-h-12 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-center"
+      className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-borde py-[var(--esp-celda-y)] last:border-b-0 min-h-[var(--alto-fila-lista)] @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-center"
     >
       <div className="flex min-w-0 flex-col gap-1">
         <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[length:var(--texto-cuerpo)] leading-[20px] font-medium text-texto">

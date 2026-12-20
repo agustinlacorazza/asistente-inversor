@@ -7,6 +7,7 @@
 import { nombreCortoBroker, pesos } from "../../formato";
 import type { CostoPorBroker, ResultadoDecision } from "../../motor";
 import { TEXTOS } from "../../textos";
+import { etiquetaClaseCostoPlural } from "../../textos/etiquetas";
 import { unirNombres } from "../../ui";
 import { textoPorcentajeCosto, textoTotalCosto } from "./costosFormato";
 import {
@@ -149,4 +150,22 @@ export function resumirBrokers(
     secundarias,
     ofrecerCargar: false,
   };
+}
+
+/**
+ * El motivo por el que un broker no tiene costo, para mostrar: sin el nombre del broker adelante (ya está en la fila),
+ * sin el id interno de la clase y sin jerga («catálogo», «cedear»). El texto que manda el motor no cambia.
+ */
+export function motivoVisible(motivo: string | null | undefined): string | null {
+  if (!motivo) return null;
+  const sinPrefijo = motivo.replace(/^[^:]+: /, "");
+  const T = B.tabla;
+  const falta = /^falta comisión de (\S+) en el catálogo\.$/.exec(sinPrefijo);
+  if (falta?.[1]) return T.motivoSinComision(etiquetaClaseCostoPlural(falta[1]));
+  const tramos =
+    /^los tramos de comisión de (\S+) no dicen desde qué volumen rige cada uno\.$/.exec(sinPrefijo);
+  if (tramos?.[1]) return T.motivoTramos(etiquetaClaseCostoPlural(tramos[1]));
+  const derechos = /^Faltan derechos de mercado para (\S+?)\.$/.exec(sinPrefijo);
+  if (derechos?.[1]) return T.motivoSinDerechos(etiquetaClaseCostoPlural(derechos[1]));
+  return sinPrefijo.charAt(0).toUpperCase() + sinPrefijo.slice(1);
 }

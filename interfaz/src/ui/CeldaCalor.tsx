@@ -1,5 +1,6 @@
 import { variacion } from "../formato";
 import { cn } from "./cn";
+import { SinDato } from "./SinDato";
 
 export interface PropiedadesCeldaCalor {
   valor: number | null;
@@ -9,16 +10,7 @@ export interface PropiedadesCeldaCalor {
 
 export function CeldaCalor({ valor, sinSoloColor = false, className }: PropiedadesCeldaCalor) {
   if (valor === null || !Number.isFinite(valor)) {
-    return (
-      <span
-        className={cn(
-          "tabular-nums inline-block rounded-[var(--radio-sm)] px-2 py-1 text-xs text-texto-3",
-          className,
-        )}
-      >
-        Sin dato
-      </span>
-    );
+    return <SinDato className={cn("px-2 py-1", className)} />;
   }
   const pos = valor > 0.0005;
   const neg = valor < -0.0005;

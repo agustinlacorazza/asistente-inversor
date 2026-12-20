@@ -114,7 +114,7 @@ export function BarraLimites({ clases }: { clases: LimiteClaseBarra[] }) {
               return (
                 <li
                   key={c.clase}
-                  className="flex items-center justify-between gap-3 rounded-[var(--radio-sm)] px-2 py-1 hover:bg-elevado"
+                  className="flex items-center justify-between gap-3 rounded-[var(--radio-sm)] px-2 py-1 hover:bg-hover"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <span

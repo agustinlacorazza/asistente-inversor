@@ -11,16 +11,43 @@ export const ETIQUETA_CLASE = {
   liquidez: "Liquidez",
 } as const satisfies Record<string, string>;
 
+/** Los planes de riesgo de la cartera (`largo`, `moderado`, `alto`) y el plan de comisiones de un broker (`estandar`). */
 export const ETIQUETA_PLAN = {
   largo: "Largo plazo",
   moderado: "Moderado",
   alto: "Más riesgo",
+  estandar: "Estándar",
 } as const satisfies Record<string, string>;
 
+/**
+ * El nombre de un plan para mostrar. Un id que todavía no está en el diccionario no se muestra crudo: se cambia
+ * `_` por espacio y se pone la primera en mayúscula («plan_trader» → «Plan trader»).
+ */
 export function etiquetaPlan(clave: string): string {
-  return Object.prototype.hasOwnProperty.call(ETIQUETA_PLAN, clave)
-    ? ETIQUETA_PLAN[clave as keyof typeof ETIQUETA_PLAN]
-    : "Otro plan";
+  if (Object.prototype.hasOwnProperty.call(ETIQUETA_PLAN, clave)) {
+    return ETIQUETA_PLAN[clave as keyof typeof ETIQUETA_PLAN];
+  }
+  const legible = clave.replace(/_/g, " ").trim();
+  if (!legible) return "Otro plan";
+  return legible.charAt(0).toUpperCase() + legible.slice(1);
+}
+
+/** La clase de costo del motor (`cedear`, `acciones_ar`…) en plural, para frases como «la comisión de CEDEARs». */
+export const ETIQUETA_CLASE_COSTO_PLURAL = {
+  cedear: "CEDEARs",
+  acciones_ar: "acciones",
+  bonos: "bonos",
+  letras: "letras",
+  dolar_mep: "dólar MEP",
+  fci: "fondos comunes",
+  caucion: "cauciones",
+} as const satisfies Record<string, string>;
+
+export function etiquetaClaseCostoPlural(clave: string): string {
+  if (Object.prototype.hasOwnProperty.call(ETIQUETA_CLASE_COSTO_PLURAL, clave)) {
+    return ETIQUETA_CLASE_COSTO_PLURAL[clave as keyof typeof ETIQUETA_CLASE_COSTO_PLURAL];
+  }
+  return clave.replace(/_/g, " ");
 }
 
 export const ETIQUETA_INSTRUMENTO_TIPO = {

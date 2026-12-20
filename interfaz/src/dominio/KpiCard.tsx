@@ -78,7 +78,6 @@ export function KpiCard({
   );
   const [errorEdit, setErrorEdit] = useState<string | undefined>(undefined);
 
-  const sinDato = valor === null || valor === undefined || valor === "";
   const tendenciaSpark =
     variacion !== undefined
       ? variacion.valor > 0.0005
@@ -103,7 +102,7 @@ export function KpiCard({
   return (
     <article
       className={cn(
-        "flex min-h-[112px] flex-col justify-between rounded-[var(--radio-lg)] border border-borde bg-superficie p-5",
+        "flex min-h-[112px] flex-col justify-between rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie p-5",
         className,
       )}
     >
@@ -120,7 +119,7 @@ export function KpiCard({
               setErrorEdit(undefined);
               setEditando(true);
             }}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--radio-sm)] border-0 bg-transparent text-texto-3 transition-colors duration-[var(--dur-rapida)] hover:bg-elevado hover:text-texto cursor-pointer"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--radio-sm)] border-0 bg-transparent text-texto-3 transition-colors duration-[var(--dur-rapida)] hover:bg-hover hover:text-texto cursor-pointer"
           >
             <Icono nombre="Pencil" size={14} />
           </button>
@@ -157,10 +156,8 @@ export function KpiCard({
               decimales={decimales}
               procedencia={procedencia}
               unidad={unidad}
-              className={cn(
-                "text-[length:var(--texto-kpi)] leading-[32px] font-semibold tracking-[-0.015em]",
-                sinDato ? "text-texto-3" : "text-texto",
-              )}
+              tamano="kpi"
+              className="tracking-[-0.015em]"
             />
             {variacion ? <Variacion valor={variacion.valor} /> : null}
           </div>

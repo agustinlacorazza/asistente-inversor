@@ -576,3 +576,99 @@ test("recorrido 19b (G24): con un aporte de 999.999.999 a 1024 de ancho ninguna 
     srv.cerrar();
   }
 });
+
+test("recorrido G26: «Qué comprar ahora» sin franja en blanco, seis cifras alineadas a 1280 y 1024 y densidad que cambia el alto de fila", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const srv = await iniciarServidor("sembrado");
+  try {
+    await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Resultados esperados" })).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+
+    // N6: del título de la tarjeta al primer encabezado de la tabla no hay más que el margen de 16 px, y las
+    // flechas de orden de las columnas sin ordenar no se ven.
+    await expect(page.getByRole("heading", { name: "Qué comprar ahora" }).first()).toBeVisible();
+    const franja = await page.evaluate(() => {
+      const h2 = Array.from(document.querySelectorAll("h2")).find((e) =>
+        e.textContent?.includes("Qué comprar ahora"),
+      );
+      const seccion = h2?.closest("section");
+      const cabecera = seccion?.querySelector("header");
+      const th = seccion?.querySelector("thead th");
+      if (!cabecera || !th) return null;
+      const iconos = Array.from(seccion?.querySelectorAll("thead svg") ?? []);
+      return {
+        distancia: th.getBoundingClientRect().top - cabecera.getBoundingClientRect().bottom,
+        posicion: getComputedStyle(th).position,
+        visibles: iconos.filter((i) => getComputedStyle(i).visibility !== "hidden").length,
+      };
+    });
+    expect(franja).not.toBeNull();
+    expect(franja?.distancia ?? 99).toBeLessThanOrEqual(16);
+    expect(franja?.posicion).not.toBe("sticky");
+    expect(franja?.visibles).toBe(0);
+
+    // N1: la cifra de las seis tarjetas arranca a la misma distancia del borde de su tarjeta, con una o dos líneas de etiqueta.
+    for (const ancho of [1280, 1024]) {
+      await page.setViewportSize({ width: ancho, height: 820 });
+      await page.waitForTimeout(300);
+      const tops = await page.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLElement>("[data-metrica]")).map(
+          (tarjeta) =>
+            Math.round(
+              ((tarjeta.querySelector("dd")?.getBoundingClientRect().top ?? NaN) -
+                tarjeta.getBoundingClientRect().top) *
+                10,
+            ) / 10,
+        ),
+      );
+      expect(tops, `a ${ancho} px`).toHaveLength(6);
+      expect(new Set(tops).size, `a ${ancho} px: ${tops.join(", ")}`).toBe(1);
+    }
+
+    // D2: en el muestrario, «Cómoda» da filas de 40 px y «Compacta» de 32; los botones y campos no cambian.
+    await page.goto(`${srv.info.urlBase}/sistema/muestrario`, { waitUntil: "networkidle" });
+    const bloque = page.getByTestId("densidad-muestra");
+    await bloque.scrollIntoViewIfNeeded();
+    const medir = () =>
+      bloque.evaluate((el) => {
+        const fila = el.querySelector("tbody tr");
+        const lista = el.querySelector("[data-fila-lista]");
+        return {
+          fila: fila?.getBoundingClientRect().height ?? 0,
+          lista: lista?.getBoundingClientRect().height ?? 0,
+        };
+      });
+    const comoda = await medir();
+    expect(comoda.fila).toBeCloseTo(40, 0);
+    await page.getByRole("radio", { name: "Compacta" }).click();
+    await expect(bloque).toHaveAttribute("data-densidad", "compacta");
+    const compacta = await medir();
+    expect(compacta.fila).toBeCloseTo(32, 0);
+    expect(compacta.lista).toBeLessThan(comoda.lista);
+    const botones = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("tr[data-estado-boton='reposo'] button")).map(
+        (b) => b.getBoundingClientRect().height,
+      ),
+    );
+    expect(botones.every((h) => h === botones[0])).toBe(true);
+
+    // Escalas: los contrastes K1 a K19 leídos del CSS en vivo cumplen en claro y en oscuro.
+    for (const tema of ["claro", "oscuro"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-tema", t), tema);
+      await page.waitForTimeout(200);
+      const filas = page.locator("tr[data-contraste]");
+      await expect(filas).toHaveCount(19);
+      const falla = await filas.filter({ hasText: "✗" }).allTextContents();
+      expect(falla, `tema ${tema}`).toEqual([]);
+    }
+  } finally {
+    srv.cerrar();
+  }
+});

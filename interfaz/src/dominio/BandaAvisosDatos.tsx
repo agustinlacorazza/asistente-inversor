@@ -70,7 +70,10 @@ export function BandaAvisosDatos({
   return (
     <section
       aria-label="Avisos sobre los datos"
-      className={cn("rounded-[var(--radio-lg)] border border-borde bg-superficie/90", className)}
+      className={cn(
+        "rounded-[var(--radio-lg)] border border-cautela-borde bg-cautela-fondo",
+        className,
+      )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -91,12 +94,9 @@ export function BandaAvisosDatos({
       </div>
 
       {expandido ? (
-        <ul className="m-0 flex list-none flex-col gap-2 border-t border-borde bg-hundido/60 px-4 py-3">
+        <ul className="m-0 flex list-none flex-col divide-y divide-cautela-borde border-t border-cautela-borde px-4 py-1">
           {items.map((it, idx) => (
-            <li
-              key={idx}
-              className="rounded-[var(--radio-md)] border border-borde bg-superficie px-3 py-2 text-xs"
-            >
+            <li key={idx} className="py-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-texto">{it.titulo}</span>
                 <Chip tono="neutral">{it.categoria}</Chip>

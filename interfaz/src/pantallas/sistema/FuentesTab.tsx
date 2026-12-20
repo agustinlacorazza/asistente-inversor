@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, extraerDatos } from "../../api/cliente";
-import { Chip, Esqueleto, EstadoError, Tabla, Tarjeta, type ColumnaTabla } from "../../ui";
+import { SinDato, Chip, Esqueleto, EstadoError, Tabla, Tarjeta, type ColumnaTabla } from "../../ui";
 
 interface FuenteRow {
   nombre: string;
@@ -36,14 +36,14 @@ export function FuentesTab() {
     {
       clave: "fecha",
       titulo: "Dato del",
-      renderizar: (f) => f.fecha_dato ?? "Sin dato",
+      renderizar: (f) => f.fecha_dato ?? <SinDato />,
       textoCsv: (f) => f.fecha_dato ?? "",
     },
     {
       clave: "ms",
       titulo: "Latencia (ms)",
       alineacion: "derecha",
-      renderizar: (f) => (f.ms != null ? String(f.ms) : "Sin dato"),
+      renderizar: (f) => (f.ms != null ? String(f.ms) : <SinDato />),
       textoCsv: (f) => String(f.ms ?? ""),
     },
   ];

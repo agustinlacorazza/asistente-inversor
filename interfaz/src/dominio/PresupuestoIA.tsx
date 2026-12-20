@@ -3,7 +3,15 @@ import { api, extraerDatos } from "../api/cliente";
 import type { components } from "../api/esquema";
 import { dolares, numero, porcentaje } from "../formato";
 import { TEXTOS } from "../textos";
-import { Chip, Esqueleto, EstadoVacio, TablaFinanciera, Tarjeta, type ColumnaTabla } from "../ui";
+import {
+  SinDato,
+  Chip,
+  Esqueleto,
+  EstadoVacio,
+  TablaFinanciera,
+  Tarjeta,
+  type ColumnaTabla,
+} from "../ui";
 import { KpiCard } from "./KpiCard";
 
 type FilaProvRol = components["schemas"]["FilaCalidadProveedorRolAPI"];
@@ -80,7 +88,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
         r.costo_usd != null ? (
           `US$ ${numero(Number(r.costo_usd), 4)}`
         ) : (
-          <Chip tono="neutral">{TEXTOS.presupuestoIA.sinDatoPrecio}</Chip>
+          <SinDato motivo={TEXTOS.presupuestoIA.sinDatoPrecio} />
         ),
     },
     {
@@ -149,9 +157,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
         subtitulo={TEXTOS.presupuestoIA.subtitulo}
         accion={
           cal.alerta_sin_respaldo ? (
-            <Chip tono="cautela" conIcono>
-              {TEXTOS.presupuestoIA.alertaSinRespaldo}
-            </Chip>
+            <Chip tono="cautela">{TEXTOS.presupuestoIA.alertaSinRespaldo}</Chip>
           ) : null
         }
       >
@@ -164,7 +170,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
               contexto={`Tope mensual: ${dolares(tope)}`}
             />
           </div>
-          <div className="flex flex-col justify-between gap-2 rounded-[var(--radio-lg)] border border-borde bg-hundido p-4 md:col-span-7">
+          <div className="flex flex-col justify-between gap-2 md:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[length:var(--texto-cuerpo-sm)] text-texto-2">
                 Uso contra tope mensual

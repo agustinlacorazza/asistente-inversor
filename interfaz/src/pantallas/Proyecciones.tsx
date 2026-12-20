@@ -4,7 +4,16 @@ import { api, extraerDatos } from "../api/cliente";
 import { dolares } from "../formato";
 import { useUltimoInforme } from "../funciones/informe";
 import { GraficoAbanico, type PuntoAbanico } from "../graficos";
-import { Boton, Campo, CampoMonto, Esqueleto, Tabla, Tarjeta, type ColumnaTabla } from "../ui";
+import {
+  SinDato,
+  Boton,
+  Campo,
+  CampoMonto,
+  Esqueleto,
+  Tabla,
+  Tarjeta,
+  type ColumnaTabla,
+} from "../ui";
 
 interface FilaEstres {
   episodio?: string;
@@ -73,14 +82,15 @@ export default function Proyecciones() {
       titulo: "Caída máxima",
       alineacion: "derecha",
       renderizar: (f) =>
-        typeof f.caida === "number" ? `${(f.caida * 100).toFixed(1)}%` : "Sin dato",
+        typeof f.caida === "number" ? `${(f.caida * 100).toFixed(1)}%` : <SinDato />,
       textoCsv: (f) => String(f.caida ?? ""),
     },
     {
       clave: "rec",
       titulo: "Meses de recuperación",
       alineacion: "derecha",
-      renderizar: (f) => (f.meses_recuperacion != null ? String(f.meses_recuperacion) : "Sin dato"),
+      renderizar: (f) =>
+        f.meses_recuperacion != null ? String(f.meses_recuperacion) : <SinDato />,
       textoCsv: (f) => String(f.meses_recuperacion ?? ""),
     },
   ];

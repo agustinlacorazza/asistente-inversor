@@ -153,7 +153,7 @@ export function LineaTiempoIA({
         </div>
 
         {ordenadas.length > 0 ? (
-          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+          <ol className="m-0 flex list-none flex-col divide-y divide-borde p-0">
             {ordenadas.map((et) => {
               const meta = colorEstado(et.estado);
               const tieneReal = et.duracion_real_ms !== null && et.duracion_real_ms !== undefined;
@@ -163,7 +163,7 @@ export function LineaTiempoIA({
               return (
                 <li
                   key={et.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radio-md)] border border-borde bg-hundido/50 px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <Icono

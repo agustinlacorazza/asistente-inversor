@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Campo, cn, Icono, Interruptor, Selector } from "../ui";
+import { Campo, cn, Hundido, Icono, Interruptor, Selector } from "../ui";
 
 export interface LineaActividad {
   id: string;
@@ -73,18 +73,19 @@ export function RegistroActividad({ lineas }: { lineas: LineaActividad[] }) {
         {`Mostrando ${filtradas.length} de ${lineas.length} eventos`}
       </p>
 
-      <div
+      <Hundido
         role="log"
         aria-label="Registro de actividad"
+        tabIndex={0}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         style={{ height: ALTO_CONTENEDOR }}
-        className="relative overflow-y-auto rounded-[var(--radio-md)] border border-borde bg-hundido"
+        className="relative overflow-y-auto p-0"
       >
         <div style={{ height: Math.max(ALTO_FILA, totalAlto), position: "relative" }}>
           {visibles.map((l, idx) => {
             const top = (inicio + idx) * ALTO_FILA;
             const iconoNivel =
-              l.nivel === "error" ? "OctagonAlert" : l.nivel === "aviso" ? "TriangleAlert" : "Info";
+              l.nivel === "error" ? "CircleX" : l.nivel === "aviso" ? "TriangleAlert" : "Info";
             const colorNivel =
               l.nivel === "error"
                 ? "text-negativo"
@@ -111,7 +112,7 @@ export function RegistroActividad({ lineas }: { lineas: LineaActividad[] }) {
             );
           })}
         </div>
-      </div>
+      </Hundido>
     </div>
   );
 }

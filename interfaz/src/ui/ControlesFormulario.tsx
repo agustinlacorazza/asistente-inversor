@@ -39,7 +39,7 @@ export function Interruptor({
         checked={activo}
         onCheckedChange={alCambiar}
         disabled={disabled}
-        className="relative mt-1 h-5 w-9 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-fuerte bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo disabled:opacity-50"
+        className="relative mt-1 h-5 w-9 shrink-0 cursor-pointer rounded-[var(--radio-pill)] border border-borde-campo bg-hundido transition-colors duration-[var(--dur-rapida)] data-[state=checked]:bg-primario-fondo disabled:opacity-50"
       >
         <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 translate-y-0.5 rounded-[var(--radio-pill)] bg-texto transition-transform duration-[var(--dur-rapida)] data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-primario-texto" />
       </Switch.Root>
@@ -63,7 +63,7 @@ export function Casilla({ etiqueta, marcada, alCambiar, disabled = false }: Prop
         checked={marcada}
         onCheckedChange={(v) => alCambiar(Boolean(v))}
         disabled={disabled}
-        className="flex h-4 w-4 items-center justify-center rounded-[var(--radio-sm)] border border-borde-fuerte bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:border-primario-fondo data-[state=checked]:bg-primario-fondo cursor-pointer"
+        className="flex h-4 w-4 items-center justify-center rounded-[var(--radio-sm)] border border-borde-campo bg-hundido text-primario-texto transition-colors duration-[var(--dur-rapida)] data-[state=checked]:bg-primario-fondo cursor-pointer"
       >
         <Checkbox.Indicator>
           <Icono nombre="Check" size={12} />
@@ -118,7 +118,7 @@ export function Radio({
                 ? cn(
                     "rounded-[var(--radio-md)] border p-3 transition-colors duration-[var(--dur-rapida)]",
                     seleccionada
-                      ? "border-acento bg-elevado"
+                      ? "border-acento bg-info-fondo"
                       : "border-borde bg-superficie hover:border-borde-fuerte",
                   )
                 : "",
@@ -126,7 +126,7 @@ export function Radio({
           >
             <RadioGroup.Item
               value={op.valor}
-              className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-hundido data-[state=checked]:border-acento"
+              className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-borde-campo bg-hundido data-[state=checked]:border-acento"
             >
               <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-acento" />
             </RadioGroup.Item>
@@ -170,7 +170,7 @@ export function TarjetaOpcion({
       className={cn(
         "flex w-full items-start justify-between gap-3 rounded-[var(--radio-md)] border p-3 text-left transition-colors duration-[var(--dur-rapida)] cursor-pointer",
         seleccionada
-          ? "border-acento bg-elevado"
+          ? "border-acento bg-info-fondo"
           : "border-borde bg-superficie hover:border-borde-fuerte",
       )}
     >

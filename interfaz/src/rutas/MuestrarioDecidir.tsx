@@ -54,7 +54,10 @@ function resolver(clave: HorizontePlan, brokers: string[] = []): ResultadoDecisi
   });
 }
 
-function tarjetas(clave: HorizontePlan, opciones: { aporte?: number; sinPlan?: boolean } = {}) {
+export function tarjetasMuestrario(
+  clave: HorizontePlan,
+  opciones: { aporte?: number; sinPlan?: boolean } = {},
+) {
   const plan = opciones.sinPlan ? undefined : CTX.planes[clave];
   return armarMetricas({
     resultado: opciones.sinPlan
@@ -116,28 +119,32 @@ export function MuestrarioDecidir() {
       <div className="flex flex-col gap-6">
         <Bloque titulo="Fila de resultados: ganancia con el detalle abierto">
           <FilaMetricas
-            tarjetas={tarjetas("moderado_3")}
+            tarjetas={tarjetasMuestrario("moderado_3")}
             cargando={false}
             recalculadoSeq={0}
             detalleAbierto="ganancia"
           />
         </Bloque>
         <Bloque titulo="Fila de resultados: columna angosta (cifras compactas)" ancho="420px">
-          <FilaMetricas tarjetas={tarjetas("largo")} cargando={false} recalculadoSeq={0} />
+          <FilaMetricas
+            tarjetas={tarjetasMuestrario("largo")}
+            cargando={false}
+            recalculadoSeq={0}
+          />
         </Bloque>
         <Bloque titulo="Fila de resultados: cargando">
           <FilaMetricas tarjetas={[]} cargando recalculadoSeq={0} />
         </Bloque>
         <Bloque titulo="Fila de resultados: sin aporte (vacío)">
           <FilaMetricas
-            tarjetas={tarjetas("moderado_3", { aporte: 0 })}
+            tarjetas={tarjetasMuestrario("moderado_3", { aporte: 0 })}
             cargando={false}
             recalculadoSeq={0}
           />
         </Bloque>
         <Bloque titulo="Fila de resultados: sin plan para el plazo (s/d con el motivo)">
           <FilaMetricas
-            tarjetas={tarjetas("moderado_3", { sinPlan: true })}
+            tarjetas={tarjetasMuestrario("moderado_3", { sinPlan: true })}
             cargando={false}
             recalculadoSeq={0}
           />

@@ -55,7 +55,7 @@ export function BarraAsignacion({
             return (
               <li
                 key={s.clase}
-                className="flex items-center justify-between gap-2 rounded-[var(--radio-sm)] px-2 py-1 tabular-nums hover:bg-elevado"
+                className="flex items-center justify-between gap-2 rounded-[var(--radio-sm)] px-2 py-1 tabular-nums hover:bg-hover"
               >
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <span

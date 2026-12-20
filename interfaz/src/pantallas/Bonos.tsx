@@ -2,6 +2,7 @@ import { useUltimoInforme } from "../funciones/informe";
 import { dolares, fechaCorta, numero, porcentaje } from "../formato";
 import { GraficoDispersion, type PuntoDispersion } from "../graficos";
 import {
+  SinDato,
   Chip,
   Esqueleto,
   EstadoError,
@@ -74,7 +75,7 @@ export default function Bonos() {
         const key = String(b.ley ?? "").toLowerCase();
         if (key === "local" || key === "ar") return "Local";
         if (key === "ny") return "Nueva York";
-        return b.ley ?? "Sin dato";
+        return b.ley ?? <SinDato />;
       },
       textoCsv: (b) => b.ley ?? "",
     },

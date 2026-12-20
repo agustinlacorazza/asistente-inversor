@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, isValidElement, useMemo, useState, type ReactNode } from "react";
 import { TEXTOS } from "../textos";
 import { Boton } from "./Boton";
 import { cn } from "./cn";
@@ -26,7 +26,13 @@ export interface PropiedadesTabla<T> {
   nombreArchivoCsv?: string;
   etiquetaTabla?: string;
   accionesCabecera?: ReactNode;
+  /**
+   * Fuerza la fila densa (32 px) en tablas que siempre lo son (por ejemplo, un registro). Sin la prop manda la
+   * preferencia «Densidad» (`--alto-fila`, `--esp-celda-y`, `--esp-celda-x`).
+   */
   compacta?: boolean;
+  /** Dentro de una `Tarjeta`: sin borde, sin fondo ni radio, y sin el margen lateral propio. */
+  incrustada?: boolean;
   filtrable?: boolean;
   textoFiltroPlaceholder?: string;
   textoBusqueda?: (fila: T) => string;
@@ -35,6 +41,16 @@ export interface PropiedadesTabla<T> {
   alElegirFila?: (fila: T) => void;
   accionesFila?: (fila: T) => ReactNode;
   className?: string;
+}
+
+/** `true` si el nodo dibuja algo: un fragmento vacío, `null`, `false` o una lista de ellos no cuentan. */
+function tieneContenido(nodo: ReactNode): boolean {
+  if (nodo === null || nodo === undefined || typeof nodo === "boolean" || nodo === "") return false;
+  if (Array.isArray(nodo)) return nodo.some(tieneContenido);
+  if (isValidElement(nodo) && nodo.type === Fragment) {
+    return tieneContenido((nodo.props as { children?: ReactNode }).children);
+  }
+  return true;
 }
 
 function escaparCsv(celda: string): string {
@@ -53,6 +69,7 @@ export function TablaFinanciera<T>({
   etiquetaTabla,
   accionesCabecera,
   compacta = false,
+  incrustada = false,
   filtrable = false,
   textoFiltroPlaceholder = "Buscar…",
   textoBusqueda,
@@ -114,16 +131,28 @@ export function TablaFinanciera<T>({
   };
 
   const tieneCabecera = Boolean(titulo || subtitulo || accionesCabecera || nombreArchivoCsv);
+  // La barra de filtro solo existe si hay algo para poner: un buscador o controles con contenido (un fragmento
+  // vacío es «truthy» pero no dibuja nada y dejaba una franja en blanco).
+  const tieneBarraFiltro = filtrable || tieneContenido(controlesFiltro);
+  const margenIzq = incrustada ? "pl-0" : "pl-[var(--esp-tarjeta)]";
+  const margenDer = incrustada ? "pr-0" : "pr-[var(--esp-tarjeta)]";
+  const margenBarra = incrustada ? "px-0" : "px-[var(--esp-tarjeta)]";
 
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-[var(--radio-lg)] border border-borde bg-superficie",
+        "overflow-hidden",
+        incrustada ? "" : "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie",
         className,
       )}
     >
       {tieneCabecera ? (
-        <header className="flex flex-wrap items-start justify-between gap-2 border-b border-borde px-5 py-4">
+        <header
+          className={cn(
+            "flex flex-wrap items-start justify-between gap-2 border-b border-borde py-4",
+            margenBarra,
+          )}
+        >
           <div className="min-w-0">
             {titulo ? (
               <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
@@ -149,8 +178,13 @@ export function TablaFinanciera<T>({
         </header>
       ) : null}
 
-      {filtrable || controlesFiltro ? (
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-borde px-5 py-2">
+      {tieneBarraFiltro ? (
+        <div
+          className={cn(
+            "flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-borde py-2",
+            margenBarra,
+          )}
+        >
           <div className="flex flex-wrap items-center gap-2">
             {filtrable ? (
               <div className="relative flex w-60 items-center">
@@ -168,7 +202,7 @@ export function TablaFinanciera<T>({
                     setFiltro(e.target.value);
                     setTocoFiltro(true);
                   }}
-                  className="h-7 w-full rounded-[var(--radio-md)] border border-borde-fuerte bg-hundido pl-8 pr-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto placeholder:text-texto-3"
+                  className="h-7 w-full rounded-[var(--radio-md)] border border-borde-campo bg-hundido pl-8 pr-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto placeholder:text-texto-3"
                 />
               </div>
             ) : null}
@@ -214,13 +248,13 @@ export function TablaFinanciera<T>({
                       scope="col"
                       aria-sort={ariaSort}
                       className={cn(
-                        "sticky top-12 z-10 bg-superficie font-medium whitespace-nowrap",
-                        compacta ? "py-2" : "py-2",
+                        "bg-superficie font-medium whitespace-nowrap",
+                        compacta ? "py-[4px]" : "py-[var(--esp-celda-y)]",
                         idxCol === 0
-                          ? "sticky left-0 z-20 pl-5 pr-3 border-r border-transparent"
+                          ? cn("pr-[var(--esp-celda-x)]", margenIzq)
                           : idxCol === columnas.length - 1 && !accionesFila
-                            ? "pl-3 pr-5"
-                            : "px-3",
+                            ? cn("pl-[var(--esp-celda-x)]", margenDer)
+                            : "px-[var(--esp-celda-x)]",
                         derecha ? "text-right" : "text-left",
                       )}
                     >
@@ -253,7 +287,7 @@ export function TablaFinanciera<T>({
                             <Icono
                               nombre="ArrowUpDown"
                               size={12}
-                              className="shrink-0 opacity-0 transition-opacity duration-[var(--dur-rapida)] group-hover:opacity-100 group-focus-visible:opacity-100 text-texto-3"
+                              className="invisible shrink-0 text-texto-3 group-hover:visible group-focus-visible:visible"
                             />
                           )}
                         </button>
@@ -264,7 +298,7 @@ export function TablaFinanciera<T>({
                   );
                 })}
                 {accionesFila ? (
-                  <th scope="col" className="sticky top-12 z-10 w-10 bg-superficie pr-4">
+                  <th scope="col" className="w-10 bg-superficie pr-4">
                     <span className="sr-only">Acciones</span>
                   </th>
                 ) : null}
@@ -289,8 +323,8 @@ export function TablaFinanciera<T>({
                         : undefined
                     }
                     className={cn(
-                      "group border-b border-borde bg-superficie last:border-b-0 transition-colors duration-[var(--dur-rapida)] hover:bg-elevado focus-visible:bg-elevado focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--acento)]",
-                      compacta ? "h-8" : "h-10",
+                      "group border-b border-borde bg-superficie last:border-b-0 transition-colors duration-[var(--dur-rapida)] hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--acento)]",
+                      compacta ? "h-[32px]" : "h-[var(--alto-fila)]",
                       esTotal ? "border-t border-borde-fuerte font-medium" : "",
                       alElegirFila ? "cursor-pointer" : "",
                     )}
@@ -306,12 +340,12 @@ export function TablaFinanciera<T>({
                           key={col.clave}
                           className={cn(
                             "text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto",
-                            compacta ? "py-2" : "py-2",
+                            compacta ? "py-[4px]" : "py-[var(--esp-celda-y)]",
                             idxCol === 0
-                              ? "sticky left-0 bg-inherit pl-5 pr-3"
+                              ? cn("pr-[var(--esp-celda-x)]", margenIzq)
                               : idxCol === columnas.length - 1 && !accionesFila
-                                ? "pl-3 pr-5"
-                                : "px-3",
+                                ? cn("pl-[var(--esp-celda-x)]", margenDer)
+                                : "px-[var(--esp-celda-x)]",
                             col.alineacion === "derecha" ? "text-right tabular-nums" : "text-left",
                             col.mono ? "fuente-mono font-medium" : "",
                           )}
