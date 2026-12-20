@@ -8,7 +8,6 @@
 
 import { textoProcedencia, type Procedencia } from "../../dominio";
 import {
-  fechaDiaMes,
   nombreCortoBroker,
   numero,
   pesos,
@@ -25,6 +24,7 @@ import { textoPorcentajeCosto, totalRedondeado } from "./costosFormato";
 import { tarjetaGanancia } from "./metricaGanancia";
 import type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos";
 import { procedenciaDelCosto } from "./procedenciaCostos";
+import { PROCEDENCIA_CALCULO, PROCEDENCIA_SIN_DATO } from "./procedenciaLinea";
 
 export type { EntradaMetricas, IdMetrica, TarjetaModelo } from "./metricasTipos";
 
@@ -76,8 +76,8 @@ function sinDato(
     etiqueta,
     estado: "sd",
     motivo,
-    procedencia: T.procedenciaSinDato,
-    detalle: { titulo: etiqueta, queEs, lineas: [motivo], procedencia: T.procedenciaSinDato },
+    procedencia: PROCEDENCIA_SIN_DATO,
+    detalle: { titulo: etiqueta, queEs, lineas: [motivo], procedencia: PROCEDENCIA_SIN_DATO },
     referencia,
   };
 }
@@ -87,7 +87,7 @@ function vacio(id: IdMetrica, etiqueta: string, queEs: string, referencia: strin
     id,
     etiqueta,
     estado: "vacio",
-    procedencia: "",
+    procedencia: PROCEDENCIA_SIN_DATO,
     detalle: { titulo: etiqueta, queEs, lineas: [T.aporteVacio], procedencia: "" },
     referencia,
   };
@@ -97,7 +97,7 @@ function nombreDe(id: string, nombres: Readonly<Record<string, string>>): string
   return nombres[id] ?? nombreCortoBroker(id);
 }
 
-function tarjetaRendimiento(e: EntradaMetricas, fecha: string): TarjetaModelo {
+function tarjetaRendimiento(e: EntradaMetricas): TarjetaModelo {
   const R = T.rendimientoReal;
   const r = e.resultado;
   const plazo = T.meses(e.plazoMeses);
@@ -122,7 +122,7 @@ function tarjetaRendimiento(e: EntradaMetricas, fecha: string): TarjetaModelo {
     estado: "normal",
     cifra: { formato: "texto", valor: variacion(valor, 1), signo: false },
     contexto,
-    procedencia: T.procedenciaCalculo(fecha),
+    procedencia: PROCEDENCIA_CALCULO,
     lector: enDolares ? R.lectorDolares(lector) : R.lector(lector),
     detalle: {
       titulo: etiqueta,
@@ -135,7 +135,7 @@ function tarjetaRendimiento(e: EntradaMetricas, fecha: string): TarjetaModelo {
   };
 }
 
-function tarjetaChance(e: EntradaMetricas, fecha: string): TarjetaModelo {
+function tarjetaChance(e: EntradaMetricas): TarjetaModelo {
   const C = T.chance;
   const ci = e.resultado?.contraInflacion ?? null;
   const referencia = "escenarios.prob_perder";
@@ -158,7 +158,7 @@ function tarjetaChance(e: EntradaMetricas, fecha: string): TarjetaModelo {
     estado: "normal",
     cifra: { formato: "texto", valor, signo: false },
     contexto,
-    procedencia: T.procedenciaCalculo(fecha),
+    procedencia: PROCEDENCIA_CALCULO,
     lector: C.lector(lectorValor),
     detalle: {
       titulo: C.etiqueta,
@@ -176,7 +176,7 @@ function tarjetaChance(e: EntradaMetricas, fecha: string): TarjetaModelo {
  * el rendimiento de esa cola, `−cvar × aporte`, con el signo que salga del dato. Casi siempre es una pérdida; si el
  * promedio del 5 % peor fuera una ganancia, se dice así.
  */
-function tarjetaEscenarioMalo(e: EntradaMetricas, fecha: string): TarjetaModelo {
+function tarjetaEscenarioMalo(e: EntradaMetricas): TarjetaModelo {
   const M = T.escenarioMalo;
   const riesgo = e.resultado?.riesgo ?? null;
   const referencia = "escenarios.cvar95";
@@ -207,7 +207,7 @@ function tarjetaEscenarioMalo(e: EntradaMetricas, fecha: string): TarjetaModelo 
     cifra: { formato: "pesos", valor: monto, signo: true },
     icono: iconoPorSigno(monto),
     contexto,
-    procedencia: T.procedenciaCalculo(fecha),
+    procedencia: PROCEDENCIA_CALCULO,
     lector: monto > 0 ? M.lectorGanancia(absoluto) : M.lectorPerdida(absoluto),
     detalle: {
       titulo: M.etiqueta,
@@ -310,7 +310,7 @@ function tarjetaLiquidez(e: EntradaMetricas): TarjetaModelo {
     estado: "normal",
     cifra: { formato: "pesos", valor: monto, signo: false },
     contexto: L.contexto(textoPct),
-    procedencia: T.procedenciaCalculo(fechaDiaMes(e.fechaDato)),
+    procedencia: PROCEDENCIA_CALCULO,
     lector: L.lector(numero(monto, 0), porcentajeEnPalabras(pct / 100, { dec: 1 })),
     detalle: {
       titulo: L.etiqueta,
@@ -325,12 +325,11 @@ function tarjetaLiquidez(e: EntradaMetricas): TarjetaModelo {
 
 /** Las seis tarjetas, siempre en el mismo orden (G24 M1). */
 export function armarMetricas(e: EntradaMetricas): TarjetaModelo[] {
-  const fecha = fechaDiaMes(e.fechaDato);
   const tarjetas: TarjetaModelo[] = [
-    tarjetaGanancia(e, fecha),
-    tarjetaRendimiento(e, fecha),
-    tarjetaChance(e, fecha),
-    tarjetaEscenarioMalo(e, fecha),
+    tarjetaGanancia(e),
+    tarjetaRendimiento(e),
+    tarjetaChance(e),
+    tarjetaEscenarioMalo(e),
     tarjetaCosto(e),
     tarjetaLiquidez(e),
   ];

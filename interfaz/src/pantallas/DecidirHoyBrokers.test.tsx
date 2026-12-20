@@ -140,7 +140,7 @@ function pintar() {
   return render(<RouterProvider router={router} />);
 }
 
-const A_3_MESES = "Rendir en 3 meses";
+const A_3_MESES = "3 meses";
 
 async function elegirTresMeses(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("radio", { name: A_3_MESES }));
@@ -307,9 +307,9 @@ describe("Decidir hoy: fila de métricas (G24)", () => {
   const CLAVES: Array<[string, string[]]> = [
     ["largo", []],
     ["moderado_3", [A_3_MESES]],
-    ["moderado_6", ["Rendir en 6 meses"]],
+    ["moderado_6", ["6 meses"]],
     ["alto_3", [A_3_MESES, "Más riesgo"]],
-    ["alto_6", ["Rendir en 6 meses", "Más riesgo"]],
+    ["alto_6", ["6 meses", "Más riesgo"]],
   ];
 
   for (const [clave, pasos] of CLAVES) {

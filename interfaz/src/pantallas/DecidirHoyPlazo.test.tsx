@@ -90,14 +90,14 @@ describe("Decidir hoy por plazo (G23)", () => {
     const user = userEvent.setup();
     pintar();
 
-    await user.click(await screen.findByRole("radio", { name: "Rendir en 3 meses" }));
+    await user.click(await screen.findByRole("radio", { name: "3 meses" }));
     await waitFor(() => expect(tickersDeLaLista().some((t) => t.includes("LT03"))).toBe(true));
     const de3 = tickersDeLaLista();
     expect(de3.some((t) => t.includes("XB02"))).toBe(true);
     expect(de3.some((t) => t.includes("LT06"))).toBe(false);
     expect(screen.getByText("Reparto con el riesgo estándar del plan.")).toBeTruthy();
 
-    await user.click(screen.getByRole("radio", { name: "Rendir en 6 meses" }));
+    await user.click(screen.getByRole("radio", { name: "6 meses" }));
     await waitFor(() => expect(tickersDeLaLista().some((t) => t.includes("LT06"))).toBe(true));
     const de6 = tickersDeLaLista();
     expect(de6.some((t) => t.includes("XB03"))).toBe(true);
@@ -122,7 +122,7 @@ describe("Decidir hoy por plazo (G23)", () => {
     const user = userEvent.setup();
     pintar();
 
-    await user.click(await screen.findByRole("radio", { name: "Rendir en 3 meses" }));
+    await user.click(await screen.findByRole("radio", { name: "3 meses" }));
     expect(await screen.findByText("Este plan no está justificado hoy")).toBeTruthy();
     expect(
       screen.getByText(
@@ -139,7 +139,7 @@ describe("Decidir hoy por plazo (G23)", () => {
     const user = userEvent.setup();
     pintar();
 
-    await user.click(await screen.findByRole("radio", { name: "Rendir en 6 meses" }));
+    await user.click(await screen.findByRole("radio", { name: "6 meses" }));
     expect(await screen.findByText("No hay un plan para este plazo")).toBeTruthy();
     await waitFor(() => expect(tickersDeLaLista()).toEqual(["Liquidez"]));
   });

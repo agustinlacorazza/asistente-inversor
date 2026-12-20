@@ -1,4 +1,5 @@
-import { fechaCorta, fechaDiaMes, pesos, porcentaje } from "../../formato";
+import { fechaCorta, pesos, porcentaje } from "../../formato";
+import { lineaProcedencia } from "../../formato/procedencia";
 import type { CostoPorBroker } from "../../motor";
 import { TEXTOS } from "../../textos";
 
@@ -22,25 +23,30 @@ export function textoTotalCosto(fila: CostoPorBroker): string {
   return total === null ? T.sinDato : pesos(total);
 }
 
-/** La fuente de la tarifa en una línea corta (G24 §1.8): «Tarifario de IOL · 19 dic», «Cargada por vos». */
+/**
+ * La fuente de la tarifa en una línea corta (G27 §2): «tarifario de IOL · 19 dic», «cargado por vos» o «sin dato».
+ * Un calificativo («hace 37 días», «orientativo», «supuesto») va al final: uno solo, el más importante.
+ */
 export function procedenciaCorta(
   fila: CostoPorBroker,
   nombre: string,
   anioReferencia?: number,
+  calificativo?: string | null,
 ): string {
   switch (fila.procedencia) {
     case "tarifario":
-      return fila.fechaTarifa
-        ? T.procedenciaTarifario(nombre, fechaDiaMes(fila.fechaTarifa, anioReferencia))
-        : T.procedenciaTarifarioSinFecha(nombre);
+      return lineaProcedencia(
+        { fuente: T.procedenciaTarifario(nombre), fecha: fila.fechaTarifa, calificativo },
+        anioReferencia,
+      );
     case "propia":
-      return T.procedenciaPropia;
+      return lineaProcedencia({ fuente: T.procedenciaPropia });
     case "catalogo":
-      return T.procedenciaCatalogo;
+      return lineaProcedencia({ fuente: T.procedenciaCatalogo });
     case "mixta":
-      return T.procedenciaMixta;
+      return lineaProcedencia({ fuente: T.procedenciaMixta });
     default:
-      return T.procedenciaSinTarifa;
+      return lineaProcedencia({ fuente: T.procedenciaSinTarifa });
   }
 }
 

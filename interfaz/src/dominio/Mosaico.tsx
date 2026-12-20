@@ -1,6 +1,8 @@
 import { Chispa } from "../graficos";
+import { lineaDeProcedencia } from "../formato/procedencia";
 import { cn, Tarjeta } from "../ui";
 import { Cifra, type FormatoCifra, type Procedencia } from "./Cifra";
+import { LineaProcedencia } from "./LineaProcedencia";
 import { Variacion } from "./Variacion";
 
 export interface PropiedadesMosaico {
@@ -12,7 +14,8 @@ export interface PropiedadesMosaico {
   variacion?: number | null;
   modoVariacion?: "porcentaje" | "pp";
   serieChispa?: number[];
-  procedencia?: Procedencia | null;
+  /** Obligatoria: sin ella no compila. `null` dice «sin dato» a la vista. */
+  procedencia: Procedencia | null;
   nota?: string;
   className?: string;
 }
@@ -32,6 +35,8 @@ export function Mosaico({
 }: PropiedadesMosaico) {
   return (
     <Tarjeta
+      superficie="metrica"
+      datos={{ "data-metrica-card": "" }}
       className={cn("flex flex-col justify-between gap-2 hover:border-borde-fuerte", className)}
     >
       <div className="flex items-start justify-between gap-2">
@@ -59,6 +64,7 @@ export function Mosaico({
       </div>
 
       {nota ? <p className="m-0 text-xs text-texto-3">{nota}</p> : null}
+      <LineaProcedencia texto={lineaDeProcedencia(procedencia)} />
     </Tarjeta>
   );
 }

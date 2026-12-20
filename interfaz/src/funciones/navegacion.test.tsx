@@ -10,6 +10,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MarcoAplicacion } from "../rutas/__raiz";
+import { EncabezadoPagina } from "../ui";
 import { MonedaVistaProvider } from "./moneda";
 import { GRUPOS_NAVEGACION, ITEMS_PIE_NAVEGACION } from "./navegacion";
 import { aplicarPreferenciasIniciales } from "./preferencias";
@@ -21,7 +22,13 @@ function crearEnrutadorPrueba(rutaInicial: string) {
     createRoute({
       getParentRoute: () => root,
       path: p,
-      component: () => <div>{`Contenido ${p}`}</div>,
+      // «Decidir hoy» dibuja su propio encabezado (G27): el marco ya no lo pone por ella.
+      component: () => (
+        <div>
+          {p === "/decidir" ? <EncabezadoPagina titulo="Decidir hoy" /> : null}
+          {`Contenido ${p}`}
+        </div>
+      ),
     }),
   );
   return createRouter({

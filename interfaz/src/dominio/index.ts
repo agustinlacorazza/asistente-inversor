@@ -28,6 +28,7 @@ export {
   type LineaTiempoIAApi,
 } from "./LineaTiempoIA";
 export { ListaCompras, type CompraApi } from "./ListaCompras";
+export { LineaProcedencia } from "./LineaProcedencia";
 export { Mosaico, type PropiedadesMosaico } from "./Mosaico";
 export { RegistroActividad, type LineaActividad } from "./RegistroActividad";
 export { ResumenRiesgo } from "./ResumenRiesgo";

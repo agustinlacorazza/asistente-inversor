@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, extraerDatos } from "../api/cliente";
 import type { components } from "../api/esquema";
 import { dolares, numero, porcentaje } from "../formato";
+import { FUENTE_CALCULO_PROPIO, lineaProcedencia } from "../formato/procedencia";
 import { TEXTOS } from "../textos";
 import {
   SinDato,
@@ -13,6 +14,7 @@ import {
   type ColumnaTabla,
 } from "../ui";
 import { Cifra } from "./Cifra";
+import { LineaProcedencia } from "./LineaProcedencia";
 
 type FilaProvRol = components["schemas"]["FilaCalidadProveedorRolAPI"];
 type FilaAnalisisCal = components["schemas"]["FilaCalidadAnalisisAPI"];
@@ -162,7 +164,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
         }
       >
         <div className="grid gap-4 md:grid-cols-12">
-          <div className="flex flex-col gap-1 md:col-span-5">
+          <div data-metrica-card className="flex flex-col gap-1 md:col-span-5">
             <span className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2">
               {TEXTOS.presupuestoIA.gastado}
             </span>
@@ -176,6 +178,7 @@ export function PresupuestoIA({ meses = 3 }: { meses?: number }) {
             <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
               {`Tope mensual: ${dolares(tope)}`}
             </p>
+            <LineaProcedencia texto={lineaProcedencia({ fuente: FUENTE_CALCULO_PROPIO })} />
           </div>
           <div className="flex flex-col justify-between gap-2 md:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -59,6 +59,7 @@ export function TarjetaProgreso({
   oculta = false,
   enLinea = false,
   minimizadaInicial = false,
+  minimizadaPorPanel = false,
   alCancelar,
   alOcultar,
   alDescartar,
@@ -70,13 +71,18 @@ export function TarjetaProgreso({
   enLinea?: boolean;
   /** Arranca como píldora (Muestrario UI). */
   minimizadaInicial?: boolean;
+  /**
+   * El panel de IA acoplado de «Decidir hoy» está abierto y el trabajo es el de IA: la tarjeta se taparía con el
+   * panel, así que arranca como píldora (G27 O3). La persona puede volver a abrirla.
+   */
+  minimizadaPorPanel?: boolean;
   alCancelar?: (trabajoId: string) => void;
   /** Cerrar con el trabajo en curso: oculta la tarjeta sin cancelar nada. */
   alOcultar?: () => void;
   /** Cerrar con el trabajo terminado (también lo llama el cierre solo): saca la tarjeta. */
   alDescartar?: () => void;
 }) {
-  const [minimizada, setMinimizada] = useState(minimizadaInicial);
+  const [minimizada, setMinimizada] = useState(minimizadaInicial || minimizadaPorPanel);
   const [idVisto, setIdVisto] = useState<string | null>(estado?.trabajoId ?? null);
   const [ahora, setAhora] = useState(() => Date.now());
   const [mouseDentro, setMouseDentro] = useState(false);
@@ -90,8 +96,11 @@ export function TarjetaProgreso({
   const idActual = estado?.trabajoId ?? null;
   if (idActual !== idVisto) {
     setIdVisto(idActual);
-    setMinimizada(false);
+    setMinimizada(minimizadaPorPanel);
   }
+  useEffect(() => {
+    if (minimizadaPorPanel) setMinimizada(true);
+  }, [minimizadaPorPanel]);
 
   const visible = estado !== null && !oculta;
 

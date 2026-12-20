@@ -125,14 +125,28 @@ export default function Muestrario() {
           contexto="Editable en línea"
           serie={[350_000, 420_000, 480_000, monto ?? 500_000]}
           editable={{ alConfirmar: setMonto }}
+          procedencia={{
+            fuente: "usuario",
+            referencia: "aporte",
+            fecha_dato: null,
+            obtenido: null,
+            metodo: "directo",
+          }}
         />
         <KpiCard
           etiqueta="Dólar CCL"
           valor={1512.3}
           formato="pesos"
           variacion={{ valor: 0.012, periodo: "Últimos 30 días" }}
+          procedencia={{
+            fuente: "BCRA",
+            referencia: "Dólar CCL",
+            fecha_dato: "2026-12-08",
+            obtenido: null,
+            metodo: "directo",
+          }}
         />
-        <KpiCard etiqueta="Sin dato demo" valor={null} formato="porcentaje" />
+        <KpiCard etiqueta="Sin dato demo" valor={null} formato="porcentaje" procedencia={null} />
       </div>
 
       <Tarjeta

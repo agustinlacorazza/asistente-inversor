@@ -1,18 +1,21 @@
 import type { ReactNode } from "react";
-import { Esqueleto, EsqueletoKpi, EsqueletoTabla } from "../../ui";
+import { Esqueleto, EsqueletoKpi } from "../../ui";
 
-/** La pantalla mientras llega el informe: esqueletos con la forma de lo que viene. */
+/**
+ * La pantalla mientras llega el informe: esqueletos con la misma geometría de lo que viene (G27 ZR9), para que al
+ * llegar los datos nada se corra: la barra de decisión de 64 px, la línea de contexto, las seis tarjetas en tres
+ * columnas y la tabla de compras. El panel de IA no se esquematiza: llega plegado o aparte.
+ */
 export function CargandoDecidir(): ReactNode {
   return (
-    <div className="flex flex-col gap-5">
-      <Esqueleto className="h-14 w-full" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <EsqueletoKpi />
-        <EsqueletoKpi />
-        <EsqueletoKpi />
-        <EsqueletoKpi />
+    <div className="@container flex flex-col gap-4" aria-busy="true">
+      <Esqueleto className="h-[var(--alto-barra)] w-full" />
+      <div className="grid grid-cols-1 gap-3 @min-[400px]:grid-cols-2 @min-[600px]:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <EsqueletoKpi key={i} />
+        ))}
       </div>
-      <EsqueletoTabla filas={6} />
+      <Esqueleto className="h-64 w-full" />
     </div>
   );
 }

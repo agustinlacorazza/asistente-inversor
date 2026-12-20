@@ -130,7 +130,7 @@ describe("«Decidir hoy»: de dónde sale el costo (G25)", () => {
       </>,
     );
     const tarjeta = document.querySelector("[data-metrica='costo']") as HTMLElement;
-    expect(within(tarjeta).getByText("Tarifario de Alfa · 19 dic")).toBeTruthy();
+    expect(within(tarjeta).getByText("tarifario de Alfa · 19 dic")).toBeTruthy();
     await user.click(
       within(tarjeta).getByRole("button", { name: /Ver detalle de Costo con Alfa/ }),
     );
@@ -152,7 +152,7 @@ describe("«Decidir hoy»: de dónde sale el costo (G25)", () => {
       </>,
     );
     const tarjeta = document.querySelector("[data-metrica='costo']") as HTMLElement;
-    expect(tarjeta.textContent).toContain("hace 40 días: puede haber cambiado");
+    expect(tarjeta.textContent).toContain("tarifario de Alfa · 9 nov · hace 40 días");
     await user.click(
       within(tarjeta).getByRole("button", { name: /Ver detalle de Costo con Alfa/ }),
     );
@@ -174,7 +174,7 @@ describe("«Decidir hoy»: de dónde sale el costo (G25)", () => {
     }));
     const { tarjetas } = pantalla(c, ["BRK_A"]);
     const costo = tarjetas.find((t) => t.id === "costo");
-    expect(costo?.procedencia).toBe("Cargado por vos");
+    expect(costo?.procedencia).toBe("cargado por vos");
     expect(costo?.detalle.procedencia).toBe("Cargado por vos el 01/12/2026");
   });
 

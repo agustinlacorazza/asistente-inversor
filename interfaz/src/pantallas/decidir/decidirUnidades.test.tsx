@@ -16,7 +16,8 @@ import { diasEntre, hoyBuenosAires } from "./fechas";
 import { resumirBrokers } from "./brokersTexto";
 import { armarMetricas } from "./metricas";
 import { evaluarRiesgo } from "../../motor";
-import { PasoUno } from "./PasoUno";
+import { EXPRESION_LINEA_PROCEDENCIA } from "../../formato/procedencia";
+import { ControlesDecision } from "./ControlesDecision";
 
 const CTX = {
   huella: "h",
@@ -125,6 +126,43 @@ describe("armarMetricas (G24 §1)", () => {
     expect(sin.every((x) => x.estado === "sd" || x.estado === "vacio")).toBe(true);
   });
 
+  it("la línea de procedencia de las seis tarjetas cumple la expresión en los cinco planes y en los tres estados (G27 §2.4)", () => {
+    const lineas: string[] = [];
+    for (const clave of CLAVES) {
+      const plan = CTX.planes[clave];
+      const normal = armarMetricas({
+        resultado: resolver(clave),
+        aporte: Number(caso.aporte),
+        plazoMeses: plan?.meses ?? 12,
+        fechaDato: "2026-12-18",
+        plan,
+        nombresBrokers: NOMBRES,
+      });
+      const vacias = armarMetricas({
+        resultado: resolver(clave),
+        aporte: 0,
+        plazoMeses: plan?.meses ?? 12,
+        fechaDato: "2026-12-18",
+        plan,
+        nombresBrokers: NOMBRES,
+      });
+      const sinDato = armarMetricas({
+        resultado: null,
+        aporte: 1000,
+        plazoMeses: 3,
+        fechaDato: "2026-12-18",
+        plan: undefined,
+        nombresBrokers: NOMBRES,
+      });
+      for (const t of [...normal, ...vacias, ...sinDato]) lineas.push(t.procedencia);
+    }
+    expect(lineas.length).toBe(CLAVES.length * 18);
+    for (const linea of lineas) expect(linea, linea).toMatch(EXPRESION_LINEA_PROCEDENCIA);
+    // Los cálculos propios no llevan fecha; lo que falta dice «sin dato» y nada más.
+    expect(lineas).toContain("cálculo propio");
+    expect(lineas).toContain("sin dato");
+  });
+
   it("un resultado esperado negativo se titula «Resultado esperado» y no usa verde ni rojo", () => {
     const r = resolver("moderado_3");
     if (r.ganancia.estado !== "ok") throw new Error("el caso base debería ser «ok»");
@@ -196,34 +234,36 @@ describe("calcularAvisos (G23 O6 a O11)", () => {
   });
 });
 
-describe("PasoUno: orden y confirmación del costo de vender (G23 O10)", () => {
+describe("ControlesDecision: orden y confirmación del costo de vender (G23 O10, G27 §1.2)", () => {
   function montar(objetivo: "largo" | "3m" | "6m", alCambiarModo = () => undefined) {
     return render(
-      <PasoUno
+      <ControlesDecision
+        variante="barra"
         brokers={<button type="button">Brokers: Todos los brokers</button>}
-        aviso={null}
-        montoEfectivo={1000000}
+        monto={1000000}
         alCambiarMonto={() => undefined}
         tieneTenencias
         aporteInteligente
         alCambiarAporteInteligente={() => undefined}
         modoRebalanceo="solo_comprar"
         alCambiarModo={alCambiarModo}
-        objetivoPlazo={objetivo}
+        objetivo={objetivo}
         alCambiarObjetivo={() => undefined}
-        nivelRiesgo="prudente"
+        riesgo="prudente"
         alCambiarRiesgo={() => undefined}
       />,
     );
   }
 
-  it("el orden de la pantalla va de brokers a aporte, luego el interruptor y el objetivo", () => {
+  it("el orden va de brokers a aporte, luego el objetivo y «Más opciones» (con el interruptor adentro)", async () => {
+    const user = userEvent.setup();
     montar("largo");
+    const masOpciones = screen.getByRole("button", { name: "Más opciones (1)" });
     const nodos = [
       screen.getByRole("button", { name: "Brokers: Todos los brokers" }),
-      screen.getByRole("textbox", { name: "Aporte a invertir (ARS)" }),
-      screen.getByRole("switch"),
-      screen.getByRole("radio", { name: "Crecer a largo plazo" }),
+      screen.getByRole("textbox", { name: "Aporte (ARS)" }),
+      screen.getByRole("radio", { name: "Largo plazo" }),
+      masOpciones,
     ];
     for (let i = 1; i < nodos.length; i++) {
       const previo = nodos[i - 1] as HTMLElement;
@@ -232,14 +272,25 @@ describe("PasoUno: orden y confirmación del costo de vender (G23 O10)", () => {
         previo.compareDocumentPosition(actual) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
+    await user.click(masOpciones);
+    expect(await screen.findByRole("switch")).toBeTruthy();
+  });
+
+  it("el riesgo solo se ofrece a 3 o 6 meses; a largo plazo el lugar queda vacío", () => {
+    const { unmount } = montar("largo");
+    expect(screen.queryByRole("radio", { name: "Prudente" })).toBeNull();
+    unmount();
+    montar("6m");
+    expect(screen.getByRole("radio", { name: "Prudente" })).toBeTruthy();
   });
 
   it("a 3 meses, elegir «Comprar y vender» pide confirmar y dice que cuesta alrededor de 1,2%", async () => {
     const user = userEvent.setup();
     let modo = "";
     montar("3m", ((v: string) => (modo = v)) as never);
-    await user.click(screen.getByRole("radio", { name: "Comprar y vender" }));
-    const dialogo = await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Más opciones (1)" }));
+    await user.click(await screen.findByRole("radio", { name: "Comprar y vender" }));
+    const dialogo = await screen.findByRole("dialog", { name: /costo|vender/i });
     expect(dialogo.textContent).toContain("1,2%");
     expect(modo).toBe("");
     await user.click(screen.getByRole("button", { name: "Sí, comprar y vender" }));
@@ -250,9 +301,36 @@ describe("PasoUno: orden y confirmación del costo de vender (G23 O10)", () => {
     const user = userEvent.setup();
     let modo = "";
     montar("largo", ((v: string) => (modo = v)) as never);
-    await user.click(screen.getByRole("radio", { name: "Comprar y vender" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Más opciones (1)" }));
+    await user.click(await screen.findByRole("radio", { name: "Comprar y vender" }));
+    expect(screen.queryByRole("dialog", { name: /costo|vender/i })).toBeNull();
     expect(modo).toBe("comprar_vender");
+  });
+
+  it("un aporte en cero marca el campo con error sin sumar un renglón a la barra", () => {
+    const { container } = render(
+      <ControlesDecision
+        variante="barra"
+        brokers={<span>Brokers</span>}
+        monto={0}
+        alCambiarMonto={() => undefined}
+        tieneTenencias={false}
+        aporteInteligente={false}
+        alCambiarAporteInteligente={() => undefined}
+        modoRebalanceo="solo_comprar"
+        alCambiarModo={() => undefined}
+        objetivo="largo"
+        alCambiarObjetivo={() => undefined}
+        riesgo="prudente"
+        alCambiarRiesgo={() => undefined}
+      />,
+    );
+    const campo = screen.getByRole("textbox", { name: "Aporte (ARS)" });
+    expect(campo.getAttribute("aria-invalid")).toBe("true");
+    expect(campo.getAttribute("aria-describedby")).toBeTruthy();
+    expect(container.textContent).toContain("Ingresá un aporte mayor que cero.");
+    // El mensaje no es un párrafo visible debajo del campo: es texto para el lector.
+    expect(container.querySelector("p[role='alert']")).toBeNull();
   });
 });
 

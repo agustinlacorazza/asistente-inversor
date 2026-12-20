@@ -3,7 +3,9 @@ import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
 import { useState, type ReactNode } from "react";
 import { CampoMonto, cn, Icono } from "../ui";
+import { lineaDeProcedencia } from "../formato/procedencia";
 import { Cifra, type FormatoCifra, type Procedencia } from "./Cifra";
+import { LineaProcedencia } from "./LineaProcedencia";
 import { Variacion } from "./Variacion";
 
 export interface PropiedadesKpiCard {
@@ -11,7 +13,8 @@ export interface PropiedadesKpiCard {
   valor: number | string | null | undefined;
   formato?: FormatoCifra;
   decimales?: number;
-  procedencia?: Procedencia | null;
+  /** Obligatoria: sin ella no compila. `null` dice «sin dato» a la vista. */
+  procedencia: Procedencia | null;
   unidad?: string;
   contexto?: ReactNode;
   variacion?: { valor: number; periodo?: string };
@@ -101,6 +104,8 @@ export function KpiCard({
 
   return (
     <article
+      data-superficie="metrica"
+      data-metrica-card=""
       className={cn(
         "flex min-h-[112px] flex-col justify-between rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie p-5",
         className,
@@ -170,6 +175,7 @@ export function KpiCard({
           {contexto ?? variacion?.periodo}
         </p>
       ) : null}
+      <LineaProcedencia texto={lineaDeProcedencia(procedencia)} className="mt-2" />
     </article>
   );
 }

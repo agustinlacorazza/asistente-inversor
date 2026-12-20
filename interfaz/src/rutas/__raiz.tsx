@@ -23,6 +23,7 @@ import {
   guardarPreferencia,
   type TemaPreferencia,
 } from "../funciones/preferencias";
+import { usePanelIAAcopladoAbierto } from "../funciones/panelIA";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { TEXTOS } from "../textos";
 import {
@@ -42,7 +43,7 @@ const PanelGenerarInformeLazy = lazy(() =>
 );
 
 // Las rutas se irán quitando de este fallback a medida que adopten su propio EncabezadoPagina en Fase 3.
-const RUTAS_CON_ENCABEZADO_PROPIO = new Set<string>([]);
+const RUTAS_CON_ENCABEZADO_PROPIO = new Set<string>(["/decidir"]);
 
 function leerBarraColapsadaInicial(): boolean {
   try {
@@ -318,6 +319,9 @@ export function MarcoAplicacion() {
     );
   };
 
+  const panelIAAcopladoAbierto = usePanelIAAcopladoAbierto();
+  const esTrabajoDeIA =
+    estadoTrabajo?.pasoActual === "ia" || (estadoTrabajo?.etapas?.length ?? 0) > 0;
   const act = actQuery.data;
   const avisosLista = ultimoQuery.data?.avisos ?? [];
   const mostrarEncabezadoFallback = !RUTAS_CON_ENCABEZADO_PROPIO.has(pathname);
@@ -522,6 +526,7 @@ export function MarcoAplicacion() {
         alCancelar={(id) => void cancelarTrabajo(id)}
         alOcultar={ocultarTarjeta}
         alDescartar={descartar}
+        minimizadaPorPanel={panelIAAcopladoAbierto && esTrabajoDeIA}
       />
       {generarAbierto ? (
         <Suspense fallback={null}>

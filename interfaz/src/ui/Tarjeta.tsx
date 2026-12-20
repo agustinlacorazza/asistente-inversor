@@ -15,6 +15,18 @@ export interface PropiedadesTarjeta {
   nivelTitulo?: 2 | 3;
   /** Marca la sección como ocupada (`aria-busy`) mientras sus esqueletos incrustados se muestran. */
   cargando?: boolean;
+  /** Qué tipo de superficie es (`data-superficie`): una prueba de ejecución comprueba que no haya una dentro de otra. */
+  superficie?: "tarjeta" | "metrica" | "panel" | "linea" | "tabla";
+  /** El elemento HTML de la superficie: `section` (por defecto), `aside` para un panel lateral o `div` para una línea. */
+  como?: "section" | "aside" | "div";
+  id?: string;
+  hidden?: boolean;
+  /** Nombre accesible de la superficie cuando no tiene un título visible. */
+  etiqueta?: string;
+  /** Clases del contenido (por ejemplo, para que llene una columna con scroll propio). */
+  classNameContenido?: string;
+  /** Atributos `data-*` de la sección (por ejemplo, `data-metrica-card` en las tarjetas de métrica). */
+  datos?: Readonly<Record<`data-${string}`, string>>;
   children: ReactNode;
   className?: string;
 }
@@ -31,13 +43,25 @@ export function Tarjeta({
   compacta = false,
   nivelTitulo = 2,
   cargando = false,
+  superficie = "tarjeta",
+  como: Elemento = "section",
+  id,
+  hidden,
+  etiqueta,
+  classNameContenido,
+  datos,
   children,
   className,
 }: PropiedadesTarjeta) {
   const tieneCabecera = Boolean(titulo || subtitulo || accion);
   const Titulo = nivelTitulo === 3 ? "h3" : "h2";
   return (
-    <section
+    <Elemento
+      id={id}
+      hidden={hidden}
+      aria-label={etiqueta}
+      data-superficie={superficie}
+      {...datos}
       aria-busy={cargando ? true : undefined}
       className={cn(
         "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie",
@@ -62,12 +86,12 @@ export function Tarjeta({
           {accion ? <div className="shrink-0">{accion}</div> : null}
         </header>
       ) : null}
-      <div>{children}</div>
+      <div className={classNameContenido}>{children}</div>
       {pie ? (
         <footer className="mt-4 border-t border-borde pt-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
           {pie}
         </footer>
       ) : null}
-    </section>
+    </Elemento>
   );
 }

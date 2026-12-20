@@ -39,13 +39,16 @@ export interface PropiedadesMultiSelector {
   /** Solo para el muestrario y las pruebas: arranca abierto y/o con el buscador lleno. */
   abiertoInicial?: boolean;
   busquedaInicial?: string;
+  /** Para la barra de decisión: el botón ocupa el ancho que le da su contenedor y la etiqueta va a 4 px. */
+  compacto?: boolean;
   className?: string;
 }
 
 const CLASE_ETIQUETA =
   "text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2";
 const CLASE_BOTON =
-  "inline-flex h-8 w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border px-3 text-left text-[length:var(--texto-cuerpo-sm)] leading-[20px] sm:w-60";
+  "inline-flex h-8 w-full items-center justify-between gap-2 rounded-[var(--radio-md)] border px-3 text-left text-[length:var(--texto-cuerpo-sm)] leading-[20px]";
+const ANCHO_BOTON = "sm:w-60";
 
 /**
  * Selector de varios con «Todos» (G24 §2). Sin saber de qué son las opciones: la pantalla le pasa las
@@ -64,6 +67,7 @@ export function MultiSelector({
   textos = TEXTOS_MULTISELECTOR_BROKERS,
   abiertoInicial = false,
   busquedaInicial = "",
+  compacto = false,
   className,
 }: PropiedadesMultiSelector) {
   const id = useId();
@@ -95,16 +99,22 @@ export function MultiSelector({
 
   if (estado === "cargando") {
     return (
-      <div aria-busy="true" className={cn("flex flex-col gap-2", className)}>
+      <div
+        aria-busy="true"
+        className={cn("flex flex-col", compacto ? "gap-1" : "gap-2", className)}
+      >
         {encabezado}
-        <Esqueleto retardoMs={0} className="h-8 w-full rounded-[var(--radio-md)] sm:w-60" />
+        <Esqueleto
+          retardoMs={0}
+          className={cn("h-8 w-full rounded-[var(--radio-md)]", !compacto && ANCHO_BOTON)}
+        />
       </div>
     );
   }
 
   if (estado === "error") {
     return (
-      <div className={cn("flex flex-col gap-2", className)}>
+      <div className={cn("flex flex-col", compacto ? "gap-1" : "gap-2", className)}>
         {encabezado}
         <div className="flex flex-wrap items-center gap-2">
           <Icono nombre="CircleAlert" size={16} className="shrink-0 text-texto-2" />
@@ -134,6 +144,7 @@ export function MultiSelector({
         aria-describedby={motivo ? `${id}-motivo` : undefined}
         className={cn(
           CLASE_BOTON,
+          !compacto && ANCHO_BOTON,
           "cursor-not-allowed border-dashed border-borde-fuerte bg-transparent text-texto-3",
         )}
       >
@@ -142,7 +153,7 @@ export function MultiSelector({
       </button>
     );
     return (
-      <div className={cn("flex flex-col gap-2", className)}>
+      <div className={cn("flex flex-col", compacto ? "gap-1" : "gap-2", className)}>
         {encabezado}
         <span id={`${id}-nombre`} className="sr-only">
           {t.disparadorNombre(textoApagado)}
@@ -185,6 +196,7 @@ export function MultiSelector({
       onKeyDown={alTecladoBoton}
       className={cn(
         CLASE_BOTON,
+        !compacto && ANCHO_BOTON,
         "cursor-pointer bg-hundido text-texto transition-colors duration-[var(--dur-rapida)]",
         abierto ? "border-acento" : "border-borde-campo hover:border-texto-3",
       )}
@@ -218,7 +230,7 @@ export function MultiSelector({
   );
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex flex-col", compacto ? "gap-1" : "gap-2", className)}>
       {encabezado}
       <span id={`${id}-nombre`} className="sr-only">
         {t.disparadorNombre(resumen.texto)}

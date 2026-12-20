@@ -2,7 +2,7 @@ import { useId } from "react";
 import { nombreCortoBroker } from "../../formato";
 import type { CostoPorBroker, ModoBrokers } from "../../motor";
 import { TEXTOS } from "../../textos";
-import { Chip, cn, SinDato } from "../../ui";
+import { Chip, cn, SinDato, Tarjeta } from "../../ui";
 import { procedenciaTabla, textoPorcentajeCosto, textoTotalCosto } from "./costosFormato";
 import { motivoVisible } from "./brokersTexto";
 import { procedenciaDelCosto, type Comisiones, type ProcedenciaCosto } from "./procedenciaCostos";
@@ -85,109 +85,155 @@ export function CompararBrokers({
 }: PropiedadesCompararBrokers) {
   const idTitulo = useId();
   if (filas.length < 2) return null;
+
+  // Los brokers que no se pueden comparar y comparten el mismo motivo van en UNA línea, no en una fila cada uno
+  // (G27-3): seis veces la misma frase y seis veces «Sin dato» no dicen nada más que una.
+  const porMotivo = new Map<string, CostoPorBroker[]>();
+  for (const f of filas) {
+    if (f.totalArs !== null) continue;
+    const motivo = motivoDe(f);
+    porMotivo.set(motivo, [...(porMotivo.get(motivo) ?? []), f]);
+  }
+  const grupos = [...porMotivo.entries()].filter(([, fs]) => fs.length >= 2);
+  const agrupados = new Set(grupos.flatMap(([, fs]) => fs.map((f) => f.broker)));
+  const filasTabla = filas.filter((f) => !agrupados.has(f.broker));
+  const nombreCorto = (id: string, nombreMotor: string) =>
+    nombreCortoBroker(id, nombres[id] ?? nombreMotor);
+
   return (
-    <section className="@container border-t border-borde pt-4" data-testid="comparar-brokers">
-      <table aria-labelledby={idTitulo} className="w-full border-collapse text-left">
-        <caption className="pb-3 text-left">
+    <Tarjeta
+      superficie="tabla"
+      datos={{ "data-testid": "comparar-brokers" }}
+      className="@container"
+      classNameContenido="flex flex-col gap-3"
+    >
+      {filasTabla.length > 0 ? (
+        <table aria-labelledby={idTitulo} className="w-full border-collapse text-left">
+          <caption className="pb-3 text-left">
+            <h3
+              id={idTitulo}
+              className="m-0 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto"
+            >
+              {TB.titulo}
+            </h3>
+            <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-normal text-texto-2">
+              {TB.subtitulo} {TEXTOS.decidir.metricas.costo.noIncluyeCaucion}
+            </p>
+          </caption>
+          <thead>
+            <tr className="border-b border-borde text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+              <th scope="col" className="py-2 pr-3 text-left font-medium">
+                {TB.colBroker}
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                {TB.colCosto}
+              </th>
+              <th scope="col" className={cn("px-3 py-2 text-right font-medium", OCULTA_ANGOSTA)}>
+                {TB.colPorcentaje}
+              </th>
+              <th scope="col" className={cn("py-2 pl-3 text-left font-medium", OCULTA_ANGOSTA)}>
+                {TB.colTarifa}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {filasTabla.map((fila) => {
+              const nombre = nombres[fila.broker] ?? fila.nombre;
+              const corto = nombreCortoBroker(fila.broker, nombre);
+              const sinDato = fila.totalArs === null;
+              const origen = procedenciaDelCosto(fila, corto, comisiones, hoy);
+              const masBarato = modo === "conviene" && empatados.includes(fila.broker);
+              return (
+                <tr
+                  key={fila.broker}
+                  data-broker={fila.broker}
+                  className="min-h-[52px] border-b border-borde align-top last:border-b-0"
+                >
+                  <th scope="row" className="py-2 pr-3 text-left align-top font-normal">
+                    <span
+                      data-nombre-broker
+                      className="block text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto"
+                    >
+                      {nombre}
+                    </span>
+                    {principal === fila.broker || sinDato || masBarato ? (
+                      // Los chips siempre van debajo del nombre: así la altura de la fila no depende de cuánto entre al lado.
+                      <span data-chips-broker className="mt-1 flex flex-wrap items-center gap-2">
+                        {principal === fila.broker ? (
+                          <Chip tono="info" conIcono className="whitespace-nowrap">
+                            {B.principal}
+                          </Chip>
+                        ) : null}
+                        {sinDato ? (
+                          <Chip tono="neutral" conIcono className="whitespace-nowrap">
+                            {TB.sinTarifa}
+                          </Chip>
+                        ) : null}
+                        {masBarato ? (
+                          <Chip tono="positivo" className="whitespace-nowrap">
+                            {TB.masBarato}
+                          </Chip>
+                        ) : null}
+                      </span>
+                    ) : null}
+                    <span
+                      className={cn(
+                        "mt-1 block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2",
+                        SOLO_ANGOSTA,
+                      )}
+                    >
+                      {sinDato ? motivoDe(fila) : resumenAngosto(fila, origen)}
+                    </span>
+                  </th>
+                  <td className="px-3 py-2 text-right align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium tabular-nums text-texto">
+                    {sinDato ? <SinDato /> : textoTotalCosto(fila)}
+                  </td>
+                  <td
+                    className={cn(
+                      "px-3 py-2 text-right align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px] tabular-nums text-texto",
+                      OCULTA_ANGOSTA,
+                    )}
+                  >
+                    {sinDato ? <SinDato /> : textoPorcentajeCosto(fila)}
+                  </td>
+                  <td
+                    className={cn(
+                      "py-2 pl-3 align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px]",
+                      OCULTA_ANGOSTA,
+                    )}
+                  >
+                    <CeldaTarifa fila={fila} nombre={corto} origen={origen} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <div>
           <h3
             id={idTitulo}
             className="m-0 text-[length:var(--texto-cuerpo)] leading-[20px] font-semibold text-texto"
           >
             {TB.titulo}
           </h3>
-          <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-normal text-texto-2">
+          <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
             {TB.subtitulo} {TEXTOS.decidir.metricas.costo.noIncluyeCaucion}
           </p>
-        </caption>
-        <thead>
-          <tr className="border-b border-borde text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
-            <th scope="col" className="py-2 pr-3 text-left font-medium">
-              {TB.colBroker}
-            </th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">
-              {TB.colCosto}
-            </th>
-            <th scope="col" className={cn("px-3 py-2 text-right font-medium", OCULTA_ANGOSTA)}>
-              {TB.colPorcentaje}
-            </th>
-            <th scope="col" className={cn("py-2 pl-3 text-left font-medium", OCULTA_ANGOSTA)}>
-              {TB.colTarifa}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((fila) => {
-            const nombre = nombres[fila.broker] ?? fila.nombre;
-            const corto = nombreCortoBroker(fila.broker, nombre);
-            const sinDato = fila.totalArs === null;
-            const origen = procedenciaDelCosto(fila, corto, comisiones, hoy);
-            const masBarato = modo === "conviene" && empatados.includes(fila.broker);
-            return (
-              <tr
-                key={fila.broker}
-                data-broker={fila.broker}
-                className="min-h-[52px] border-b border-borde align-top last:border-b-0"
-              >
-                <th scope="row" className="py-2 pr-3 text-left align-top font-normal">
-                  <span
-                    data-nombre-broker
-                    className="block text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto"
-                  >
-                    {nombre}
-                  </span>
-                  {principal === fila.broker || sinDato || masBarato ? (
-                    // Los chips siempre van debajo del nombre: así la altura de la fila no depende de cuánto entre al lado.
-                    <span data-chips-broker className="mt-1 flex flex-wrap items-center gap-2">
-                      {principal === fila.broker ? (
-                        <Chip tono="info" conIcono className="whitespace-nowrap">
-                          {B.principal}
-                        </Chip>
-                      ) : null}
-                      {sinDato ? (
-                        <Chip tono="neutral" conIcono className="whitespace-nowrap">
-                          {TB.sinTarifa}
-                        </Chip>
-                      ) : null}
-                      {masBarato ? (
-                        <Chip tono="positivo" className="whitespace-nowrap">
-                          {TB.masBarato}
-                        </Chip>
-                      ) : null}
-                    </span>
-                  ) : null}
-                  <span
-                    className={cn(
-                      "mt-1 block text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2",
-                      SOLO_ANGOSTA,
-                    )}
-                  >
-                    {sinDato ? motivoDe(fila) : resumenAngosto(fila, origen)}
-                  </span>
-                </th>
-                <td className="px-3 py-2 text-right align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px] font-medium tabular-nums text-texto">
-                  {sinDato ? <SinDato /> : textoTotalCosto(fila)}
-                </td>
-                <td
-                  className={cn(
-                    "px-3 py-2 text-right align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px] tabular-nums text-texto",
-                    OCULTA_ANGOSTA,
-                  )}
-                >
-                  {sinDato ? <SinDato /> : textoPorcentajeCosto(fila)}
-                </td>
-                <td
-                  className={cn(
-                    "py-2 pl-3 align-top text-[length:var(--texto-cuerpo-sm)] leading-[20px]",
-                    OCULTA_ANGOSTA,
-                  )}
-                >
-                  <CeldaTarifa fila={fila} nombre={corto} origen={origen} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
+        </div>
+      )}
+      {grupos.map(([motivo, fs]) => (
+        <p
+          key={motivo}
+          data-testid="comparar-brokers-sin-costo"
+          className="m-0 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2"
+        >
+          {TEXTOS.decidir.zonas.brokersComparar.sinCosto(
+            fs.map((f) => nombreCorto(f.broker, f.nombre)).join(", "),
+            motivo,
+          )}
+        </p>
+      ))}
+    </Tarjeta>
   );
 }

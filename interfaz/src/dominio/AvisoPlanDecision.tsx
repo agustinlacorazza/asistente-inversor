@@ -21,8 +21,12 @@ export function AvisoPlanDecision({
   if (clave === "largo") {
     const noJustificado = plan?.justificado === false;
     const dif = plan?.diferencia_pp;
+    // Si no hay nada que avisar, no se dibuja nada: «Sigue tu asignación estratégica» va en la línea de contexto.
+    if (!noJustificado && !(plan?.alineado_con_planes === false && typeof dif === "number")) {
+      return null;
+    }
     return (
-      <div className="mt-3 flex flex-col gap-2" data-testid="aviso-plan-decision">
+      <div className="flex flex-col gap-2" data-testid="aviso-plan-decision">
         {noJustificado ? (
           <Alerta variante="cautela" titulo={T.largoNoJustificadoTitulo}>
             {plan?.motivo ? `${plan.motivo} ` : ""}
@@ -32,16 +36,13 @@ export function AvisoPlanDecision({
         {plan?.alineado_con_planes === false && typeof dif === "number" ? (
           <Alerta variante="info">{T.largoNoAlineado(dif.toFixed(1).replace(".", ","))}</Alerta>
         ) : null}
-        <p className="m-0 text-[length:var(--texto-cuerpo-sm)] text-texto-3">
-          {T.largoSigueEstrategia}
-        </p>
       </div>
     );
   }
 
   if (!plan) {
     return (
-      <div className="mt-3" data-testid="aviso-plan-decision">
+      <div data-testid="aviso-plan-decision">
         <Alerta variante="cautela" titulo={T.planSinDatosTitulo}>
           {MOTIVO_SIN_PLAN} {T.planSinDatosAyuda}
         </Alerta>
@@ -52,7 +53,7 @@ export function AvisoPlanDecision({
   if (plan.justificado === false) {
     const sinDatos = plan.origen === "sin_datos";
     return (
-      <div className="mt-3 flex flex-col gap-2" data-testid="aviso-plan-decision">
+      <div className="flex flex-col gap-2" data-testid="aviso-plan-decision">
         <Alerta
           variante="cautela"
           titulo={sinDatos ? T.planSinDatosTitulo : T.planNoJustificadoTitulo}
@@ -67,7 +68,7 @@ export function AvisoPlanDecision({
 
   return (
     <p
-      className="m-0 mt-3 text-[length:var(--texto-cuerpo-sm)] text-texto-3"
+      className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2"
       data-testid="aviso-plan-decision"
     >
       {T.plazoRiesgoEstandar}

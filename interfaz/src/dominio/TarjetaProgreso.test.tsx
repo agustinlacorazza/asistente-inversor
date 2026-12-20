@@ -432,3 +432,16 @@ describe("TarjetaProgreso · cierre solo a los 8 s", () => {
     expect(alDescartar).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("TarjetaProgreso · panel de IA acoplado (G27 O3)", () => {
+  it("con el panel abierto y el trabajo de IA arranca minimizada, para no taparlo", async () => {
+    await montar(<TarjetaProgreso estado={EN_CURSO} minimizadaPorPanel />);
+    expect(screen.queryByRole("button", { name: "Minimizar progreso" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Expandir progreso|Mostrar progreso/ })).toBeTruthy();
+  });
+
+  it("sin el panel arranca expandida como siempre", async () => {
+    await montar(<TarjetaProgreso estado={EN_CURSO} />);
+    expect(screen.getByRole("button", { name: "Minimizar progreso" })).toBeTruthy();
+  });
+});

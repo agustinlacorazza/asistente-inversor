@@ -26,13 +26,14 @@ export interface PropiedadesTabla<T> {
   nombreArchivoCsv?: string;
   etiquetaTabla?: string;
   accionesCabecera?: ReactNode;
-  /**
-   * Fuerza la fila densa (32 px) en tablas que siempre lo son (por ejemplo, un registro). Sin la prop manda la
-   * preferencia «Densidad» (`--alto-fila`, `--esp-celda-y`, `--esp-celda-x`).
-   */
+  /** Fuerza la fila densa (32 px) en tablas que siempre lo son. Sin la prop manda la preferencia «Densidad». */
   compacta?: boolean;
   /** Dentro de una `Tarjeta`: sin borde, sin fondo ni radio, y sin el margen lateral propio. */
   incrustada?: boolean;
+  /** Nivel del título: `2` (por defecto) o `3` bajo una sección con su propio `h2`. */
+  nivelTitulo?: 2 | 3;
+  /** Un renglón entre la cabecera y la tabla, en la misma superficie (p. ej. la frase de qué broker conviene). */
+  renglonPrevio?: ReactNode;
   filtrable?: boolean;
   textoFiltroPlaceholder?: string;
   textoBusqueda?: (fila: T) => string;
@@ -70,6 +71,8 @@ export function TablaFinanciera<T>({
   accionesCabecera,
   compacta = false,
   incrustada = false,
+  nivelTitulo = 2,
+  renglonPrevio,
   filtrable = false,
   textoFiltroPlaceholder = "Buscar…",
   textoBusqueda,
@@ -131,15 +134,15 @@ export function TablaFinanciera<T>({
   };
 
   const tieneCabecera = Boolean(titulo || subtitulo || accionesCabecera || nombreArchivoCsv);
-  // La barra de filtro solo existe si hay algo para poner: un buscador o controles con contenido (un fragmento
-  // vacío es «truthy» pero no dibuja nada y dejaba una franja en blanco).
   const tieneBarraFiltro = filtrable || tieneContenido(controlesFiltro);
   const margenIzq = incrustada ? "pl-0" : "pl-[var(--esp-tarjeta)]";
   const margenDer = incrustada ? "pr-0" : "pr-[var(--esp-tarjeta)]";
   const margenBarra = incrustada ? "px-0" : "px-[var(--esp-tarjeta)]";
 
+  const Titulo = nivelTitulo === 3 ? "h3" : "h2";
   return (
     <section
+      data-superficie={incrustada ? undefined : "tabla"}
       className={cn(
         "overflow-hidden",
         incrustada ? "" : "rounded-[var(--radio-lg)] border border-borde-tarjeta bg-superficie",
@@ -155,9 +158,9 @@ export function TablaFinanciera<T>({
         >
           <div className="min-w-0">
             {titulo ? (
-              <h2 className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
+              <Titulo className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto">
                 {titulo}
-              </h2>
+              </Titulo>
             ) : null}
             {subtitulo ? (
               <p className="m-0 mt-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
@@ -176,6 +179,10 @@ export function TablaFinanciera<T>({
             </div>
           ) : null}
         </header>
+      ) : null}
+
+      {renglonPrevio ? (
+        <div className={cn("border-b border-borde py-3", margenBarra)}>{renglonPrevio}</div>
       ) : null}
 
       {tieneBarraFiltro ? (
@@ -338,6 +345,7 @@ export function TablaFinanciera<T>({
                       return (
                         <td
                           key={col.clave}
+                          data-numerico={col.alineacion === "derecha" || col.mono ? "" : undefined}
                           className={cn(
                             "text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto",
                             compacta ? "py-[4px]" : "py-[var(--esp-celda-y)]",

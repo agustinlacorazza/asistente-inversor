@@ -72,12 +72,15 @@ export function TarjetaPropuesta({
     pedidoAbs > 0 ? Math.max(0, Math.min(100, Math.round((aplicableAbs / pedidoAbs) * 100))) : 0;
 
   return (
-    <article
-      className={cn(
-        "rounded-[var(--radio-lg)] border bg-superficie p-4 transition-colors duration-150",
-        aplicada && !esNoAplicable ? "border-acento/50" : "border-borde",
-      )}
+    <li
+      data-propuesta={propuesta.id}
+      className="m-0 list-none border-t border-borde py-4 first:border-t-0 first:pt-0"
     >
+      {aplicada && !esNoAplicable ? (
+        <div className="mb-2">
+          <Chip tono="positivo">{TEXTOS.decidir.zonas.ia.aplicada}</Chip>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {propuesta.patas.map((pata, idx) => (
@@ -85,12 +88,12 @@ export function TarjetaPropuesta({
               <span
                 className={cn(
                   "text-[length:var(--texto-cuerpo)] leading-5 font-semibold text-texto",
-                  pata.tipo_objetivo === "instrumento" ? "font-mono text-cuerpo-sm" : "",
+                  pata.tipo_objetivo === "instrumento" ? "cifra-tecnica" : "",
                 )}
               >
                 {etiquetaObjetivo(pata.objetivo, pata.tipo_objetivo)}
               </span>
-              <span className="font-mono text-cuerpo-sm font-medium text-texto-2 tabular-nums">
+              <span className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-2 tabular-nums">
                 {fmtPpConSigno(pata.aplicable_pp !== 0 ? pata.aplicable_pp : pata.pedido_pp)}
               </span>
             </div>
@@ -160,22 +163,23 @@ export function TarjetaPropuesta({
       {propuesta.evidencia.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {propuesta.evidencia.map((ev) => (
-            <button
+            <Boton
               key={ev.id}
-              type="button"
+              variante="secundario"
+              tamano="sm"
               onClick={() => alAbrirEvidencia(ev)}
               title={ev.titulo}
-              className="inline-flex cursor-pointer items-center rounded-[var(--radio-sm)] border border-borde bg-hundido px-2 py-1 font-mono text-etiqueta font-medium text-texto-2 transition-colors hover:border-borde-fuerte hover:text-texto"
+              className="cifra-tecnica"
             >
               {ev.id}
-            </button>
+            </Boton>
           ))}
         </div>
       ) : null}
 
       {propuesta.estado === "acotada" ? (
         <Globo contenido={globoLimiteAcotado(propuesta)}>
-          <div className="mt-3 flex flex-col gap-1 border-t border-borde pt-3">
+          <div className="mt-3 flex flex-col gap-1">
             <div className="relative h-1.5 w-full overflow-hidden rounded-[var(--radio-pill)] bg-hundido">
               <div
                 className="h-full rounded-[var(--radio-pill)] bg-acento"
@@ -191,17 +195,15 @@ export function TarjetaPropuesta({
       ) : null}
 
       {!esNoAplicable ? (
-        <div className="mt-3 border-t border-borde pt-2 text-etiqueta leading-4 text-texto-3 tabular-nums">
-          {impacto && impacto.esperadoPp !== null && impacto.cvarPp !== null ? (
-            <span>
-              Impacto estimado: rinde esperado {fmtPpConSigno(impacto.esperadoPp)} · peor caso{" "}
-              {fmtPpConSigno(impacto.cvarPp)}
-            </span>
-          ) : (
-            <span>{TEXTOS.propuestas.impactoSinDato}</span>
-          )}
-        </div>
+        <p className="m-0 mt-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2 tabular-nums">
+          {impacto && impacto.esperadoPp !== null && impacto.cvarPp !== null
+            ? TEXTOS.decidir.zonas.ia.impacto(
+                fmtPpConSigno(impacto.esperadoPp),
+                fmtPpConSigno(impacto.cvarPp),
+              )
+            : TEXTOS.decidir.zonas.ia.impactoSinDato}
+        </p>
       ) : null}
-    </article>
+    </li>
   );
 }

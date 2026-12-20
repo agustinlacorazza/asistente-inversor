@@ -4,6 +4,7 @@ import type { ContextoDecision } from "../../motor";
 import { TEXTOS } from "../../textos";
 import {
   AYUDA_BROKERS_DECIDIR,
+  Globo,
   MultiSelector,
   type AyudaMultiSelector,
   type SalidaMultiSelector,
@@ -31,6 +32,8 @@ export function PasoBrokers({
   estado,
   alReintentar,
   alCambiar,
+  compacto = false,
+  className,
 }: {
   catalogo: readonly BrokerResumen[];
   principal: string | null | undefined;
@@ -39,6 +42,9 @@ export function PasoBrokers({
   estado: "listo" | "cargando" | "error";
   alReintentar: () => void;
   alCambiar: (valor: SalidaMultiSelector) => void;
+  /** En la barra de decisión: sin la línea de ayuda debajo; el texto va en un globo del botón. */
+  compacto?: boolean;
+  className?: string;
 }) {
   const opciones = useMemo(
     () => armarOpcionesBrokers(catalogo, principal, comisiones),
@@ -48,7 +54,8 @@ export function PasoBrokers({
     const elegidos = valor === "todos" ? catalogo.map((b) => b.id) : valor;
     return !elegidos.some((id) => descripcionTarifa(id, comisiones) !== B.tarifaSinDato);
   }, [catalogo, comisiones, valor]);
-  return (
+  const ayuda = sinTarifas ? AYUDA_SIN_TARIFAS : AYUDA_BROKERS_DECIDIR;
+  const selector = (
     <MultiSelector
       etiqueta={TEXTOS.decidir.brokers.etiqueta}
       opciones={opciones}
@@ -56,7 +63,18 @@ export function PasoBrokers({
       estado={estado}
       alReintentar={alReintentar}
       alCambiar={alCambiar}
-      ayuda={sinTarifas ? AYUDA_SIN_TARIFAS : AYUDA_BROKERS_DECIDIR}
+      ayuda={compacto ? undefined : ayuda}
+      compacto={compacto}
+      className={compacto ? undefined : className}
     />
+  );
+  if (!compacto) return selector;
+  if (estado !== "listo") return <div className={className}>{selector}</div>;
+  const textoAyuda =
+    valor === "todos" ? ayuda.todos : valor.length === 1 ? ayuda.uno : ayuda.varios;
+  return (
+    <Globo contenido={textoAyuda}>
+      <div className={className}>{selector}</div>
+    </Globo>
   );
 }

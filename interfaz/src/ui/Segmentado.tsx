@@ -13,6 +13,8 @@ export interface PropiedadesSegmentado<T extends string> {
   alCambiar: (valor: T) => void;
   tamano?: "sm" | "md";
   className?: string;
+  /** Id de una etiqueta visible: el grupo se nombra con ella (`aria-labelledby`) en lugar de `etiqueta`. */
+  idEtiqueta?: string;
 }
 
 export function Segmentado<T extends string>({
@@ -22,6 +24,7 @@ export function Segmentado<T extends string>({
   alCambiar,
   tamano = "md",
   className,
+  idEtiqueta,
 }: PropiedadesSegmentado<T>) {
   const manejarTecla = (e: KeyboardEvent<HTMLButtonElement>, indice: number) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -34,7 +37,8 @@ export function Segmentado<T extends string>({
   return (
     <div
       role="radiogroup"
-      aria-label={etiqueta}
+      aria-label={idEtiqueta ? undefined : etiqueta}
+      aria-labelledby={idEtiqueta}
       className={cn(
         "inline-flex items-center rounded-[var(--radio-md)] border border-borde bg-hundido p-1",
         tamano === "sm" ? "h-7" : "h-8",

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
 import { Chip } from "./Chip";
 import { cn } from "./cn";
@@ -16,6 +16,15 @@ export interface PropiedadesPestanas {
   valor?: string;
   alCambiar?: (valor: string) => void;
   className?: string;
+  /**
+   * Todas las pestañas quedan montadas y la inactiva se oculta (`hidden`): lo que tenga estado propio (una suscripción,
+   * un trabajo en curso) no se pierde al cambiar de pestaña.
+   */
+  montarSiempre?: boolean;
+  /** Clases del contenido de cada pestaña (por ejemplo, para que sea la región que se desplaza). */
+  classNameContenido?: string;
+  /** Nombre accesible de la lista de pestañas. */
+  nombre?: string;
 }
 
 export function Pestanas({
@@ -24,16 +33,24 @@ export function Pestanas({
   valor,
   alCambiar,
   className,
+  montarSiempre = false,
+  classNameContenido,
+  nombre,
 }: PropiedadesPestanas) {
   const inicial = valorPorDefecto ?? pestanas[0]?.valor ?? "";
+  const [interno, setInterno] = useState(inicial);
+  const actual = valor ?? interno;
+  const cambiar = (siguiente: string) => {
+    setInterno(siguiente);
+    alCambiar?.(siguiente);
+  };
   return (
     <Tabs.Root
-      defaultValue={valor === undefined ? inicial : undefined}
-      value={valor}
-      onValueChange={alCambiar}
+      value={actual}
+      onValueChange={cambiar}
       className={cn("flex flex-col gap-4", className)}
     >
-      <Tabs.List className="flex flex-wrap gap-1 border-b border-borde">
+      <Tabs.List aria-label={nombre} className="flex flex-wrap gap-1 border-b border-borde">
         {pestanas.map((p) => (
           <Tabs.Trigger
             key={p.valor}
@@ -46,7 +63,16 @@ export function Pestanas({
         ))}
       </Tabs.List>
       {pestanas.map((p) => (
-        <Tabs.Content key={p.valor} value={p.valor} className="outline-none">
+        <Tabs.Content
+          key={p.valor}
+          value={p.valor}
+          // `hidden: undefined` pisaría el `hidden` que Radix pone a la pestaña inactiva y dejaría un div vacío visible.
+          {...(montarSiempre ? { forceMount: true as const, hidden: p.valor !== actual } : {})}
+          className={cn(
+            montarSiempre ? "data-[state=inactive]:hidden" : "outline-none",
+            classNameContenido,
+          )}
+        >
           {p.contenido}
         </Tabs.Content>
       ))}

@@ -4,7 +4,7 @@ import { api, extraerDatos } from "../api/cliente";
 import { suscribirEventosTrabajo, type EventoTrabajo } from "../api/eventos";
 import { useMotorIA } from "../funciones/motorIA";
 import { TEXTOS } from "../textos";
-import { Alerta, Boton, Chip, Globo, Hundido, Icono, Tarjeta } from "../ui";
+import { Alerta, Boton, Chip, Globo, Hundido, Icono, Tarjeta, cn } from "../ui";
 import { nombreProveedor } from "./EstadoProveedorIA";
 import { LineaTiempoIA, type EtapaLineaTiempoApi } from "./LineaTiempoIA";
 import { SelectorMotorIA } from "./SelectorMotorIA";
@@ -34,9 +34,12 @@ function etapasIniciales(): EtapaLineaTiempoApi[] {
 export function PreguntaleIA({
   corridaId,
   analisisVersion,
+  incrustada = false,
 }: {
   corridaId: number;
   analisisVersion?: number | null;
+  /** Dentro de otra superficie (el panel de IA): sin tarjeta propia, con el subtítulo y el tope como texto. */
+  incrustada?: boolean;
 }) {
   const qc = useQueryClient();
   const [texto, setTexto] = useState("");
@@ -184,6 +187,149 @@ export function PreguntaleIA({
     </Boton>
   );
 
+  const cuerpo = (
+    <div className="flex flex-col gap-3">
+      {incrustada ? (
+        <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2">
+          {TEXTOS.consultasIA.subtitulo}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          aria-expanded={eligiendoMotor}
+          onClick={() => setEligiendoMotor((v) => !v)}
+          className="inline-flex w-fit cursor-pointer items-center gap-1 text-[length:var(--texto-cuerpo-sm)] text-texto-2 hover:text-texto"
+        >
+          <Icono nombre="ChevronDown" size={14} />
+          {`Motor: ${motor ? nombreProveedor(motor) : "Automático"}`}
+        </button>
+        {eligiendoMotor ? (
+          <SelectorMotorIA
+            valor={motor}
+            alCambiar={elegirMotor}
+            respaldoExterno={respaldoExterno}
+            alCambiarRespaldo={setRespaldoExterno}
+          />
+        ) : null}
+      </div>
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {chips.map((c) => (
+            <Boton
+              key={c.id}
+              variante="secundario"
+              tamano="sm"
+              icono="Sparkles"
+              disabled={topeAgotado || enviarMut.isPending || Boolean(trabajoActivo)}
+              onClick={() => enviarMut.mutate({ chip: c.id, pregunta: c.plantilla })}
+            >
+              {c.texto}
+            </Boton>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        <textarea
+          rows={2}
+          maxLength={280}
+          value={texto}
+          disabled={topeAgotado || Boolean(trabajoActivo)}
+          aria-label={TEXTOS.consultasIA.titulo}
+          placeholder={TEXTOS.consultasIA.placeholder}
+          onChange={(e) => {
+            // Una pregunta es una sola línea: los saltos pegados se vuelven espacios.
+            setTexto(e.target.value.replace(/[\r\n]+/g, " "));
+            if (errorLinea) setErrorLinea(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              enviarLibre();
+            }
+          }}
+          className="w-full resize-none rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 py-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-texto-3"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="tabular-nums text-xs text-texto-3">{texto.length}/280</span>
+          {topeAgotado ? (
+            <Globo contenido={TEXTOS.consultasIA.topeGlobo(topeTexto)}>
+              <span className="inline-flex">{botonEnviar}</span>
+            </Globo>
+          ) : (
+            botonEnviar
+          )}
+        </div>
+
+        {errorLinea ? (
+          <Alerta variante="cautela" titulo="No enviamos la consulta">
+            {errorLinea}
+          </Alerta>
+        ) : null}
+      </div>
+
+      {trabajoActivo ? (
+        <div className={cn("flex flex-col gap-2", !incrustada && "border-t border-borde pt-3")}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[length:var(--texto-cuerpo-sm)] font-medium text-texto">
+              {trabajoActivo.etapas.find((e) => e.estado === "en_curso")?.etiqueta ??
+                TEXTOS.consultasIA.etapas.pensando}
+            </span>
+            <Boton variante="fantasma" tamano="sm" onClick={() => void cancelarConsulta()}>
+              {TEXTOS.consultasIA.cancelar}
+            </Boton>
+          </div>
+          <LineaTiempoIA
+            compacto
+            enCurso
+            etiquetaEta="Unos segundos"
+            origen="prior_hardware"
+            progresoPonderado={
+              trabajoActivo.etapas.filter((e) => e.estado === "hecha").length /
+              Math.max(1, trabajoActivo.etapas.length)
+            }
+            notaTransparencia="Consulta puntual en porcentaje sin descargar datos."
+            etapas={trabajoActivo.etapas}
+          />
+        </div>
+      ) : null}
+
+      {ultimaLista && (ultimaLista.parrafos?.length ?? 0) > 0 ? (
+        <Hundido className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-texto-2">{ultimaLista.pregunta_saneada}</span>
+            <div className="flex items-center gap-2">
+              {(ultimaLista.propuestas_creadas ?? 0) > 0 ? (
+                <Chip tono="info" conIcono>
+                  {TEXTOS.consultasIA.tarjetasAgregadas(ultimaLista.propuestas_creadas ?? 0)}
+                </Chip>
+              ) : null}
+              {ultimaLista.proveedor ? (
+                <Chip tono="neutral" conIcono>
+                  {ultimaLista.proveedor}
+                </Chip>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 text-[length:var(--texto-cuerpo-sm)] leading-relaxed text-texto">
+            {(ultimaLista.parrafos ?? []).map((p, idx) => (
+              <p key={idx} className="m-0">
+                {p}
+              </p>
+            ))}
+          </div>
+        </Hundido>
+      ) : null}
+      {incrustada && estimacion ? (
+        <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
+          {estimacion.etiqueta}
+        </p>
+      ) : null}
+    </div>
+  );
+
+  if (incrustada) return cuerpo;
   return (
     <Tarjeta
       titulo={TEXTOS.consultasIA.titulo}
@@ -196,133 +342,7 @@ export function PreguntaleIA({
         ) : null
       }
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            aria-expanded={eligiendoMotor}
-            onClick={() => setEligiendoMotor((v) => !v)}
-            className="inline-flex w-fit cursor-pointer items-center gap-1 text-[length:var(--texto-cuerpo-sm)] text-texto-2 hover:text-texto"
-          >
-            <Icono nombre="ChevronDown" size={14} />
-            {`Motor: ${motor ? nombreProveedor(motor) : "Automático"}`}
-          </button>
-          {eligiendoMotor ? (
-            <SelectorMotorIA
-              valor={motor}
-              alCambiar={elegirMotor}
-              respaldoExterno={respaldoExterno}
-              alCambiarRespaldo={setRespaldoExterno}
-            />
-          ) : null}
-        </div>
-        {chips.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {chips.map((c) => (
-              <Boton
-                key={c.id}
-                variante="secundario"
-                tamano="sm"
-                icono="Sparkles"
-                disabled={topeAgotado || enviarMut.isPending || Boolean(trabajoActivo)}
-                onClick={() => enviarMut.mutate({ chip: c.id, pregunta: c.plantilla })}
-              >
-                {c.texto}
-              </Boton>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-2">
-          <textarea
-            rows={2}
-            maxLength={280}
-            value={texto}
-            disabled={topeAgotado || Boolean(trabajoActivo)}
-            aria-label={TEXTOS.consultasIA.titulo}
-            placeholder={TEXTOS.consultasIA.placeholder}
-            onChange={(e) => {
-              // Una pregunta es una sola línea: los saltos pegados se vuelven espacios.
-              setTexto(e.target.value.replace(/[\r\n]+/g, " "));
-              if (errorLinea) setErrorLinea(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                enviarLibre();
-              }
-            }}
-            className="w-full resize-none rounded-[var(--radio-md)] border border-borde-campo bg-hundido px-3 py-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto placeholder:text-texto-3 focus:border-acento focus:outline-none disabled:opacity-50"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="tabular-nums text-xs text-texto-3">{texto.length}/280</span>
-            {topeAgotado ? (
-              <Globo contenido={TEXTOS.consultasIA.topeGlobo(topeTexto)}>
-                <span className="inline-flex">{botonEnviar}</span>
-              </Globo>
-            ) : (
-              botonEnviar
-            )}
-          </div>
-
-          {errorLinea ? (
-            <Alerta variante="cautela" titulo="No enviamos la consulta">
-              {errorLinea}
-            </Alerta>
-          ) : null}
-        </div>
-
-        {trabajoActivo ? (
-          <div className="flex flex-col gap-2 border-t border-borde pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[length:var(--texto-cuerpo-sm)] font-medium text-texto">
-                {trabajoActivo.etapas.find((e) => e.estado === "en_curso")?.etiqueta ??
-                  TEXTOS.consultasIA.etapas.pensando}
-              </span>
-              <Boton variante="fantasma" tamano="sm" onClick={() => void cancelarConsulta()}>
-                {TEXTOS.consultasIA.cancelar}
-              </Boton>
-            </div>
-            <LineaTiempoIA
-              compacto
-              enCurso
-              etiquetaEta="Unos segundos"
-              origen="prior_hardware"
-              progresoPonderado={
-                trabajoActivo.etapas.filter((e) => e.estado === "hecha").length /
-                Math.max(1, trabajoActivo.etapas.length)
-              }
-              notaTransparencia="Consulta puntual en porcentaje sin descargar datos."
-              etapas={trabajoActivo.etapas}
-            />
-          </div>
-        ) : null}
-
-        {ultimaLista && (ultimaLista.parrafos?.length ?? 0) > 0 ? (
-          <Hundido className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-texto-2">
-                {ultimaLista.pregunta_saneada}
-              </span>
-              <div className="flex items-center gap-2">
-                {(ultimaLista.propuestas_creadas ?? 0) > 0 ? (
-                  <Chip tono="info">
-                    {TEXTOS.consultasIA.tarjetasAgregadas(ultimaLista.propuestas_creadas ?? 0)}
-                  </Chip>
-                ) : null}
-                {ultimaLista.proveedor ? <Chip tono="neutral">{ultimaLista.proveedor}</Chip> : null}
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 text-[length:var(--texto-cuerpo-sm)] leading-relaxed text-texto">
-              {(ultimaLista.parrafos ?? []).map((p, idx) => (
-                <p key={idx} className="m-0">
-                  {p}
-                </p>
-              ))}
-            </div>
-          </Hundido>
-        ) : null}
-      </div>
+      {cuerpo}
     </Tarjeta>
   );
 }

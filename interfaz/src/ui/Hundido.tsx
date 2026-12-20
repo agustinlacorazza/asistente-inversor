@@ -6,5 +6,11 @@ import { cn } from "./cn";
  * registro, un código, una cita, una vista previa). Nunca va dentro de otro `Hundido` ni lleva borde propio.
  */
 export function Hundido({ className, ...resto }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[var(--radio-md)] bg-hundido p-3", className)} {...resto} />;
+  return (
+    <div
+      data-superficie="hundido"
+      className={cn("rounded-[var(--radio-md)] bg-hundido p-3", className)}
+      {...resto}
+    />
+  );
 }

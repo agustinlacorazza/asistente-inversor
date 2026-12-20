@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { numero, pesos, porcentaje } from "../../formato";
 import { TEXTOS } from "../../textos";
 import { etiquetaClase } from "../../textos/etiquetas";
@@ -11,7 +12,7 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     ordenarPor: (f) => f.ticker,
     renderizar: (f) => (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-cuerpo-sm font-semibold text-texto">
+        <span className="cifra-tecnica text-[length:var(--texto-cuerpo-sm)] font-semibold text-texto">
           {f.ticker === "LIQUIDEZ" ? "Liquidez" : f.ticker}
         </span>
         {f.lado === "venta" ? <Chip tono="cautela">Vender</Chip> : null}
@@ -31,7 +32,6 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     clave: "cantidad",
     titulo: "Cantidad",
     alineacion: "derecha",
-    mono: true,
     ordenarPor: (f) => f.cantidad ?? -1,
     renderizar: (f) =>
       f.cantidad !== null ? (
@@ -47,7 +47,6 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     clave: "precio",
     titulo: "Precio límite sugerido",
     alineacion: "derecha",
-    mono: true,
     ordenarPor: (f) => (f.precio ? Number(f.precio) : -1),
     renderizar: (f) => (f.precio ? pesos(Number(f.precio)) : <SinDato />),
     textoCsv: (f) => f.precio ?? "",
@@ -56,7 +55,6 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     clave: "monto",
     titulo: "Monto",
     alineacion: "derecha",
-    mono: true,
     ordenarPor: (f) => f.monto,
     renderizar: (f) => (
       <span className="font-semibold text-texto">
@@ -69,7 +67,6 @@ const COLUMNAS: ColumnaTabla<FilaCompraTabla>[] = [
     clave: "peso",
     titulo: "Peso",
     alineacion: "derecha",
-    mono: true,
     ordenarPor: (f) => f.pesoPct,
     renderizar: (f) => porcentaje(f.pesoPct / 100, 1),
     textoCsv: (f) => f.pesoPct.toFixed(1).replace(".", ","),
@@ -83,16 +80,21 @@ export function TablaCompras({
   creandoLote,
   alCopiar,
   alPasarAOrdenes,
+  conviene,
 }: {
   filas: FilaCompraTabla[];
   puedePasarAOrdenes: boolean;
   creandoLote: boolean;
   alCopiar: () => void;
   alPasarAOrdenes: () => void;
+  /** La frase de qué broker conviene (G27 §1.3): un renglón dentro de la misma sección de la tabla. */
+  conviene?: ReactNode;
 }) {
   return (
     <TablaFinanciera
       titulo={TEXTOS.decidir.queComprarAhora}
+      nivelTitulo={3}
+      renglonPrevio={conviene}
       filas={filas}
       claveFila={(f) => f.clave}
       columnas={COLUMNAS}
@@ -106,12 +108,9 @@ export function TablaCompras({
           <Boton
             variante="secundario"
             tamano="sm"
-            disabled={!puedePasarAOrdenes || creandoLote}
             cargando={creandoLote}
-            title={
-              !puedePasarAOrdenes
-                ? "Aprobá esta compra primero para armar el lote manual"
-                : undefined
+            motivoDeshabilitado={
+              !puedePasarAOrdenes ? TEXTOS.decidir.zonas.resultado.pasarAOrdenesMotivo : undefined
             }
             onClick={alPasarAOrdenes}
           >

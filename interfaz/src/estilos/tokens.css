@@ -465,6 +465,7 @@
   --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
   --curva-entrada: cubic-bezier(0.7, 0, 0.84, 0);
 
+  --z-barra: 10;
   --z-cabecera: 20;
   --z-panel: 40;
   --z-dialogo: 50;
@@ -482,6 +483,9 @@
   --alto-fila-lista: 56px;
   --gap-grilla: 16px;
   --gap-seccion: 24px;
+  --esp-barra-y: 8px;
+  --alto-barra: 64px;
+  --alto-barra-resumen: 48px;
 }
 
 [data-densidad="compacta"] {
@@ -493,6 +497,7 @@
   --alto-fila-lista: 48px;
   --gap-grilla: 12px;
   --gap-seccion: 16px;
+  --esp-barra-y: 6px;
 }
 
 /*

@@ -13,6 +13,7 @@ import { diasEntre, hoyBuenosAires } from "./fechas";
 export type Comisiones = ContextoDecision["comisiones"] | undefined;
 
 const P = TEXTOS.decidir.procedencia;
+const T = TEXTOS.decidir.metricas;
 const B = TEXTOS.decidir.brokers;
 
 /** Más de esta cantidad de días, una tarifa bajada «puede haber cambiado» (V5-128). */
@@ -23,7 +24,7 @@ const BROKER_DE_DERECHOS = "iol";
 export interface ProcedenciaCosto {
   /** «Tarifario de IOL al 19/12/2026», «Cargado por vos el 02/01/2026», «Catálogo de comisiones»… */
   fuente: string;
-  /** Una línea corta para tarjetas y filas angostas: «Tarifario de IOL · 19 dic · orientativo». */
+  /** Una línea corta para tarjetas y filas angostas: «tarifario de IOL · 19 dic · orientativo». */
   lineaCorta: string;
   /** Avisos de una línea cada uno, en este orden: antigüedad, orientativo, derechos supuestos, tramos, retenida. */
   notas: string[];
@@ -129,9 +130,17 @@ export function procedenciaDelCosto(
   if (primerTramo) notas.push(P.primerTramo);
   if (usaTarifario && estado?.retenida) notas.push(P.retenida(nombre));
 
-  const corta = [procedenciaCortaSegura(fila, nombre, hoy)];
-  if (vieja && dias !== null) corta.push(P.hacePuedeCambiarCorto(dias));
-  if (orientativo) corta.push(P.orientativo);
+  // Un solo calificativo en la línea corta, el más importante (G27 §2.1): la edad de la tarifa, si es orientativa o
+  // si usa derechos supuestos. El resto va en las notas del detalle.
+  const calificativo =
+    vieja && dias !== null
+      ? T.haceDias(dias)
+      : orientativo
+        ? T.orientativo
+        : derechosSupuestos
+          ? T.supuesto
+          : null;
+  const corta = procedenciaCorta(fila, nombre, anioDe(hoy), calificativo);
 
   const motivoEstimado = !fila.incierto
     ? null
@@ -140,7 +149,7 @@ export function procedenciaDelCosto(
       : B.tabla.estimado;
   return {
     fuente: fuenteDe(fila, nombre),
-    lineaCorta: corta.join(" · "),
+    lineaCorta: corta,
     notas,
     estimado: fila.incierto,
     motivoEstimado,
@@ -151,10 +160,6 @@ export function procedenciaDelCosto(
     derechosSupuestosCorto: derechosSupuestos ? P.derechosSupuestosCorto(nombreDerechos) : null,
     primerTramo,
   };
-}
-
-function procedenciaCortaSegura(fila: CostoPorBroker, nombre: string, hoy: string): string {
-  return procedenciaCorta(fila, nombre, anioDe(hoy));
 }
 
 /** «Costos al 19 dic.»: de qué día es la tarifa más vieja que entra en el costo; `null` si no tiene fecha. */

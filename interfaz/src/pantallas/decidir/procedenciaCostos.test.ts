@@ -75,7 +75,7 @@ describe("procedenciaDelCosto: de dónde sale el costo de un broker", () => {
     expect(p.notas).toEqual([]);
     expect(p.estimado).toBe(false);
     expect(p.vieja).toBe(false);
-    expect(p.lineaCorta).toBe("Tarifario de IOL · 19 dic");
+    expect(p.lineaCorta).toBe("tarifario de IOL · 19 dic");
   });
 
   it("de hace más de 30 días: «hace N días: puede haber cambiado»", () => {
@@ -83,7 +83,8 @@ describe("procedenciaDelCosto: de dónde sale el costo de un broker", () => {
     const p = procedenciaDelCosto(fila, "IOL", comisiones(), HOY);
     expect(p.vieja).toBe(true);
     expect(p.notas).toContain("Hace 40 días: puede haber cambiado.");
-    expect(p.lineaCorta).toContain("hace 40 días: puede haber cambiado");
+    // La línea corta lleva un solo calificativo (G27 §2.1): la edad. La frase entera va en las notas.
+    expect(p.lineaCorta).toBe("tarifario de IOL · 9 nov · hace 40 días");
   });
 
   it("justo 30 días todavía no es vieja", () => {
@@ -111,7 +112,7 @@ describe("procedenciaDelCosto: de dónde sale el costo de un broker", () => {
     const p = procedenciaDelCosto(fila, "IOL", comisiones(), HOY);
     expect(p.fuente).toBe("Cargado por vos el 02/01/2026");
     expect(p.vieja).toBe(false);
-    expect(p.lineaCorta).toBe("Cargado por vos");
+    expect(p.lineaCorta).toBe("cargado por vos");
   });
 
   it("Bull: orientativo se ve en la línea corta y en las notas", () => {

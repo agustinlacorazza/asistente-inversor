@@ -35,6 +35,13 @@ export interface PropiedadesAlerta extends VariantProps<typeof variantesAlerta> 
   children: ReactNode;
   accion?: ReactNode;
   className?: string;
+  /**
+   * Cómo se anuncia. Por defecto, `alert` para cautela y peligro, `status` para el resto. `ninguno`: un aviso que se
+   * lee en el orden de la página y no interrumpe (los de resultados que ya estaban cuando se cargó la pantalla).
+   */
+  rol?: "alert" | "status" | "ninguno";
+  /** Atributos `data-*` del aviso (por ejemplo, `data-testid`). */
+  datos?: Readonly<Record<`data-${string}`, string>>;
 }
 
 export function Alerta({
@@ -43,11 +50,16 @@ export function Alerta({
   children,
   accion,
   className,
+  rol,
+  datos,
 }: PropiedadesAlerta) {
   const cfg = ICONO_ALERTA[variante ?? "info"];
+  const porDefecto = variante === "peligro" || variante === "cautela" ? "alert" : "status";
+  const rolFinal = rol ?? porDefecto;
   return (
     <div
-      role={variante === "peligro" || variante === "cautela" ? "alert" : "status"}
+      {...datos}
+      role={rolFinal === "ninguno" ? undefined : rolFinal}
       className={cn(variantesAlerta({ variante }), className)}
     >
       <Icono nombre={cfg.nombre} size={16} className={cn("mt-1 shrink-0", cfg.color)} />

@@ -3,6 +3,7 @@ import { fechaCorta, mes as nombreMes, porcentaje, variacion } from "../formato"
 import { TEXTOS } from "../textos";
 import { etiquetaPlan } from "../textos/etiquetas";
 import { Chip, Esqueleto, Tarjeta } from "../ui";
+import { EsqueletoFranjaMiPlan, FranjaMiPlan } from "./FranjaMiPlan";
 
 const T = TEXTOS.miPlan;
 
@@ -93,11 +94,20 @@ function CuerpoPlan({ t }: { t: TarjetaMiPlanApi }) {
 }
 
 /** El plan que la persona sigue en cada plazo: cuánto le ganó a la inflación y cómo va contra lo previsto. */
-export function TarjetaMiPlan() {
+export function TarjetaMiPlan({
+  variante = "completa",
+}: { variante?: "completa" | "franja" } = {}) {
   const consulta = useMiPlan();
-  if (consulta.isLoading) return <Esqueleto className="h-32 w-full" />;
+  if (consulta.isLoading) {
+    return variante === "franja" ? (
+      <EsqueletoFranjaMiPlan />
+    ) : (
+      <Esqueleto className="h-32 w-full" />
+    );
+  }
   const tarjetas = consulta.data ?? [];
   if (consulta.isError || tarjetas.length === 0) return null;
+  if (variante === "franja") return <FranjaMiPlan tarjetas={tarjetas} />;
   return (
     <div className="flex flex-col gap-4">
       {tarjetas.map((t) => (

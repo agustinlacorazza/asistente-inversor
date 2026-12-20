@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { parsearMontoArs, pesos } from "../formato";
 import { cn } from "./cn";
+import { Globo } from "./Globo";
 import { Icono } from "./Icono";
 
 export interface PropiedadesCampoMonto {
@@ -10,6 +11,11 @@ export interface PropiedadesCampoMonto {
   paso?: number;
   minimo?: number;
   error?: string;
+  /**
+   * El error no agrega una línea: va en un globo del campo, como texto para el lector (`aria-describedby`) y con un
+   * ícono dentro del campo. Para la barra de decisión, que no puede cambiar de alto.
+   */
+  errorCompacto?: boolean;
   ayuda?: string;
   disabled?: boolean;
   ocultarEtiqueta?: boolean;
@@ -25,6 +31,7 @@ export function CampoMonto({
   paso = 10_000,
   minimo = 0,
   error,
+  errorCompacto = false,
   ayuda,
   disabled = false,
   ocultarEtiqueta = false,
@@ -33,6 +40,9 @@ export function CampoMonto({
   className,
 }: PropiedadesCampoMonto) {
   const inputId = useId();
+  const errorId = useId();
+  const errorEnLinea = Boolean(error) && !errorCompacto;
+  const errorEnGlobo = Boolean(error) && errorCompacto;
   const inputRef = useRef<HTMLInputElement>(null);
   const [enfocado, setEnfocado] = useState(false);
   const [borrador, setBorrador] = useState(() => (valor === null ? "" : pesos(valor)));
@@ -77,6 +87,51 @@ export function CampoMonto({
     }
   };
 
+  const campo = (
+    <div className="relative flex items-center">
+      {enfocado ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2.5 text-[length:var(--texto-cuerpo)] text-texto-3"
+        >
+          $
+        </span>
+      ) : errorEnGlobo ? (
+        <Icono
+          nombre="CircleAlert"
+          size={14}
+          className="pointer-events-none absolute left-2.5 text-negativo"
+        />
+      ) : null}
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="text"
+        inputMode="decimal"
+        disabled={disabled}
+        value={borrador}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={errorEnGlobo ? errorId : undefined}
+        onFocus={(e) => {
+          setEnfocado(true);
+          setBorrador(valor === null ? "" : String(valor));
+          e.currentTarget.select();
+        }}
+        onChange={(e) => setBorrador(e.target.value)}
+        onBlur={() => {
+          setEnfocado(false);
+          confirmar(borrador);
+        }}
+        onKeyDown={manejarTecla}
+        className={cn(
+          "tabular-nums h-8 w-full rounded-[var(--radio-md)] border bg-hundido pr-3 text-right text-[length:var(--texto-cuerpo)] leading-[20px] font-medium text-texto transition-colors duration-[var(--dur-rapida)]",
+          enfocado || errorEnGlobo ? "pl-8" : "pl-3",
+          error ? "border-negativo" : "border-borde-campo hover:border-texto-3 focus:border-acento",
+        )}
+      />
+    </div>
+  );
+
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <label
@@ -89,49 +144,22 @@ export function CampoMonto({
       >
         {etiqueta}
       </label>
-      <div className="relative flex items-center">
-        {enfocado ? (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 text-[length:var(--texto-cuerpo)] text-texto-3"
-          >
-            $
+      {errorEnGlobo && error ? (
+        <>
+          <Globo contenido={error}>{campo}</Globo>
+          <span id={errorId} role="alert" className="sr-only">
+            {error}
           </span>
-        ) : null}
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="text"
-          inputMode="decimal"
-          disabled={disabled}
-          value={borrador}
-          aria-invalid={error ? true : undefined}
-          onFocus={(e) => {
-            setEnfocado(true);
-            setBorrador(valor === null ? "" : String(valor));
-            e.currentTarget.select();
-          }}
-          onChange={(e) => setBorrador(e.target.value)}
-          onBlur={() => {
-            setEnfocado(false);
-            confirmar(borrador);
-          }}
-          onKeyDown={manejarTecla}
-          className={cn(
-            "tabular-nums h-8 w-full rounded-[var(--radio-md)] border bg-hundido pr-3 text-right text-[length:var(--texto-cuerpo)] leading-[20px] font-medium text-texto transition-colors duration-[var(--dur-rapida)]",
-            enfocado ? "pl-6" : "pl-3",
-            error
-              ? "border-negativo"
-              : "border-borde-campo hover:border-texto-3 focus:border-acento",
-          )}
-        />
-      </div>
+        </>
+      ) : (
+        campo
+      )}
       {ayuda && !error ? (
         <p className="m-0 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-3">
           {ayuda}
         </p>
       ) : null}
-      {error ? (
+      {errorEnLinea ? (
         <p
           role="alert"
           className="m-0 inline-flex items-center gap-1 text-[length:var(--texto-etiqueta)] leading-[16px] text-negativo"

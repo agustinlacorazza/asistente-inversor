@@ -331,8 +331,9 @@ describe("componentes de dominio y gráficos D3", () => {
           contexto="Base mensual"
           serie={[100, 120, 140]}
           editable={{ alConfirmar }}
+          procedencia={null}
         />
-        <KpiCard etiqueta="Sin dato demo" valor={null} formato="porcentaje" />
+        <KpiCard etiqueta="Sin dato demo" valor={null} formato="porcentaje" procedencia={null} />
       </>,
     );
 

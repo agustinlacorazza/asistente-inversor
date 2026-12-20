@@ -9,6 +9,7 @@ import type { GananciaOk, GananciaSd } from "../../motor";
 import { TEXTOS } from "../../textos";
 import type { NombreIcono } from "../../ui";
 import type { EntradaMetricas, TarjetaModelo } from "./metricasTipos";
+import { PROCEDENCIA_CALCULO, PROCEDENCIA_SIN_DATO } from "./procedenciaLinea";
 
 const T = TEXTOS.decidir.metricas;
 const G = T.ganancia;
@@ -94,18 +95,18 @@ function tarjetaSd(g: GananciaSd): TarjetaModelo {
     etiqueta: G.etiqueta,
     estado: "sd",
     motivo,
-    procedencia: T.procedenciaSinDato,
+    procedencia: PROCEDENCIA_SIN_DATO,
     detalle: {
       titulo: G.etiqueta,
       queEs: G.queEs,
       lineas: [motivo],
-      procedencia: T.procedenciaSinDato,
+      procedencia: PROCEDENCIA_SIN_DATO,
     },
     referencia: REFERENCIA,
   };
 }
 
-export function tarjetaGanancia(e: EntradaMetricas, fecha: string): TarjetaModelo {
+export function tarjetaGanancia(e: EntradaMetricas): TarjetaModelo {
   const g = e.resultado?.ganancia ?? null;
   if (!g) {
     return tarjetaSd({
@@ -127,7 +128,7 @@ export function tarjetaGanancia(e: EntradaMetricas, fecha: string): TarjetaModel
     cifra: { formato: "pesos", valor: g.gananciaArs, signo: true },
     icono: ICONO[g.comparacion],
     contexto: contextoDe(g, plazo),
-    procedencia: T.procedenciaCalculo(fecha),
+    procedencia: PROCEDENCIA_CALCULO,
     lector: lectorDe(g, plazo),
     detalle: {
       titulo: etiqueta,

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Cifra } from "../../dominio";
+import { Cifra, LineaProcedencia } from "../../dominio";
 import { TEXTOS } from "../../textos";
 import { Boton, BotonIcono, Esqueleto, Icono, Popover, PopoverCerrar, SinDato } from "../../ui";
 import type { TarjetaModelo } from "./metricasTipos";
@@ -62,7 +62,13 @@ export function TarjetaMetrica({
   const cifra = modelo.cifra;
 
   return (
-    <div className={CLASE_TARJETA} data-metrica={modelo.id} data-estado={modelo.estado}>
+    <div
+      className={CLASE_TARJETA}
+      data-metrica={modelo.id}
+      data-estado={modelo.estado}
+      data-superficie="metrica"
+      data-metrica-card=""
+    >
       <dt className={CLASE_ETIQUETA}>
         <span className={CLASE_TEXTO_ETIQUETA}>{modelo.etiqueta}</span>
         <Popover
@@ -124,11 +130,7 @@ export function TarjetaMetrica({
             </p>
           </>
         )}
-        {modelo.estado !== "vacio" ? (
-          <p className="m-0 mt-auto truncate pt-1 text-[length:var(--texto-etiqueta)] leading-[16px] whitespace-nowrap text-texto-3">
-            {modelo.procedencia}
-          </p>
-        ) : null}
+        <LineaProcedencia texto={modelo.procedencia} className="pt-1" />
       </dd>
     </div>
   );
@@ -137,7 +139,7 @@ export function TarjetaMetrica({
 /** La tarjeta mientras se calcula: la etiqueta real y esqueletos en lugar de cifra, contexto y procedencia. */
 export function TarjetaMetricaCargando({ etiqueta }: { etiqueta: string }) {
   return (
-    <div className={CLASE_TARJETA} data-estado="cargando">
+    <div className={CLASE_TARJETA} data-estado="cargando" data-superficie="metrica">
       <dt className={CLASE_ETIQUETA}>
         <span className={CLASE_TEXTO_ETIQUETA}>{etiqueta}</span>
       </dt>

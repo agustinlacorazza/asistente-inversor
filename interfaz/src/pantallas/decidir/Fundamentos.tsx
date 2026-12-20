@@ -23,10 +23,19 @@ export function Fundamentos({ inf, tesis }: { inf: InformeApi; tesis: Tesis | nu
   const indRiesgo = buscar("riesgo");
   const indInf = buscar("infla");
   const indSp = buscar("s&p") ?? buscar("sp500");
+  // La fecha del dato es la de la última observación del indicador, no la de la corrida.
+  const proc = (ref: string, ind: { fecha?: unknown } | undefined) =>
+    procPorDefecto(ref, typeof ind?.fecha === "string" ? ind.fecha : inf.fecha);
 
   return (
-    <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-labelledby="decidir-fundamentos" className="flex flex-col gap-4">
+      <h3
+        id="decidir-fundamentos"
+        className="m-0 text-[length:var(--texto-titulo-seccion)] leading-6 font-semibold text-texto"
+      >
+        {TEXTOS.decidir.fundamentos}
+      </h3>
+      <div className="grid grid-cols-1 gap-3 @min-[360px]:grid-cols-2 @min-[720px]:grid-cols-4">
         <Mosaico
           etiqueta="Dólar CCL"
           valor={inf.ccl.valor}
@@ -38,24 +47,25 @@ export function Fundamentos({ inf, tesis }: { inf: InformeApi; tesis: Tesis | nu
           valor={indRiesgo?.valor != null ? Number(indRiesgo.valor) : null}
           decimales={0}
           unidad="pts"
-          procedencia={procPorDefecto("ArgentinaDatos · riesgo país", inf.fecha)}
+          procedencia={proc("ArgentinaDatos · riesgo país", indRiesgo)}
         />
         <Mosaico
           etiqueta="Inflación mensual"
           valor={indInf?.valor != null ? Number(indInf.valor) / 100 : null}
           formato="porcentaje"
-          procedencia={procPorDefecto("BCRA / ArgentinaDatos · IPC", inf.fecha)}
+          procedencia={proc("BCRA / ArgentinaDatos · IPC", indInf)}
         />
         <Mosaico
           etiqueta="S&P 500"
           valor={indSp?.valor != null ? Number(indSp.valor) : null}
           decimales={0}
-          procedencia={procPorDefecto("Yahoo Finance · ^GSPC", inf.fecha)}
+          procedencia={proc("Yahoo Finance · ^GSPC", indSp)}
         />
       </div>
 
       {tesis ? (
         <Tarjeta
+          nivelTitulo={3}
           titulo={TEXTOS.resumen.visionObservatorio}
           subtitulo={fechaCorta(tesis.fecha)}
           accion={
@@ -77,6 +87,6 @@ export function Fundamentos({ inf, tesis }: { inf: InformeApi; tesis: Tesis | nu
           </p>
         </Tarjeta>
       ) : null}
-    </>
+    </section>
   );
 }

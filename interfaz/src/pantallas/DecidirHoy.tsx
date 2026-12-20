@@ -1,39 +1,38 @@
-import { useState } from "react";
-import { AvisoPlanDecision, BloqueIA, type EvidenciaItem, PanelEvidencia } from "../dominio";
-import { fechaCorta, nombreCortoBroker } from "../formato";
+import { useEffect, useState } from "react";
+import { AvisoPlanDecision, type EvidenciaItem, PanelEvidencia, TarjetaMiPlan } from "../dominio";
+import { nombreCortoBroker } from "../formato";
+import { marcarPanelIAAcoplado } from "../funciones/panelIA";
 import { useTrabajoEnCurso } from "../funciones/trabajos";
 import { TEXTOS } from "../textos";
-import {
-  avisar,
-  Boton,
-  Chip,
-  DialogoConfirmacion,
-  EstadoError,
-  EstadoVacio,
-  type SalidaMultiSelector,
-} from "../ui";
+import { cn, DialogoConfirmacion, EstadoError, type SalidaMultiSelector } from "../ui";
 import { AprobacionExitosa } from "./decidir/AprobacionExitosa";
 import { calcularAvisos } from "./decidir/avisos";
+import { copiarListaDeCompras } from "./decidir/copiarLista";
+import { armarControles } from "./decidir/armarControles";
+import { BarraDecision } from "./decidir/BarraDecision";
+import { SinInformeDecidir } from "./decidir/SinInformeDecidir";
+import { EncabezadoDecidir } from "./decidir/EncabezadoDecidir";
+import { resumirBrokers } from "./decidir/brokersTexto";
 import { CargandoDecidir } from "./decidir/EstadosDecidir";
-import {
-  agruparPropuestas,
-  barrasDeLimites,
-  textoListaCompras,
-  textoResumenAprobacion,
-} from "./decidir/resumenes";
+import { hoyBuenosAires } from "./decidir/fechas";
 import { armarFilasCompra } from "./decidir/filasCompra";
 import { Fundamentos } from "./decidir/Fundamentos";
-import { hoyBuenosAires } from "./decidir/fechas";
-import { resumirBrokers } from "./decidir/brokersTexto";
+import { LecturaIA } from "./decidir/LecturaIA";
+import { LineaEstadoIA } from "./decidir/LineaEstadoIA";
+import { ListaPropuestas } from "./decidir/ListaPropuestas";
 import { armarMetricas } from "./decidir/metricas";
+import { PanelIA } from "./decidir/PanelIA";
 import { PasoBrokers } from "./decidir/PasoBrokers";
-import { PasoPropuestas } from "./decidir/PasoPropuestas";
-import { PasoUno } from "./decidir/PasoUno";
-import { PasoResultado } from "./decidir/PasoResultado";
-import { useReintentoSeccion } from "./decidir/useReintentoSeccion";
-import { useCalculoDecidir } from "./decidir/useCalculoDecidir";
+import { agruparPropuestas, barrasDeLimites, textoResumenAprobacion } from "./decidir/resumenes";
+import { textoContexto, textoPie, textoPieIA, textoResumenBarra } from "./decidir/textosDecision";
+import { modoDeAncho, useAnchoContenedor } from "./decidir/useAnchoContenedor";
 import { useAprobacionDecision } from "./decidir/useAprobacionDecision";
+import { useCalculoDecidir } from "./decidir/useCalculoDecidir";
 import { useDatosDecidir } from "./decidir/useDatosDecidir";
+import { esTrabajoIA, useEstadoLineaIA } from "./decidir/useEstadoIA";
+import { usePanelIA } from "./decidir/usePanelIA";
+import { useReintentoSeccion } from "./decidir/useReintentoSeccion";
+import { ZonaResultado } from "./decidir/ZonaResultado";
 import { PanelGenerarInforme } from "./PanelGenerarInforme";
 
 export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => void } = {}) {
@@ -52,110 +51,105 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
   const [panelAbierto, setPanelAbierto] = useState(false);
   const [panelModoIA, setPanelModoIA] = useState(false);
   const [evidenciaSel, setEvidenciaSel] = useState<EvidenciaItem | null>(null);
-
   const [recalculadoSeq, setRecalculadoSeq] = useState(0);
-  const {
-    brokersDecidir,
-    brokersElegidos,
-    setAporte,
-    objetivoPlazo,
-    setObjetivoPlazo,
-    nivelRiesgo,
-    setNivelRiesgo,
-    aporteInteligente,
-    setAporteInteligente,
-    modoRebalanceo,
-    setModoRebalanceo,
-    seleccionPropuestas,
-    setSeleccionPropuestas,
-    montoEfectivo,
-    tieneTenencias,
-    horizonteMotor,
-    planDeLaClave,
-    plazoMeses,
-    etiquetaObjetivo,
-    entradaMotor,
-    resultado,
-    impactosPorId,
-  } = useCalculoDecidir({ inf, ctx, listaPropuestas });
+  const [refZonas, anchoZonas] = useAnchoContenedor<HTMLDivElement>();
 
+  const c = useCalculoDecidir({ inf, ctx, listaPropuestas });
   const aprobacion = useAprobacionDecision({
     inf,
     ctx,
-    resultado,
-    entradaMotor,
-    propuestasAplicadas: listaPropuestas.filter((p) => seleccionPropuestas[p.id]).map((p) => p.id),
+    resultado: c.resultado,
+    entradaMotor: c.entradaMotor,
+    propuestasAplicadas: listaPropuestas
+      .filter((p) => c.seleccionPropuestas[p.id])
+      .map((p) => p.id),
   });
-
   const marcarRecalculo = () => {
     aprobacion.olvidar();
     setRecalculadoSeq((n) => n + 1);
   };
-
   const reintentarSeccion = useReintentoSeccion(inf, analisisQuery.data?.version ?? null);
 
-  if (infQuery.isLoading) return <CargandoDecidir />;
+  const grupos = agruparPropuestas(listaPropuestas, c.impactosPorId);
+  const elegibles = grupos.aplicables.length + grupos.contradicen.length;
+  const aplicadas = Object.values(c.seleccionPropuestas).filter(Boolean).length;
+  const trabajoIA = esTrabajoIA(estadoTrabajo) ? estadoTrabajo : null;
+  const estadoIA = useEstadoLineaIA({
+    cargandoPropuestas: propuestasQuery.isLoading,
+    errorPropuestas: propuestasQuery.isError || analisisQuery.isError,
+    propuestas: elegibles,
+    aplicadas,
+    hayAnalisis: Boolean(inf?.analisis?.version),
+    seccionesFallidas:
+      analisisQuery.data?.secciones.filter((s) => s.estado === "fallida").length ?? 0,
+    revisorObserva: propuestasQuery.data?.veredicto_revisor === "observar",
+    trabajo: estadoTrabajo,
+  });
 
-  if (infQuery.isError) {
+  // El modo sale del ancho del contenido (no de la ventana): 1024 con el menú abierto y con el menú plegado difieren.
+  const modo = modoDeAncho(anchoZonas);
+  const acoplable = modo === "acoplado";
+  const panel = usePanelIA(acoplable, elegibles > 0 || Boolean(trabajoIA?.enCurso));
+  const panelAcopladoAbierto = acoplable && panel.abierto;
+  useEffect(() => {
+    marcarPanelIAAcoplado(panelAcopladoAbierto);
+    return () => marcarPanelIAAcoplado(false);
+  }, [panelAcopladoAbierto]);
+
+  const abrirPanelInforme = (soloIA: boolean) => {
+    setPanelModoIA(soloIA);
+    setPanelAbierto(true);
+  };
+
+  const encabezado = (
+    <EncabezadoDecidir
+      inf={inf}
+      alAbrirInforme={alAbrirInforme}
+      alGenerarInforme={() => abrirPanelInforme(false)}
+    />
+  );
+
+  if (infQuery.isLoading) {
     return (
-      <EstadoError
-        error={infQuery.error}
-        alReintentar={() => {
-          void infQuery.refetch();
-        }}
-      />
+      <>
+        {encabezado}
+        <CargandoDecidir />
+      </>
     );
   }
 
-  if (!inf) {
+  if (infQuery.isError) {
     return (
       <>
-        <EstadoVacio
-          icono="Sparkles"
-          titulo={TEXTOS.vacios.resumenTitulo}
-          descripcion={TEXTOS.vacios.resumenDesc}
-          accion={
-            <Boton
-              variante="primario"
-              onClick={() => {
-                setPanelModoIA(false);
-                setPanelAbierto(true);
-              }}
-            >
-              {TEXTOS.vacios.resumenAccion}
-            </Boton>
-          }
-        />
-        <PanelGenerarInforme
-          abierto={panelAbierto}
-          alCerrar={() => setPanelAbierto(false)}
-          corridaActualId={null}
+        {encabezado}
+        <EstadoError
+          error={infQuery.error}
+          alReintentar={() => {
+            void infQuery.refetch();
+          }}
         />
       </>
     );
   }
 
-  const {
-    aplicables: propuestasAplicables,
-    contradicen: propuestasContradicen,
-    noAplicables: propuestasNoAplicables,
-  } = agruparPropuestas(listaPropuestas, impactosPorId);
+  if (!inf) {
+    return (
+      <SinInformeDecidir
+        encabezado={encabezado}
+        panelAbierto={panelAbierto}
+        alAbrirPanel={() => abrirPanelInforme(false)}
+        alCerrarPanel={() => setPanelAbierto(false)}
+      />
+    );
+  }
 
+  const resultado = c.resultado;
   const filasTabla = armarFilasCompra(
     resultado?.compras.compras ?? [],
     resultado?.filas ?? [],
     inf.recomendacion.compras,
-    montoEfectivo,
+    c.montoEfectivo,
   );
-
-  const copiarLista = async () => {
-    try {
-      await navigator.clipboard.writeText(textoListaCompras(filasTabla));
-      avisar.exito(TEXTOS.decidir.listaCopiada);
-    } catch {
-      avisar.info("No pudimos copiar al portapapeles en esta ventana.");
-    }
-  };
 
   const catalogoBrokers = brokersQuery.data?.brokers ?? [];
   const nombresCortos = Object.fromEntries(
@@ -164,167 +158,163 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
   const nombresCompletos = Object.fromEntries(catalogoBrokers.map((b) => [b.id, b.nombre]));
   const principal = ctx?.comisiones.principal ?? brokersQuery.data?.principal ?? null;
   const estadoBrokers =
-    brokersQuery.isLoading || !brokersDecidir.cargado
+    brokersQuery.isLoading || !c.brokersDecidir.cargado
       ? "cargando"
       : brokersQuery.isError
         ? "error"
         : "listo";
 
-  const cargandoResultados = ctxQuery.isLoading;
-  const tarjetas = armarMetricas({
-    resultado,
-    aporte: montoEfectivo,
-    plazoMeses,
-    fechaDato: inf.fecha,
-    plan: planDeLaClave,
-    nombresBrokers: nombresCortos,
-    comisiones: ctx?.comisiones,
-  });
-  const avisos = calcularAvisos(resultado, planDeLaClave, plazoMeses, hoyBuenosAires());
+  const ventaCara =
+    c.aporteInteligente &&
+    c.tieneTenencias &&
+    c.modoRebalanceo === "comprar_vender" &&
+    c.objetivoPlazo !== "largo";
+
   const resumenBrokers = resultado
     ? resumirBrokers(resultado, nombresCortos, ctx?.comisiones)
     : null;
-  const seleccionarMasDeUno = (resultado?.brokers.length ?? 0) >= 2;
-
-  const aplicadasCount = Object.values(seleccionPropuestas).filter(Boolean).length;
-  const elegiblesCount = propuestasAplicables.length + propuestasContradicen.length;
-  const mostrarTimelineIA =
-    Boolean(estadoTrabajo) &&
-    (estadoTrabajo?.enCurso ||
-      estadoTrabajo?.pasoActual === "ia" ||
-      (estadoTrabajo?.etapas?.length ?? 0) > 0);
-
-  const resumenAprobacion = textoResumenAprobacion({
-    etiquetaObjetivo,
-    aporte: montoEfectivo,
-    instrumentos: filasTabla.length,
-    propuestas: aplicadasCount,
+  const tarjetas = armarMetricas({
     resultado,
+    aporte: c.montoEfectivo,
+    plazoMeses: c.plazoMeses,
+    fechaDato: inf.fecha,
+    plan: c.planDeLaClave,
     nombresBrokers: nombresCortos,
+    comisiones: ctx?.comisiones,
   });
 
-  const abrirPanel = (soloIA: boolean) => {
-    setPanelModoIA(soloIA);
-    setPanelAbierto(true);
+  const brokers = (
+    <PasoBrokers
+      compacto
+      catalogo={catalogoBrokers}
+      principal={principal}
+      comisiones={ctx?.comisiones}
+      valor={c.brokersElegidos}
+      estado={estadoBrokers}
+      alReintentar={() => void brokersQuery.refetch()}
+      alCambiar={(valor: SalidaMultiSelector) => {
+        c.brokersDecidir.elegir(valor);
+        marcarRecalculo();
+      }}
+    />
+  );
+
+  const reintentarIA = () => {
+    if (estadoIA.tipo === "error_carga") {
+      void propuestasQuery.refetch();
+      void analisisQuery.refetch();
+    } else abrirPanelInforme(true);
   };
 
-  return (
-    <div className="flex flex-col gap-5 pb-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-[length:var(--texto-cuerpo-sm)] text-texto-2">
-          <Chip tono={inf.aprobada ? "positivo" : "info"}>
-            {inf.aprobada ? `Aprobada el ${fechaCorta(inf.aprobada)}` : `Corrida #${inf.corrida}`}
-          </Chip>
-          <span>{fechaCorta(inf.fecha)}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {alAbrirInforme ? (
-            <Boton variante="secundario" tamano="sm" onClick={alAbrirInforme}>
-              {TEXTOS.decidir.verInforme}
-            </Boton>
-          ) : null}
-          <Boton variante="fantasma" tamano="sm" onClick={() => abrirPanel(false)}>
-            {TEXTOS.decidir.generarInforme}
-          </Boton>
-        </div>
-      </div>
+  const lineaIA = panelAcopladoAbierto ? null : (
+    <LineaEstadoIA
+      variante="linea"
+      estado={estadoIA}
+      panelAbierto={panel.abierto}
+      alVer={panel.abrir}
+      alPedir={() => abrirPanelInforme(true)}
+      alReintentar={reintentarIA}
+    />
+  );
 
-      {aprobacion.exito ? (
-        <AprobacionExitosa
-          planSeguido={aprobacion.planSeguido}
-          aprobacionId={aprobacion.aprobacionId}
-          creandoLote={aprobacion.crearLote.isPending}
-          alPasarAOrdenes={() => aprobacion.crearLote.mutate()}
-        />
-      ) : null}
-
-      <PasoUno
-        brokers={
-          <PasoBrokers
-            catalogo={catalogoBrokers}
-            principal={principal}
-            comisiones={ctx?.comisiones}
-            valor={brokersElegidos}
-            estado={estadoBrokers}
-            alReintentar={() => void brokersQuery.refetch()}
-            alCambiar={(valor: SalidaMultiSelector) => {
-              brokersDecidir.elegir(valor);
-              marcarRecalculo();
-            }}
-          />
-        }
-        aviso={
-          <AvisoPlanDecision
-            clave={horizonteMotor}
-            plan={planDeLaClave}
-            hayContexto={Boolean(ctx)}
-          />
-        }
-        montoEfectivo={montoEfectivo}
-        alCambiarMonto={(v) => {
-          setAporte(v);
-          marcarRecalculo();
-        }}
-        tieneTenencias={tieneTenencias}
-        aporteInteligente={aporteInteligente}
-        alCambiarAporteInteligente={(v) => {
-          setAporteInteligente(v);
-          marcarRecalculo();
-        }}
-        modoRebalanceo={modoRebalanceo}
-        alCambiarModo={(v) => {
-          setModoRebalanceo(v);
-          marcarRecalculo();
-        }}
-        objetivoPlazo={objetivoPlazo}
-        alCambiarObjetivo={(v) => {
-          setObjetivoPlazo(v);
-          marcarRecalculo();
-        }}
-        nivelRiesgo={nivelRiesgo}
-        alCambiarRiesgo={(v) => {
-          setNivelRiesgo(v);
-          marcarRecalculo();
-        }}
-      />
-
-      {/* Grilla principal: Paso 2 (4 col) + Paso 3 (8 col) */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <PasoPropuestas
-          cargando={propuestasQuery.isLoading}
-          propuestasAplicables={propuestasAplicables}
-          propuestasContradicen={propuestasContradicen}
-          propuestasNoAplicables={propuestasNoAplicables}
-          seleccion={seleccionPropuestas}
-          impactos={impactosPorId}
-          revisorObserva={propuestasQuery.data?.veredicto_revisor === "observar"}
-          estadoTrabajo={estadoTrabajo}
-          mostrarTimelineIA={mostrarTimelineIA}
-          corridaId={inf.corrida}
-          analisisVersion={inf.analisis?.version ?? null}
+  const panelIA = (
+    <PanelIA
+      modo={acoplable ? "acoplado" : "cajon"}
+      abierto={panel.abierto}
+      alCerrar={panel.cerrar}
+      estado={estadoIA}
+      trabajo={estadoTrabajo}
+      cantidadPropuestas={elegibles}
+      corridaId={inf.corrida}
+      analisisVersion={inf.analisis?.version ?? null}
+      textoPie={textoPieIA(analisisQuery.data)}
+      alPedirAnalisis={() => abrirPanelInforme(true)}
+      alReintentar={reintentarIA}
+      listaPropuestas={
+        <ListaPropuestas
+          estado={estadoIA}
+          aplicables={grupos.aplicables}
+          contradicen={grupos.contradicen}
+          noAplicables={grupos.noAplicables}
+          seleccion={c.seleccionPropuestas}
+          impactos={c.impactosPorId}
           alCambiarSeleccion={(id, ap) => {
-            setSeleccionPropuestas((prev) => ({ ...prev, [id]: ap }));
+            c.setSeleccionPropuestas((prev) => ({ ...prev, [id]: ap }));
             marcarRecalculo();
           }}
           alAbrirEvidencia={setEvidenciaSel}
-          alPedirAnalisis={() => abrirPanel(true)}
+          alPedirAnalisis={() => abrirPanelInforme(true)}
+          alReintentar={() => {
+            void propuestasQuery.refetch();
+            void analisisQuery.refetch();
+          }}
         />
+      }
+    />
+  );
 
-        <PasoResultado
+  return (
+    <div ref={refZonas} className="contenedor-zonas flex flex-col gap-4 pb-4">
+      {encabezado}
+      <BarraDecision
+        modo={modo === "resumen" ? "resumen" : "linea"}
+        resumen={textoResumenBarra({
+          brokers: c.brokersElegidos,
+          nombresCortos,
+          aporte: c.montoEfectivo,
+          objetivo: c.objetivoPlazo,
+          riesgo: c.nivelRiesgo,
+        })}
+        controles={armarControles(c, brokers, marcarRecalculo)}
+      />
+
+      <div
+        className={cn(
+          "grid items-start gap-6",
+          panelAcopladoAbierto ? "grid-cols-[minmax(0,1fr)_320px]" : "grid-cols-1",
+        )}
+      >
+        <ZonaResultado
+          contexto={textoContexto({
+            aporte: c.montoEfectivo,
+            objetivo: c.objetivoPlazo,
+            riesgo: c.nivelRiesgo,
+            plan: c.planDeLaClave,
+            hayContexto: Boolean(ctx),
+          })}
+          lineaIA={lineaIA}
+          avisoPlan={
+            <AvisoPlanDecision
+              clave={c.horizonteMotor}
+              plan={c.planDeLaClave}
+              hayContexto={Boolean(ctx)}
+            />
+          }
+          ventaCara={ventaCara}
+          aprobacionExitosa={
+            aprobacion.exito ? (
+              <AprobacionExitosa
+                planSeguido={aprobacion.planSeguido}
+                aprobacionId={aprobacion.aprobacionId}
+                creandoLote={aprobacion.crearLote.isPending}
+                alPasarAOrdenes={() => aprobacion.crearLote.mutate()}
+              />
+            ) : null
+          }
           tarjetas={tarjetas}
-          cargando={cargandoResultados}
+          cargando={ctxQuery.isLoading}
           recalculadoSeq={recalculadoSeq}
-          avisos={avisos}
-          alGenerarInforme={() => abrirPanel(false)}
-          barras={barrasDeLimites(resultado, planDeLaClave)}
+          avisos={calcularAvisos(resultado, c.planDeLaClave, c.plazoMeses, hoyBuenosAires())}
+          alGenerarInforme={() => abrirPanelInforme(false)}
+          barras={barrasDeLimites(resultado, c.planDeLaClave)}
           resumenBrokers={resumenBrokers}
           filasCompra={filasTabla}
           puedePasarAOrdenes={aprobacion.aprobacionId !== null}
           creandoLote={aprobacion.crearLote.isPending}
-          alCopiar={() => void copiarLista()}
+          alCopiar={() => void copiarListaDeCompras(filasTabla)}
           alPasarAOrdenes={() => aprobacion.crearLote.mutate()}
           comparar={
-            resultado && seleccionarMasDeUno
+            resultado && resultado.brokers.length >= 2
               ? {
                   filas: resultado.costosPorBroker,
                   modo: resultado.brokersModo,
@@ -335,30 +325,30 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
                 }
               : null
           }
-          resumenPie={`${aplicadasCount} de ${elegiblesCount} propuestas aplicadas · ${
-            objetivoPlazo === "largo"
-              ? etiquetaObjetivo
-              : `${etiquetaObjetivo} · ${
-                  nivelRiesgo === "prudente"
-                    ? TEXTOS.decidir.riesgoPrudente
-                    : TEXTOS.decidir.riesgoAlto
-                }`
-          }`}
-          aprobarDeshabilitado={!ctx || !resultado || montoEfectivo <= 0}
+          resumenPie={textoPie({
+            aplicadas,
+            elegibles,
+            objetivo: c.objetivoPlazo,
+            riesgo: c.nivelRiesgo,
+          })}
+          aprobarDeshabilitado={!ctx || !resultado || c.montoEfectivo <= 0}
           alAprobar={() => aprobacion.setConfirmando(true)}
+          fundamentos={<Fundamentos inf={inf} tesis={tesisObsQuery.data} />}
+          franjaMiPlan={<TarjetaMiPlan variante="franja" />}
+          lecturaIA={
+            analisisQuery.data ? (
+              <LecturaIA
+                secciones={analisisQuery.data.secciones}
+                proveedor={analisisQuery.data.proveedor}
+                costoUsd={analisisQuery.data.costo_usd}
+                alReintentar={(sec) => reintentarSeccion.mutate(sec)}
+              />
+            ) : null
+          }
         />
+        {acoplable ? panelIA : null}
       </div>
-
-      <Fundamentos inf={inf} tesis={tesisObsQuery.data} />
-
-      {analisisQuery.data ? (
-        <BloqueIA
-          secciones={analisisQuery.data.secciones}
-          proveedor={analisisQuery.data.proveedor}
-          costoUsd={analisisQuery.data.costo_usd}
-          alReintentar={(sec) => reintentarSeccion.mutate(sec)}
-        />
-      ) : null}
+      {acoplable ? null : panelIA}
 
       <PanelEvidencia
         evidencia={evidenciaSel}
@@ -374,7 +364,14 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
         textoConfirmar={TEXTOS.decidir.confirmarBoton}
         cargando={aprobacion.aprobar.isPending}
       >
-        {resumenAprobacion}
+        {textoResumenAprobacion({
+          etiquetaObjetivo: c.etiquetaObjetivo,
+          aporte: c.montoEfectivo,
+          instrumentos: filasTabla.length,
+          propuestas: aplicadas,
+          resultado,
+          nombresBrokers: nombresCortos,
+        })}
       </DialogoConfirmacion>
 
       <PanelGenerarInforme

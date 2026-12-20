@@ -1,6 +1,7 @@
 import { TEXTOS_AVISOS_DECIDIR } from "./decidirAvisos";
 import { TEXTOS_METRICAS } from "./decidirMetricas";
 import { TEXTOS_PROCEDENCIA } from "./decidirProcedencia";
+import { TEXTOS_ZONAS } from "./decidirZonas";
 import { TEXTOS_TARIFAS } from "./tarifas";
 
 export const TEXTOS = {
@@ -144,9 +145,6 @@ export const TEXTOS = {
     subtitulo: "Ajustá tu aporte, revisá las propuestas de la IA y aprobá la compra en vivo.",
     verInforme: "Ver informe",
     generarInforme: "Generar informe",
-    paso1Titulo: "1. Brokers, aporte y objetivo",
-    paso2Titulo: "2. Propuestas de la IA",
-    paso3Titulo: "3. Resultado en vivo",
     montoLabel: "Aporte a invertir (ARS)",
     aporteInteligente: "Tener en cuenta lo que ya tengo",
     aporteInteligenteGlobo:
@@ -196,6 +194,7 @@ export const TEXTOS = {
     evidenciaTitulo: "Evidencia citada",
     metricas: TEXTOS_METRICAS,
     procedencia: TEXTOS_PROCEDENCIA,
+    zonas: TEXTOS_ZONAS,
     avisos: TEXTOS_AVISOS_DECIDIR,
     brokers: {
       etiqueta: "Brokers",

@@ -189,7 +189,11 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     await primerBtnProc.focus();
     await expect(primerBtnProc).toBeFocused();
 
-    // R-8: bloque IA muestra texto escapado (<script> literal, sin ejecución)
+    // R-8: bloque IA muestra texto escapado (<script> literal, sin ejecución). Desde G27 la lectura completa
+    // vive detrás de «Mostrar la lectura completa» (la IA se abre en el panel o en el cajón de «Ver»).
+    const botonVerIa = page.getByRole("button", { name: "Ver el análisis de IA" });
+    if ((await botonVerIa.getAttribute("aria-expanded")) === "false") await botonVerIa.click();
+    await page.getByRole("button", { name: /Mostrar la lectura completa/ }).click();
     await expect(page.getByText(/<script>window\.__xss=1<\/script>/)).toBeVisible();
     const xssEjecutado = await page.evaluate(() => (window as unknown as { __xss?: number }).__xss);
     expect(xssEjecutado).toBeUndefined();
@@ -205,7 +209,7 @@ test("recorridos 2 a 11 y 14 a 17: operación completa, seguridad, a11y y captur
     });
 
     // R-3: recálculo de plan en vivo (<= 200 ms p95)
-    const inputAporte = page.getByLabel("Aporte a invertir (ARS)");
+    const inputAporte = page.getByLabel("Aporte (ARS)", { exact: true });
     await inputAporte.click();
     await inputAporte.fill("800000");
     const t0 = Date.now();
@@ -500,10 +504,10 @@ test("recorrido 19 (v4 Fase 4): decidir sin red y cero claves internas en los 5 
       }
     });
 
-    const inputAporte = page.getByLabel("Aporte a invertir (ARS)");
+    const inputAporte = page.getByLabel("Aporte (ARS)", { exact: true });
     await inputAporte.fill("1500000");
     await inputAporte.blur();
-    await page.getByRole("radio", { name: "Rendir en 6 meses" }).click();
+    await page.getByRole("radio", { name: "6 meses" }).click();
     await page.getByRole("radio", { name: "Más riesgo" }).click();
     await page.getByRole("radio", { name: "Prudente" }).click();
     await expect(page.getByText("Resultado recalculado")).toBeVisible();
@@ -531,7 +535,7 @@ test("recorrido 19b (G24): con un aporte de 999.999.999 a 1024 de ancho ninguna 
     await page.goto(srv.info.urlArranque, { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
 
-    const inputAporte = page.getByLabel("Aporte a invertir (ARS)");
+    const inputAporte = page.getByLabel("Aporte (ARS)", { exact: true });
     await inputAporte.click();
     await page.keyboard.press("Control+A");
     await page.keyboard.type("999999999");
@@ -595,7 +599,7 @@ test("recorrido G26: «Qué comprar ahora» sin franja en blanco, seis cifras al
     // flechas de orden de las columnas sin ordenar no se ven.
     await expect(page.getByRole("heading", { name: "Qué comprar ahora" }).first()).toBeVisible();
     const franja = await page.evaluate(() => {
-      const h2 = Array.from(document.querySelectorAll("h2")).find((e) =>
+      const h2 = Array.from(document.querySelectorAll("h2, h3")).find((e) =>
         e.textContent?.includes("Qué comprar ahora"),
       );
       const seccion = h2?.closest("section");
@@ -604,7 +608,13 @@ test("recorrido G26: «Qué comprar ahora» sin franja en blanco, seis cifras al
       if (!cabecera || !th) return null;
       const iconos = Array.from(seccion?.querySelectorAll("thead svg") ?? []);
       return {
-        distancia: th.getBoundingClientRect().top - cabecera.getBoundingClientRect().bottom,
+        // Desde G27 la línea «Conviene…» puede ir entre el encabezado y la tabla: se mide contra lo que
+        // queda inmediatamente arriba de la tabla, sea el encabezado o esa línea.
+        distancia:
+          th.getBoundingClientRect().top -
+          (
+            th.closest("table")?.parentElement?.previousElementSibling ?? cabecera
+          ).getBoundingClientRect().bottom,
         posicion: getComputedStyle(th).position,
         visibles: iconos.filter((i) => getComputedStyle(i).visibility !== "hidden").length,
       };
@@ -692,7 +702,7 @@ test("recorrido G26 (B1): en «Qué comprar ahora» ninguna celda numérica se p
       await page.setViewportSize({ width: ancho, height: 820 });
       await page.waitForTimeout(300);
       const celdas = await page.evaluate(() => {
-        const h2 = Array.from(document.querySelectorAll("h2")).find((e) =>
+        const h2 = Array.from(document.querySelectorAll("h2, h3")).find((e) =>
           e.textContent?.includes("Qué comprar ahora"),
         );
         const tabla = h2?.closest("section")?.querySelector("table");
@@ -745,6 +755,9 @@ test("recorrido G26 (B2 y B3): la barra de «Uso contra tope mensual» se ve y e
     await expect(page.getByRole("heading", { level: 1, name: "Decidir hoy" })).toBeVisible();
 
     // B3: el placeholder (que envuelve) entra completo en el campo y el contador no lo pisa.
+    const verIa = page.getByRole("button", { name: "Ver el análisis de IA" });
+    if ((await verIa.getAttribute("aria-expanded")) === "false") await verIa.click();
+    await page.getByRole("tab", { name: "Preguntale" }).click();
     const campo = page.getByRole("textbox", { name: "Preguntale a la IA" });
     await expect(campo).toBeVisible();
     const medidaCampo = await campo.evaluate((el) => {
