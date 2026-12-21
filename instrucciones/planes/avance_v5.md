@@ -222,3 +222,7 @@ Pendiente: fuentes Inter y JetBrains Mono (necesitan permiso para bajarlas); dec
 Hecho: «Decidir hoy» en tres zonas; procedencia uniforme en cada tarjeta; DS6 a DS13 con reglas automáticas; crosshair y «Ver como tabla» en todos los gráficos; un solo diccionario de etiquetas; claves estables; sin cajas dentro de cajas salvo tres justificadas; raíz de 16 px. `scripts\verificar.ps1` 13/13. Economista: aprobada tras cerrar 2 bloqueantes. UX: aprobada tras cerrar 4 bloqueantes. Decisiones V5-157 a V5-164.
 
 Pendiente: fuente real del CCL/MEP/oficial desde el backend; fuentes Inter y JetBrains Mono; pendientes menores de UX (V5-164).
+
+## G28 · Versión 3.4.0 (21/12/2026, rama `v5/g28-version`)
+
+Hecho: versión 3.4.0, `NOVEDADES.md`, README con capturas nuevas, `ESTADO.md` y contrato OpenAPI. `scripts\verificar.ps1` 13/13. Economista: corrigió una afirmación falsa sobre las fuentes agregadas (nacen inactivas) y sugirió precisiones, aplicadas.
