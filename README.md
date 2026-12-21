@@ -6,7 +6,7 @@ Programa de escritorio para Windows que ayuda a decidir en qué poner el aporte 
 
 Corre en tu computadora. Baja datos públicos (BCRA, INDEC, BYMA, ArgentinaDatos y algunos más), hace las cuentas y arma un reparto por tipo de activo. Una IA, la que elijas, puede explicar y proponer ajustes, pero los números y los límites los pone el código. No manda órdenes a ningún broker: te dice qué comprar y vos lo cargás donde operás.
 
-**[Descargar el instalador (3.4.0)](https://github.com/agustinlacorazza/asistente-inversor/releases/latest)**. Es para Windows 10 u 11 de 64 bits, se instala sin permisos de administrador.
+**[Descargar el instalador (3.5.0)](https://github.com/agustinlacorazza/asistente-inversor/releases/latest)**. Es para Windows 10 u 11 de 64 bits, se instala sin permisos de administrador.
 
 Todas las capturas de este documento salen de una base de prueba con datos sintéticos, no de una cartera real.
 

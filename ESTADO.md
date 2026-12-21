@@ -371,3 +371,13 @@ PPI cuenta como «llamar a PPI» (V5-144); mirar la letra más grande (V5-158); 
 
 Publicada la 3.4.0 el 21/12/2026: commit `fc2c9ae`, tag `v3.4.0`,
 <https://github.com/agustinlacorazza/asistente-inversor/releases/tag/v3.4.0>.
+
+## 21/12/2026 · G29, versión 3.5.0
+
+Hecho: la regla de la chance máxima ya no se ignora (se elige el reparto más prudente y se avisa; «Más riesgo» no queda más
+riesgoso que «Moderado») y el costo de comprar y vender se reparte en 24 meses (`tenencia_costo_meses`). Auditoría de
+estrategias en `instrucciones/planes/auditoria_estrategias/`; informe en `instrucciones/planes/2026-12-21-g29-informe.md`;
+decisiones V5-165 a V5-170. `scripts\verificar.ps1` 13/13.
+
+Sin comprobar: con datos reales; la prueba histórica se vuelve a correr en el próximo informe. Sigue sin mostrarse el
+múltiplo de la prueba histórica como número en «Planes» ni en «Decidir hoy».

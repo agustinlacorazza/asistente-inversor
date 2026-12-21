@@ -1,5 +1,21 @@
 # Novedades de Inversor
 
+## 3.5.0 · 21/12/2026
+
+- **La chance máxima de quedar por debajo de la inflación ahora se respeta:** si un nivel de riesgo tiene un máximo de chance
+  y ningún reparto lo cumple, ya no se ignora el máximo: se elige el reparto más prudente dentro del riesgo aceptado y
+  el plan lo avisa («ningún reparto dentro del riesgo aceptado llega a ese máximo»). «Más riesgo» nunca queda con un
+  reparto más riesgoso que «Moderado» en ese caso.
+- **El costo de comprar y vender se reparte en 24 meses:** antes se descontaba completo en un plazo de 3 o 6 meses, lo que
+  penalizaba de más a lo que se compra para sostener. Ahora el costo se reparte en el tiempo que se supone que se tiene
+  la inversión (24 meses, configurable en `planes.json`). Si vendés al terminar el plazo, te queda menos que lo esperado
+  y en un escenario muy malo perdés más: «Planes» y «Decidir hoy» lo dicen.
+- **Más avisos en «Planes» y «Decidir hoy»:** cada plan muestra sus avisos y «Decidir hoy» suma el de la chance máxima y el
+  del costo repartido.
+- **Las cifras cambian:** con la regla nueva y el costo repartido, los planes de 3 y 6 meses muestran otro reparto y otras
+  cifras que en la 3.4.0. Los porcentajes son estimaciones con datos pasados, no una promesa; la prueba histórica se
+  vuelve a correr con los datos reales en la próxima corrida del informe.
+
 ## 3.4.0 · 21/12/2026
 
 - **«Decidir hoy» decide según el plazo:** «6 meses» y «3 meses» usan el mismo reparto que «Planes» para tu nivel de riesgo, elegido contra la
