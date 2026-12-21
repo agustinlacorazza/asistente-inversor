@@ -173,3 +173,12 @@ export function etiquetaTareaIA(clave: string): string {
   }
   return "Otra tarea";
 }
+
+/** El tablero muestra el precio del ETF, no el índice: el rótulo lo dice. */
+export const ETIQUETA_ETF_INDICE = {
+  sp500: "S&P 500 (ETF SPY, US$)",
+  nasdaq: "Nasdaq 100 (ETF QQQ, US$)",
+} as const;
+
+export const etiquetaIndicador = (clave: unknown, nombre: string): string =>
+  (ETIQUETA_ETF_INDICE as Record<string, string>)[String(clave)] ?? nombre;

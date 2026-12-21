@@ -100,3 +100,23 @@ Puede ser de los datos sembrados; si son dos fuentes distintas, hay que unificar
 
 Objeciones 1 a 4 resueltas, capturas regeneradas y, para DS10 y la zona 3, al menos los gráficos con cursor y el panel de IA
 abierto (5 y 6).
+
+## Re-verificación
+
+Fecha: 21/12/2026. Contra `f82ffd7` (correcciones) y `e2e384e` (capturas). Miré solo lo de los 4 bloqueantes: las 4 capturas
+de `este-mes-*` y el tramo G27 de `muestrario_claro.png`. Este apartado reemplaza el veredicto de arriba.
+
+**Veredicto: se puede unir por el lado de UX.** Los 4 quedaron cerrados.
+
+| N.º | Bloqueante | Estado | Cómo lo comprobé |
+|---|---|---|---|
+| 1 | «Ctrl K» cortado | Cerrado | Capturas: un renglón, atajo a la derecha con su borde, claro y oscuro, 1280 y 1024 |
+| 2 | Procedencia del CCL cortada | Cerrado | Capturas: «fuente sin dato · 21 dic», entera. Acepto el texto: no inventa una fuente |
+| 3 | Línea de IA con puntos suspensivos | Cerrado | Muestrario: «sin análisis» y «listo con avisos» pasan a dos renglones |
+| 4 | Chips de brokers recortados | Cerrado por código y prueba | `MultiSelector` en compacto muestra uno y «+N» con más de dos; lo cubre `revision_g27.spec.ts` (UX4). Ninguna captura lo muestra y no corrí la prueba. Acepto el cambio respecto de «dos y +N» |
+
+De los pendientes, en lo que miré también quedaron resueltos el 7 (muestrario de la barra), el 9 («0 de 0»), el 10 («Mi plan»)
+y el «Ver» en «cargando» del 12.
+
+Siguen anotados: 5 y 6 (gráficos con cursor, panel de IA y capturas nuevas sin revisar a la vista) y el resto que no volví a
+mirar. Se suma uno: que la API informe la fuente del punto de CCL, para reemplazar «fuente sin dato».

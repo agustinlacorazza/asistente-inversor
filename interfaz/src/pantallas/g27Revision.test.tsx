@@ -162,7 +162,7 @@ describe("Fundamentos: sin dato, sin fecha de la corrida", () => {
   it("un indicador faltante dice «sin dato» sin fecha; los que están, su fuente", () => {
     conProveedores(<Fundamentos inf={INFORME as never} tesis={null} />);
     const l = lineas();
-    expect(l.get("S&P 500")).toBe("sin dato");
+    expect(l.get("S&P 500 (ETF SPY, US$)")).toBe("sin dato");
     expect(l.get("Inflación mensual")).toBe("BCRA · 30 nov");
     expect(l.get("Riesgo país")).toBe("ArgentinaDatos · 17 dic");
   });

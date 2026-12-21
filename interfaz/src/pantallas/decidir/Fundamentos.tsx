@@ -5,6 +5,7 @@ import { procedenciaDeIndicador } from "../../funciones/fuentesTablero";
 import type { InformeApi } from "../../funciones/informe";
 import { TEXTOS } from "../../textos";
 import { Tarjeta } from "../../ui";
+import { ETIQUETA_ETF_INDICE } from "../../textos/etiquetas";
 
 interface Tesis {
   fecha: string;
@@ -66,7 +67,7 @@ export function Fundamentos({ inf, tesis }: { inf: InformeApi; tesis: Tesis | nu
           procedencia={proc(indInf)}
         />
         <Mosaico
-          etiqueta="S&P 500"
+          etiqueta={ETIQUETA_ETF_INDICE.sp500}
           valor={indSp?.valor != null ? Number(indSp.valor) : null}
           decimales={0}
           procedencia={proc(indSp)}

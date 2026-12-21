@@ -4,6 +4,7 @@ import { procedenciaDeIndicador } from "../funciones/fuentesTablero";
 import { useUltimoInforme } from "../funciones/informe";
 import { GraficoLineas, type PuntoLinea, type SerieLinea } from "../graficos";
 import { conClaves, Esqueleto, EstadoError, EstadoVacio, Segmentado, Tarjeta } from "../ui";
+import { etiquetaIndicador } from "../textos/etiquetas";
 
 type Plazo = "1m" | "3m" | "6m" | "1a" | "5a";
 
@@ -77,7 +78,7 @@ export function PantallaRegion({ region }: { region: "argentina" | "mundo" }) {
             return (
               <Mosaico
                 key={clave}
-                etiqueta={String(it.nombre ?? it.clave ?? "Indicador")}
+                etiqueta={etiquetaIndicador(it.clave, String(it.nombre ?? it.clave ?? "Indicador"))}
                 valor={valor}
                 formato={esPct ? "porcentaje" : "numero"}
                 variacion={variacion}

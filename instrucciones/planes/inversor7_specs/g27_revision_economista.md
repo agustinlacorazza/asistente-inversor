@@ -58,6 +58,7 @@ No se corrieron vitest ni e2e, ni se miró la interfaz en el navegador.
   la serie.
 
 ## Objeciones que no bloquean
+<!-- Estado de todas las objeciones al final, en «Re-verificación». -->
 
 3. **«Rendimiento real esperado» también cuando está en dólares.** Si no hay escenarios en pesos reales, el contexto
    usa los de dólares (`codigo/inversor/aplicacion/contexto_decision.py:106-107`). La frase de la objeción 1 dice «real»
@@ -80,3 +81,38 @@ No se corrieron vitest ni e2e, ni se miró la interfaz en el navegador.
 9. **«Sin dato» donde no falta un dato.** En Planes, `sin_plan` ahora muestra «Sin dato» sobre «Hoy no hay un reparto
    que cumpla el riesgo» (`Planes.tsx:237`): es un resultado, no un faltante. Parecido en el panel de IA: con análisis
    hecho y cero propuestas dice «Todavía no hay análisis de IA» (`ListaPropuestas.tsx:53`).
+
+## Re-verificación
+
+HEAD `e2e384e` (correcciones en `f82ffd7`), 21/12/2026. **Veredicto: aprobada desde lo económico. No quedan
+objeciones que bloqueen.** Vectores de paridad en verde; `codigo/` sin cambios. Pasan 38 pruebas de vitest
+(`g27Revision`, `TarjetaPropuesta`, `procedencia`). No se corrió e2e ni se miró en el navegador.
+
+- **1, cerrada.** El signo se dice en palabras («perderías X pp más», «menos» o «sin cambio»), según
+  `TarjetaPropuesta.tsx` (`textoImpacto`), con pruebas para los tres casos.
+- **2, cerrada.** `funciones/fuentesTablero.ts` da fuente y fecha por fila. Las 23 claves coinciden con las series de
+  `tablero.py`. Sin fecha del dato, no se muestra ninguna.
+- **3 a 9, cerradas y sin nada nuevo engañoso.** «En dólares» cuando corresponde; «No podemos calcular el costo» con la
+  marca de principal; margen 0,03 en la dispersión; «fecha sin dato»; «pasaron el límite de pérdida previsto»;
+  «en promedio» donde decía «hasta»; «Sin plan para este plazo» y «La IA no propuso cambios».
+- Detalle menor, no bloquea: con secciones fallidas y cero propuestas, «La IA no propuso cambios»
+  (`ListaPropuestas.tsx`) puede ser en realidad un análisis incompleto. La línea de estado avisa la falla.
+
+### «S&P 500» muestra el precio del ETF SPY
+
+**No bloquea G27:** viene de antes y no entra en ningún cálculo. Sí conviene corregirlo ya, porque el número es cerca
+de un décimo del índice y alguien puede compararlo con las noticias.
+
+- Rótulo exacto: **«S&P 500 (ETF SPY, US$)»**, con el mismo criterio que «Oro (ETF GLD)».
+- Lo mismo para QQQ: **«Nasdaq 100 (ETF QQQ, US$)»**.
+- Va en `Fundamentos.tsx` (etiqueta del mosaico) y en el nombre que muestra Mercados (`tablero.py:21-22` o un rótulo
+  en la interfaz). El texto conserva «S&P», así que la búsqueda de Fundamentos sigue funcionando.
+
+### CCL, MEP y oficial con «fuente sin dato»
+
+**Aceptable para G27.** La historia la carga ArgentinaDatos y el punto del día, DolarApi
+(`adaptadores/fuentes/ingesta.py:253` y `:262`); la API no dice cuál dio el último. Decirlo así es mejor que
+inventarlo, y la fecha se muestra solo si es la del dato.
+
+Pendiente recomendado (etapa con backend): la base ya guarda la fuente de cada punto; mandarla en el tablero y en
+`ccl.procedencia`. `AGENTS.md` pide que cada número viaje con su procedencia, y el CCL es de los que más se miran.

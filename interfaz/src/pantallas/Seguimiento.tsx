@@ -82,7 +82,7 @@ export default function Seguimiento() {
     },
     {
       clave: "sp",
-      titulo: "S&P 500",
+      titulo: "S&P 500 (SPY)",
       alineacion: "derecha",
       mono: true,
       renderizar: (f) => (f.rend_sp500 != null ? porcentaje(Number(f.rend_sp500), 2) : <SinDato />),
