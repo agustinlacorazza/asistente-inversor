@@ -357,3 +357,14 @@ Sin comprobar: las fuentes nuevas contra la red real, un estudio con IA real o c
 Diseño de la próxima tanda en `instrucciones/planes/inversor7_fuentes_brokers_decidir_y_diseno.md` (fuentes propias que no
 se activan, feeds verificados, tarifas de brokers automáticas, «Decidir hoy» que compra según el plazo, tarjeta de ganancia
 esperada y design system v6). Instrucciones para desarrollarlo en `instrucciones/planes/handoff_sonnet_inversor7.md`.
+
+## 21/12/2026 · Inversor 7, versión 3.4.0
+
+Hecho (G22 a G28): fuentes propias que se activan y feeds verificados; «Decidir hoy» según el plazo; ganancia esperada en
+pesos, comparación entre brokers y tarifas de IOL, PPI y Bull que se leen solas; design system v6; «Decidir hoy» en tres
+zonas y procedencia en cada cifra. Detalle en `instrucciones/planes/avance_v5.md`; decisiones V5-94 en adelante.
+
+Sin comprobar: las páginas de tarifas y las fuentes nuevas contra la red real; la app instalada en uso.
+
+Espera a la persona: permiso para bajar las fuentes Inter y JetBrains Mono; confirmar si la página pública de tarifas de
+PPI cuenta como «llamar a PPI» (V5-144); mirar la letra más grande (V5-158); un ADR si quiere leer el tarifario en PDF.

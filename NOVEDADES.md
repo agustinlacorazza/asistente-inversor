@@ -1,5 +1,29 @@
 # Novedades de Inversor
 
+## 3.4.0 · 21/12/2026
+
+- **«Decidir hoy» decide según el plazo:** «6 meses» y «3 meses» usan el mismo reparto que «Planes», elegido contra la
+  inflación. Antes, con esos objetivos, la pantalla podía mostrar otro reparto. Si ningún reparto cumple el piso, la plata
+  queda en lo más seguro y la pantalla lo dice.
+- **Cuánto se espera ganar, en pesos:** además del porcentaje, la ganancia esperada del aporte por encima de la inflación, en
+  pesos de hoy, con su rango. Es el promedio de los escenarios, no una promesa.
+- **Varios brokers:** elegís los que usás y se compara el costo de la misma compra en cada uno. Un broker sin tarifa no puede
+  «ganar» la comparación.
+- **Tarifas que se leen solas:** las de IOL, PPI y el resumen de Bull se leen de su página pública, con fecha y antigüedad.
+  Un cambio grande queda retenido hasta que lo confirmás. Balanz, Cocos e IEB siguen con carga a mano. Los derechos de
+  mercado de IOL se toman como supuesto declarado y el costo sale marcado «Estimado».
+- **«Decidir hoy» en tres zonas:** una barra fija con brokers, aporte y objetivo; el resultado al centro, con las cifras en la
+  primera pantalla; y la IA en un panel lateral que se puede cerrar. «Mi plan» pasa a una franja que lleva a Seguimiento.
+- **Cada cifra dice de dónde sale:** fuente y fecha del dato. Si no se sabe la fuente, dice «fuente sin dato».
+- **Fuentes de noticias:** las que agregás quedan activas al recargar, se comprueba que la dirección tenga un feed antes de
+  guardarlas y hay un botón para probarlas. Se sumaron medios de economía y se quitaron los que no permiten la lectura
+  automática.
+- **Diseño nuevo:** paleta generada con contrastes comprobados, tema «Sistema» que ahora sí sigue a Windows, densidad cómoda o
+  compacta, gráficos con cursor de teclado y «Ver como tabla», y letra algo más grande en toda la aplicación.
+- **Correcciones:** el impacto de una propuesta sobre el escenario muy malo se leía al revés; los indicadores de «Mercados»
+  mostraban la fecha del informe en vez de la del dato; las tarjetas de S&P 500 y Nasdaq 100 ahora dicen que son el precio
+  de su ETF en dólares.
+
 ## 3.3.0 · 18/12/2026
 
 - **Estudio económico profesional (pestaña nueva en el Observatorio):** un economista estudia ocho temas —actividad y empleo,

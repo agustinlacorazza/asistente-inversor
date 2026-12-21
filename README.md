@@ -6,7 +6,7 @@ Programa de escritorio para Windows que ayuda a decidir en qué poner el aporte 
 
 Corre en tu computadora. Baja datos públicos (BCRA, INDEC, BYMA, ArgentinaDatos y algunos más), hace las cuentas y arma un reparto por tipo de activo. Una IA, la que elijas, puede explicar y proponer ajustes, pero los números y los límites los pone el código. No manda órdenes a ningún broker: te dice qué comprar y vos lo cargás donde operás.
 
-**[Descargar el instalador (3.3.0)](https://github.com/agustinlacorazza/asistente-inversor/releases/latest)**. Es para Windows 10 u 11 de 64 bits, se instala sin permisos de administrador.
+**[Descargar el instalador (3.4.0)](https://github.com/agustinlacorazza/asistente-inversor/releases/latest)**. Es para Windows 10 u 11 de 64 bits, se instala sin permisos de administrador.
 
 Todas las capturas de este documento salen de una base de prueba con datos sintéticos, no de una cartera real.
 
@@ -28,7 +28,7 @@ Después de elegir, el seguimiento compara mes a mes lo que pasó con la inflaci
 
 ### Decidir hoy
 
-Ponés el aporte, el objetivo (crecer a largo plazo, o rendir en 6 o en 3 meses) y el broker. Con eso aparece el reparto por clase de activo, el rendimiento esperado sobre la inflación, el escenario muy malo y cuánto queda en liquidez. Cada clase tiene un tope y la barra muestra cuándo el reparto está pegado a él.
+Elegís los brokers que usás, ponés el aporte y el objetivo (crecer a largo plazo, o rendir en 6 o en 3 meses). Con eso aparece cuánto se espera ganar por encima de la inflación, en porcentaje y en pesos, la chance de perderle, el escenario muy malo, el costo y cuánto queda en liquidez; después, el reparto por clase de activo, qué comprar y en qué broker sale más barato. Cada clase tiene un tope y la barra muestra cuándo el reparto está pegado a él. Las comisiones de IOL, PPI y Bull se leen de su página pública; las demás se cargan a mano. La IA queda en un panel aparte.
 
 Cambiar el monto o el objetivo recalcula al instante en el navegador, sin volver a bajar datos. Al aprobar, la decisión queda guardada y empieza a seguirse.
 
@@ -86,7 +86,8 @@ Tiene tema claro y oscuro.
 | Mundo y acciones (índices, Tesoro de EE. UU., petróleo, VIX) | Yahoo Finance |
 | Actividad (EMAE), IPC nacional, desocupación | INDEC, vía datos.gob.ar |
 | IPC de EE. UU. | BLS |
-| Noticias | 15 fuentes RSS (bancos centrales, agencias, medios) |
+| Comisiones de brokers | Página pública de tarifas de InvertirOnline, PPI y Bull Market |
+| Noticias | Bancos centrales y medios de economía por RSS, más las fuentes que agregues |
 
 Si una fuente falla, la corrida sigue con el último dato guardado y avisa de qué fecha es. Cuando falta un dato aparece «s/d»; el sistema no lo rellena.
 
@@ -103,6 +104,8 @@ Para el modelo local necesitás [Ollama](https://ollama.com). Inversor puede ins
 
 ## Lo que falta o no está comprobado
 
+- Los lectores de tarifas de los brokers se escribieron sin pedir las páginas reales. Si el marcado difiere, el costo queda «Sin dato».
+- Las fuentes de noticias nuevas se probaron con respuestas grabadas; la primera lectura real puede fallar en alguna.
 - Los lectores de BLS y de datos.gob.ar están escritos contra la documentación de cada API y probados con respuestas grabadas. La primera descarga real puede mostrar diferencias de formato; si pasa, el dato queda en «s/d».
 - El estudio económico se probó con IA simulada. Falta correrlo de punta a punta con un modelo local y con un proveedor real, y comparar su calidad.
 - La inflación de EE. UU. que usan los planes es la de los últimos doce meses publicada, no la esperada.
@@ -115,7 +118,7 @@ Para el modelo local necesitás [Ollama](https://ollama.com). Inversor puede ins
 
 El motor es Python (FastAPI y SQLite) y la interfaz es React con TypeScript, en una ventana WebView2. El dominio, donde viven las cuentas, no hace entrada ni salida: no lee archivos, no abre conexiones ni conoce la base. Un contrato lo verifica en cada corrida. Hay una explicación más detallada, con diagrama, en [docs/como-funciona.md](docs/como-funciona.md).
 
-Mismas entradas dan siempre el mismo resultado; el azar usa semilla fija. Las pruebas no usan red, ni IA real, ni datos de ninguna persona: son unas 990 en Python, más de cien en la interfaz y recorridos completos con Playwright, además de un chequeo de que el motor de cálculo en TypeScript da lo mismo que el de Python sobre 3.000 casos.
+Mismas entradas dan siempre el mismo resultado; el azar usa semilla fija. Las pruebas no usan red, ni IA real, ni datos de ninguna persona: son más de 1.400 en Python, más de 600 en la interfaz y recorridos completos con Playwright, además de un chequeo de que el motor de cálculo en TypeScript da lo mismo que el de Python sobre 4.500 casos.
 
 ### Para desarrollar
 
