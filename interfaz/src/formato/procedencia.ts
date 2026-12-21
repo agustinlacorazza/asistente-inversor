@@ -16,6 +16,8 @@ export interface EntradaLineaProcedencia {
   /** Fecha del dato (`AAAA-MM-DD`). Sin fecha, la línea no la lleva. */
   fecha?: string | null;
   calificativo?: string | null;
+  /** Si el dato debería tener fecha y no la trae, se dice («fecha sin dato»). */
+  avisarSinFecha?: boolean;
 }
 
 /** Primeras palabras comunes que se escriben en minúscula en la línea (no son siglas ni nombres propios). */
@@ -26,6 +28,10 @@ const SIN_FECHA = new Set(["cálculo propio", "cargado por vos", "sin dato"]);
 
 export const FUENTE_CALCULO_PROPIO = "cálculo propio";
 export const FUENTE_SIN_DATO = "sin dato";
+/** Hay dato, pero no se puede saber de qué fuente salió: antes eso que inventar una. */
+export const FUENTE_NO_IDENTIFICADA = "fuente sin dato";
+/** Un dato que debería tener fecha (un tarifario) y no la trae. */
+export const FECHA_SIN_DATO = "fecha sin dato";
 export const PREFIJO_LECTOR_FUENTE = "Fuente: ";
 
 /** Minúscula inicial solo para las palabras comunes; las siglas y los nombres propios se respetan. */
@@ -36,7 +42,7 @@ export function fuenteConCapitalizacion(fuente: string): string {
 }
 
 export function lineaProcedencia(
-  { fuente, fecha, calificativo }: EntradaLineaProcedencia,
+  { fuente, fecha, calificativo, avisarSinFecha }: EntradaLineaProcedencia,
   anioReferencia?: number,
 ): string {
   const nombre = fuenteConCapitalizacion(fuente);
@@ -44,6 +50,8 @@ export function lineaProcedencia(
   if (fecha && !SIN_FECHA.has(nombre)) {
     const corta = fechaDiaMes(fecha, anioReferencia);
     if (corta !== "s/d") partes.push(corta);
+  } else if (avisarSinFecha) {
+    partes.push(FECHA_SIN_DATO);
   }
   const extra = calificativo?.trim();
   if (extra && nombre !== FUENTE_SIN_DATO) partes.push(extra);
@@ -55,14 +63,26 @@ export function lineaProcedencia(
  * para el e2e: una tarjeta cuya línea no la cumple es un error de pantalla.
  */
 export const EXPRESION_LINEA_PROCEDENCIA =
-  /^(cálculo propio|cargado por vos|sin dato|tarifario de [\p{L}\d .&-]+|[A-ZÁÉÍÓÚÑ][\p{L}\d .&/-]*)( · \d{1,2} [a-z]{3}( \d{4})?)?( · (hace \d+ días|orientativo|supuesto))?$/u;
+  /^((cálculo propio|cargado por vos|sin dato|fuente sin dato|tarifario de [\p{L}\d .&-]+|[A-ZÁÉÍÓÚÑ][\p{L}\d .&/-]*)( · \d{1,2} [a-z]{3}( \d{4})?)?|tarifario de [\p{L}\d .&-]+ · fecha sin dato)( · (hace \d+ días|orientativo|supuesto))?$/u;
 
 /** Los ids internos que la API devuelve como `fuente` y el nombre con que se muestran. */
 const NOMBRES_DE_FUENTE: Readonly<Record<string, string>> = {
   motor_local: FUENTE_CALCULO_PROPIO,
   calculo_propio: FUENTE_CALCULO_PROPIO,
   usuario: "cargado por vos",
+  [FUENTE_NO_IDENTIFICADA]: FUENTE_NO_IDENTIFICADA,
 };
+
+/**
+ * La fuente de una serie guardada (`codigo/inversor/adaptadores/fuentes/ingesta.py`). Las de dólar («dolar:…») las
+ * cargan dos fuentes (ArgentinaDatos la historia, DolarApi el día) y la API no dice cuál dio el último punto.
+ */
+export function fuenteDeSerie(serie: string | null | undefined): string {
+  if (serie?.startsWith("px:")) return "Yahoo Finance";
+  if (serie?.startsWith("bcra:")) return "BCRA";
+  if (serie === "riesgo_pais") return "ArgentinaDatos";
+  return FUENTE_NO_IDENTIFICADA;
+}
 
 /** `base_local` y similares no son una fuente: la fuente real va en la referencia («ArgentinaDatos · riesgo país»). */
 const FUENTES_GENERICAS = new Set(["base_local", "copia_local", "base"]);
@@ -79,8 +99,10 @@ export function nombreDeFuente(
   const conocido = NOMBRES_DE_FUENTE[clave];
   if (conocido) return conocido;
   if (procedencia.metodo === "calculado") return FUENTE_CALCULO_PROPIO;
-  // Un id de serie («dolar:ccl») tampoco es una fuente legible: se usa la referencia («Último dólar CCL guardado»).
-  if (FUENTES_GENERICAS.has(clave) || clave.includes(":")) {
+  // Un id de serie («dolar:ccl») tampoco es una fuente: se traduce a la fuente de la serie, si se conoce.
+  if (clave.includes(":") || clave === "riesgo_pais")
+    return fuenteDeSerie(procedencia.fuente.trim());
+  if (FUENTES_GENERICAS.has(clave)) {
     const primero = (procedencia.referencia ?? "").split(" · ")[0]?.trim() ?? "";
     if (primero) return primero;
   }

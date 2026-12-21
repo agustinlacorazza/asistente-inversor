@@ -5,7 +5,7 @@ import { iniciarServidor, type InfoServidor } from "./servidorDePrueba";
 // la gramática única `<fuente>[ · <fecha corta>][ · <calificativo>]`.
 
 const GRAMATICA =
-  /^(cálculo propio|cargado por vos|sin dato|tarifario de [\p{L}\d .&-]+|[A-ZÁÉÍÓÚÑ][\p{L}\d .&/-]*)( · \d{1,2} [a-z]{3}( \d{4})?)?( · (hace \d+ días|orientativo|supuesto))?$/u;
+  /^((cálculo propio|cargado por vos|sin dato|fuente sin dato|tarifario de [\p{L}\d .&-]+|[A-ZÁÉÍÓÚÑ][\p{L}\d .&/-]*)( · \d{1,2} [a-z]{3}( \d{4})?)?|tarifario de [\p{L}\d .&-]+ · fecha sin dato)( · (hace \d+ días|orientativo|supuesto))?$/u;
 
 let servidor: { info: InfoServidor; cerrar: () => void };
 let cookies: Awaited<ReturnType<BrowserContext["cookies"]>> = [];

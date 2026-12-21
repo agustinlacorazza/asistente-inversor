@@ -1,4 +1,4 @@
-import type { Procedencia, PropuestaTarjeta } from "../../dominio";
+import type { PropuestaTarjeta } from "../../dominio";
 import type { AjusteAsignacion } from "../../motor";
 
 export type ObjetivoPlazo = "largo" | "6m" | "3m";
@@ -15,17 +15,6 @@ export interface FilaCompraTabla {
   monto: number;
   pesoPct: number;
   nota: string;
-}
-
-/** Procedencia de un dato que sale de la base local de la corrida. */
-export function procPorDefecto(ref: string, fecha: string): Procedencia {
-  return {
-    fuente: "base_local",
-    referencia: ref,
-    fecha_dato: fecha,
-    obtenido: null,
-    metodo: "directo",
-  };
 }
 
 export function ajustesDePropuesta(p: PropuestaTarjeta): AjusteAsignacion[] {

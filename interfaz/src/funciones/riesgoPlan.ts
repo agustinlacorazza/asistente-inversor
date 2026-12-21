@@ -30,13 +30,13 @@ export function textoRiesgoPlan(
   if (real && real.p10 != null && real.p90 != null && real.cvar != null) {
     return (
       `En 8 de cada 10 escenarios, entre ${porcentaje(real.p10, 1)} y ${porcentaje(real.p90, 1)} sobre la inflación. ` +
-      `En un escenario muy malo (1 de cada 20): hasta ${pesos(Math.round(real.cvar * monto))} de pérdida sobre la inflación.`
+      `En un escenario muy malo (1 de cada 20): en promedio, ${pesos(Math.round(real.cvar * monto))} de pérdida sobre la inflación.`
     );
   }
   if (dolares) {
     return (
       `En dólares: ${porcentaje(dolares.esperado, 1)}. En 8 de cada 10 escenarios, entre ${porcentaje(dolares.p10, 1)} ` +
-      `y ${porcentaje(dolares.p90, 1)}. En un escenario muy malo (1 de cada 20): hasta ` +
+      `y ${porcentaje(dolares.p90, 1)}. En un escenario muy malo (1 de cada 20): en promedio, ` +
       `${pesos(Math.round(dolares.cvar * monto))} de pérdida.`
     );
   }

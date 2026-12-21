@@ -60,4 +60,15 @@ describe("«Mi plan» como franja (G27 §1.5)", () => {
     expect(within(franja).getAllByRole("link")).toHaveLength(2);
     expect(franja.textContent).toMatch(/1 (plan|más)/i);
   });
+
+  it("el plan «Para revisar» va primero y el chip «En curso» lleva ícono", async () => {
+    const franja = await montar([
+      plan(1, "en_curso"),
+      plan(2, "en_curso"),
+      plan(3, "para_revisar"),
+    ]);
+    const chips = Array.from(franja.querySelectorAll("[data-chip]"));
+    expect(chips[0]?.textContent).toBe("Para revisar");
+    expect(chips[1]?.querySelector("svg")).toBeTruthy();
+  });
 });

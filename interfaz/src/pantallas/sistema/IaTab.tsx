@@ -225,7 +225,7 @@ export function IaTab() {
     },
     {
       clave: "429",
-      titulo: "429",
+      titulo: "Rechazos por cuota",
       alineacion: "derecha",
       renderizar: (f) => String(f.errores_429),
       textoCsv: (f) => String(f.errores_429),

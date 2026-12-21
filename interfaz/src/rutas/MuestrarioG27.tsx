@@ -171,6 +171,7 @@ export function MuestrarioG27() {
           opciones={OPCIONES_BROKERS}
           valor={brokers}
           alCambiar={(v) => setBrokers(v)}
+          compacto
         />
       }
       monto={montoInicial}

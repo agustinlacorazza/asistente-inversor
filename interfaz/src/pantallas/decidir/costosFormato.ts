@@ -1,5 +1,5 @@
 import { fechaCorta, pesos, porcentaje } from "../../formato";
-import { lineaProcedencia } from "../../formato/procedencia";
+import { FECHA_SIN_DATO, lineaProcedencia } from "../../formato/procedencia";
 import type { CostoPorBroker } from "../../motor";
 import { TEXTOS } from "../../textos";
 
@@ -36,7 +36,12 @@ export function procedenciaCorta(
   switch (fila.procedencia) {
     case "tarifario":
       return lineaProcedencia(
-        { fuente: T.procedenciaTarifario(nombre), fecha: fila.fechaTarifa, calificativo },
+        {
+          fuente: T.procedenciaTarifario(nombre),
+          fecha: fila.fechaTarifa,
+          calificativo,
+          avisarSinFecha: true,
+        },
         anioReferencia,
       );
     case "propia":
@@ -59,7 +64,7 @@ export function procedenciaTabla(
   const fecha = fila.fechaTarifa ? fechaCorta(fila.fechaTarifa) : null;
   switch (fila.procedencia) {
     case "tarifario":
-      return { fuente: B.tarifario(nombre), fecha };
+      return { fuente: B.tarifario(nombre), fecha: fecha ?? FECHA_SIN_DATO };
     case "propia":
       return { fuente: B.propia, fecha };
     case "catalogo":

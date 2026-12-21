@@ -69,7 +69,8 @@ export function textoPie(p: {
     p.objetivo === "largo"
       ? objetivoCorto(p.objetivo)
       : `${objetivoCorto(p.objetivo)} · ${riesgoCorto(p.riesgo)}`;
-  return R.pieResumen(p.aplicadas, p.elegibles, objetivo);
+  // Sin propuestas no hay nada que contar: queda solo el objetivo.
+  return p.elegibles === 0 ? objetivo : R.pieResumen(p.aplicadas, p.elegibles, objetivo);
 }
 
 /** «IA: gemini · US$ 0.04»: quién redactó el análisis y cuánto costó; sin análisis, no hay pie. */

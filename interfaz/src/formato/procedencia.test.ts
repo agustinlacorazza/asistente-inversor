@@ -133,7 +133,7 @@ describe("nombreDeFuente y lineaDeProcedencia", () => {
     expect(humano).not.toMatch(/_/);
   });
 
-  it("un id de serie («dolar:ccl») usa la referencia y cumple la expresión", () => {
+  it("un id de serie («dolar:ccl») no inventa la fuente ni muestra la referencia como si lo fuera", () => {
     const linea = lineaDeProcedencia(
       {
         fuente: "dolar:ccl",
@@ -143,7 +143,7 @@ describe("nombreDeFuente y lineaDeProcedencia", () => {
       },
       2026,
     );
-    expect(linea).toBe("Último dólar CCL guardado · 20 dic");
+    expect(linea).toBe("fuente sin dato · 20 dic");
     expect(linea).toMatch(EXPRESION_LINEA_PROCEDENCIA);
   });
 

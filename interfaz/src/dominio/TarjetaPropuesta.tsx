@@ -21,6 +21,18 @@ function fmtPpConSigno(valor: number): string {
   return `${signo}${numero(Math.abs(valor), 1)} pp`;
 }
 
+/** `cvarPp` es la diferencia de una pérdida en positivo: mayor que cero significa que se pierde más. */
+function textoImpacto(esperadoPp: number, cvarPp: number, enPesosReales: boolean): string {
+  const magnitud = numero(Math.abs(cvarPp), 1);
+  const sentido = magnitud === numero(0, 1) ? "igual" : cvarPp > 0 ? "mas" : "menos";
+  return TEXTOS.decidir.zonas.ia.impacto(
+    fmtPpConSigno(esperadoPp),
+    enPesosReales,
+    magnitud,
+    sentido,
+  );
+}
+
 function textoLimiteAcotado(propuesta: PropuestaTarjeta): string {
   const primera = propuesta.patas[0];
   const pedido = primera?.pedido_pp ?? 0;
@@ -51,12 +63,15 @@ export function TarjetaPropuesta({
   propuesta,
   aplicada,
   impacto,
+  enPesosReales,
   alCambiar,
   alAbrirEvidencia,
 }: {
   propuesta: PropuestaTarjeta;
   aplicada: boolean;
   impacto: ImpactoPropuesta | null;
+  /** Los escenarios del plan en pesos reales; si no, están en dólares y el texto no puede decir «real». */
+  enPesosReales: boolean;
   alCambiar: (id: number, aplicar: boolean) => void;
   alAbrirEvidencia: (ev: EvidenciaItem) => void;
 }) {
@@ -199,10 +214,7 @@ export function TarjetaPropuesta({
       {!esNoAplicable ? (
         <p className="m-0 mt-3 text-[length:var(--texto-etiqueta)] leading-[16px] text-texto-2 tabular-nums">
           {impacto && impacto.esperadoPp !== null && impacto.cvarPp !== null
-            ? TEXTOS.decidir.zonas.ia.impacto(
-                fmtPpConSigno(impacto.esperadoPp),
-                fmtPpConSigno(impacto.cvarPp),
-              )
+            ? textoImpacto(impacto.esperadoPp, impacto.cvarPp, enPesosReales)
             : TEXTOS.decidir.zonas.ia.impactoSinDato}
         </p>
       ) : null}

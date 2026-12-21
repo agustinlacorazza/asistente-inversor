@@ -64,7 +64,8 @@ export function LineaEstadoIA({
 
   const icono = ICONO[estado.tipo];
   const enCurso = estado.tipo === "en_curso";
-  const puedeVer = variante === "linea" && alVer && estado.tipo !== "error_carga";
+  const puedeVer =
+    variante === "linea" && alVer && estado.tipo !== "error_carga" && estado.tipo !== "cargando";
   const reintenta =
     estado.tipo === "error_carga" || estado.tipo === "error_trabajo" ? Z.reintentar : null;
   const pide =
@@ -77,10 +78,10 @@ export function LineaEstadoIA({
           {anuncio}
         </span>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
         <p className="m-0 flex min-w-0 items-center gap-2 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2">
           <Icono nombre={icono.nombre} size={14} className={cn("shrink-0", icono.clase)} />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0">
             {variante === "linea" ? (
               <>
                 <span className="font-medium text-texto">{`${Z.prefijo}:`}</span>
@@ -137,14 +138,14 @@ export function LineaEstadoIA({
         superficie="linea"
         datos={{ "data-estado-ia": estado.tipo }}
         className="min-h-10 px-4 py-2"
-        classNameContenido="flex min-w-0 items-center gap-3"
+        classNameContenido="flex min-w-0 flex-wrap items-center gap-3"
       >
         {contenido}
       </Tarjeta>
     );
   }
   return (
-    <div data-estado-ia={estado.tipo} className="flex w-full min-w-0 items-center gap-3">
+    <div data-estado-ia={estado.tipo} className="flex w-full min-w-0 flex-wrap items-center gap-3">
       {contenido}
     </div>
   );

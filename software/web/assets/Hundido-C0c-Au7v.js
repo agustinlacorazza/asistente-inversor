@@ -1,0 +1,1 @@
+import{j as r}from"./router-DWAeLqHc.js";import{b as i}from"./index-C8UR8j2B.js";function s({className:d,...o}){return r.jsx("div",{"data-superficie":"hundido",className:i("rounded-[var(--radio-md)] bg-hundido p-3",d),...o})}export{s as H};

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Mosaico, type Procedencia } from "../dominio";
+import { Mosaico } from "../dominio";
+import { procedenciaDeIndicador } from "../funciones/fuentesTablero";
 import { useUltimoInforme } from "../funciones/informe";
 import { GraficoLineas, type PuntoLinea, type SerieLinea } from "../graficos";
 import { conClaves, Esqueleto, EstadoError, EstadoVacio, Segmentado, Tarjeta } from "../ui";
@@ -61,14 +62,6 @@ export function PantallaRegion({ region }: { region: "argentina" | "mundo" }) {
     }))
     .filter((s) => s.puntos.length > 1);
 
-  const procBase: Procedencia = {
-    fuente: region === "argentina" ? "BCRA / ArgentinaDatos" : "Yahoo Finance / FRED",
-    referencia: `Tablero ${region}`,
-    fecha_dato: inf.fecha,
-    obtenido: null,
-    metodo: "directo",
-  };
-
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -88,7 +81,7 @@ export function PantallaRegion({ region }: { region: "argentina" | "mundo" }) {
                 valor={valor}
                 formato={esPct ? "porcentaje" : "numero"}
                 variacion={variacion}
-                procedencia={procBase}
+                procedencia={procedenciaDeIndicador(it)}
               />
             );
           },

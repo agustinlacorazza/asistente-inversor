@@ -238,6 +238,7 @@ export default function DecidirHoy({ alAbrirInforme }: { alAbrirInforme?: () => 
           noAplicables={grupos.noAplicables}
           seleccion={c.seleccionPropuestas}
           impactos={c.impactosPorId}
+          enPesosReales={ctx?.planes[c.horizonteMotor]?.real?.en_pesos_reales === true}
           alCambiarSeleccion={(id, ap) => {
             c.setSeleccionPropuestas((prev) => ({ ...prev, [id]: ap }));
             marcarRecalculo();

@@ -72,8 +72,12 @@ export function GraficoDispersion({
   const dominioX: [number, number] = [Math.max(0, minX - padX), maxX + padX];
   const dominioY: [number, number] = [Math.max(0, minY - padY), maxY + padY];
   if (diagonal) {
-    const lo = Math.min(minX, minY) - Math.max(padX, padY);
-    const hi = Math.max(maxX, maxY) + Math.max(padX, padY);
+    // La diagonal compara rendimientos en fracción: el margen mínimo es 0,03, no el 0,5 pensado para bonos.
+    const menor = Math.min(minX, minY);
+    const mayor = Math.max(maxX, maxY);
+    const margen = Math.max((mayor - menor) * 0.12, 0.03);
+    const lo = menor - margen;
+    const hi = mayor + margen;
     dominioX[0] = lo;
     dominioX[1] = hi;
     dominioY[0] = lo;

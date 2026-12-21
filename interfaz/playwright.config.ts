@@ -19,7 +19,7 @@ export default defineConfig({
     {
       name: "e2e",
       testMatch:
-        /(e2e|decidir_zonas|procedencia|grilla|sindato|etiquetas|jerga|cajas|graficos)\.spec\.ts/,
+        /(e2e|decidir_zonas|procedencia|grilla|sindato|etiquetas|jerga|cajas|graficos|revision_g27)\.spec\.ts/,
     },
     {
       name: "visual",

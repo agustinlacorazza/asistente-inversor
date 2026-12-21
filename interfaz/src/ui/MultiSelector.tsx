@@ -133,6 +133,10 @@ export function MultiSelector({
 
   const sel = resolverSeleccion(valor, opciones);
   const resumen = resumirSeleccion(sel, opciones, t);
+  // En la barra (168 px) no entran tres chips, ni dos más el «+N»: con más de dos elegidos va uno y «+N».
+  const elegidos = resumen.chips.length + resumen.resto;
+  const chips = compacto && elegidos > 2 ? resumen.chips.slice(0, 1) : resumen.chips;
+  const resto = elegidos - chips.length;
 
   if (apagado) {
     const textoApagado = sinOpciones ? t.sinOpciones : resumen.texto;
@@ -207,16 +211,16 @@ export function MultiSelector({
         <span className="flex min-w-0 items-center gap-1 overflow-hidden">
           {/* Un espacio entre chips: en un contenedor flex no se dibuja, pero el texto visible queda separado
               («IOL PPI +2») y axe lo encuentra completo dentro del nombre accesible. */}
-          {resumen.chips.map((nombre, i) => (
+          {chips.map((nombre, i) => (
             <Fragment key={nombre}>
               {i > 0 ? " " : null}
               <Chip>{nombre}</Chip>
             </Fragment>
           ))}
-          {resumen.resto > 0 ? (
+          {resto > 0 ? (
             <>
               {" "}
-              <Chip>{`+${resumen.resto}`}</Chip>
+              <Chip>{`+${resto}`}</Chip>
             </>
           ) : null}
         </span>

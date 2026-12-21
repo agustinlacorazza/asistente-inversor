@@ -14,7 +14,6 @@ import {
   Esqueleto,
   EstadoError,
   EstadoVacio,
-  SinDato,
   Tabla,
   Tarjeta,
   type ColumnaTabla,
@@ -234,7 +233,7 @@ export default function Planes() {
                     <Esqueleto className="h-16 w-full" />
                   ) : p.estado === "sin_plan" ? (
                     <div className="flex flex-col gap-1">
-                      <SinDato tamano="cuerpo" />
+                      <p className="m-0 text-sm font-medium text-texto">Sin plan para este plazo</p>
                       <p className="m-0 text-sm text-texto-2">
                         {p.motivo || "Hoy no hay un reparto que cumpla el riesgo"}
                       </p>
@@ -294,7 +293,7 @@ export default function Planes() {
       >
         {totalAcierto && totalAcierto.cerrados > 0 ? (
           <p className="tabular-nums m-0 text-sm text-texto">
-            {`De ${totalAcierto.cerrados} planes terminados, ${totalAcierto.dentro_del_rango} cayeron dentro del rango (esperábamos 8 de cada 10) y ${totalAcierto.supero_var} perdieron más de lo previsto en el escenario muy malo (esperábamos 1 de cada 20).`}
+            {`De ${totalAcierto.cerrados} planes terminados, ${totalAcierto.dentro_del_rango} cayeron dentro del rango (esperábamos 8 de cada 10) y ${totalAcierto.supero_var} pasaron el límite de pérdida previsto (esperábamos que lo pasara 1 de cada 20).`}
           </p>
         ) : (
           <EstadoVacio

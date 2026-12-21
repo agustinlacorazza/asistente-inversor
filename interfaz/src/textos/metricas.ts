@@ -11,7 +11,7 @@ export interface DescripcionMetrica {
  */
 export const METRICAS_TEXTO = {
   cvar95: (monto: string, pct: string, n: number, h: number): DescripcionMetrica => ({
-    principal: `En un escenario muy malo (1 de cada 20), podrías perder hasta ${monto} (${pct})`,
+    principal: `En un escenario muy malo (1 de cada 20), en promedio perderías ${monto} (${pct})`,
     globo: conTerminoTecnico(
       `Es el promedio de los peores escenarios (el 5% más malo) de ${n} simulados a ${h} meses.`,
       TERMINO_TECNICO.cvar95,

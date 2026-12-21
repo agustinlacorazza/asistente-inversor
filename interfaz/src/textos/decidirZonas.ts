@@ -89,6 +89,8 @@ export const TEXTOS_ZONAS = {
     vacioDesc:
       "Las compras salen solo de las reglas. Si pedís un análisis, sumamos propuestas que podés aplicar o ignorar.",
     vacioAccion: "Pedir análisis con IA",
+    sinCambiosTitulo: "La IA no propuso cambios",
+    sinCambiosDesc: "El análisis ya está hecho: las compras salen de las reglas.",
     errorCargaTitulo: "No pudimos cargar las propuestas",
     errorCargaDesc: "Revisá la conexión y probá de nuevo.",
     cargandoPropuestas: "Cargando propuestas…",
@@ -97,8 +99,22 @@ export const TEXTOS_ZONAS = {
       n === 1 ? "1 propuesta que no se puede aplicar" : `${n} propuestas que no se pueden aplicar`,
     noAplicablesVer: "Ver",
     noAplicablesOcultar: "Ocultar",
-    impacto: (esperadoPp: string, cvarPp: string) =>
-      `Con esto, el rendimiento real esperado cambia ${esperadoPp} y el escenario muy malo, ${cvarPp}.`,
+    /** `perdidaPp` es la magnitud («1,2») y `sentido` si la pérdida sube o baja: el signo se dice en palabras. */
+    impacto: (
+      esperadoPp: string,
+      enPesosReales: boolean,
+      perdidaPp: string,
+      sentido: "mas" | "menos" | "igual",
+    ) => {
+      const rendimiento = enPesosReales
+        ? "el rendimiento real esperado"
+        : "el rendimiento esperado en dólares";
+      const perdida =
+        sentido === "igual"
+          ? ", sin cambio"
+          : ` perderías ${perdidaPp} pp ${sentido === "mas" ? "más" : "menos"}`;
+      return `Con esto, ${rendimiento} cambia ${esperadoPp} y en el escenario muy malo${perdida}.`;
+    },
     impactoSinDato: "Sin dato del impacto.",
     topeYMotor: (proveedor: string, costo: string) => `IA: ${proveedor} · ${costo}`,
     preguntaleSubtitulo: "Consultá escenarios en porcentajes sin volver a bajar datos.",
@@ -129,6 +145,6 @@ export const TEXTOS_ZONAS = {
   brokersComparar: {
     /** Los brokers sin costo que comparten el mismo motivo: una sola línea (G27-3). */
     sinCosto: (nombres: string, motivo: string) =>
-      `Sin costo para comparar en ${nombres}. ${motivo}`,
+      `No podemos calcular el costo en ${nombres}. ${motivo}`,
   },
 } as const;

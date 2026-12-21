@@ -14,6 +14,8 @@ interface Propiedades {
   noAplicables: PropuestaTarjeta[];
   seleccion: Record<number, boolean>;
   impactos: ReadonlyMap<number, ImpactoPropuesta>;
+  /** Si los escenarios del plan están en pesos reales; si no, el impacto está en dólares. */
+  enPesosReales: boolean;
   alCambiarSeleccion: (id: number, aplicada: boolean) => void;
   alAbrirEvidencia: (ev: EvidenciaItem) => void;
   alPedirAnalisis: () => void;
@@ -51,15 +53,17 @@ export function ListaPropuestas(p: Propiedades) {
   }
 
   if (total === 0) {
+    // Con el análisis hecho, cero propuestas es un resultado, no un análisis que falta.
+    const analizado = p.estado.tipo === "listo" || p.estado.tipo === "listo_con_avisos";
     return (
       <EstadoVacio
         incrustada
         icono="Sparkles"
-        titulo={Z.vacioTitulo}
-        descripcion={Z.vacioDesc}
+        titulo={analizado ? Z.sinCambiosTitulo : Z.vacioTitulo}
+        descripcion={analizado ? Z.sinCambiosDesc : Z.vacioDesc}
         accion={
           <Boton variante="secundario" tamano="sm" onClick={p.alPedirAnalisis}>
-            {Z.vacioAccion}
+            {analizado ? Z.pedirDeNuevo : Z.vacioAccion}
           </Boton>
         }
       />
@@ -72,6 +76,7 @@ export function ListaPropuestas(p: Propiedades) {
       propuesta={pr}
       aplicada={Boolean(p.seleccion[pr.id])}
       impacto={p.impactos.get(pr.id) ?? null}
+      enPesosReales={p.enPesosReales}
       alCambiar={p.alCambiarSeleccion}
       alAbrirEvidencia={p.alAbrirEvidencia}
     />
@@ -102,6 +107,7 @@ export function ListaPropuestas(p: Propiedades) {
                   propuesta={pr}
                   aplicada={false}
                   impacto={null}
+                  enPesosReales={p.enPesosReales}
                   alCambiar={() => undefined}
                   alAbrirEvidencia={p.alAbrirEvidencia}
                 />

@@ -28,6 +28,7 @@ describe("TarjetaPropuesta (5 estados)", () => {
         <TarjetaPropuesta
           propuesta={PROPUESTA_BASE}
           aplicada={true}
+          enPesosReales
           impacto={{ esperadoPp: 0.4, cvarPp: -0.1, liquidezPp: -5, infracciones: [] }}
           alCambiar={alCambiar}
           alAbrirEvidencia={alAbrirEvidencia}
@@ -62,6 +63,7 @@ describe("TarjetaPropuesta (5 estados)", () => {
           impacto={null}
           alCambiar={vi.fn()}
           alAbrirEvidencia={vi.fn()}
+          enPesosReales
         />,
       ),
     );
@@ -79,6 +81,7 @@ describe("TarjetaPropuesta (5 estados)", () => {
           impacto={null}
           alCambiar={vi.fn()}
           alAbrirEvidencia={vi.fn()}
+          enPesosReales
         />,
       ),
     );
@@ -94,6 +97,7 @@ describe("TarjetaPropuesta (5 estados)", () => {
           impacto={null}
           alCambiar={vi.fn()}
           alAbrirEvidencia={vi.fn()}
+          enPesosReales
         />,
       ),
     );
@@ -116,6 +120,7 @@ describe("TarjetaPropuesta (5 estados)", () => {
           impacto={null}
           alCambiar={vi.fn()}
           alAbrirEvidencia={vi.fn()}
+          enPesosReales
         />,
       ),
     );

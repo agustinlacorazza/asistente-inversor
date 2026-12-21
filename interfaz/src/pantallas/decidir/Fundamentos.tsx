@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Mosaico } from "../../dominio";
 import { fechaCorta } from "../../formato";
+import { procedenciaDeIndicador } from "../../funciones/fuentesTablero";
 import type { InformeApi } from "../../funciones/informe";
 import { TEXTOS } from "../../textos";
 import { Tarjeta } from "../../ui";
-import { procPorDefecto } from "./tipos";
 
 interface Tesis {
   fecha: string;
@@ -23,9 +23,15 @@ export function Fundamentos({ inf, tesis }: { inf: InformeApi; tesis: Tesis | nu
   const indRiesgo = buscar("riesgo");
   const indInf = buscar("infla");
   const indSp = buscar("s&p") ?? buscar("sp500");
-  // La fecha del dato es la de la última observación del indicador, no la de la corrida.
-  const proc = (ref: string, ind: { fecha?: unknown } | undefined) =>
-    procPorDefecto(ref, typeof ind?.fecha === "string" ? ind.fecha : inf.fecha);
+  // La fecha del dato es la de la última observación del indicador, nunca la de la corrida; sin indicador, nada.
+  const proc = (ind: (typeof indicadores)[number] | undefined) =>
+    ind ? procedenciaDeIndicador(ind) : null;
+  // El CCL de la corrida es el último punto de la misma serie que la fila «ccl» del tablero: esa es su fecha.
+  const filaCcl = indicadores.find((it) => it.clave === "ccl");
+  const fechaCcl =
+    filaCcl && Number(filaCcl.valor) === Number(inf.ccl.valor) && typeof filaCcl.fecha === "string"
+      ? filaCcl.fecha
+      : null;
 
   return (
     <section aria-labelledby="decidir-fundamentos" className="flex flex-col gap-4">
@@ -40,26 +46,30 @@ export function Fundamentos({ inf, tesis }: { inf: InformeApi; tesis: Tesis | nu
           etiqueta="Dólar CCL"
           valor={inf.ccl.valor}
           formato="pesos"
-          procedencia={inf.ccl.procedencia}
+          procedencia={
+            inf.ccl.valor != null && inf.ccl.procedencia
+              ? { ...inf.ccl.procedencia, fecha_dato: fechaCcl }
+              : null
+          }
         />
         <Mosaico
           etiqueta="Riesgo país"
           valor={indRiesgo?.valor != null ? Number(indRiesgo.valor) : null}
           decimales={0}
           unidad="pts"
-          procedencia={proc("ArgentinaDatos · riesgo país", indRiesgo)}
+          procedencia={proc(indRiesgo)}
         />
         <Mosaico
           etiqueta="Inflación mensual"
           valor={indInf?.valor != null ? Number(indInf.valor) / 100 : null}
           formato="porcentaje"
-          procedencia={proc("BCRA / ArgentinaDatos · IPC", indInf)}
+          procedencia={proc(indInf)}
         />
         <Mosaico
           etiqueta="S&P 500"
           valor={indSp?.valor != null ? Number(indSp.valor) : null}
           decimales={0}
-          procedencia={proc("Yahoo Finance · ^GSPC", indSp)}
+          procedencia={proc(indSp)}
         />
       </div>
 

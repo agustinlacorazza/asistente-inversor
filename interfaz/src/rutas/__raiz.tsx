@@ -461,13 +461,14 @@ export function MarcoAplicacion() {
 
             <Boton
               onClick={() => setPaletaAbierta(true)}
-              className="hidden min-w-[240px] justify-between text-texto-3 lg:inline-flex"
+              // `Boton` envuelve los hijos en un `<span>`: ese es el que reparte el texto y el atajo en un renglón.
+              className="hidden min-w-[240px] text-texto-3 lg:inline-flex [&>span]:flex [&>span]:flex-1 [&>span]:items-center [&>span]:justify-between [&>span]:gap-2"
             >
               <span className="flex items-center gap-2">
                 <Icono nombre="Search" size={14} className="shrink-0 text-texto-3" />
                 <span>{TEXTOS.navegacion.buscarPlaceholder}</span>
               </span>
-              <kbd className="text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3 fuente-mono">
+              <kbd className="rounded-[var(--radio-sm)] border border-borde px-1 text-[length:var(--texto-etiqueta)] leading-[16px] font-medium text-texto-3 fuente-mono">
                 {TEXTOS.navegacion.buscarAtajo}
               </kbd>
             </Boton>

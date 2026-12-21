@@ -229,7 +229,12 @@ export function CompararBrokers({
           className="m-0 text-[length:var(--texto-cuerpo-sm)] leading-[20px] text-texto-2"
         >
           {TEXTOS.decidir.zonas.brokersComparar.sinCosto(
-            fs.map((f) => nombreCorto(f.broker, f.nombre)).join(", "),
+            fs
+              .map((f) => {
+                const corto = nombreCorto(f.broker, f.nombre);
+                return f.broker === principal ? `${corto} (${B.principal})` : corto;
+              })
+              .join(", "),
             motivo,
           )}
         </p>
