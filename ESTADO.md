@@ -368,3 +368,6 @@ Sin comprobar: las páginas de tarifas y las fuentes nuevas contra la red real; 
 
 Espera a la persona: permiso para bajar las fuentes Inter y JetBrains Mono; confirmar si la página pública de tarifas de
 PPI cuenta como «llamar a PPI» (V5-144); mirar la letra más grande (V5-158); un ADR si quiere leer el tarifario en PDF.
+
+Publicada la 3.4.0 el 21/12/2026: commit `fc2c9ae`, tag `v3.4.0`,
+<https://github.com/agustinlacorazza/asistente-inversor/releases/tag/v3.4.0>.

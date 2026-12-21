@@ -226,3 +226,11 @@ Pendiente: fuente real del CCL/MEP/oficial desde el backend; fuentes Inter y Jet
 ## G28 · Versión 3.4.0 (21/12/2026, rama `v5/g28-version`)
 
 Hecho: versión 3.4.0, `NOVEDADES.md`, README con capturas nuevas, `ESTADO.md` y contrato OpenAPI. `scripts\verificar.ps1` 13/13. Economista: corrigió una afirmación falsa sobre las fuentes agregadas (nacen inactivas) y sugirió precisiones, aplicadas.
+
+## Publicación de la 3.4.0 (21/12/2026)
+
+`scripts\publicar.ps1` terminó con «PUBLICACIÓN COMPLETA» y autoprueba OK. Commit publicado `fc2c9ae`, tag `v3.4.0`, release
+<https://github.com/agustinlacorazza/asistente-inversor/releases/tag/v3.4.0> (marcado como último, solo el instalador).
+Instalador local: `instalador\Inversor-3.4.0-Setup.exe`; los paquetes 3.3.0 se movieron a `publicaciones_anteriores\`.
+
+Sin comprobar: instalar o actualizar la 3.4.0 en esta PC; las páginas de tarifas y las fuentes nuevas contra la red real.
