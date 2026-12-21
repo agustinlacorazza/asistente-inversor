@@ -1,0 +1,93 @@
+# BORRADOR SIN PROBAR. Compila Inversor en un servidor de GitHub y lo manda a firmar a SignPath.
+# Solo se lanza a mano (workflow_dispatch); no se dispara solo con un push ni con una etiqueta.
+# Antes de usarlo hay que: (1) ser aprobado por SignPath Foundation, (2) crear en el repositorio la variable
+# SIGNPATH_ORGANIZATION_ID y los slugs de proyecto/política de abajo, y (3) guardar el secreto SIGNPATH_API_TOKEN.
+# Las acciones están fijadas por etiqueta: antes de la primera corrida real hay que fijarlas por hash de commit.
+name: Compilar, firmar y publicar
+
+on:
+  workflow_dispatch:
+    inputs:
+      firmar:
+        description: "Mandar a firmar a SignPath (requiere aprobación de la fundación y los secretos configurados)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  construir:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: interfaz/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.x"
+
+      - name: Verificación completa
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verificar.ps1
+
+      - name: Empaquetar
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\empaquetar.ps1 -NombrePaquete Inversor -ConstruirInterfaz
+
+      - id: version
+        shell: pwsh
+        run: |
+          $v = (uv run python -c "import inversor; print(inversor.__version__)").Trim()
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Comprimir lo que se va a firmar
+        shell: pwsh
+        run: Compress-Archive -Path dist\Inversor\* -DestinationPath sin-firmar.zip
+
+      - id: subir
+        uses: actions/upload-artifact@v4
+        with:
+          name: inversor-sin-firmar
+          path: sin-firmar.zip
+
+      - name: Mandar a firmar (SignPath)
+        if: ${{ inputs.firmar }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: inversor
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.subir.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: firmado
+
+      - name: Armar el instalador con los archivos firmados
+        if: ${{ inputs.firmar }}
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force dist\Inversor
+          Expand-Archive -Path (Get-ChildItem firmado -Filter *.zip | Select-Object -First 1).FullName -DestinationPath dist\Inversor
+          dotnet tool restore
+          $notas = "build\notas-${{ steps.version.outputs.version }}.md"
+          uv run python -c "from pathlib import Path; from inversor.aplicacion.actualizaciones import notas_version_novedades; Path(r'$notas').write_text(notas_version_novedades('${{ steps.version.outputs.version }}', Path('NOVEDADES.md')) or '', encoding='utf-8')"
+          dotnet vpk pack --packId Inversor --packTitle Inversor --packAuthors Inversor `
+            --packVersion "${{ steps.version.outputs.version }}" --packDir dist\Inversor --mainExe Inversor.exe `
+            --icon software\iconos\inversor.ico --splashImage empaquetado\instalador.png `
+            --shortcuts Desktop,StartMenuRoot --aumid Inversor.Aplicacion --releaseNotes $notas `
+            --channel estable --runtime win-x64 --outputDir publicaciones --noPortable
+
+      - name: Guardar el resultado
+        if: ${{ inputs.firmar }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: inversor-instalador-firmado
+          path: publicaciones/

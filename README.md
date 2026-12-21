@@ -146,6 +146,10 @@ uv run pytest
 
 Los historiales de cada versión están en [NOVEDADES.md](NOVEDADES.md) y el estado del trabajo en [ESTADO.md](ESTADO.md).
 
+## Licencia
+
+Inversor es software libre bajo la [licencia MIT](LICENSE): podés usarlo, copiarlo, modificarlo y redistribuirlo, siempre que mantengas el aviso de copyright, y se entrega sin garantías. Las licencias de las librerías de terceros están en el archivo `TERCEROS.txt` que se incluye con el instalador. Cómo se firman las versiones: [política de firma de código](docs/POLITICA_DE_FIRMA.md).
+
 ## Aviso
 
 Es una herramienta de uso personal para tener información, no asesoramiento financiero. Las proyecciones son escenarios, no promesas, y cada persona decide sobre su plata. Leé el [aviso legal](AVISO_LEGAL.md) completo antes de usarla.
