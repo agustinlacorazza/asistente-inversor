@@ -8,6 +8,8 @@ import numpy as np
 
 from inversor.dominio.cartera.asignacion import LIQUIDEZ, compras
 from inversor.dominio.planes import planificador as pl
+from inversor.dominio.planes.eleccion import elegir_reparto
+from inversor.dominio.planes.escenarios_plan import factor_tenencia
 from inversor.dominio.planes.real import en_pesos_reales
 from inversor.dominio.renta_fija.flujos import flujos as flujos_bono
 from inversor.dominio.renta_fija.rendimiento import hpr
@@ -90,7 +92,7 @@ def referencias(dia, h, cfg, largo, nivel):
 
 def _riesgo_pais_de_empate(dia, instrumento, meses):
     """Nivel de riesgo país al final del plazo con el que el bono no gana ni pierde."""
-    costo = dia.costos["bonos_usd"]
+    costo = dia.costos["bonos_usd"] * factor_tenencia(dia.cfg, meses)
 
     def resultado(salto):
         return (
@@ -206,30 +208,6 @@ def seguimiento_de(paquete, horizonte, posiciones, met):
     return {"perder": perder, "calendario": calendario, "disparadores": disparadores}
 
 
-def elegir_reparto(paquete, plan, h, tope):
-    """El reparto de un plan de plazo: `(w, "")` o `(None, motivo)` si ninguno cumple.
-
-    Es la única regla de elección: la usan «Planes» (`calcular`) y «Decidir hoy» (`decision.reparto_de_decision`),
-    con el mismo riesgo aceptado, la misma chance máxima de perder (`prob_max`) y el mismo piso."""
-    topes = paquete["topes"][plan][h]
-    puntos = paquete["frontera"][plan][h]
-    curva = [(p["w"], p["esperado"], p["cvar"]) for p in puntos]
-    probs = {tuple(p["w"]): p["prob"] for p in puntos if "prob" in p}
-    robustez = paquete.get("robustez_por_plazo", {}).get(h, paquete["robustez"])
-    elegido = pl.elegir(curva, tope, robustez, topes.get("prob_max"), probs, topes.get("piso")) if curva else None
-    if elegido is not None:
-        return elegido[0], ""
-    motivo = ((paquete.get("plan") or {}).get(plan) or {}).get(h, {}).get("motivo") or (
-        "Ningún reparto cumple el riesgo pedido."
-    )
-    if curva and pl.elegir(curva, tope, robustez) is not None:
-        motivo = (
-            "Ningún reparto dentro del riesgo aceptado espera ganarle a la inflación ni rendir más que "
-            "lo más seguro: hoy no hay una inversión que lo justifique."
-        )
-    return None, motivo
-
-
 def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
     """Un plan concreto a partir del paquete: reparto, riesgo, compras e incumplimientos.
 
@@ -297,12 +275,18 @@ def calcular(paquete, plan, horizonte, monto, tope=None, manual=None):
             f"Este reparto espera {pct(decide['esperado'], True)} real, menos que la inflación o que lo más seguro "
             f"({pct(piso, True)}): no conviene frente a quedarse quieto."
         )
+    tenencia = paquete.get("tenencia_costo_meses")
+    if tenencia and horizonte < tenencia:
+        salida["avisos"].append(
+            f"El costo de comprar y vender se reparte en {tenencia} meses: si vendés al terminar el plazo, "
+            "te queda menos que lo esperado y en un escenario malo perdés más."
+        )
     prob_max = topes.get("prob_max")
     if plan != "largo" and prob_max is not None and decide["prob_perdida"] > prob_max + 1e-9:
         salida["avisos"].append(
             f"La chance de quedar debajo de la inflación ({pct(decide['prob_perdida'], dec=0)}) supera el máximo de tu "
-            f"perfil ({pct(prob_max, dec=0)}): ningún reparto de los evaluados dentro del riesgo aceptado llega a "
-            "ese máximo."
+            f"perfil ({pct(prob_max, dec=0)}): ningún reparto dentro del riesgo aceptado llega a ese máximo, así que "
+            "se prioriza perder lo menos posible en un escenario muy malo."
         )
 
     dentro = paquete["dentro_de_clase"][plan][h]

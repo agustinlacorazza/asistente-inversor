@@ -26,6 +26,10 @@ export interface AvisosResultado {
   /** Días del paquete cuando pasan el umbral. */
   paqueteViejoDias: number | null;
   liquidezAltaTresMeses: boolean;
+  /** La chance de perderle a la inflación y el máximo del perfil, cuando la primera lo pasa (G29). */
+  chanceSobreMaximo: { chance: number; maximo: number } | null;
+  /** Meses en los que se repartió el costo, cuando son más que el plazo del plan (G29). */
+  costoRepartidoMeses: number | null;
   infracciones: string[];
 }
 
@@ -43,6 +47,8 @@ export function calcularAvisos(
     vencimientos: [],
     paqueteViejoDias: null,
     liquidezAltaTresMeses: false,
+    chanceSobreMaximo: null,
+    costoRepartidoMeses: null,
     infracciones: [],
   };
   if (!plan) return vacio;
@@ -63,7 +69,18 @@ export function calcularAvisos(
   vencimientos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.ticker.localeCompare(b.ticker));
 
   const liquidezPp = resultado.pesosPorClase[INDICE_LIQUIDEZ] ?? 0;
+  const chance = resultado.contraInflacion?.probPerder;
+  const maximo = plan.prob_max;
+  const pasaElMaximo =
+    plan.justificado !== false &&
+    chance !== undefined &&
+    maximo !== undefined &&
+    maximo !== null &&
+    chance > maximo + 1e-9;
+  const tenencia = plan.tenencia_costo_meses;
   return {
+    chanceSobreMaximo: pasaElMaximo ? { chance, maximo } : null,
+    costoRepartidoMeses: tenencia && plazoMeses < tenencia ? tenencia : null,
     dolares: plan.mundo === "dolares",
     noGarantizado: tickersPesos.length > 0,
     vencimientos,

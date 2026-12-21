@@ -60,7 +60,7 @@ def pasar_a_reales(historia, meses, filas, columnas, mu, r_pesos, rf, esperada):
     esperados = {c: a_real(v, neutro) for c, v in mu.items()}
     for clase in CLASES_EN_PESOS:
         if clase in mu:
-            esperados[clase] = (1 + r_pesos) / (1 + esperada) - 1 - historia.costo[clase]
+            esperados[clase] = (1 + r_pesos) / (1 + esperada) - 1 - historia.costo_esperado(meses)[clase]
     spy = [a_real(f["spy"], k) for (_, _, f), k in zip(filas, factores)]
     return reales, esperados, spy, [a_real(rf, k) for k in factores]
 

@@ -6,7 +6,8 @@ from datetime import date, timedelta
 
 from inversor.dominio.planes import planificador as pl
 from inversor.dominio.planes.calculo import prob_maxima, robustez_del_plazo
-from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO, pesos_de_estres
+from inversor.dominio.planes.eleccion import no_menos_riesgoso
+from inversor.dominio.planes.escenarios_plan import GRUPO_COSTO, factor_tenencia, pesos_de_estres
 from inversor.dominio.planes.escenarios_reales import VENTANAS_MINIMAS, a_real, mensual
 from inversor.dominio.planes.frontera import fronteras
 from inversor.dominio.planes.historia_bonos import canasta_en
@@ -155,6 +156,12 @@ class Historia:
             techo = subas[int(0.8 * (len(subas) - 1))] if subas else (1 + mensual) ** meses - 1
         return ccl_escenarios(p["escenarios_pesos"], meses, mensual, techo, p["salto_cambiario_pct"] / 100)
 
+    def costo_esperado(self, meses):
+        """El costo que resta al esperado, igual que en vivo: repartido en la tenencia, salvo la letra. Lo que de verdad
+        rindió (`realizado`) sigue pagando el ida y vuelta entero: el juez de la regla no se ablanda."""
+        parte = factor_tenencia(self.cfg, meses)
+        return {c: v if c == "pesos" else v * parte for c, v in self.costo.items()}
+
     def decidir(self, t, meses, preferido):
         """El plan que habría salido el día `t` para `meses` meses, o None si faltan datos."""
         h = meses / 12
@@ -166,6 +173,7 @@ class Historia:
         fines = [d for d in self.fines if inicio <= d <= t]
         tramos = [(a, b, self.ventana(a, b)) for a, b in ventanas(fines, meses)]
         rf = (1 + irx / 100) ** h - 1
+        costo = self.costo_esperado(meses)
         clases = [
             c
             for c in RENTA
@@ -193,9 +201,9 @@ class Historia:
         for clase in clases:
             columnas[clase] = [f[clase] for _, _, f in filas]
             if clase in ("refugio", "cripto") or self.prima is None:
-                mu[clase] = rf - self.costo[clase]
+                mu[clase] = rf - costo[clase]
             else:
-                mu[clase] = rf + self.beta(clase, t) * self.prima * h - self.costo[clase]
+                mu[clase] = rf + self.beta(clase, t) * self.prima * h - costo[clase]
             partes = self.perfil["vehiculos"].get(clase)
             if clase == "acciones_ar":
                 n = self.cfg["acciones_ar_cantidad"]
@@ -212,20 +220,20 @@ class Historia:
             p = self.perfil["proyecciones"]
             perdida = perdida_esperada(p["probabilidad_default_anual_pct"] / 100, p["recupero_pct"] / 100, meses)
             columnas["bonos_usd"] = [max(-1.0, carry - duracion * f["rp"]) for _, _, f in filas]
-            mu["bonos_usd"] = carry - perdida - self.costo["bonos_usd"]
+            mu["bonos_usd"] = carry - perdida - costo["bonos_usd"]
             dentro["bonos_usd"] = [{"q": 1 / len(bonos[1])}] * len(bonos[1])
         if r_pesos is not None:
             dolar = self.dolar_esperado(t, meses)
             for clase in ("pesos", "liquidez"):
                 columnas[clase] = [(1 + r_pesos) / (1 + f["dolar"]) - 1 for _, _, f in filas]
-                mu[clase] = pesos_en_dolares(r_pesos, dolar, self.costo[clase])
+                mu[clase] = pesos_en_dolares(r_pesos, dolar, costo[clase])
                 dentro[clase] = [{"q": 1.0}]
         if self.cfg["permitir_dolares"]:
             columnas["dolares"] = [0.0] * len(filas)
-            mu["dolares"] = -self.costo["dolares"]
+            mu["dolares"] = -costo["dolares"]
             dentro["dolares"] = [{"q": 1.0}]
         spy = [f["spy"] for _, _, f in filas]
-        mu_spy = accion(rf, 1.0, self.prima, meses, self.costo["mercado_amplio"])
+        mu_spy = accion(rf, 1.0, self.prima, meses, costo["mercado_amplio"])
         if self.real:
             esperada = inflacion_esperada(self, publicada, meses)
             columnas, mu, spy, irx = pasar_a_reales(self, meses, filas, columnas, mu, r_pesos, rf, esperada)
@@ -259,17 +267,31 @@ class Historia:
             ]
             topes[nombre] = cvar(serie_ref, m["p"], nivel)
         resultados = fronteras(m, vector, dentro, self.cfg, self.perfil, preferido, nivel, topes)
-        salida = {}
-        for nombre, (_, _, curva, probs) in resultados.items():
-            tope = topes[nombre]
-            elegido = pl.elegir(
+        piso = pl.piso_de_rendimiento(vector, dentro)
+        elegidos = {
+            nombre: pl.elegir(
                 curva,
-                tope,
+                topes[nombre],
                 robustez_del_plazo(self.cfg, meses),
                 prob_maxima(self.cfg, nombre, meses),
                 probs,
-                pl.piso_de_rendimiento(vector, dentro),
+                piso,
             )
+            for nombre, (_, _, curva, probs) in resultados.items()
+        }
+        if "alto" in resultados and "moderado" in resultados:  # la misma regla que en vivo
+            elegidos["alto"] = no_menos_riesgoso(
+                elegidos["alto"],
+                elegidos["moderado"],
+                topes["alto"],
+                prob_maxima(self.cfg, "alto", meses),
+                {**resultados["moderado"][3], **resultados["alto"][3]},
+                piso,
+                resultados["alto"][0],
+            )
+        salida = {}
+        for nombre, elegido in elegidos.items():
+            tope = topes[nombre]
             if elegido is None:
                 salida[nombre] = {"w": None, "tope": tope}
                 continue

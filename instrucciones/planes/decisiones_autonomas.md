@@ -446,3 +446,14 @@ Las decisiones del backend son V5-128 a V5-140. De interfaz y revisión:
 | V5-162 | DS6 a DS13 cerrados con reglas ESLint y pruebas; `baseline_reglas.json` vacío y `baseline_cajas.json` baja de 18 a 3 (diálogo legal, campo de texto y globo del gráfico). | El trinquete solo puede bajar. |
 | V5-163 | Los tres motivos de «Tarifas de brokers» que el servidor manda con jerga se traducen en la interfaz; si el motivo ya viene en llano, se muestra tal cual. | No se tocó `codigo/` en una etapa de pantallas. |
 | V5-164 | Quedan anotados sin bloquear (UX): capturas nuevas de la barra pegada, el panel y el cajón de IA; gráficos con cursor sin revisar a ojo; algunos textos del Observatorio con jerga; alineación de encabezados ordenables. | No rompen ninguna pantalla. |
+
+### G29 · regla de la chance máxima y costo repartido (21/12/2026, rama `v3/g29-regla-chance-y-costos`)
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-165 | **Decidido por la persona:** si ningún reparto llega a la chance máxima de perderle a la inflación, se elige el que menos puede perder (entre los que pasan el piso) y se avisa. Antes la regla se ignoraba y se elegía el de mayor esperado. | «El más prudente y avisar». |
+| V5-166 | **Decidido por la persona:** el costo de comprar y vender se reparte en 24 meses (`tenencia_costo_meses`). Cambia lo que se espera ganar y el riesgo tope (la cartera de referencia también lo reparte), no el costo de operar que se muestra. Alcanza también al plan de 12 meses. | «24 meses». |
+| V5-167 | Las letras y los bonos CER no se venden: pagan solo la compra, entera si vencen dentro del plazo y repartida hasta el vencimiento si vencen después. | Si no, lo que se tiene hasta el vencimiento salía más caro que lo que no vence. |
+| V5-168 | En la prueba histórica se elige con el mismo costo que en vivo, pero lo que de verdad rindió sigue pagando el ida y vuelta entero. Se repite la prueba (`pesos_reales-4`). | No ablandar el juez de la regla. Efecto: la prueba queda del lado prudente y puede pedir escenarios algo más anchos. |
+| V5-169 | «Más riesgo» toma el reparto de «Moderado» solo si ninguno de los dos llega a su chance máxima y el propio quedó más cauto sin rendir más. | Que «Moderado» no salga con más riesgo, sin cambiarle a «Más riesgo» un reparto mejor por uno peor. No cubre el caso en que «Más riesgo» rinde más y arriesga menos. |
+| V5-170 | Golden actualizado (01, 02, 06, 07, 08) y vectores de paridad regenerados. Tres pruebas que pedían ignorar la regla ahora piden lo decidido en V5-165; los dobles de `Dia` de dos pruebas ganaron `cfg = {}`. | Cambio de conducta pedido por la persona. |

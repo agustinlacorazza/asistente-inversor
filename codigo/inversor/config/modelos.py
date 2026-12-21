@@ -608,6 +608,7 @@ class ConfigPlanes(_ModeloBase):
     impago: ImpagoConfig | None = None
     tipo_de_cambio_real: TipoCambioRealConfig | None = None
     costos_ida_y_vuelta_pct: CostosPlanConfig
+    tenencia_costo_meses: EnteroEstricto | None = Field(default=None, ge=1, le=120)
     grilla: GrillaPlanConfig
     robustez_pp: NumeroFinito = Field(ge=0, le=50)
     sensibilidad_pp: NumeroFinito = Field(ge=0, le=100)

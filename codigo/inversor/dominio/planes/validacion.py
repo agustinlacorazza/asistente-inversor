@@ -23,7 +23,7 @@ MINIMO_INDEPENDIENTES = 20
 FACTORES = [round(1 + i / 10, 1) for i in range(21)]  # 1,0 a 3,0
 COBERTURA_OBJETIVO = 0.75  # el rango 10-90 debe contener lo realizado al menos 75 % de las veces en la mitad vieja
 COBERTURA_MINIMA = 0.70  # y al menos 70 % en la mitad nueva, que no se miró para elegir el factor
-PRUEBA = "pesos_reales-3"  # cambia cuando cambia lo que la prueba mide: obliga a repetirla
+PRUEBA = "pesos_reales-4"  # cambia cuando cambia lo que la prueba mide: obliga a repetirla
 REGLAS = ("tendencia", "momentum_sectores")
 
 

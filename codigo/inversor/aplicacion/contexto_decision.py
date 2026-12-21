@@ -142,6 +142,7 @@ def _armar_planes_contexto(
             "tope": float(tope_info["defecto"]) if tope_info.get("defecto") is not None else None,
             "piso": piso,
             "prob_max": tope_info.get("prob_max"),
+            "tenencia_costo_meses": paquete.get("tenencia_costo_meses"),
             "robustez": (paquete.get("robustez_por_plazo") or {}).get(clave, robustez),
             "curvas": _serializar_curva(curva_raw),
             "limites": limites,

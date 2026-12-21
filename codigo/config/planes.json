@@ -32,6 +32,8 @@
     "acciones_ar": null,
     "liquidez": 0
   },
+  "_nota_tenencia": "Meses que solés mantener lo que comprás. El costo de comprar y vender le resta a cada plan solo su parte (plazo / tenencia). Sin valor (null), se carga entero en cada plazo. Elegido por la persona el 21/12/2026.",
+  "tenencia_costo_meses": 24,
   "grilla": { "paso_grueso": 10, "paso_fino": 5, "vueltas_max": 3, "puntos_frontera_max": 400 },
   "robustez_pp": 0.25,
   "sensibilidad_pp": 15,

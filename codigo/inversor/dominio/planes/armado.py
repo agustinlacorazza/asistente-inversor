@@ -267,6 +267,7 @@ def generar(dia, perfil, cfg, largo_filas=None, monto=None, validacion=None):
         "robustez": cfg["robustez_pp"] / 100,
         "robustez_por_plazo": {str(m): robustez_del_plazo(cfg, m) for m in horizontes},
         "liquidez_orden_pct": cfg["liquidez_orden_pct_volumen"],
+        "tenencia_costo_meses": cfg.get("tenencia_costo_meses"),
         "aviso": AVISO,
         "avisos": dia.avisos,
         "clases": [{"clave": c, "nombre": pl.NOMBRES[c]} for c in CLASES],

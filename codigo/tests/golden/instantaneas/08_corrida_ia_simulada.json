@@ -187,7 +187,7 @@
     "costo_usd": "0.2066",
     "estado": "completo",
     "huella_config": "49066aa2bbdbe6d2337cdfe34aa784afe4350f12e80e9295a9933dc497221b09",
-    "huella_foto": "f11f44346e5ed2744a25788f809ebb5a900cf69532e16038fda082ac9fc5a463",
+    "huella_foto": "5012ca5b4a2e420514bc86b5851ebcd4f4a2858102238c4e5f79c3d8c1a1458c",
     "huella_textos": "e1f1da669b168d905e57d884c233bbc4891fd915cb54439a6a860f1d447730d9",
     "id": 1,
     "modelo": "claude-opus-5-5",
@@ -4839,14 +4839,14 @@
       "Costos de compra y venta sin fuente propia: se descuenta 1,2% ida y vuelta (el del perfil, dos veces).",
       "Sin la inflación esperada de EE. UU. (s/d): se supone que el dólar sube igual que la inflación argentina, así que lo que está en dólares sale levemente optimista contra la inflación.",
       "Algunos cronogramas de bonos no están verificados contra el prospecto.",
-      "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 20 puntos.",
+      "Plan sensible a los supuestos: si liquidez en pesos rinde menos de lo esperado, algún peso cambia 40 puntos.",
       "El planificador todavía no pasó la prueba histórica.",
       "La parte argentina tiene poca historia y cambios de reglas: evidencia débil.",
       "No se calculan impuestos.",
-      "Plan sensible a los supuestos: si mercado amplio rinde más de lo esperado, algún peso cambia 30 puntos."
+      "El costo de comprar y vender se reparte en 24 meses: si vendés al terminar el plazo, te queda menos que lo esperado y en un escenario malo perdés más."
     ],
     "fecha": "2026-12-08",
-    "huella": "75fc0ac93347f682",
+    "huella": "006939381fce66ee",
     "planes": [
       {
         "clases": {
@@ -4872,7 +4872,7 @@
           }
         ],
         "prob_perdida": 0.5116444882014042,
-        "tope": 0.15034866283227866
+        "tope": 0.14610792345994775
       },
       {
         "clases": {
@@ -4898,7 +4898,7 @@
           }
         ],
         "prob_perdida": 0.5116444882014042,
-        "tope": 0.20417077837081377
+        "tope": 0.19588193589790884
       },
       {
         "clases": {
@@ -4924,7 +4924,7 @@
           }
         ],
         "prob_perdida": 0.4843942759296666,
-        "tope": 0.19044956321628326
+        "tope": 0.18710904847599488
       },
       {
         "clases": {
@@ -4950,7 +4950,7 @@
           }
         ],
         "prob_perdida": 0.4843942759296666,
-        "tope": 0.25781379151239575
+        "tope": 0.2513181235639429
       }
     ],
     "revisar": [],

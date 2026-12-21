@@ -23,11 +23,16 @@ describe("elegir con piso de rendimiento", () => {
 
   it("la chance máxima no puede empujar por debajo del piso", () => {
     expect(elegir(CURVA, 0.07, 0, 0.35)?.esperado).toBe(0.01);
-    expect(elegir(CURVA, 0.07, 0, 0.35, 0.015)?.esperado).toBe(0.03);
+    expect(elegir(CURVA, 0.07, 0, 0.35, 0.015)?.esperado).toBe(0.02);
   });
 
   it("la chance máxima sigue valiendo entre los que pasan el piso", () => {
     expect(elegir(CURVA, 0.07, 0, 0.45, 0.015)?.esperado).toBe(0.02);
+  });
+
+  it("si ninguno llega a la chance máxima, elige el que menos puede perder", () => {
+    expect(elegir(CURVA, 0.07, 0, 0.1)?.esperado).toBe(0.01);
+    expect(elegir(CURVA, 0.07, 0, 0.1, 0.015)?.esperado).toBe(0.02);
   });
 
   it("un piso de cero deja afuera al que pierde contra la inflación", () => {

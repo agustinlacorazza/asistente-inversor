@@ -1,7 +1,8 @@
 """G8: la chance máxima de perderle a la inflación (`p_max`) entra en la elección del reparto.
 
 Regla (conservadora): entre los repartos que caben en el tope de pérdida, se prefieren los que no pasan `p_max`. Si
-ninguno lo logra, se elige como siempre y el plan lo dice: nunca se deja sin plan por esto.
+ninguno lo logra, se elige el que menos puede perder (entre los que pasan el piso) y el plan lo dice: nunca se deja
+sin plan por esto (G29, decisión de la persona del 21/12/2026).
 """
 
 from __future__ import annotations
@@ -15,6 +16,9 @@ from inversor.config.carga import perfil as cargar_perfil
 from inversor.config.carga import planes_config
 from inversor.dominio.planes import armado as planes_armado
 from inversor.dominio.planes import planificador as pl
+from inversor.dominio.planes.calculo import elegir_reparto
+from inversor.dominio.planes.planificador import SUMAS
+from inversor.dominio.riesgo.escenarios import CLASES
 
 from tests import base_de_prueba
 
@@ -31,8 +35,12 @@ class TestElegirConProbabilidad:
     def test_prefiere_el_de_mayor_rendimiento_que_no_pasa_p_max(self, p_max, esperado):
         assert pl.elegir(CURVA, 0.07, 0.0, p_max, PROBS)[0] == esperado
 
-    def test_si_ninguno_llega_a_p_max_elige_como_siempre(self):
-        assert pl.elegir(CURVA, 0.07, 0.0, 0.10, PROBS)[0] == W3
+    def test_si_ninguno_llega_a_p_max_elige_el_mas_prudente(self):
+        # G29: antes ignoraba la regla y elegía el de mayor rendimiento, y «Moderado» salía más riesgoso que «Alto».
+        assert pl.elegir(CURVA, 0.07, 0.0, 0.10, PROBS)[0] == W1
+
+    def test_el_mas_prudente_tambien_respeta_el_piso(self):
+        assert pl.elegir(CURVA, 0.07, 0.0, 0.10, PROBS, 0.015)[0] == W2
 
     def test_el_tope_de_riesgo_manda_sobre_p_max(self):
         # W1 es el único que cumple p_max pero tiene que caber en el tope: si no cabe, nadie cabe.
@@ -44,6 +52,51 @@ class TestElegirConProbabilidad:
     def test_la_robustez_se_aplica_dentro_de_los_que_cumplen(self):
         # Con robustez grande gana el de menor riesgo entre los que cumplen p_max.
         assert pl.elegir(CURVA, 0.07, 0.05, 0.45, PROBS)[0] == W1
+
+
+def _paquete(punto_alto, tope_alto=0.10):
+    """Dos perfiles con un solo plazo: «Moderado» tiene un único reparto, que no llega a su chance máxima."""
+    w_mod, w_alto = [0, 20, 20, 20, 0, 0, 20, 0, 0, 20], [20, 20, 0, 0, 0, 0, 20, 20, 0, 20]
+    limites = {"max_clase": dict.fromkeys(CLASES, 100), **{clave: 100 for clave, _, _ in SUMAS}, "liquidez_minima": 0}
+
+    def punto(w, esperado, cvar, prob):
+        return {"w": w, "esperado": esperado, "cvar": cvar, "prob": prob}
+
+    alto = punto(w_alto, *punto_alto)
+    return (
+        {
+            "robustez": 0.0,
+            "topes": {
+                "moderado": {"3": {"defecto": 0.05, "prob_max": 0.30, "piso": 0.0}},
+                "alto": {"3": {"defecto": tope_alto, "prob_max": 0.40, "piso": 0.0}},
+            },
+            "limites": {"moderado": {"3": limites}, "alto": {"3": limites}},
+            "frontera": {"moderado": {"3": [punto(w_mod, 0.01, 0.020, 0.50)]}, "alto": {"3": [alto]}},
+        },
+        w_mod,
+        w_alto,
+    )
+
+
+class TestModeradoNuncaMasRiesgosoQueAlto:
+    """G29: los límites más anchos de «Alto» dejan armar un reparto apenas más prudente que el de «Moderado»."""
+
+    def test_alto_toma_el_de_moderado_si_el_suyo_es_mas_cauto_y_tampoco_llega(self):
+        paquete, w_mod, _ = _paquete((0.01, 0.018, 0.50))
+        assert elegir_reparto(paquete, "moderado", "3", 0.05)[0] == w_mod
+        assert elegir_reparto(paquete, "alto", "3", 0.10)[0] == w_mod
+
+    def test_si_el_de_alto_llega_a_su_chance_y_el_otro_no_se_queda_con_el_suyo(self):
+        paquete, _, w_alto = _paquete((0.01, 0.018, 0.35))
+        assert elegir_reparto(paquete, "alto", "3", 0.10)[0] == w_alto
+
+    def test_si_el_de_alto_rinde_mas_que_el_de_moderado_no_se_cambia_por_uno_peor(self):
+        paquete, _, w_alto = _paquete((0.02, 0.018, 0.50))
+        assert elegir_reparto(paquete, "alto", "3", 0.10)[0] == w_alto
+
+    def test_no_pasa_por_encima_del_riesgo_que_la_persona_acepto(self):
+        paquete, _, w_alto = _paquete((0.01, 0.018, 0.50))
+        assert elegir_reparto(paquete, "alto", "3", 0.019)[0] == w_alto
 
 
 def _generar(cfg):

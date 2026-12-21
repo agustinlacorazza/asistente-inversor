@@ -71,6 +71,8 @@ export interface PlanContexto {
   piso?: number | null;
   tope: number | null;
   prob_max?: number | null;
+  /** Meses en los que se repartió el costo de comprar y vender; `null` si se cargó entero. */
+  tenencia_costo_meses?: number | null;
   robustez: number;
   curvas: PuntoFrontera[];
   limites: LimitesPlan;

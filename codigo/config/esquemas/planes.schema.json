@@ -423,6 +423,20 @@
     "costos_ida_y_vuelta_pct": {
       "$ref": "#/$defs/CostosPlanConfig"
     },
+    "tenencia_costo_meses": {
+      "anyOf": [
+        {
+          "ge": 1,
+          "le": 120,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tenencia Costo Meses"
+    },
     "grilla": {
       "$ref": "#/$defs/GrillaPlanConfig"
     },

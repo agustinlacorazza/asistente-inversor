@@ -35,6 +35,7 @@ interface PlanCalculado {
   clases?: Record<string, number>;
   metricas?: { esperado: number; p10: number; p90: number; cvar: number } | null;
   real?: RealPlan | null;
+  avisos?: string[];
 }
 
 /**
@@ -256,6 +257,13 @@ export default function Planes() {
                         </p>
                       ) : null}
                       {clases ? <BarraAsignacion segmentos={clases} /> : null}
+                      {p.avisos && p.avisos.length > 0 ? (
+                        <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm text-texto-2">
+                          {p.avisos.map((texto) => (
+                            <li key={texto}>{texto}</li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </div>
                   )}
                 </AlternativaPlan>

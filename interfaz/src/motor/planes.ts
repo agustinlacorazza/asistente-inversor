@@ -142,7 +142,9 @@ export function elegir(
   if (piso !== null) admisibles = admisibles.filter((p) => p.esperado >= piso - 1e-9);
   if (probMax !== null) {
     const bajos = admisibles.filter((p) => (p.prob ?? 1) <= probMax + 1e-9);
-    if (bajos.length > 0) admisibles = bajos;
+    // Si ninguno llega a la chance máxima, el que menos puede perder (la curva va de menor a mayor riesgo).
+    if (bajos.length === 0) return admisibles[0] ?? null;
+    admisibles = bajos;
   }
   const ultimo = admisibles[admisibles.length - 1];
   if (!ultimo) {

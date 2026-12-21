@@ -10,8 +10,9 @@ from inversor.dominio.pesos.cer import instrumento_cer
 from inversor.dominio.planes.escenarios_plan import (
     DIAS_POR_MES,
     DOLARES,
-    costo_de,
+    costo_del_plazo,
     esperado_instrumento,
+    factor_tenencia,
     precios_usd,
 )
 from inversor.dominio.planes.escenarios_plan import (
@@ -314,7 +315,7 @@ class Dia:
         """Rendimiento esperado sobre la inflación hasta el plazo, neto de costos (con la plata quieta o en caución
         después). Es el mismo que usa el plan: así se elige el que de verdad rinde más."""
         bruto = (1 + self.rendimiento_en_pesos(instrumento, meses)) / (1 + self.inflacion_mensual) ** meses - 1
-        return bruto - costo_de(self, "pesos", instrumento, meses)
+        return bruto - costo_del_plazo(self, "pesos", instrumento, meses)
 
     def _mejor_cer(self, plazo, meses):
         """El bono CER líquido con mayor rendimiento real al plazo. Puede vencer hasta 30 días después: se vende con
@@ -386,7 +387,8 @@ class Dia:
         return esperado_instrumento(self, clase, instrumento, meses, inclinacion)
 
     def esperado_spy(self, meses):
-        return accion(tasa_libre(self.irx, meses), 1.0, self.prima, meses, self.costos["cedear"])
+        costo = self.costos["cedear"] * factor_tenencia(self.cfg, meses)
+        return accion(tasa_libre(self.irx, meses), 1.0, self.prima, meses, costo)
 
     def matriz(self, dentro, meses, mu, factor=1.0):
         return construir_matriz(self, dentro, meses, mu, factor)

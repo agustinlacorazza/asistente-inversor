@@ -48,6 +48,8 @@ export function AvisosResultado({
     avisos.noGarantizado ||
     avisos.paqueteViejoDias !== null ||
     avisos.liquidezAltaTresMeses ||
+    avisos.chanceSobreMaximo !== null ||
+    avisos.costoRepartidoMeses !== null ||
     avisos.infracciones.length > 0;
   if (!hay) return null;
   return (
@@ -60,6 +62,11 @@ export function AvisosResultado({
             ))}
           </ul>
           <p className="m-0 mt-1">{A.infraccionAyuda}</p>
+        </Aviso>
+      ) : null}
+      {avisos.chanceSobreMaximo !== null ? (
+        <Aviso id="aviso-chance-maxima" tono="cautela" titulo={A.chanceMaximaTitulo}>
+          {A.chanceMaxima(avisos.chanceSobreMaximo.chance, avisos.chanceSobreMaximo.maximo)}
         </Aviso>
       ) : null}
       {avisos.paqueteViejoDias !== null ? (
@@ -81,6 +88,11 @@ export function AvisosResultado({
       {avisos.dolares ? (
         <Aviso id="aviso-dolares" tono="info" titulo={A.dolaresTitulo}>
           {A.dolaresCuerpo}
+        </Aviso>
+      ) : null}
+      {avisos.costoRepartidoMeses !== null ? (
+        <Aviso id="aviso-costo-repartido" tono="info" titulo={A.costoRepartidoTitulo}>
+          {A.costoRepartido(avisos.costoRepartidoMeses)}
         </Aviso>
       ) : null}
       {avisos.noGarantizado ? (
@@ -105,7 +117,7 @@ export function AvisosResultado({
           tono="info"
           titulo={TEXTOS.decidir.metricas.liquidez.etiqueta}
         >
-          {A.liquidezTresMeses}
+          {avisos.costoRepartidoMeses === null ? A.liquidezTresMeses : A.liquidezTresMesesRiesgo}
         </Aviso>
       ) : null}
     </div>

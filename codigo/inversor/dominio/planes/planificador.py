@@ -241,7 +241,8 @@ def elegir(curva, tope, robustez, p_max=None, probs=None, piso=None):
     riesgo, porque esa diferencia el modelo no la distingue. None si ninguno cumple.
 
     `p_max` y `probs` ({reparto: chance de perderle a la inflación}): entre los que caben en el tope se prefieren los
-    que no pasan `p_max`; si ninguno lo logra, se elige como siempre (el aviso lo da quien llama).
+    que no pasan `p_max`; si ninguno lo logra, se elige el que menos puede perder (el aviso lo da quien llama).
+    Ignorar la regla y elegir el de mayor rendimiento hacía que «Moderado» saliera más riesgoso que «Alto».
 
     `piso`: rendimiento esperado mínimo. Ningún reparto que rinda menos se elige, ni siquiera por `p_max`: una regla
     de riesgo no puede empujar a algo que rinde menos que quedarse quieto en lo más seguro."""
@@ -252,7 +253,9 @@ def elegir(curva, tope, robustez, p_max=None, probs=None, piso=None):
         return None
     if p_max is not None and probs:
         bajos = [p for p in admisibles if probs.get(tuple(p[0]), 1.0) <= p_max + 1e-9]
-        admisibles = bajos or admisibles
+        if not bajos:
+            return admisibles[0]  # la curva va de menor a mayor riesgo
+        admisibles = bajos
     maximo = admisibles[-1][1]
     return next(p for p in admisibles if p[1] >= maximo - robustez - 1e-12)
 

@@ -101,6 +101,7 @@ def _dia(letras, cer, inflacion_mensual=0.0177):
     d.inflacion_mensual = inflacion_mensual
     d.tna_caucion = None
     d.costos = {"pesos": 0.012}
+    d.cfg = {}
     d._ultimas_fotos = lambda panel, n: []
     return d
 

@@ -21,8 +21,8 @@ describe("elegir con la chance máxima de perderle a la inflación", () => {
     expect(elegir(CURVA, 0.07, 0, probMax)?.esperado).toBe(esperado);
   });
 
-  it("si ninguno llega al máximo, elige como siempre", () => {
-    expect(elegir(CURVA, 0.07, 0, 0.1)?.esperado).toBe(0.03);
+  it("si ninguno llega al máximo, elige el que menos puede perder (G29)", () => {
+    expect(elegir(CURVA, 0.07, 0, 0.1)?.esperado).toBe(0.01);
   });
 
   it("el tope de riesgo manda sobre el máximo", () => {

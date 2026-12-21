@@ -44,6 +44,32 @@ def costo_de(dia, clase, instrumento, meses):
     return costo
 
 
+def factor_tenencia(cfg, meses):
+    """Parte del costo de comprar y vender que carga un plazo de `meses`: `meses / tenencia`, a lo sumo entero.
+
+    Quien aporta y mantiene no vende al terminar el plazo del plan: el ida y vuelta se reparte en el tiempo que
+    declara tener cada compra (`tenencia_costo_meses`). Sin ese dato, se carga entero."""
+    tenencia = cfg.get("tenencia_costo_meses")
+    return 1.0 if not tenencia else min(1.0, meses / tenencia)
+
+
+def costo_del_plazo(dia, clase, instrumento, meses):
+    """Lo que el costo le resta al rendimiento esperado del plazo.
+
+    Sin `tenencia_costo_meses` es el costo de operar. Con tenencia, lo que no vence reparte el ida y vuelta en esos
+    meses. Las letras y los bonos CER no se venden: pagan la compra, entera si vencen dentro del plazo (la siguiente se
+    compra de nuevo) y repartida hasta el vencimiento si vencen después."""
+    costo = costo_de(dia, clase, instrumento, meses)
+    if not dia.cfg.get("tenencia_costo_meses"):
+        return costo
+    if clase != "pesos":
+        return costo * factor_tenencia(dia.cfg, meses)
+    plazo = (sumar_meses(dia.hoy, meses) - dia.hoy).days
+    if instrumento["dias"] <= plazo:
+        return costo
+    return dia.costos["pesos"] / 2 * plazo / instrumento["dias"]
+
+
 def pesos_de_estres(dia, meses, episodios_n):
     """Peso de cada fila de estrés al plazo: los episodios (en conjunto `peso_estres_pct` por año) y el impago.
 
@@ -206,7 +232,11 @@ def matriz(dia, dentro, meses, mu, factor=1.0):
 
 def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
     """{mu, componentes, confianza, fuentes, texto} del instrumento al horizonte, en dólares."""
-    ticker, costo = instrumento["ticker"], costo_de(dia, clase, instrumento, meses)
+    ticker, costo = instrumento["ticker"], costo_del_plazo(dia, clase, instrumento, meses)
+    repartido = ""
+    if costo and costo < costo_de(dia, clase, instrumento, meses):
+        hasta = "hasta el vencimiento" if clase == "pesos" else f"en {dia.cfg['tenencia_costo_meses']} meses"
+        repartido = f" (repartido {hasta})"
     rf = tasa_libre(dia.irx, meses)
     fecha_irx = dia.serie("px:^IRX")[-1][0]
     base_irx = f"Tesoro de EE.UU. a 3 meses ({num(dia.irx, 2)}% al {fecha_irx:%d/%m/%Y}), Yahoo"
@@ -240,7 +270,7 @@ def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
             ],
             "texto": f"TIR {pct(instrumento['tir'])} anual en dólares: en {meses} meses rinde {pct(carry)} "
             f"si el precio acompaña esa tasa; se descuentan {pct(perdida)} de riesgo de "
-            f"incumplimiento y {pct(costo)} de costos.",
+            f"incumplimiento y {pct(costo)} de costos{repartido}.",
         }
     if clase == "dolares":
         return {
@@ -249,7 +279,7 @@ def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
             "componentes": {"costo": -costo},
             "fuentes": ["ArgentinaDatos (dólar MEP)"],
             "texto": f"No rinde: es la reserva que no se mueve en dólares. Se descuenta {pct(costo)} de "
-            "comprarlos como MEP.",
+            f"comprarlos como MEP{repartido}.",
         }
     if clase in ("pesos", "liquidez"):
         r = dia.rendimiento_en_pesos(instrumento, meses)
@@ -302,5 +332,5 @@ def esperado_instrumento(dia, clase, instrumento, meses, inclinacion=0.0):
             else ", sin prima porque falta su fuente"
         )
         + (f", {pct(inclinacion, signo=True)} por una regla aprobada" if inclinacion else "")
-        + f", menos {pct(costo)} de costos.",
+        + f", menos {pct(costo)} de costos{repartido}.",
     }

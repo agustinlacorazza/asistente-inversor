@@ -36,9 +36,10 @@ class TestElegirConPiso:
         assert pl.elegir(CURVA, 0.07, 0.0, piso=0.05) is None
 
     def test_p_max_no_puede_empujar_por_debajo_del_piso(self):
-        # Sin piso, p_max 0,35 elegiría W1 (rinde 1 %). Con piso de 1,5 %, W1 no cuenta y ninguno que sí cuenta llega.
+        # Sin piso, p_max 0,35 elegiría W1 (rinde 1 %). Con piso de 1,5 %, W1 no cuenta y ninguno que sí cuenta llega:
+        # se elige el que menos puede perder de los que pasan el piso (G29).
         assert pl.elegir(CURVA, 0.07, 0.0, 0.35, PROBS)[0] == W1
-        assert pl.elegir(CURVA, 0.07, 0.0, 0.35, PROBS, 0.015)[0] == W3
+        assert pl.elegir(CURVA, 0.07, 0.0, 0.35, PROBS, 0.015)[0] == W2
 
     def test_p_max_sigue_valiendo_entre_los_que_pasan_el_piso(self):
         assert pl.elegir(CURVA, 0.07, 0.0, 0.45, PROBS, 0.015)[0] == W2

@@ -9,7 +9,7 @@ usan la tasa que de verdad rigió en la ventana (BADLAR) y no la de hoy. Despué
 from inversor.dominio.planes.escenarios_plan import (
     _canasta,
     _ventana,
-    costo_de,
+    costo_del_plazo,
     episodios,
     inicio_comun,
     periodo_declarado,
@@ -90,7 +90,7 @@ def factor_neutro(dia, meses):
 def esperado_real(dia, clase, instrumento, esperado, meses):
     """Esperado de un instrumento sobre la inflación, en pesos (lo que se optimiza)."""
     if clase in CLASES_EN_PESOS:
-        costo = costo_de(dia, clase, instrumento, meses)
+        costo = costo_del_plazo(dia, clase, instrumento, meses)
         return (1 + esperado["r_pesos"]) / (1 + inflacion_esperada(dia, meses)) - 1 - costo
     return a_real(esperado["mu"], factor_neutro(dia, meses))
 
