@@ -28,7 +28,7 @@ Después de elegir, el seguimiento compara mes a mes lo que pasó con la inflaci
 
 ### Decidir hoy
 
-Elegís los brokers que usás, ponés el aporte y el objetivo (crecer a largo plazo, o rendir en 6 o en 3 meses). Con eso aparece cuánto se espera ganar por encima de la inflación, en porcentaje y en pesos, la chance de perderle, el escenario muy malo, el costo y cuánto queda en liquidez; después, el reparto por clase de activo, qué comprar y en qué broker sale más barato. Cada clase tiene un tope y la barra muestra cuándo el reparto está pegado a él. Las comisiones de IOL, PPI y Bull se leen de su página pública; las demás se cargan a mano. La IA queda en un panel aparte.
+Elegís los brokers que usás, ponés el aporte y el objetivo (crecer a largo plazo, o rendir en 6 o en 3 meses). Con eso aparece cuánto se espera ganar por encima de la inflación, en porcentaje y en pesos, la chance de perderle, el escenario muy malo, el costo y cuánto queda en liquidez; después, el reparto por clase de activo, qué comprar y en qué broker sale más barato, entre los que tienen tarifa. Cada clase tiene un tope y la barra muestra cuándo el reparto está pegado a él. Las comisiones de IOL, PPI y Bull se leen de su página pública; las demás se cargan a mano. La IA queda en un panel aparte.
 
 Cambiar el monto o el objetivo recalcula al instante en el navegador, sin volver a bajar datos. Al aprobar, la decisión queda guardada y empieza a seguirse.
 
@@ -87,7 +87,7 @@ Tiene tema claro y oscuro.
 | Actividad (EMAE), IPC nacional, desocupación | INDEC, vía datos.gob.ar |
 | IPC de EE. UU. | BLS |
 | Comisiones de brokers | Página pública de tarifas de InvertirOnline, PPI y Bull Market |
-| Noticias | Bancos centrales y medios de economía por RSS, más las fuentes que agregues |
+| Noticias | Bancos centrales y medios de economía por RSS, más las fuentes que agregues y actives |
 
 Si una fuente falla, la corrida sigue con el último dato guardado y avisa de qué fecha es. Cuando falta un dato aparece «s/d»; el sistema no lo rellena.
 
