@@ -216,3 +216,9 @@ Pendiente: confirmar en la primera corrida real el marcado de las tres páginas 
 Hecho: escalas OKLCH generadas y verificadas; capa semántica de tokens con tres niveles de superficie en oscuro; V1 a V12 en `validar_paleta.py` y reglas ESLint (grilla de 4 px, sin primitivas); `Chip`, `SinDato`, `Boton`, `Cifra`, `Tarjeta` con todos sus estados; densidad Cómoda/Compacta; objeciones N1 a N8 de G24 y B1 a B4 de la revisión de UX; Muestrario con escalas, superficies, tipografía y componentes; bug del tema «Sistema». `scripts\verificar.ps1` 13/13. Decisiones V5-147 a V5-156. UX: aprobada tras cerrar B1 a B4.
 
 Pendiente: fuentes Inter y JetBrains Mono (necesitan permiso para bajarlas); decidir `--spacing: 4px` (V5-151); ítems G27-1 a G27-9.
+
+## G27 · Pantallas (21/12/2026, rama `v5/g27-pantallas`)
+
+Hecho: «Decidir hoy» en tres zonas; procedencia uniforme en cada tarjeta; DS6 a DS13 con reglas automáticas; crosshair y «Ver como tabla» en todos los gráficos; un solo diccionario de etiquetas; claves estables; sin cajas dentro de cajas salvo tres justificadas; raíz de 16 px. `scripts\verificar.ps1` 13/13. Economista: aprobada tras cerrar 2 bloqueantes. UX: aprobada tras cerrar 4 bloqueantes. Decisiones V5-157 a V5-164.
+
+Pendiente: fuente real del CCL/MEP/oficial desde el backend; fuentes Inter y JetBrains Mono; pendientes menores de UX (V5-164).

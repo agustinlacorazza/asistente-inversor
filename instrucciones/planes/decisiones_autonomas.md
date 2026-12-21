@@ -433,3 +433,16 @@ Las decisiones del backend son V5-128 a V5-140. De interfaz y revisión:
 | V5-154 | `Boton cargando` pasa a `aria-disabled` y conserva el foco; los botones deshabilitados llevan borde punteado y, con `motivoVisible`, el motivo a la vista. | Un botón que no se puede apretar no debe parecer el principal. |
 | V5-155 | Las fuentes Inter y JetBrains Mono siguen sin bajarse (V5-145); `validar_paleta.py` solo avisa. La barra de G27 a 1024 podría no entrar con Inter (más ancha): la prueba ZB2 de la spec G27 lo detecta. | Regla de descargas. |
 | V5-156 | Las 30 capturas visuales y las del Muestrario se regeneraron una sola vez, con UX mirándolas; el test visual saca el foco antes de capturar. Quedan para G27 los ítems G27-1 a G27-9 de `g26_revision_ux.md`. | El cambio de paleta mueve todas. |
+
+### Inversor 7 · G27 pantallas (21/12/2026, rama `v5/g27-pantallas`)
+
+| N.º | Decisión | Motivo |
+|---|---|---|
+| V5-157 | «Decidir hoy» queda en tres zonas: barra de decisión fija (modo línea desde 900 px; la spec decía 840 y los controles miden 892), resultado al centro y panel de IA acoplado desde 960 px de contenido o cajón. Con 3 o más brokers elegidos la barra muestra un chip y «+N». | E7; los anchos se midieron en el navegador. |
+| V5-158 | **Raíz de la página a 16 px** (antes 14 px; el cuerpo sigue en 14). Con raíz de 14 todo lo que usa `rem` salía 12,5 % más chico que la escala y DS6/DS7 no se podían cumplir en pantalla. Cambia el tamaño de casi toda la interfaz. **Para mirar la persona** en la app instalada; reemplaza a V5-151. | Accesibilidad y coherencia de la escala; reversible en una línea. |
+| V5-159 | La procedencia se arma en una sola función (`formato/procedencia.ts`): fuente · fecha del dato · calificativo. En CCL, MEP y oficial dice «fuente sin dato» porque la API no informa cuál de las dos fuentes dio el último punto. Pendiente de backend: mandar la fuente que la base ya guarda. | No inventar fuentes. |
+| V5-160 | **Revisión del economista (2 bloqueantes, corregidas):** el impacto de una propuesta sobre el escenario muy malo se leía al revés (ahora «perderías X pp más/menos»); en Mercados cada indicador mostraba la fecha de la corrida y a veces otra fuente (ahora la de su dato). | Un signo o una fecha mal leídos cambian una decisión. |
+| V5-161 | Las tarjetas de índices muestran el precio de su ETF: se rotulan «S&P 500 (ETF SPY, US$)» y «Nasdaq 100 (ETF QQQ, US$)» solo en la interfaz (el motor y el golden no cambian). | No presentar un ETF como el índice. |
+| V5-162 | DS6 a DS13 cerrados con reglas ESLint y pruebas; `baseline_reglas.json` vacío y `baseline_cajas.json` baja de 18 a 3 (diálogo legal, campo de texto y globo del gráfico). | El trinquete solo puede bajar. |
+| V5-163 | Los tres motivos de «Tarifas de brokers» que el servidor manda con jerga se traducen en la interfaz; si el motivo ya viene en llano, se muestra tal cual. | No se tocó `codigo/` en una etapa de pantallas. |
+| V5-164 | Quedan anotados sin bloquear (UX): capturas nuevas de la barra pegada, el panel y el cajón de IA; gráficos con cursor sin revisar a ojo; algunos textos del Observatorio con jerga; alineación de encabezados ordenables. | No rompen ninguna pantalla. |
