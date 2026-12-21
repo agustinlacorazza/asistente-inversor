@@ -381,3 +381,6 @@ decisiones V5-165 a V5-170. `scripts\verificar.ps1` 13/13.
 
 Sin comprobar: con datos reales; la prueba histórica se vuelve a correr en el próximo informe. Sigue sin mostrarse el
 múltiplo de la prueba histórica como número en «Planes» ni en «Decidir hoy».
+
+Publicada la 3.5.0 el 21/12/2026: commit `2bfcb65`, tag `v3.5.0`,
+<https://github.com/agustinlacorazza/asistente-inversor/releases/tag/v3.5.0>.

@@ -234,3 +234,9 @@ Hecho: versión 3.4.0, `NOVEDADES.md`, README con capturas nuevas, `ESTADO.md` y
 Instalador local: `instalador\Inversor-3.4.0-Setup.exe`; los paquetes 3.3.0 se movieron a `publicaciones_anteriores\`.
 
 Sin comprobar: instalar o actualizar la 3.4.0 en esta PC; las páginas de tarifas y las fuentes nuevas contra la red real.
+
+## Publicación de la 3.5.0 (21/12/2026)
+
+`scripts\publicar.ps1` terminó con «PUBLICACIÓN COMPLETA» (verificar 13/13 incluido). Commit publicado `2bfcb65`, tag `v3.5.0`. Instalador local: `instalador\Inversor-3.5.0-Setup.exe`; los paquetes 3.4.0 se movieron a `publicaciones_anteriores\`.
+
+Sin comprobar: instalar o actualizar la 3.5.0 en esta PC; el efecto de la regla y del costo repartido con datos reales.
